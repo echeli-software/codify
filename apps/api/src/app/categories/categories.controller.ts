@@ -6,6 +6,7 @@ import {
   Get,
   HttpCode,
   Param,
+  ParseBoolPipe,
   ParseIntPipe,
   Patch,
   Post,
@@ -41,8 +42,9 @@ export class CategoriesController {
   list(
     @Query('skip', new DefaultValuePipe(0), ParseIntPipe) skip: number,
     @Query('take', new DefaultValuePipe(50), ParseIntPipe) take: number,
+    @Query('featured', new DefaultValuePipe(false), ParseBoolPipe) featured: boolean,
   ): Promise<CategoryListResponse> {
-    return this.categories.list({ skip, take: Math.min(take, 200) });
+    return this.categories.list({ skip, take: Math.min(take, 200), featured });
   }
 
   @Get(':id')

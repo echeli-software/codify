@@ -1,4 +1,5 @@
 import {
+  IsBoolean,
   IsOptional,
   IsString,
   Length,
@@ -34,6 +35,10 @@ export class CreateCategoryDto {
   @IsString()
   @Length(0, 40)
   colorToken?: string;
+
+  @IsOptional()
+  @IsBoolean()
+  featured?: boolean;
 }
 
 /** PATCH /api/categories/:id body. */
@@ -74,6 +79,7 @@ export interface CategoryResponse {
   description: string | null;
   iconName: string | null;
   colorToken: string | null;
+  featured: boolean;
   createdAt: string;
   updatedAt: string;
 }
