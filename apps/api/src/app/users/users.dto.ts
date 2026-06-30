@@ -1,4 +1,4 @@
-import { IsBoolean, IsInt, IsOptional, IsString, Length, Max, Min } from 'class-validator';
+import { ArrayMaxSize, IsArray, IsBoolean, IsIn, IsInt, IsOptional, IsString, Length, Max, Min } from 'class-validator';
 
 /**
  * Allowed mutation surface for `PATCH /api/me`. Role/email/clerkId are
@@ -60,6 +60,32 @@ export interface MeResponse {
   /** Running gamification totals; cached on the student client. */
   totalXp: number;
   coins: number;
+}
+
+export const DAILY_XP_GOALS = [10, 20, 30, 50] as const;
+export const STARTING_LEVELS = ['NEW', 'SOME', 'EXPERIENCED'] as const;
+
+export class CompleteOnboardingDto {
+  @IsIn(DAILY_XP_GOALS)
+  dailyXpGoal!: (typeof DAILY_XP_GOALS)[number];
+
+  @IsIn(STARTING_LEVELS)
+  startingLevel!: (typeof STARTING_LEVELS)[number];
+
+  /** Selected interest category slugs (max 8). */
+  @IsArray()
+  @IsString({ each: true })
+  @ArrayMaxSize(8)
+  interests!: string[];
+
+  @IsOptional()
+  @IsString()
+  @Length(2, 64)
+  timezone?: string;
+
+  @IsOptional()
+  @IsBoolean()
+  pushConsent?: boolean;
 }
 
 export interface AdminUserListItem {

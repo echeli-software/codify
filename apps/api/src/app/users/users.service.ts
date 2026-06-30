@@ -2,6 +2,7 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 import type {
   AdminUserListItem,
+  CompleteOnboardingDto,
   MeResponse,
   UpdateMeDto,
 } from './users.dto.js';
@@ -91,6 +92,38 @@ export class UsersService {
       select: ME_FIELDS,
     });
     if (!user) throw new NotFoundException('User not found');
+    return toMeResponse(user);
+  }
+
+  async completeOnboarding(userId: string, dto: CompleteOnboardingDto): Promise<MeResponse> {
+    // Resolve selected slugs to ids, restricted to featured categories.
+    const cats = dto.interests.length
+      ? await this.prisma.category.findMany({
+          where: { slug: { in: dto.interests }, featured: true, deletedAt: null },
+          select: { id: true },
+        })
+      : [];
+
+    const user = await this.prisma.$transaction(async (tx) => {
+      await tx.userInterest.deleteMany({ where: { userId } });
+      if (cats.length) {
+        await tx.userInterest.createMany({
+          data: cats.map((c) => ({ userId, categoryId: c.id })),
+          skipDuplicates: true,
+        });
+      }
+      return tx.user.update({
+        where: { id: userId },
+        data: {
+          dailyXpGoal: dto.dailyXpGoal,
+          startingLevel: dto.startingLevel,
+          timezone: dto.timezone ?? undefined,
+          pushConsentAt: dto.pushConsent ? new Date() : null,
+          onboardedAt: new Date(),
+        },
+        select: ME_FIELDS,
+      });
+    });
     return toMeResponse(user);
   }
 }
