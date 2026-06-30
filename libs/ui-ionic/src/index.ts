@@ -101,3 +101,4 @@ export {
 export { LevelUpModal } from './lib/organisms/level-up-modal/level-up-modal.js';
 export { BadgeUnlockOverlay } from './lib/organisms/badge-unlock-overlay/badge-unlock-overlay.js';
 export { InterestPicker, type InterestTopic } from './lib/organisms/interest-picker/interest-picker.js';
+export { SkillLevelStep, SKILL_LEVELS, type StartingLevel } from './lib/organisms/skill-level-step/skill-level-step.js';
