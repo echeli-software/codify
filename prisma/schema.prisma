@@ -19,64 +19,74 @@ enum UserRole {
   ADMIN
 }
 
+enum StartingLevel {
+  NEW
+  SOME
+  EXPERIENCED
+}
+
 model User {
-  id                  String    @id @default(dbgenerated("uuid_generate_v7()"))
-  clerkId             String    @unique
-  email               String    @unique
+  id                  String         @id @default(dbgenerated("uuid_generate_v7()"))
+  clerkId             String         @unique
+  email               String         @unique
   displayName         String
-  locale              String    @default("pt-BR")
-  timezone            String    @default("America/Sao_Paulo")
-  role                UserRole  @default(STUDENT)
+  locale              String         @default("pt-BR")
+  timezone            String         @default("America/Sao_Paulo")
+  role                UserRole       @default(STUDENT)
   /// Quiet-hours window in user-local minutes-from-midnight. Null = defaults
   /// (22:00–08:00). See /docs/10-engagement.md §3.
   quietHoursStart     Int?
   quietHoursEnd       Int?
-  marketingEmailOptIn Boolean   @default(false)
+  marketingEmailOptIn Boolean        @default(false)
   /// Public referral code (share link). Generated lazily. See /docs/18-growth.md.
-  referralCode        String?   @unique
+  referralCode        String?        @unique
   /// The user who referred this account, if any.
   referredById        String?
   onboardedAt         DateTime?
+  dailyXpGoal         Int?
+  startingLevel       StartingLevel?
+  pushConsentAt       DateTime?
   lastSeenAt          DateTime?
-  createdAt           DateTime  @default(now())
-  updatedAt           DateTime  @updatedAt
+  createdAt           DateTime       @default(now())
+  updatedAt           DateTime       @updatedAt
   deletedAt           DateTime?
 
   /// Running gamification totals — single-row updates from Progress
   /// completions inside the same transaction that writes Progress, so
   /// these two are always in sync. Source of truth: User row; Progress
   /// rows are the immutable journal.
-  totalXp             Int       @default(0)
-  coins               Int       @default(0)
+  totalXp Int @default(0)
+  coins   Int @default(0)
 
   /// AvatarConfig JSON (base body, skin tone, hair). See 08-avatar-and-shop.md.
-  avatarConfig        Json?
+  avatarConfig Json?
 
-  auditedActions  AuditLog[]
-  authoredCourses Course[]   @relation("CourseAuthor")
-  progress        Progress[]
-  subscriptions   Subscription[]
-  xpEvents         XpEvent[]
-  coinTransactions CoinTransaction[]
-  streak           Streak?
-  deviceTokens     DeviceToken[]
-  userBadges       UserBadge[]
-  questAssignments QuestAssignment[]
-  items            UserItem[]
-  equipped         EquippedItem[]
-  leagueMemberships     LeagueMembership[]
-  sentFriendRequests    FriendRequest[]    @relation("Sender")
-  recvFriendRequests    FriendRequest[]    @relation("Receiver")
-  friendshipsA          Friendship[]       @relation("FriendA")
-  friendshipsB          Friendship[]       @relation("FriendB")
-  sentNudges            FriendNudge[]      @relation("NudgeSender")
-  recvNudges            FriendNudge[]      @relation("NudgeReceiver")
-  submissions           Submission[]
-  aiSubmissions         AiSubmission[]
-  scenarioRuns          ScenarioRun[]
-  certificates          Certificate[]
-  referredBy            User?              @relation("Referrals", fields: [referredById], references: [id])
-  referrals             User[]             @relation("Referrals")
+  auditedActions     AuditLog[]
+  authoredCourses    Course[]           @relation("CourseAuthor")
+  progress           Progress[]
+  subscriptions      Subscription[]
+  xpEvents           XpEvent[]
+  coinTransactions   CoinTransaction[]
+  streak             Streak?
+  deviceTokens       DeviceToken[]
+  userBadges         UserBadge[]
+  interests          UserInterest[]
+  questAssignments   QuestAssignment[]
+  items              UserItem[]
+  equipped           EquippedItem[]
+  leagueMemberships  LeagueMembership[]
+  sentFriendRequests FriendRequest[]    @relation("Sender")
+  recvFriendRequests FriendRequest[]    @relation("Receiver")
+  friendshipsA       Friendship[]       @relation("FriendA")
+  friendshipsB       Friendship[]       @relation("FriendB")
+  sentNudges         FriendNudge[]      @relation("NudgeSender")
+  recvNudges         FriendNudge[]      @relation("NudgeReceiver")
+  submissions        Submission[]
+  aiSubmissions      AiSubmission[]
+  scenarioRuns       ScenarioRun[]
+  certificates       Certificate[]
+  referredBy         User?              @relation("Referrals", fields: [referredById], references: [id])
+  referrals          User[]             @relation("Referrals")
 
   @@index([role])
   @@index([lastSeenAt])
@@ -105,20 +115,23 @@ model AuditLog {
 /// polymorphic ContentTranslation table from /docs/02 §Translations
 /// joins in Phase 5c.
 model Category {
-  id          String   @id @default(dbgenerated("uuid_generate_v7()"))
-  slug        String   @unique
+  id          String    @id @default(dbgenerated("uuid_generate_v7()"))
+  slug        String    @unique
   name        String
   description String?
   /// References ICON_NAMES in libs/ui-bootstrap/atoms/icon (e.g. "gear").
   iconName    String?
   /// Codify color token (e.g. "primary", "success") from libs/ui-tokens.
   colorToken  String?
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  /// Curated for the onboarding interest picker. See docs/superpowers/specs/2026-06-30-student-activation-onboarding-design.md.
+  featured    Boolean   @default(false)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
   deletedAt   DateTime?
 
-  courses CourseCategory[]
-  plans   PlanCategory[]
+  courses         CourseCategory[]
+  plans           PlanCategory[]
+  interestedUsers UserInterest[]
 
   @@index([slug])
 }
@@ -200,22 +213,22 @@ model Lesson {
   deletedAt        DateTime?
 
   /// For EXERCISE lessons — the auto-graded coding exercise (1:1).
-  exerciseId  String?    @unique
-  exercise    Exercise?  @relation(fields: [exerciseId], references: [id])
+  exerciseId String?   @unique
+  exercise   Exercise? @relation(fields: [exerciseId], references: [id])
 
   /// For AI_PROMPT lessons — the rubric-graded prompt (1:1).
-  aiPromptId  String?    @unique
-  aiPrompt    AiPrompt?  @relation(fields: [aiPromptId], references: [id])
+  aiPromptId String?   @unique
+  aiPrompt   AiPrompt? @relation(fields: [aiPromptId], references: [id])
 
   /// For SCENARIO lessons — the branching dialogue (1:1).
-  scenarioId  String?    @unique
-  scenario    Scenario?  @relation(fields: [scenarioId], references: [id])
-
-  @@unique([moduleId, order])
-  @@index([type])
+  scenarioId String?   @unique
+  scenario   Scenario? @relation(fields: [scenarioId], references: [id])
 
   progress    Progress[]
   multipliers Multiplier[]
+
+  @@unique([moduleId, order])
+  @@index([type])
 }
 
 /// Per-user, per-lesson completion record. Acts as the immutable journal
@@ -263,25 +276,25 @@ enum BillingPeriod {
 /// Like Category, name/description are stored as direct single-locale columns
 /// for now; ContentTranslation joins later.
 model Plan {
-  id              String   @id @default(dbgenerated("uuid_generate_v7()"))
-  slug            String   @unique
-  name            String
-  description     String?
+  id                      String    @id @default(dbgenerated("uuid_generate_v7()"))
+  slug                    String    @unique
+  name                    String
+  description             String?
   /// One-line marketing tagline shown on the paywall sheet.
-  tagline         String?
-  stripeProductId String?  @unique
+  tagline                 String?
+  stripeProductId         String?   @unique
   /// RevenueCat entitlement identifier (e.g. "all_access") this plan grants.
   /// Store webhooks map an entitlement back to the plan via this. See /docs/17-mobile.md.
-  revenueCatEntitlementId String? @unique
+  revenueCatEntitlementId String?   @unique
   /// Bypasses the category check — grants every published course.
-  isAllAccess     Boolean  @default(false)
-  isActive        Boolean  @default(true)
-  sortOrder       Int      @default(0)
+  isAllAccess             Boolean   @default(false)
+  isActive                Boolean   @default(true)
+  sortOrder               Int       @default(0)
   /// Free-trial length applied at Checkout. See /docs/09-billing.md §9.
-  trialDays       Int      @default(7)
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
-  deletedAt       DateTime?
+  trialDays               Int       @default(7)
+  createdAt               DateTime  @default(now())
+  updatedAt               DateTime  @updatedAt
+  deletedAt               DateTime?
 
   prices        PlanPrice[]
   categories    PlanCategory[]
@@ -538,6 +551,18 @@ model UserBadge {
   @@index([userId])
 }
 
+/// A user's selected interest topics, captured at onboarding. Join of User ↔ Category.
+model UserInterest {
+  userId     String
+  categoryId String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  category   Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  createdAt  DateTime @default(now())
+
+  @@id([userId, categoryId])
+  @@index([userId])
+}
+
 enum QuestKind {
   LESSON_COUNT
   CATEGORY_LESSON_COUNT
@@ -717,9 +742,9 @@ model League {
 model LeagueMembership {
   leagueId   String
   userId     String
-  league     League   @relation(fields: [leagueId], references: [id], onDelete: Cascade)
-  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  weeklyXp   Int      @default(0)
+  league     League    @relation(fields: [leagueId], references: [id], onDelete: Cascade)
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  weeklyXp   Int       @default(0)
   finalRank  Int?
   promoted   Boolean?
   demoted    Boolean?
@@ -785,23 +810,23 @@ model FriendNudge {
 // ─────────────────────────────────────────────────────────────────────
 
 model Exercise {
-  id            String   @id @default(dbgenerated("uuid_generate_v7()"))
-  language      String   /// "javascript" (dev executor) | "python" | …
+  id               String   @id @default(dbgenerated("uuid_generate_v7()"))
+  language         String /// "javascript" (dev executor) | "python" | …
   /// Function the tests call (data-driven harness: entryFunction(...args)).
-  entryFunction String   @default("solution")
-  starterCode   String
+  entryFunction    String   @default("solution")
+  starterCode      String
   /// Reference solution — never sent to the client.
-  solutionCode  String
+  solutionCode     String
   /// Optional custom harness; when empty the data-driven runner is used.
-  testHarness   String   @default("")
-  timeLimitMs   Int      @default(2000)
-  memoryLimitKb Int      @default(128000)
+  testHarness      String   @default("")
+  timeLimitMs      Int      @default(2000)
+  memoryLimitKb    Int      @default(128000)
   /// [{ id, name, args, expected }] — visible in the UI.
   visibleTestsJson Json
   /// Same shape — hidden until the student passes.
   hiddenTestsJson  Json
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
 
   lesson      Lesson?
   submissions Submission[]
@@ -914,18 +939,18 @@ model Scenario {
 }
 
 model ScenarioRun {
-  id          String   @id @default(dbgenerated("uuid_generate_v7()"))
-  userId      String
-  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  scenarioId  String
-  scenario    Scenario @relation(fields: [scenarioId], references: [id], onDelete: Cascade)
+  id         String   @id @default(dbgenerated("uuid_generate_v7()"))
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  scenarioId String
+  scenario   Scenario @relation(fields: [scenarioId], references: [id], onDelete: Cascade)
   /// Ordered choice ids the student took.
-  pathJson    Json
+  pathJson   Json
   /// Number of choices made (branch depth reached).
-  maxDepth    Int      @default(0)
-  completed   Boolean  @default(false)
-  outcome     String?
-  createdAt   DateTime @default(now())
+  maxDepth   Int      @default(0)
+  completed  Boolean  @default(false)
+  outcome    String?
+  createdAt  DateTime @default(now())
 
   @@index([userId, scenarioId])
   @@index([scenarioId])
