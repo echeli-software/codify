@@ -13,7 +13,6 @@ describe('InterestPicker.toggle', () => {
     const c = fixture.componentInstance;
 
     const emitted: string[][] = [];
-    // @ts-expect-error test access to the output
     c.selectedChange.subscribe((v: string[]) => emitted.push(v));
 
     c.toggle('frontend');
