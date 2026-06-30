@@ -100,3 +100,4 @@ export {
 } from './lib/organisms/onboarding-carousel/onboarding-carousel.js';
 export { LevelUpModal } from './lib/organisms/level-up-modal/level-up-modal.js';
 export { BadgeUnlockOverlay } from './lib/organisms/badge-unlock-overlay/badge-unlock-overlay.js';
+export { InterestPicker, type InterestTopic } from './lib/organisms/interest-picker/interest-picker.js';
