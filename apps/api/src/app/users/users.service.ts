@@ -1,5 +1,4 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import type { User } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service.js';
 import type {
   AdminUserListItem,
@@ -18,6 +17,10 @@ const ME_FIELDS = {
   quietHoursStart: true,
   quietHoursEnd: true,
   onboardedAt: true,
+  dailyXpGoal: true,
+  startingLevel: true,
+  pushConsentAt: true,
+  interests: { select: { category: { select: { slug: true } } } },
   lastSeenAt: true,
   createdAt: true,
   totalXp: true,
@@ -92,9 +95,15 @@ export class UsersService {
   }
 }
 
-function toMeResponse(
-  u: Pick<User, keyof typeof ME_FIELDS>,
-): MeResponse {
+function toMeResponse(u: {
+  id: string; email: string; displayName: string; role: MeResponse['role'];
+  locale: string; timezone: string; marketingEmailOptIn: boolean;
+  quietHoursStart: number | null; quietHoursEnd: number | null;
+  onboardedAt: Date | null; dailyXpGoal: number | null;
+  startingLevel: MeResponse['startingLevel']; pushConsentAt: Date | null;
+  interests: { category: { slug: string } }[];
+  lastSeenAt: Date | null; createdAt: Date; totalXp: number; coins: number;
+}): MeResponse {
   return {
     id: u.id,
     email: u.email,
@@ -106,6 +115,10 @@ function toMeResponse(
     quietHoursStart: u.quietHoursStart ?? null,
     quietHoursEnd: u.quietHoursEnd ?? null,
     onboardedAt: u.onboardedAt?.toISOString() ?? null,
+    dailyXpGoal: u.dailyXpGoal ?? null,
+    startingLevel: u.startingLevel ?? null,
+    pushConsentAt: u.pushConsentAt?.toISOString() ?? null,
+    interests: (u.interests ?? []).map((i) => i.category.slug),
     lastSeenAt: u.lastSeenAt?.toISOString() ?? null,
     createdAt: u.createdAt.toISOString(),
     totalXp: u.totalXp,

@@ -50,6 +50,11 @@ export interface MeResponse {
   quietHoursStart: number | null;
   quietHoursEnd: number | null;
   onboardedAt: string | null;
+  dailyXpGoal: number | null;
+  startingLevel: 'NEW' | 'SOME' | 'EXPERIENCED' | null;
+  pushConsentAt: string | null;
+  /** Selected interest category slugs. */
+  interests: string[];
   lastSeenAt: string | null;
   createdAt: string;
   /** Running gamification totals; cached on the student client. */
