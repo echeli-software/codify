@@ -2,7 +2,8 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
 import { API_CLIENT_CONFIG } from './api-config.js';
-import type { MeResponse, UpdateMeBody } from './types.js';
+import type { CompleteOnboardingBody, MeResponse, UpdateMeBody } from './types.js';
+import { withIdempotency } from './idempotency.js';
 
 /**
  * Typed client for the current-user endpoints. Both apps inject this and
@@ -25,6 +26,13 @@ export class MeClient {
   update(patch: UpdateMeBody): Promise<MeResponse> {
     return firstValueFrom(
       this.http.patch<MeResponse>(`${this.config.baseUrl}/me`, patch),
+    );
+  }
+
+  /** POST /api/me/onboarding */
+  submitOnboarding(body: CompleteOnboardingBody): Promise<MeResponse> {
+    return firstValueFrom(
+      this.http.post<MeResponse>(`${this.config.baseUrl}/me/onboarding`, body, { context: withIdempotency() }),
     );
   }
 }
