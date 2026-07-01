@@ -103,3 +103,4 @@ export { BadgeUnlockOverlay } from './lib/organisms/badge-unlock-overlay/badge-u
 export { InterestPicker, type InterestTopic } from './lib/organisms/interest-picker/interest-picker.js';
 export { SkillLevelStep, SKILL_LEVELS, type StartingLevel } from './lib/organisms/skill-level-step/skill-level-step.js';
 export { DailyGoalStep, GOAL_TIERS, type GoalTier } from './lib/organisms/daily-goal-step/daily-goal-step.js';
+export { NotificationOptInStep } from './lib/organisms/notification-opt-in-step/notification-opt-in-step.js';
