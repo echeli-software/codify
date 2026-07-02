@@ -25,15 +25,16 @@ import type {
 export class CategoriesService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async list(opts: { skip: number; take: number }): Promise<CategoryListResponse> {
+  async list(opts: { skip: number; take: number; featured?: boolean }): Promise<CategoryListResponse> {
+    const where = { deletedAt: null, ...(opts.featured ? { featured: true } : {}) };
     const [items, total] = await this.prisma.$transaction([
       this.prisma.category.findMany({
         skip: opts.skip,
         take: opts.take,
-        where: { deletedAt: null },
+        where,
         orderBy: { createdAt: 'desc' },
       }),
-      this.prisma.category.count({ where: { deletedAt: null } }),
+      this.prisma.category.count({ where }),
     ]);
     return { items: items.map(toResponse), total };
   }
@@ -58,6 +59,7 @@ export class CategoriesService {
         description: input.description ?? null,
         iconName: input.iconName ?? null,
         colorToken: input.colorToken ?? null,
+        featured: input.featured ?? false,
       },
     });
     return toResponse(created);
@@ -101,6 +103,7 @@ function toResponse(c: Category): CategoryResponse {
     description: c.description,
     iconName: c.iconName,
     colorToken: c.colorToken,
+    featured: c.featured,
     createdAt: c.createdAt.toISOString(),
     updatedAt: c.updatedAt.toISOString(),
   };

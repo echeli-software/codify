@@ -1,0 +1,22 @@
+.cdf-interests {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--cdf-space-2, 8px);
+}
+.cdf-interests__chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--cdf-color-border, #e5e7eb);
+  background: var(--cdf-color-surface, #fff);
+  color: var(--cdf-color-text, #1f2937);
+  font-size: 14px;
+  cursor: pointer;
+}
+.cdf-interests__chip--on {
+  background: var(--cdf-color-primary, #7c4dff);
+  border-color: var(--cdf-color-primary, #7c4dff);
+  color: #fff;
+}

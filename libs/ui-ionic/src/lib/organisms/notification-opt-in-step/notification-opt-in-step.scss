@@ -1,0 +1,5 @@
+.cdf-notif { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px; padding: 24px 16px; }
+.cdf-notif__art { color: var(--cdf-color-primary, #7c4dff); }
+.cdf-notif__title { font-size: 22px; margin: 8px 0 0; }
+.cdf-notif__body { color: var(--cdf-color-text-muted, #6b7280); max-width: 28ch; }
+.cdf-notif__actions { display: flex; flex-direction: column; gap: 4px; width: 100%; margin-top: 16px; }

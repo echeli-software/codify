@@ -158,6 +158,8 @@ export type {
   ApiUserRole,
   MeResponse,
   UpdateMeBody,
+  CompleteOnboardingBody,
+  CategoryTopic,
   AdminUserListItem,
   AdminUserListResponse,
   HealthResponse,

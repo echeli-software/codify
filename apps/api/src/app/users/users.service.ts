@@ -1,8 +1,8 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import type { User } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service.js';
 import type {
   AdminUserListItem,
+  CompleteOnboardingDto,
   MeResponse,
   UpdateMeDto,
 } from './users.dto.js';
@@ -18,6 +18,10 @@ const ME_FIELDS = {
   quietHoursStart: true,
   quietHoursEnd: true,
   onboardedAt: true,
+  dailyXpGoal: true,
+  startingLevel: true,
+  pushConsentAt: true,
+  interests: { select: { category: { select: { slug: true } } } },
   lastSeenAt: true,
   createdAt: true,
   totalXp: true,
@@ -90,11 +94,49 @@ export class UsersService {
     if (!user) throw new NotFoundException('User not found');
     return toMeResponse(user);
   }
+
+  async completeOnboarding(userId: string, dto: CompleteOnboardingDto): Promise<MeResponse> {
+    // Resolve selected slugs to ids, restricted to featured categories.
+    const cats = dto.interests.length
+      ? await this.prisma.category.findMany({
+          where: { slug: { in: dto.interests }, featured: true, deletedAt: null },
+          select: { id: true },
+        })
+      : [];
+
+    const user = await this.prisma.$transaction(async (tx) => {
+      await tx.userInterest.deleteMany({ where: { userId } });
+      if (cats.length) {
+        await tx.userInterest.createMany({
+          data: cats.map((c) => ({ userId, categoryId: c.id })),
+          skipDuplicates: true,
+        });
+      }
+      return tx.user.update({
+        where: { id: userId },
+        data: {
+          dailyXpGoal: dto.dailyXpGoal,
+          startingLevel: dto.startingLevel,
+          timezone: dto.timezone ?? undefined,
+          pushConsentAt: dto.pushConsent ? new Date() : null,
+          onboardedAt: new Date(),
+        },
+        select: ME_FIELDS,
+      });
+    });
+    return toMeResponse(user);
+  }
 }
 
-function toMeResponse(
-  u: Pick<User, keyof typeof ME_FIELDS>,
-): MeResponse {
+function toMeResponse(u: {
+  id: string; email: string; displayName: string; role: MeResponse['role'];
+  locale: string; timezone: string; marketingEmailOptIn: boolean;
+  quietHoursStart: number | null; quietHoursEnd: number | null;
+  onboardedAt: Date | null; dailyXpGoal: number | null;
+  startingLevel: MeResponse['startingLevel']; pushConsentAt: Date | null;
+  interests: { category: { slug: string } }[];
+  lastSeenAt: Date | null; createdAt: Date; totalXp: number; coins: number;
+}): MeResponse {
   return {
     id: u.id,
     email: u.email,
@@ -106,6 +148,10 @@ function toMeResponse(
     quietHoursStart: u.quietHoursStart ?? null,
     quietHoursEnd: u.quietHoursEnd ?? null,
     onboardedAt: u.onboardedAt?.toISOString() ?? null,
+    dailyXpGoal: u.dailyXpGoal ?? null,
+    startingLevel: u.startingLevel ?? null,
+    pushConsentAt: u.pushConsentAt?.toISOString() ?? null,
+    interests: (u.interests ?? []).map((i) => i.category.slug),
     lastSeenAt: u.lastSeenAt?.toISOString() ?? null,
     createdAt: u.createdAt.toISOString(),
     totalXp: u.totalXp,

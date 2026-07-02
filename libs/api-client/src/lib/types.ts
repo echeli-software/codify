@@ -23,6 +23,10 @@ export interface MeResponse {
   /** Running totals updated by Progress completions. */
   totalXp: number;
   coins: number;
+  dailyXpGoal: number | null;
+  startingLevel: 'NEW' | 'SOME' | 'EXPERIENCED' | null;
+  pushConsentAt: string | null;
+  interests: string[];
 }
 
 export interface UpdateMeBody {
@@ -32,6 +36,23 @@ export interface UpdateMeBody {
   quietHoursStart?: number;
   quietHoursEnd?: number;
   marketingEmailOptIn?: boolean;
+  dailyXpGoal?: number;
+}
+
+export interface CompleteOnboardingBody {
+  dailyXpGoal: 10 | 20 | 30 | 50;
+  startingLevel: 'NEW' | 'SOME' | 'EXPERIENCED';
+  interests: string[];
+  timezone?: string;
+  pushConsent?: boolean;
+}
+
+export interface CategoryTopic {
+  id: string;
+  slug: string;
+  name: string;
+  iconName: string | null;
+  colorToken: string | null;
 }
 
 export interface AdminUserListItem {
