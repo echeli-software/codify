@@ -28,6 +28,7 @@ import {
   type AppSelectOption,
   AppToggle,
   FormField,
+  GOAL_TIERS,
   Icon,
 } from '@codify/ui-ionic';
 import { AuthService } from '@codify/auth';
@@ -106,6 +107,14 @@ const THEME_KEY = 'codify.theme';
             [options]="localeOptions"
             [ngModel]="localeModel()"
             (ngModelChange)="onLocaleChange($event)"
+          />
+        </cdf-form-field>
+
+        <cdf-form-field label="Daily goal" style="margin-top: 12px;">
+          <cdf-app-select
+            [options]="goalOptions"
+            [ngModel]="dailyGoalModel()"
+            (ngModelChange)="onDailyGoalChange($event)"
           />
         </cdf-form-field>
 
@@ -281,6 +290,12 @@ export class ProfilePage {
     () => (this.user()?.locale as Locale | undefined) ?? this.i18n.currentLocale(),
   );
 
+  protected readonly dailyGoalModel = signal<number>(20);
+  protected readonly goalOptions: AppSelectOption<number>[] = GOAL_TIERS.map((t) => ({
+    value: t.xp,
+    label: `${t.label} — ${t.xp} XP/day`,
+  }));
+
   protected readonly themeMode = signal<ThemeMode>(this.readPersistedTheme());
   protected readonly savedLabel = signal<string | null>(null);
   private savedTimer: ReturnType<typeof setTimeout> | null = null;
@@ -317,6 +332,7 @@ export class ProfilePage {
       if (me.locale && me.locale !== this.i18n.currentLocale()) {
         this.i18n.setLocale(me.locale as Locale);
       }
+      this.dailyGoalModel.set(me.dailyXpGoal ?? 20);
       this.apiSyncStatus.set('idle');
     } catch (err) {
       if (err instanceof ProblemDetailsError && err.isUnauthorized) {
@@ -344,10 +360,23 @@ export class ProfilePage {
     void this.persistToApi({ locale: value });
   }
 
+  /**
+   * Public (not `protected`) so `profile.page.spec.ts` can call it directly
+   * on `componentInstance` — mirrors the testability pattern used by
+   * `onboarding.page.ts`'s `setGoal`/`setInterests`/etc.
+   */
+  onDailyGoalChange(value: number | null): void {
+    if (value == null) return;
+    this.dailyGoalModel.set(value);
+    this.flashSaved('Daily goal updated');
+    void this.persistToApi({ dailyXpGoal: value });
+  }
+
   /** Best-effort PATCH /api/me. Errors flip the offline indicator. */
   private async persistToApi(patch: {
     displayName?: string;
     locale?: string;
+    dailyXpGoal?: number;
   }): Promise<void> {
     try {
       await this.meClient.update(patch);
