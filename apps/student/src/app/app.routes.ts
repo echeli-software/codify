@@ -1,5 +1,6 @@
 import { Route } from '@angular/router';
 import { authGuard } from '@codify/auth';
+import { onboardingGuard } from './onboarding/onboarding.guard';
 
 export const appRoutes: Route[] = [
   {
@@ -25,8 +26,13 @@ export const appRoutes: Route[] = [
       import('./pages/forbidden.page').then((m) => m.ForbiddenPage),
   },
   {
-    path: '',
+    path: 'onboarding',
     canActivate: [authGuard()],
+    loadComponent: () => import('./pages/onboarding.page').then((m) => m.OnboardingPage),
+  },
+  {
+    path: '',
+    canActivate: [authGuard(), onboardingGuard()],
     loadComponent: () => import('./pages/shell.page').then((m) => m.ShellPage),
     children: [
       {
