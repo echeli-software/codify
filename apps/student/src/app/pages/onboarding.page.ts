@@ -8,6 +8,7 @@ import {
   DailyGoalStep,
   NotificationOptInStep,
   AppButton,
+  ICON_NAMES,
 } from '@codify/ui-ionic';
 import { MeClient, CategoriesClient } from '@codify/api-client';
 import { OnboardingStateService } from '../onboarding/onboarding-state.service.js';
@@ -88,7 +89,13 @@ export class OnboardingPage {
   private async loadTopics(): Promise<void> {
     try {
       const list = await this.categories.featured();
-      this.topics.set(list.map((c) => ({ slug: c.slug, name: c.name, iconName: (c.iconName ?? 'sparkles') as InterestTopic['iconName'] })));
+      this.topics.set(list.map((c) => ({
+        slug: c.slug,
+        name: c.name,
+        iconName: (c.iconName && (ICON_NAMES as readonly string[]).includes(c.iconName)
+          ? c.iconName
+          : 'sparkles') as InterestTopic['iconName'],
+      })));
     } catch {
       this.topics.set([]);
     }

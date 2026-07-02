@@ -1,6 +1,6 @@
 import { Route } from '@angular/router';
 import { authGuard } from '@codify/auth';
-import { onboardingGuard } from './onboarding/onboarding.guard';
+import { onboardingGuard } from './onboarding/onboarding.guard.js';
 
 export const appRoutes: Route[] = [
   {
