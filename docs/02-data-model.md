@@ -819,6 +819,9 @@ enum TranslatableEntity {
   ITEM
   ITEM_CATEGORY
   QUEST
+  EXERCISE
+  AI_PROMPT
+  SCENARIO
 }
 
 model ContentTranslation {
@@ -952,7 +955,9 @@ Every catalog entity (`Course.coverAssetId`, lesson images via `LessonDoc`, `Ite
 - `WebPushSubscription` — browser push endpoint + keys (VAPID), one row per
   browser; native devices stay in `DeviceToken`.
 - `GuardianConsent` — a parent / guardian's confirmation before a minor's
-  web checkout (name, email, purpose, plan price, IP, user agent).
+  web checkout (name, email, purpose, plan price, IP, user agent). Deleted
+  when the account is purged, or kept for `GUARDIAN_CONSENT_RETENTION_DAYS`
+  without IP / user agent (docs/14 §12).
 
 ## Indexing strategy
 

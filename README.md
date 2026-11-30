@@ -6,25 +6,31 @@
 
 Specs live under [`docs/`](./docs). Read in order on first pass; cross-references are absolute paths from the repo root.
 
-| #   | File                                                | Purpose                                                       |
-| --- | --------------------------------------------------- | ------------------------------------------------------------- |
-| 00  | [Vision & Goals](./docs/00-vision.md)               | Mission, audience, success metrics, non-goals                 |
-| 01  | [Architecture](./docs/01-architecture.md)           | Monorepo layout, tech stack, system topology                  |
-| 02  | [Data Model](./docs/02-data-model.md)               | Prisma schema and entity descriptions                         |
-| 03  | [Shared Libraries](./docs/03-shared-libraries.md)   | Atomic component inventory, all libs                          |
-| 04  | [Admin App](./docs/04-admin-app.md)                 | Admin (Bootstrap) screens, flows, permissions                 |
-| 05  | [Student App](./docs/05-student-app.md)             | Student (Ionic) screens, responsive layout                    |
-| 06  | [Content Authoring](./docs/06-content-authoring.md) | Tiptap block schema, lesson rendering                         |
-| 07  | [Gamification](./docs/07-gamification.md)           | XP, coins, multipliers, streaks, badges, leagues              |
-| 08  | [Avatar & Shop](./docs/08-avatar-and-shop.md)       | 2D avatar system, items, dressing room                        |
-| 09  | [Billing](./docs/09-billing.md)                     | Stripe, plans, categories, access control                     |
-| 10  | [Engagement](./docs/10-engagement.md)               | Onboarding, notifications, animations, anti-patterns          |
-| 11  | [i18n](./docs/11-i18n.md)                           | Localization, content translation, RTL                        |
-| 12  | [Code Execution](./docs/12-code-execution.md)       | Self-hosted Judge0, exercise runner                           |
-| 13  | [Deployment](./docs/13-deployment.md)               | VPS, Coolify, Cloudflare, CI/CD                               |
-| 14  | [Security](./docs/14-security.md)                   | Auth, sandboxing, secrets, compliance                         |
-| 15  | [Roadmap](./docs/15-roadmap.md)                     | Phased plan with deliverables                                 |
-| 16  | [Offline & Sync](./docs/16-offline.md)              | Download, asset caching, conflict resolution, token semantics |
+| #   | File                                                                  | Purpose                                                                                    |
+| --- | --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| 00  | [Vision & Goals](./docs/00-vision.md)                                 | Mission, audience, success metrics, non-goals                                              |
+| 01  | [Architecture](./docs/01-architecture.md)                             | Monorepo layout, tech stack, system topology                                               |
+| 02  | [Data Model](./docs/02-data-model.md)                                 | Prisma schema and entity descriptions                                                      |
+| 03  | [Shared Libraries](./docs/03-shared-libraries.md)                     | Atomic component inventory, all libs                                                       |
+| 04  | [Admin App](./docs/04-admin-app.md)                                   | Admin (Bootstrap) screens, flows, permissions                                              |
+| 05  | [Student App](./docs/05-student-app.md)                               | Student (Ionic) screens, responsive layout                                                 |
+| 06  | [Content Authoring](./docs/06-content-authoring.md)                   | Tiptap block schema, lesson rendering                                                      |
+| 07  | [Gamification](./docs/07-gamification.md)                             | XP, coins, multipliers, streaks, badges, leagues                                           |
+| 08  | [Avatar & Shop](./docs/08-avatar-and-shop.md)                         | 2D avatar system, items, dressing room                                                     |
+| 09  | [Billing](./docs/09-billing.md)                                       | Stripe, plans, categories, access control                                                  |
+| 10  | [Engagement](./docs/10-engagement.md)                                 | Onboarding, notifications, animations, anti-patterns                                       |
+| 11  | [i18n](./docs/11-i18n.md)                                             | Localization, content translation, RTL                                                     |
+| 12  | [Code Execution](./docs/12-code-execution.md)                         | Self-hosted Judge0, exercise runner                                                        |
+| 13  | [Deployment](./docs/13-deployment.md)                                 | VPS, Coolify, Cloudflare, CI/CD                                                            |
+| 14  | [Security](./docs/14-security.md)                                     | Auth, sandboxing, secrets, compliance                                                      |
+| 15  | [Roadmap](./docs/15-roadmap.md)                                       | Phased plan with deliverables                                                              |
+| 16  | [Offline & Sync](./docs/16-offline.md)                                | Download, asset caching, conflict resolution, token semantics                              |
+| 17  | [AI Grading](./docs/17-ai-grading.md) · [Mobile](./docs/17-mobile.md) | Rubric grading of written answers; Capacitor builds and IAP                                |
+| 18  | [Growth](./docs/18-growth.md)                                         | Referrals, marketing site, certificates                                                    |
+| 19  | [Component Ownership](./docs/19-component-ownership.md)               | Who owns which component and library                                                       |
+| 20  | [Launch Courses](./docs/20-launch-courses.md)                         | The first six courses (English source, pt-BR translation), how they are checked and seeded |
+
+Runbooks: [release checklist](./docs/runbooks/release-checklist.md) · [spec gaps](./docs/runbooks/spec-gaps.md) · [review plan, November 2026](./docs/runbooks/review-plan-2026-11.md).
 
 ## Quick reference
 

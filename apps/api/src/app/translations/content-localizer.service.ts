@@ -5,6 +5,7 @@ import {
   noteTranslationFallback,
 } from './translation-context.js';
 import {
+  COLUMN_SOURCE_LOCALE,
   DEFAULT_LOCALE,
   explicitRequestLocale,
   isSupportedLocale,
@@ -22,7 +23,20 @@ export class Localized {
     private readonly values: ReadonlyMap<string, string>,
     /** Source locale text fell back to, or null when fully translated. */
     readonly fallbackFrom: string | null,
+    private readonly outdatedKeys: ReadonlySet<string> = new Set(),
   ) {}
+
+  /**
+   * True when the translation served for this field is marked outdated
+   * (its source changed after it was written).
+   */
+  isOutdated(
+    entityType: TranslatableEntityType,
+    entityId: string,
+    field: string,
+  ): boolean {
+    return this.outdatedKeys.has(localizedKey(entityType, entityId, field));
+  }
 
   /** The translation in `locale`, or `source` when there is none. */
   text<T extends string | null | undefined>(
@@ -118,7 +132,7 @@ export class ContentLocalizer {
         ids: [
           ...new Set(
             g.items
-              .filter((i) => (i.sourceLocale ?? DEFAULT_LOCALE) !== loc)
+              .filter((i) => (i.sourceLocale ?? COLUMN_SOURCE_LOCALE) !== loc)
               .map((i) => i.id),
           ),
         ],
@@ -140,11 +154,16 @@ export class ContentLocalizer {
         locale: true,
         field: true,
         value: true,
+        outdated: true,
       },
     });
-    const { values, fallbackFrom } = localizeValues(groups, rows, loc);
+    const { values, fallbackFrom, outdated } = localizeValues(
+      groups,
+      rows,
+      loc,
+    );
     if (fallbackFrom) noteTranslationFallback(fallbackFrom);
-    return new Localized(loc, values, fallbackFrom);
+    return new Localized(loc, values, fallbackFrom, outdated);
   }
 
   /**
@@ -172,11 +191,15 @@ export class ContentLocalizer {
    * The source text of `fields` changed: flag every existing translation of
    * them as outdated (column-sourced entities have no source-locale rows,
    * so every row is a translation). Pass only fields whose value changed.
+   * `sourceLocale` is the locale the columns are written in: `pt-BR` for
+   * catalog entities, the course's for exercises / AI prompts / scenarios
+   * (null = unknown, flag every row).
    */
   async markSourceChanged(
     entityType: TranslatableEntityType,
     entityId: string,
     fields: readonly string[],
+    sourceLocale: string | null = COLUMN_SOURCE_LOCALE,
   ): Promise<void> {
     const translatable = fields.filter((f) =>
       TRANSLATABLE_FIELDS[entityType].includes(f),
@@ -187,7 +210,7 @@ export class ContentLocalizer {
         entityType,
         entityId,
         field: { in: translatable },
-        locale: { not: DEFAULT_LOCALE },
+        ...(sourceLocale ? { locale: { not: sourceLocale } } : {}),
         outdated: false,
       },
       data: { outdated: true },

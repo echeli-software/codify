@@ -258,7 +258,8 @@
       "new": "New course",
       "fields": {
         "title": "Title",
-        "slugHelp": "Kebab-case identifier used in URLs."
+        "slugHelp": "Kebab-case identifier used in URLs.",
+        "sourceLanguageHelp": "Write it in English. English is the source language; add other languages in Translations."
       },
       "createDraft": "Create draft",
       "allStatuses": "All statuses",
@@ -491,6 +492,8 @@
       "promptText": "Prompt shown to the student",
       "contextText": "Context (optional)",
       "contextHelp": "Extra background the student sees above the answer box.",
+      "graderNotes": "Grading notes (optional)",
+      "graderNotesHelp": "What a good answer contains. Only the grader reads this; the student never sees it.",
       "passThreshold": "Pass threshold (%)",
       "passThresholdHelp": "Weighted score needed to pass (0–100).",
       "maxAttempts": "Max attempts",
@@ -805,12 +808,30 @@
         "coins_dailyCaps": "Daily coin caps per source",
         "coins_weeklyPoolCap": "Weekly bonus pool cap",
         "league_zones": "League zone sizes",
-        "boost_surprise": "Surprise XP boosts"
+        "boost_surprise": "Surprise XP boosts",
+        "billing_firstPaymentBonusCoins": "First payment bonus (coins)",
+        "billing_refundWindowDays": "Refund window (days)"
       },
       "rewardFields": {
         "xp": "XP",
         "coins": "Coins",
-        "freeze": "Streak freezes"
+        "freeze": "Streak freezes",
+        "dailyCap": "Daily cap",
+        "LESSON_COMPLETE": "Lesson completion",
+        "cohortSize": "Cohort size",
+        "promote": "Promoted per cohort",
+        "demote": "Demoted per cohort",
+        "minCohortForDemotion": "Smallest cohort with demotion",
+        "chancePct": "Chance (%)",
+        "value": "Multiplier",
+        "minutes": "Duration (minutes)",
+        "maxPerWeek": "Maximum per week",
+        "READING": "Reading",
+        "QUIZ": "Quiz",
+        "EXERCISE": "Exercise",
+        "AI_PROMPT": "AI-graded answer",
+        "SCENARIO": "Scenario",
+        "CAPSTONE": "Final project"
       },
       "rewards": "Rewards",
       "rewardShort": "+{xp} XP · +{coins} coins",
@@ -1209,6 +1230,9 @@
         "ITEM": "Shop items",
         "ITEM_CATEGORY": "Item categories",
         "QUEST": "Quests",
+        "EXERCISE": "Exercises",
+        "AI_PROMPT": "AI prompts",
+        "SCENARIO": "Scenarios",
         "ALL": "All"
       },
       "fields": {
@@ -1216,7 +1240,14 @@
         "description": "Description",
         "name": "Name",
         "contentJson": "Lesson body",
-        "tagline": "Tagline"
+        "tagline": "Tagline",
+        "starterCode": "Starter code",
+        "testNames": "Test names (JSON: test id → name)",
+        "promptText": "Task",
+        "contextText": "Context",
+        "graderNotes": "Grading notes",
+        "rubric": "Rubric (JSON, same criteria as the source)",
+        "graph": "Scenario graph (JSON, same nodes and choices as the source)"
       },
       "statuses": {
         "missing": "Missing",

@@ -1,7 +1,9 @@
 import { Prisma } from '@prisma/client';
 import {
   AccountPurgeService,
+  MAX_GUARDIAN_CONSENT_RETENTION_DAYS,
   PURGED_DISPLAY_NAME,
+  guardianConsentRetentionDays,
   purgedEmail,
 } from './account-purge.service.js';
 
@@ -34,10 +36,21 @@ function fakeDb() {
   const match = (row: Row, where: Row): boolean =>
     Object.entries(where).every(([k, c]) => {
       if (k === 'OR') return (c as Row[]).some((w) => match(row, w));
+      // Relation filter: `{ user: { … } }` on a row with `userId`.
+      if (k === 'user') {
+        const owner = t['user'].find((u) => u['id'] === row['userId']);
+        return !!owner && match(owner, c as Row);
+      }
       const v = row[k];
       if (c && typeof c === 'object' && !(c instanceof Date)) {
-        const cond = c as { lt?: Date; not?: unknown; notIn?: unknown[] };
+        const cond = c as {
+          lt?: Date;
+          lte?: Date;
+          not?: unknown;
+          notIn?: unknown[];
+        };
         if (cond.lt) return v instanceof Date && v < cond.lt;
+        if (cond.lte) return v instanceof Date && v <= cond.lte;
         if ('not' in cond) return v !== cond.not;
         if (cond.notIn) return !cond.notIn.includes(v);
       }
@@ -106,7 +119,12 @@ function seed() {
     db.t['notificationPreference'].push({ userId: id });
     db.t['analyticsEvent'].push({ userId: id });
     db.t['certificate'].push({ userId: id, recipientName: id });
-    db.t['guardianConsent'].push({ userId: id, guardianEmail: `p-${id}@x.io` });
+    db.t['guardianConsent'].push({
+      userId: id,
+      guardianEmail: `p-${id}@x.io`,
+      ip: '10.0.0.7',
+      userAgent: 'UA',
+    });
     db.t['submission'].push({ userId: id, code: 'print(1)', output: 'x' });
     db.t['aiSubmission'].push({
       userId: id,
@@ -150,7 +168,11 @@ describe('AccountPurgeService', () => {
   it('anonymises accounts deleted > 30 days ago and keeps accounting rows', async () => {
     const db = seed();
     const svc = new AccountPurgeService(db.prisma as never);
-    expect(await svc.purgeDue(now)).toEqual({ purged: 1, failed: 0 });
+    expect(await svc.purgeDue(now)).toEqual({
+      purged: 1,
+      failed: 0,
+      guardianConsentsDeleted: 0,
+    });
 
     const gone = db.t['user'].find((u) => u['id'] === 'gone')!;
     expect(gone).toMatchObject({
@@ -213,7 +235,11 @@ describe('AccountPurgeService', () => {
     const svc = new AccountPurgeService(db.prisma as never);
     await svc.purgeDue(now);
     const snapshot = JSON.stringify(db.t);
-    expect(await svc.purgeDue(now)).toEqual({ purged: 0, failed: 0 });
+    expect(await svc.purgeDue(now)).toEqual({
+      purged: 0,
+      failed: 0,
+      guardianConsentsDeleted: 0,
+    });
     expect(await svc.purgeUser('gone', now)).toBe(false);
     expect(await svc.purgeUser('live', now)).toBe(false);
     expect(JSON.stringify(db.t)).toBe(snapshot);
@@ -238,10 +264,89 @@ describe('AccountPurgeService', () => {
       return real(a);
     };
     const svc = new AccountPurgeService(db.prisma as never);
-    expect(await svc.purgeDue(now)).toEqual({ purged: 1, failed: 1 });
+    expect(await svc.purgeDue(now)).toEqual({
+      purged: 1,
+      failed: 1,
+      guardianConsentsDeleted: 0,
+    });
     expect(db.t['user'].find((u) => u['id'] === 'gone2')).toMatchObject({
       email: 'd@x.y',
       purgedAt: null,
+    });
+  });
+
+  describe('guardian confirmation retention', () => {
+    const consents = (db: ReturnType<typeof seed>, id: string) =>
+      db.t['guardianConsent'].filter((r) => r['userId'] === id);
+
+    afterEach(() => {
+      delete process.env['GUARDIAN_CONSENT_RETENTION_DAYS'];
+    });
+
+    it('keeps the record without IP / user agent, then deletes it after the window', async () => {
+      process.env['GUARDIAN_CONSENT_RETENTION_DAYS'] = '90';
+      const db = seed();
+      const svc = new AccountPurgeService(db.prisma as never);
+      await svc.purgeDue(now);
+      expect(consents(db, 'gone')).toEqual([
+        {
+          userId: 'gone',
+          guardianEmail: 'p-gone@x.io',
+          ip: null,
+          userAgent: null,
+        },
+      ]);
+
+      const day89 = new Date(now.getTime() + 89 * DAY);
+      expect((await svc.purgeDue(day89)).guardianConsentsDeleted).toBe(0);
+      expect(consents(db, 'gone')).toHaveLength(1);
+
+      const day90 = new Date(now.getTime() + 90 * DAY);
+      expect((await svc.purgeDue(day90)).guardianConsentsDeleted).toBe(1);
+      expect(consents(db, 'gone')).toHaveLength(0);
+      // Accounts that were never purged keep theirs.
+      expect(consents(db, 'live')).toHaveLength(1);
+    });
+
+    it('setting the window back to 0 removes records kept earlier', async () => {
+      process.env['GUARDIAN_CONSENT_RETENTION_DAYS'] = '365';
+      const db = seed();
+      const svc = new AccountPurgeService(db.prisma as never);
+      await svc.purgeDue(now);
+      expect(consents(db, 'gone')).toHaveLength(1);
+
+      delete process.env['GUARDIAN_CONSENT_RETENTION_DAYS'];
+      const next = new Date(now.getTime() + DAY);
+      expect((await svc.purgeDue(next)).guardianConsentsDeleted).toBe(1);
+      expect(consents(db, 'gone')).toHaveLength(0);
+    });
+
+    it('an explicit 0 (under-12 removal) deletes at once, whatever the setting', async () => {
+      process.env['GUARDIAN_CONSENT_RETENTION_DAYS'] = '365';
+      const db = seed();
+      const svc = new AccountPurgeService(db.prisma as never);
+      await svc.purgeUser('gone', now, { guardianConsentRetentionDays: 0 });
+      expect(consents(db, 'gone')).toHaveLength(0);
+    });
+
+    it('reads the setting conservatively', () => {
+      expect(guardianConsentRetentionDays({})).toBe(0);
+      for (const bad of ['', ' ', '-5', '1.5', 'forever'])
+        expect(
+          guardianConsentRetentionDays({
+            GUARDIAN_CONSENT_RETENTION_DAYS: bad,
+          }),
+        ).toBe(0);
+      expect(
+        guardianConsentRetentionDays({
+          GUARDIAN_CONSENT_RETENTION_DAYS: '180',
+        }),
+      ).toBe(180);
+      expect(
+        guardianConsentRetentionDays({
+          GUARDIAN_CONSENT_RETENTION_DAYS: '999999',
+        }),
+      ).toBe(MAX_GUARDIAN_CONSENT_RETENTION_DAYS);
     });
   });
 });

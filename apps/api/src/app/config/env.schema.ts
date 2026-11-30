@@ -80,6 +80,19 @@ export const envSchema = z
     /** Absolute staff session age in hours (default 12). */
     STAFF_SESSION_MAX_HOURS: z.coerce.number().positive().max(720).optional(),
 
+    // ─── Retention ───────────────────────────────────────────────────────
+    /**
+     * Days a parent / guardian's checkout confirmation is kept after the
+     * account is purged (docs/14 "Minors"). Default 0: deleted with the
+     * account. Up to 3650.
+     */
+    GUARDIAN_CONSENT_RETENTION_DAYS: z.coerce
+      .number()
+      .int()
+      .min(0)
+      .max(3650)
+      .optional(),
+
     // ─── HTTP hardening ──────────────────────────────────────────────────
     /** Comma list of allowed browser origins. Dev default: localhost apps. */
     CORS_ORIGINS: commaList,

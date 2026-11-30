@@ -7,7 +7,7 @@
       "passed": "Mandou bem — rubrica atendida!",
       "placeholder": "Escreva sua resposta…",
       "rubric": "Rubrica",
-      "scoreKeepGoing": "{score}% · continue (aprova com {threshold}%)",
+      "scoreKeepGoing": "{score}% · continue tentando (aprova com {threshold}%)",
       "scorePassed": "{score}% · aprovado",
       "state": {
         "idle": "Ainda não avaliado",

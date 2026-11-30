@@ -13,6 +13,22 @@ export const SUPPORTED_LOCALES = ['pt-BR', 'en-US'] as const;
 export type SupportedLocale = (typeof SUPPORTED_LOCALES)[number];
 export const DEFAULT_LOCALE: SupportedLocale = 'pt-BR';
 
+/**
+ * Language of the text held in an entity's own columns (categories, plans,
+ * badges, items, item categories, quests). English first (docs/11 §3): the
+ * column is the English source and every other language, pt-BR included,
+ * is a `ContentTranslation` row. Not to be confused with `DEFAULT_LOCALE`,
+ * the locale a request falls back to when it states none.
+ */
+export const COLUMN_SOURCE_LOCALE: SupportedLocale = 'en-US';
+
+/**
+ * Locale new courses are written in. Content is authored in English first
+ * and translated afterwards (docs/11 §3), whatever the author's UI
+ * language; a caller may still pass another `sourceLocale` explicitly.
+ */
+export const CONTENT_SOURCE_LOCALE: SupportedLocale = 'en-US';
+
 export function isSupportedLocale(v: unknown): v is SupportedLocale {
   return (
     typeof v === 'string' &&
@@ -30,6 +46,9 @@ export const TRANSLATABLE_ENTITIES = [
   'ITEM',
   'ITEM_CATEGORY',
   'QUEST',
+  'EXERCISE',
+  'AI_PROMPT',
+  'SCENARIO',
 ] as const;
 export type TranslatableEntityType = (typeof TRANSLATABLE_ENTITIES)[number];
 
@@ -47,6 +66,11 @@ export const TRANSLATABLE_FIELDS: Record<
   ITEM: ['name', 'description'],
   ITEM_CATEGORY: ['name'],
   QUEST: ['title'],
+  // Interactive lesson payloads (entityId = their own id). `testNames`,
+  // `rubric` and `graph` are JSON, structure-locked to the source.
+  EXERCISE: ['starterCode', 'testNames'],
+  AI_PROMPT: ['promptText', 'contextText', 'graderNotes', 'rubric'],
+  SCENARIO: ['graph'],
 };
 
 /** Fields the public batch-resolve endpoint may return (no paywalled body). */
@@ -61,6 +85,10 @@ export const PUBLIC_FIELDS: Record<TranslatableEntityType, readonly string[]> =
     ITEM: ['name', 'description'],
     ITEM_CATEGORY: ['name'],
     QUEST: ['title'],
+    // Paywalled, and they carry hidden test names / rubric answers.
+    EXERCISE: [],
+    AI_PROMPT: [],
+    SCENARIO: [],
   };
 
 /** Normalize a locale tag to a supported locale ("en" / "en-GB" → "en-US"). */
@@ -103,7 +131,7 @@ export function explicitRequestLocale(
 /** One entity's source values for {@link localizeValues}. */
 export interface LocalizableEntity {
   id: string;
-  /** Locale of `values`; defaults to `DEFAULT_LOCALE` (column-sourced). */
+  /** Locale of `values`; defaults to `COLUMN_SOURCE_LOCALE` (column-sourced). */
   sourceLocale?: string;
   /** Source text per translatable field; null/'' = nothing to translate. */
   values: Record<string, string | null | undefined>;
@@ -112,6 +140,12 @@ export interface LocalizableEntity {
 export interface LocalizeGroup {
   entityType: TranslatableEntityType;
   items: readonly LocalizableEntity[];
+  /**
+   * Fields the learner never sees (e.g. an AI prompt's judge-only
+   * `graderNotes`): still translated, but a missing translation does not
+   * count as a fallback.
+   */
+  optionalFields?: readonly string[];
 }
 
 export const localizedKey = (
@@ -128,6 +162,8 @@ export interface LocalizedValues {
    * translation in the requested locale (→ `X-Translation-Fallback`).
    */
   fallbackFrom: string | null;
+  /** Keys of the returned translations whose row is marked `outdated`. */
+  outdated: Set<string>;
 }
 
 /**
@@ -138,35 +174,43 @@ export interface LocalizedValues {
  */
 export function localizeValues(
   groups: readonly LocalizeGroup[],
-  rows: readonly Pick<
+  rows: readonly (Pick<
     TranslationRowLike,
     'entityType' | 'entityId' | 'locale' | 'field' | 'value'
-  >[],
+  > &
+    Partial<Pick<TranslationRowLike, 'outdated'>>)[],
   locale: string,
 ): LocalizedValues {
   const found = new Map<string, string>();
+  const outdatedRows = new Set<string>();
   for (const r of rows) {
     if (r.locale !== locale || !r.value) continue;
-    found.set(localizedKey(r.entityType, r.entityId, r.field), r.value);
+    const k = localizedKey(r.entityType, r.entityId, r.field);
+    found.set(k, r.value);
+    if (r.outdated) outdatedRows.add(k);
   }
   const values = new Map<string, string>();
+  const outdated = new Set<string>();
   let fallbackFrom: string | null = null;
   for (const g of groups) {
     const fields = TRANSLATABLE_FIELDS[g.entityType];
+    const optional = new Set(g.optionalFields ?? []);
     for (const e of g.items) {
-      const source = e.sourceLocale ?? DEFAULT_LOCALE;
+      const source = e.sourceLocale ?? COLUMN_SOURCE_LOCALE;
       if (source === locale) continue;
       for (const field of fields) {
         const sourceValue = e.values[field];
         if (sourceValue == null || sourceValue === '') continue;
         const k = localizedKey(g.entityType, e.id, field);
         const t = found.get(k);
-        if (t != null) values.set(k, t);
-        else fallbackFrom ??= source;
+        if (t != null) {
+          values.set(k, t);
+          if (outdatedRows.has(k)) outdated.add(k);
+        } else if (!optional.has(field)) fallbackFrom ??= source;
       }
     }
   }
-  return { values, fallbackFrom };
+  return { values, fallbackFrom, outdated };
 }
 
 /** An entity with its source locale and source-locale field values. */
@@ -178,6 +222,8 @@ export interface SourceEntity {
   label: string;
   /** Source values; null/'' = nothing to translate for that field. */
   sourceValues: Record<string, string | null>;
+  /** AI_PROMPT: the pass threshold a translated rubric is validated with. */
+  passThreshold?: number;
 }
 
 export interface TranslationRowLike {

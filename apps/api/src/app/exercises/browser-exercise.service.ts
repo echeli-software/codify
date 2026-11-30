@@ -3,6 +3,7 @@ import {
   ForbiddenException,
   Injectable,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
 import {
@@ -19,7 +20,9 @@ import {
 } from '../progress/progress.service.js';
 import { toTests } from './exercise-tests.js';
 import { RateLimitedException } from './rate-limit.js';
+import { ContentLocalizer } from '../translations/content-localizer.service.js';
 import {
+  localizeSubmissionView,
   toResultJson,
   toView,
   type SubmissionView,
@@ -46,9 +49,24 @@ export class BrowserExerciseService {
     private readonly prisma: PrismaService,
     private readonly access: AccessService,
     private readonly progress: ProgressService,
+    @Optional() private readonly localizer?: ContentLocalizer,
   ) {}
 
+  /** Records the run; test names come back in the caller's content locale. */
   async record(
+    userId: string,
+    exerciseId: string,
+    body: BrowserResultDto,
+    idempotencyKey?: string,
+  ): Promise<SubmissionView> {
+    return localizeSubmissionView(
+      this.prisma,
+      this.localizer,
+      await this.store(userId, exerciseId, body, idempotencyKey),
+    );
+  }
+
+  private async store(
     userId: string,
     exerciseId: string,
     body: BrowserResultDto,

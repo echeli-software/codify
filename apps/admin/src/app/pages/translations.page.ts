@@ -59,6 +59,9 @@ const ENTITY_TYPES: readonly TranslatableEntityType[] = [
   'ITEM',
   'ITEM_CATEGORY',
   'QUEST',
+  'EXERCISE',
+  'AI_PROMPT',
+  'SCENARIO',
 ];
 const LOCALES: readonly ContentLocale[] = ['pt-BR', 'en-US'];
 const STATUS_VARIANT: Record<TranslationStatus, BadgeVariant> = {

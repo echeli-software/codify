@@ -17,8 +17,10 @@
     margin-top: var(--cdf-space-3);
   }
 
+  // One step below the page title (2xl), so a section heading never
+  // outweighs the title of the lesson it belongs to.
   h2 {
-    font-size: var(--cdf-font-size-2xl);
+    font-size: var(--cdf-font-size-xl);
     font-weight: var(--cdf-font-weight-semibold);
     margin-top: var(--cdf-space-6);
     margin-bottom: var(--cdf-space-2);
@@ -26,7 +28,7 @@
   }
 
   h3 {
-    font-size: var(--cdf-font-size-xl);
+    font-size: var(--cdf-font-size-lg);
     font-weight: var(--cdf-font-weight-semibold);
     margin-top: var(--cdf-space-5);
     margin-bottom: var(--cdf-space-2);

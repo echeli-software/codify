@@ -6,9 +6,11 @@ import {
   Injectable,
   Logger,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
 import type { AiPrompt, LessonType, Prisma } from '@prisma/client';
 import {
+  detailLanguageFor,
   gradeDeterministicCriterion,
   isLlmCriterion,
   scoreRubric,
@@ -31,6 +33,13 @@ import {
   RateLimitedException,
   retryAfterSeconds,
 } from '../exercises/rate-limit.js';
+import { ContentLocalizer } from '../translations/content-localizer.service.js';
+import {
+  aiPromptSourceValues,
+  attachedSourceLocale,
+  localizeAiPrompt,
+  type TranslationMeta,
+} from '../translations/runner-localization.js';
 import { AI_GRADER, type AiGrader } from './ai-grading.provider.js';
 
 /** docs/17: 1 submission / 3 s per prompt. docs/14 §7: 5/min and 60/day per user, across prompts. */
@@ -43,6 +52,8 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 export interface AiPromptInput {
   promptText: string;
   contextText?: string | null;
+  /** Guidance for the judge only; never served to learners. */
+  graderNotes?: string | null;
   rubric: RubricCriterion[];
   passThreshold?: number;
   maxAttempts?: number;
@@ -61,6 +72,8 @@ export interface StudentAiPromptView {
   alreadyPassed: boolean;
   /** Rubric checklist — labels + weights only (configs are hidden). */
   rubric: { id: string; label: string; weight: number }[];
+  /** Locale of the prompt, context and rubric labels (docs/11 §3). */
+  _translation?: TranslationMeta;
 }
 
 export interface GradeResult {
@@ -73,6 +86,20 @@ export interface GradeResult {
   reward?: RewardResult;
   questsCompleted?: CompletedQuest[];
   badgesUnlocked?: UnlockedBadge[];
+  /** Locale of the rubric the answer was graded with (docs/11 §3). */
+  _translation?: TranslationMeta;
+}
+
+/** What grading needs: the source prompt, or the one served in a locale. */
+interface GradedPrompt {
+  /** Locale the prompt and rubric are in; explanations are written in it. */
+  locale?: string | null;
+  rubricJson: unknown;
+  passThreshold: number;
+  promptText: string;
+  contextText: string | null;
+  /** What a good answer contains; goes to the judge, never to the learner. */
+  graderNotes?: string | null;
 }
 
 interface Grade {
@@ -103,19 +130,21 @@ export function normalizeResponseForCache(response: string): string {
 const sha256 = (s: string) =>
   createHash('sha256').update(s, 'utf8').digest('hex');
 
-/** Everything that changes a grade: rubric, threshold and the prompt the LLM sees. */
-export function rubricHash(
-  prompt: Pick<
-    AiPrompt,
-    'rubricJson' | 'passThreshold' | 'promptText' | 'contextText'
-  >,
-): string {
+/**
+ * Everything that changes a grade: rubric, threshold and the prompt the LLM
+ * sees — of the locale actually served, so translations never share cached
+ * grades with the source (or each other).
+ */
+export function rubricHash(prompt: GradedPrompt): string {
   return sha256(
     JSON.stringify({
       rubric: prompt.rubricJson,
       passThreshold: prompt.passThreshold,
       promptText: prompt.promptText,
       contextText: prompt.contextText ?? null,
+      graderNotes: prompt.graderNotes ?? null,
+      // Explanations are written in this locale.
+      locale: prompt.locale ?? null,
     }),
   );
 }
@@ -129,6 +158,7 @@ export class AiGradingService {
     private readonly access: AccessService,
     private readonly progress: ProgressService,
     @Inject(AI_GRADER) private readonly grader: AiGrader,
+    @Optional() private readonly localizer?: ContentLocalizer,
   ) {}
 
   // ─── Admin (ADMIN, or the TEACHER who authors the course) ─────────────
@@ -167,10 +197,22 @@ export class AiGradingService {
       patch.rubric ?? current.rubricJson,
       patch.passThreshold ?? current.passThreshold,
     );
-    return this.prisma.aiPrompt.update({
+    const updated = await this.prisma.aiPrompt.update({
       where: { id },
       data: this.toData(patch, true),
     });
+    // Source text changed: its translations are now outdated (docs/11 §3).
+    const before = aiPromptSourceValues(current);
+    const after = aiPromptSourceValues(updated);
+    const changed = Object.keys(after).filter((f) => after[f] !== before[f]);
+    if (changed.length && this.localizer)
+      await this.localizer.markSourceChanged(
+        'AI_PROMPT',
+        id,
+        changed,
+        await attachedSourceLocale(this.prisma, { aiPromptId: id }),
+      );
+    return updated;
   }
 
   async getAdmin(actor: ApiUser, id: string): Promise<AiPrompt> {
@@ -191,24 +233,50 @@ export class AiGradingService {
     });
   }
 
-  /** Grade a sample response without persisting — lets admins test a rubric. */
+  /**
+   * Grade a sample response without persisting — lets admins test a rubric.
+   * With `locale` the sample is graded with that locale's translated prompt
+   * + rubric, exactly as a student in that locale would be; `_translation`
+   * then says whether the translation was used (`fallback: false`) or the
+   * source stood in for a missing / structurally stale one.
+   */
   async preview(
     actor: ApiUser,
     id: string,
     response: string,
+    locale?: string,
   ): Promise<{
     scorePct: number;
     passed: boolean;
     gradedBy: 'HEURISTIC' | 'LLM';
     results: CriterionResult[];
+    _translation?: TranslationMeta;
   }> {
     const prompt = await this.getAdmin(actor, id);
-    const grade = await this.grade(prompt, response);
+    const sourceLocale = await attachedSourceLocale(this.prisma, {
+      aiPromptId: id,
+    });
+    const served = locale
+      ? await localizeAiPrompt(this.localizer, sourceLocale, prompt, locale)
+      : null;
+    // Without `locale` the sample is graded like a learner in the source
+    // locale: explanations in that language, not the platform default.
+    const grade = await this.grade(
+      served
+        ? {
+            ...served,
+            passThreshold: prompt.passThreshold,
+            locale: served.rubricLocale,
+          }
+        : { ...prompt, locale: sourceLocale },
+      response,
+    );
     return {
       scorePct: grade.scorePct,
       passed: grade.passed,
       gradedBy: grade.gradedBy,
       results: grade.results,
+      ...(served?.translation ? { _translation: served.translation } : {}),
     };
   }
 
@@ -222,7 +290,9 @@ export class AiGradingService {
       where: { id: lessonId, deletedAt: null },
       include: {
         aiPrompt: true,
-        module: { include: { course: { select: { status: true } } } },
+        module: {
+          include: { course: { select: { status: true, sourceLocale: true } } },
+        },
       },
     });
     if (
@@ -240,21 +310,27 @@ export class AiGradingService {
       }),
       this.prisma.aiSubmission.count({ where: { userId, aiPromptId: p.id } }),
     ]);
+    const served = await localizeAiPrompt(
+      this.localizer,
+      lesson.module.course.sourceLocale,
+      p,
+    );
     return {
       id: p.id,
       lessonId,
       lessonType: lesson.type,
-      promptText: p.promptText,
-      contextText: p.contextText,
+      promptText: served.promptText,
+      contextText: served.contextText,
       passThreshold: p.passThreshold,
       maxAttempts: p.maxAttempts,
       attemptsUsed: attempts,
       alreadyPassed: !!passed,
-      rubric: toCriteria(p.rubricJson).map((c) => ({
+      rubric: toCriteria(served.rubricJson).map((c) => ({
         id: c.id,
         label: c.label,
         weight: c.weight,
       })),
+      _translation: served.translation ?? undefined,
     };
   }
 
@@ -291,9 +367,26 @@ export class AiGradingService {
       });
     }
 
-    // Cross-user cache: identical (normalised) answer to the same rubric.
+    // Grade with the prompt + rubric of the locale the student is served
+    // (docs/11 §3): a pt-BR learner answers in Portuguese and is matched
+    // against the Portuguese terms / concepts / judge instruction.
+    const served = await localizeAiPrompt(
+      this.localizer,
+      this.localizer
+        ? await attachedSourceLocale(this.prisma, { aiPromptId })
+        : null,
+      prompt,
+    );
+    const graded: GradedPrompt = {
+      ...served,
+      passThreshold: prompt.passThreshold,
+      locale: served.rubricLocale,
+    };
+
+    // Cross-user cache: identical (normalised) answer to the same rubric —
+    // the one actually used, so locales never share entries.
     const responseHash = sha256(normalizeResponseForCache(response));
-    const rHash = rubricHash(prompt);
+    const rHash = rubricHash(graded);
     const hit = await this.prisma.aiGradeCache.findUnique({
       where: {
         aiPromptId_responseHash_rubricHash: {
@@ -316,7 +409,7 @@ export class AiGradingService {
       };
       cached = true;
     } else {
-      grade = await this.grade(prompt, response);
+      grade = await this.grade(graded, response);
       if (grade.cacheable) {
         await this.prisma.aiGradeCache
           .createMany({
@@ -364,6 +457,7 @@ export class AiGradingService {
       gradedBy: grade.gradedBy,
       cached,
       results: grade.results,
+      ...(served.translation ? { _translation: served.translation } : {}),
     };
 
     if (grade.passed) {
@@ -389,14 +483,18 @@ export class AiGradingService {
 
   // ─── Grading core ─────────────────────────────────────────────────────
 
-  private async grade(prompt: AiPrompt, response: string): Promise<Grade> {
+  private async grade(prompt: GradedPrompt, response: string): Promise<Grade> {
     const criteria = toCriteria(prompt.rubricJson);
     const deterministic: CriterionResult[] = [];
     const llm: RubricCriterion[] = [];
     for (const c of criteria) {
       if (isLlmCriterion(c)) llm.push(c);
       else {
-        const det = gradeDeterministicCriterion(response, c);
+        const det = gradeDeterministicCriterion(
+          response,
+          c,
+          detailLanguageFor(prompt.locale),
+        );
         if (det) deterministic.push(det);
       }
     }
@@ -404,6 +502,8 @@ export class AiGradingService {
       ? await this.grader.judge(response, llm, {
           promptText: prompt.promptText,
           contextText: prompt.contextText,
+          graderNotes: prompt.graderNotes,
+          locale: prompt.locale,
         })
       : { results: [], gradedBy: 'HEURISTIC' as const, fallback: false };
 
@@ -496,6 +596,8 @@ export class AiGradingService {
     if (input.promptText !== undefined) data['promptText'] = input.promptText;
     if (input.contextText !== undefined)
       data['contextText'] = input.contextText;
+    if (input.graderNotes !== undefined)
+      data['graderNotes'] = input.graderNotes;
     if (input.rubric !== undefined)
       data['rubricJson'] = input.rubric as unknown as Prisma.InputJsonValue;
     if (input.passThreshold !== undefined)

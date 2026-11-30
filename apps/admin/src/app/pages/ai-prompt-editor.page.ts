@@ -166,6 +166,22 @@ import { type HasUnsavedChanges, warnOnUnload } from '../core/unsaved-changes';
               {{ 'admin.aiPrompt.contextHelp' | translate }}
             </p>
           </div>
+          <div class="span-all">
+            <label class="form-label" for="ai-grader-notes">{{
+              'admin.aiPrompt.graderNotes' | translate
+            }}</label>
+            <textarea
+              id="ai-grader-notes"
+              class="form-control"
+              rows="3"
+              [(ngModel)]="graderNotes"
+              (ngModelChange)="touch()"
+              aria-describedby="ai-grader-notes-help"
+            ></textarea>
+            <p class="muted small" id="ai-grader-notes-help">
+              {{ 'admin.aiPrompt.graderNotesHelp' | translate }}
+            </p>
+          </div>
           <cdf-form-field
             [label]="'admin.aiPrompt.passThreshold' | translate"
             [help]="'admin.aiPrompt.passThresholdHelp' | translate"
@@ -606,6 +622,7 @@ export class AiPromptEditorPage implements HasUnsavedChanges {
 
   protected promptText = '';
   protected contextText = '';
+  protected graderNotes = '';
   protected passThreshold = 70;
   protected maxAttempts = 0;
   protected newKind: CriterionKind = 'keyword';
@@ -670,6 +687,7 @@ export class AiPromptEditorPage implements HasUnsavedChanges {
         this.promptId.set(prompt.id);
         this.promptText = prompt.promptText;
         this.contextText = prompt.contextText ?? '';
+        this.graderNotes = prompt.graderNotes ?? '';
         this.passThreshold = prompt.passThreshold;
         this.maxAttempts = prompt.maxAttempts;
         this.criteria.set(prompt.rubricJson.map(toDraft));
@@ -735,6 +753,7 @@ export class AiPromptEditorPage implements HasUnsavedChanges {
     const body = {
       promptText: this.promptText.trim(),
       contextText: this.contextText.trim() || null,
+      graderNotes: this.graderNotes.trim() || null,
       rubric: list.map(fromDraft),
       passThreshold: Math.min(
         100,

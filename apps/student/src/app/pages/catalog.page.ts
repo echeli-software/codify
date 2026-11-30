@@ -27,7 +27,12 @@ import {
   type Plan,
 } from '@codify/api-client';
 import { AuthService } from '@codify/auth';
-import { ContentTranslatePipe, I18nService, TranslatePipe } from '@codify/i18n';
+import {
+  ContentTranslatePipe,
+  ContentTranslationService,
+  I18nService,
+  TranslatePipe,
+} from '@codify/i18n';
 import {
   AppSkeleton,
   CourseCard,
@@ -526,6 +531,7 @@ export function plansForCourse(
 export class CatalogPage {
   private readonly coursesClient = inject(CoursesClient);
   private readonly categoriesClient = inject(CategoriesClient);
+  private readonly content = inject(ContentTranslationService);
   private readonly plansClient = inject(PlansClient);
   private readonly i18n = inject(I18nService);
   private readonly auth = inject(AuthService);
@@ -577,7 +583,7 @@ export class CatalogPage {
   protected readonly cards = computed<CourseCardVM[]>(() => {
     const lookup = this.categoryById();
     const plans = this.plans();
-    this.i18n.currentLocale();
+    const locale = this.i18n.currentLocale();
     return this.courses().map((c) => ({
       id: c.id,
       slug: c.slug,
@@ -591,7 +597,18 @@ export class CatalogPage {
       categories: c.categoryIds
         .map((id) => lookup.get(id))
         .filter((x): x is Category => !!x)
-        .map((cat) => ({ id: cat.id, label: cat.name })),
+        // Same translated name as the category tabs (docs/11 §3).
+        .map((cat) => ({
+          id: cat.id,
+          label:
+            this.content.translate(
+              'CATEGORY',
+              cat.id,
+              'name',
+              locale,
+              cat.name,
+            ) ?? cat.name,
+        })),
       plans: plansForCourse(c, plans),
       coverUrl: c.coverUrl ?? null,
       hasFreePreview: c.hasFreePreview === true,

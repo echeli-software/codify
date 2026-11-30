@@ -4,6 +4,7 @@ import {
   Inject,
   Injectable,
   NotFoundException,
+  Optional,
   ServiceUnavailableException,
 } from '@nestjs/common';
 import type { Exercise, Prisma } from '@prisma/client';
@@ -30,6 +31,13 @@ import {
   type RunResponse,
 } from './executor.types.js';
 import { toTests, validateTestCases } from './exercise-tests.js';
+import { ContentLocalizer } from '../translations/content-localizer.service.js';
+import {
+  attachedSourceLocale,
+  exerciseSourceValues,
+  localizeExercise,
+  type TranslationMeta,
+} from '../translations/runner-localization.js';
 
 export interface ExerciseInput {
   language: string;
@@ -61,6 +69,8 @@ export interface StudentExerciseView {
    * re-shows its stored per-test results), or null.
    */
   lastSubmissionId: string | null;
+  /** Locale of `starterCode` + test names (docs/11 §3). */
+  _translation?: TranslationMeta;
 }
 
 /** "Run" (visible tests only) and the admin reference check. */
@@ -80,6 +90,7 @@ export class ExercisesService {
     private readonly prisma: PrismaService,
     private readonly access: AccessService,
     @Inject(CODE_EXECUTOR) private readonly executor: CodeExecutor,
+    @Optional() private readonly localizer?: ContentLocalizer,
   ) {}
 
   // ─── Admin (ADMIN, or the TEACHER who authors the course) ──────────────
@@ -117,10 +128,22 @@ export class ExercisesService {
       visibleTests: patch.visibleTests,
       hiddenTests: patch.hiddenTests,
     });
-    return this.prisma.exercise.update({
+    const updated = await this.prisma.exercise.update({
       where: { id },
       data: this.toData(patch, true),
     });
+    // Source text changed: its translations are now outdated (docs/11 §3).
+    const before = exerciseSourceValues(ex);
+    const after = exerciseSourceValues(updated);
+    const changed = Object.keys(after).filter((f) => after[f] !== before[f]);
+    if (changed.length && this.localizer)
+      await this.localizer.markSourceChanged(
+        'EXERCISE',
+        id,
+        changed,
+        await attachedSourceLocale(this.prisma, { exerciseId: id }),
+      );
+    return updated;
   }
 
   /** Full exercise incl. reference solution + hidden tests — owners only. */
@@ -168,7 +191,9 @@ export class ExercisesService {
       where: { id: lessonId, deletedAt: null },
       include: {
         exercise: true,
-        module: { include: { course: { select: { status: true } } } },
+        module: {
+          include: { course: { select: { status: true, sourceLocale: true } } },
+        },
       },
     });
     if (
@@ -195,17 +220,28 @@ export class ExercisesService {
         select: { id: true },
       }),
     ]);
+    const text = await localizeExercise(
+      this.localizer,
+      lesson.module.course.sourceLocale,
+      ex,
+    );
     return {
       id: ex.id,
       lessonId,
       language: ex.language,
       entryFunction: ex.entryFunction,
-      starterCode: ex.starterCode,
+      starterCode: text.starterCode,
       visibleTests: toTests(ex.visibleTestsJson).map(
-        ({ id, name, args, expected }) => ({ id, name, args, expected }),
+        ({ id, name, args, expected }) => ({
+          id,
+          name: text.testName(id, name),
+          args,
+          expected,
+        }),
       ),
       alreadyPassed: !!passed,
       lastSubmissionId: last?.id ?? null,
+      _translation: text.translation ?? undefined,
     };
   }
 
@@ -222,8 +258,25 @@ export class ExercisesService {
     if (!exercise?.lesson) throw new NotFoundException('Exercise not found');
     await this.assertAccess(userId, exercise.lesson.id);
     this.assertRunnable(exercise.language);
-    return toRunResult(
+    const result = toRunResult(
       await this.execute(exercise, code, toTests(exercise.visibleTestsJson)),
+    );
+    // Test names go back to the student in their content locale.
+    const text = await this.localized(exercise);
+    result.results = result.results.map((r) => ({
+      ...r,
+      name: text.testName(r.id, r.name),
+    }));
+    return result;
+  }
+
+  private async localized(ex: Exercise) {
+    return localizeExercise(
+      this.localizer,
+      this.localizer
+        ? await attachedSourceLocale(this.prisma, { exerciseId: ex.id })
+        : null,
+      ex,
     );
   }
 

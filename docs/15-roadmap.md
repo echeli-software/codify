@@ -386,6 +386,130 @@ Deliverables:
   reminder as a web push, respecting quiet hours. Verified up to the push service (encrypted payload decrypted, shown by the Angular service worker, quiet hours honoured); a real Chrome receiving it through FCM is to be checked on staging.
 - ✅ Admin can filter users by country and age group.
 
+## Phase 15 — Launch courses (November 2026)
+
+**Goal**: the catalog a learner finds on day one. Six courses, 160 lessons,
+written in English (the source) and translated to pt-BR, described in
+[20-launch-courses.md](./20-launch-courses.md) and kept as code in
+`tools/content/`.
+
+Deliverables:
+
+- **Course files**: `tools/content/courses/<slug>.mjs` (English) and
+  `courses/pt-BR/<slug>.mjs` (translation) for Programming Logic with
+  JavaScript, Python Fundamentals, Git and GitHub in Practice, AI for
+  Developers, Communication and Teamwork for Devs, and Tech Career. The
+  first module of each is the free preview.
+- **Check** (`seed-launch-courses.mjs --check`, in CI): each concept taught
+  once in the catalog and used only after it is taught; every reading
+  checked by a quiz; every exercise solution, starter and typical mistake
+  run locally; every AI-graded answer with a sample that passes and one
+  that fails; each translation structurally identical to its source; the
+  plan document generated from the same files.
+- **Seed** (`seed-launch-courses.mjs`): creates or updates the courses in
+  `en-US` through the admin API, stores the pt-BR translations, verifies
+  every reference solution on the code runner and every sample answer (in
+  both languages) through the grader, then publishes. Idempotent.
+- **Translatable interactive lessons** (docs/11 §3): exercises, AI prompts
+  and scenarios are delivered in the learner's locale, and an answer is
+  graded with the rubric of that locale.
+- **Fix found on the way**: exercise test cases lost objects nested in
+  arrays (`args: [[{ … }]]` was stored as `[[[]]]`); the DTO now keeps
+  test JSON as sent.
+
+**Acceptance**:
+
+- ✅ `--check` passes with no warnings for the six courses, source and
+  translation.
+- ✅ The seed creates and publishes all six on a clean database and a
+  second run changes nothing.
+- ✅ A pt-BR learner and an en-US learner each get course, module and
+  lesson text, starter code and test names, AI task and rubric, and
+  scenario dialogue in their language; a Portuguese answer is graded by
+  the Portuguese rubric.
+- ◑ Python exercises verified on the real Judge0 image: checked here with
+  the API's Judge0 executor and harness against a local stand-in running
+  python3; the real Judge0 run happens when the seed runs on staging.
+- ⬜ Cover images (release checklist §9).
+
+## Phase 16 — International first (planned, November 2026)
+
+**Goal**: the product owner decided on 23–24 November 2026 that Codify is
+**international first**: English is the first language and pricing is
+international, with Portuguese (pt-BR) as the second language and
+Brazil-specific payment options kept for Brazilian users. This replaces the
+"Brazil first" stance of the earlier phases.
+
+Deliverables:
+
+- **Language**
+  - Default language is `en-US` everywhere a default exists: new users, the
+    site settings, the i18n fallback, emails and push copy when a user's
+    language is unknown, and the admin app. `pt-BR` is the second language.
+  - Content source language is `en-US`: courses, modules and lessons
+    default to it, and the built-in catalogue (categories, badges, quests,
+    shop items and categories, plans) has English base text with pt-BR
+    translations.
+  - A new user's language comes from the browser or device
+    (`Accept-Language`), falling back to English; their time zone from the
+    device, falling back to UTC.
+  - Scenario dialogue, AI-prompt tasks and rubric labels, and exercise
+    text (starter-code comments, test names) are translatable — delivered
+    in Phase 15.
+- **Payments**
+  - The international currency is **USD**; every plan has USD prices. A
+    plan may also have prices in a regional currency.
+  - Each user has one pricing currency, chosen by the server from their
+    country (docs/15 Phase 14): `BR` → BRL when the plan has BRL prices,
+    everyone else and unknown countries → USD. The plans API returns only
+    that currency's prices; checkout refuses a price in another currency.
+  - Brazil-specific options stay, for the BRL prices only: card
+    instalments, and PIX / Boleto as the annual prepay.
+  - International checkout is card first; Stripe's wallet methods (Apple
+    Pay, Google Pay, Link) are left on.
+  - Admin: new prices default to USD; revenue figures are reported per
+    currency (no FX conversion), USD first.
+  - Store purchases (RevenueCat) are unchanged: the stores localise prices.
+- **Time and place**
+  - No Brazilian default anywhere: the fallback time zone is UTC, not
+    `America/Sao_Paulo`, and a user's zone always comes from their device.
+  - Every scheduled message reaches people at a sensible local time. Jobs
+    that today fire at a fixed UTC hour picked for Brazilian mornings
+    (renewal reminders, reactivation, weekly recap and the like) run hourly
+    and pick users by their local time, like the streak reminder does.
+- **Text and legal**
+  - No Brazil-only wording in the default (English) product text: pricing
+    page, marketing page, emails and store copy speak of USD and cards;
+    PIX, Boleto, instalments and R$ appear only for Brazilian users.
+  - The draft privacy policy and terms become an international base text
+    with regional sections (Brazil / LGPD, EU and UK / GDPR, United States),
+    still drafts for legal review; company details stay placeholders.
+  - The consent banner works for visitors from any region.
+- **Docs** — the design docs say "international first" wherever they said
+  Brazil first (00, 05, 09, 10, 11, 13, 14).
+- **Curriculum** — English source with pt-BR translation: the six launch
+  courses of Phase 15 ([20-launch-courses.md](./20-launch-courses.md)).
+
+For legal review (release checklist §8): international users bring GDPR,
+COPPA and similar rules. In particular the minimum age of 12 was chosen
+under Brazilian law; COPPA sets 13 for the United States, and GDPR lets
+each EU country choose between 13 and 16.
+
+**Acceptance**:
+
+- ⬜ A new account with an unknown browser language is in English; one
+  with `Accept-Language: pt-BR` is in Portuguese.
+- ⬜ A user whose country is not Brazil sees USD prices and cannot check
+  out a BRL price; a Brazilian user sees BRL prices with instalments and
+  PIX / Boleto on the annual plan.
+- ✅ A scenario, an AI-prompt lesson and an exercise show in Portuguese to
+  a pt-BR learner and in English to everyone else (Phase 15).
+- ⬜ Revenue reports show USD and BRL separately.
+- ⬜ A user in Tokyo and a user in Lisbon each get the renewal reminder
+  and the weekly recap during their own daytime.
+- ⬜ The English pricing and legal pages mention nothing Brazil-specific
+  unless the visitor is in Brazil.
+
 ## Future (post-launch backlog)
 
 - Cloudflare Stream video pipeline + video lessons.

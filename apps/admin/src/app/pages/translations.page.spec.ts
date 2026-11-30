@@ -53,6 +53,9 @@ function completeness(): TranslationCompleteness {
     ITEM: counts(0, 4),
     ITEM_CATEGORY: counts(1, 1),
     QUEST: counts(0, 1),
+    EXERCISE: counts(0, 0),
+    AI_PROMPT: counts(0, 0),
+    SCENARIO: counts(0, 0),
     ALL: counts(5, 13),
   };
   return { locales: { 'en-US': perType }, entities: [] };
@@ -138,6 +141,9 @@ describe('TranslationsPage — platform entities', () => {
       'ITEM',
       'ITEM_CATEGORY',
       'QUEST',
+      'EXERCISE',
+      'AI_PROMPT',
+      'SCENARIO',
     ]);
     const el: HTMLElement = fixture.nativeElement;
     const heads = Array.from(el.querySelectorAll('thead th')).map((th) =>
@@ -154,6 +160,9 @@ describe('TranslationsPage — platform entities', () => {
       'Shop items',
       'Item categories',
       'Quests',
+      'Exercises',
+      'AI prompts',
+      'Scenarios',
       'All',
     ]);
     expect(el.textContent).toContain('1/3 done');

@@ -23,6 +23,7 @@ import {
 } from './ai-grading.service.js';
 import {
   CreateAiPromptDto,
+  PreviewDto,
   ResponseDto,
   UpdateAiPromptDto,
 } from './ai-grading.dto.js';
@@ -41,7 +42,8 @@ function toInput(
  * AI-prompt (and CAPSTONE) lessons — docs/17.
  *
  * Admin (ADMIN, or a TEACHER on their own course): create/update/read a
- * prompt + rubric, preview a sample answer. Student: read the prompt
+ * prompt + rubric, preview a sample answer (optionally with a locale's
+ * translated rubric). Student: read the prompt
  * (rubric labels only) and submit; 429 + Retry-After past 1 / 3 s per
  * prompt, 5 / min or 60 / day per user.
  */
@@ -115,9 +117,9 @@ export class AiGradingController {
   preview(
     @CurrentUser() actor: ApiUser,
     @Param('id') id: string,
-    @Body() body: ResponseDto,
+    @Body() body: PreviewDto,
   ) {
-    return this.ai.preview(actor, id, body.response);
+    return this.ai.preview(actor, id, body.response, body.locale);
   }
 
   // ─── Student ────────────────────────────────────────────────────────────

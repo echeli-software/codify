@@ -10,3 +10,4 @@ export * from './lib/streaks.js';
 export * from './lib/earning.js';
 export * from './lib/browser-exercise.js';
 export * from './lib/age.js';
+export * from './lib/runner-translations.js';

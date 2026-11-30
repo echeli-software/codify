@@ -57,7 +57,10 @@ export class UnderAgeDeletionService {
       where: { id: userId, purgedAt: null },
       data: { deletedAt: now, deletionRequestedAt: null, birthDate: null },
     });
-    const purged = await this.purge.purgeUser(userId, now);
+    // Nothing of an under-12 account is kept, whatever the retention setting.
+    const purged = await this.purge.purgeUser(userId, now, {
+      guardianConsentRetentionDays: 0,
+    });
     const identityProvider = await this.clerk.deleteUser(row?.clerkId);
     this.logger.log(
       `User ${userId} removed: under the minimum age (identity provider: ${identityProvider.status})`,

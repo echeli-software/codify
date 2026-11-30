@@ -5,6 +5,7 @@ import {
   Injectable,
   Logger,
   NotFoundException,
+  Optional,
   ServiceUnavailableException,
   UnprocessableEntityException,
 } from '@nestjs/common';
@@ -37,6 +38,11 @@ import {
   type SubmissionEnqueuer,
 } from './submission-queue.js';
 import { toTests } from './exercise-tests.js';
+import { ContentLocalizer } from '../translations/content-localizer.service.js';
+import {
+  attachedSourceLocale,
+  localizeExercise,
+} from '../translations/runner-localization.js';
 
 /** docs/12 §7 + docs/14 §7: 1 submission / 3 s per exercise, 200 / day per user. */
 export const SUBMIT_COOLDOWN_MS = 3000;
@@ -151,6 +157,7 @@ export class SubmissionsService {
     @Inject(CODE_EXECUTOR) private readonly executor: CodeExecutor,
     @Inject(SUBMISSION_ENQUEUER) private readonly enqueuer: SubmissionEnqueuer,
     @Inject(SUBMISSION_TIMINGS) private readonly timings: SubmissionTimings,
+    @Optional() private readonly localizer?: ContentLocalizer,
   ) {}
 
   // ─── Submit ────────────────────────────────────────────────────────────
@@ -219,7 +226,7 @@ export class SubmissionsService {
       );
       await this.process(submission.id);
     }
-    return this.waitForResult(submission.id);
+    return this.localizeView(await this.waitForResult(submission.id));
   }
 
   /** Student view of one of their submissions. */
@@ -227,7 +234,11 @@ export class SubmissionsService {
     const s = await this.prisma.submission.findUnique({ where: { id } });
     if (!s || s.userId !== userId)
       throw new NotFoundException('Submission not found');
-    return { ...toView(s), code: s.code };
+    return this.localizeView({ ...toView(s), code: s.code });
+  }
+
+  private localizeView(view: SubmissionView): Promise<SubmissionView> {
+    return localizeSubmissionView(this.prisma, this.localizer, view);
   }
 
   // ─── Worker ────────────────────────────────────────────────────────────
@@ -406,7 +417,7 @@ export class SubmissionsService {
           'This Idempotency-Key was already used for a different submission',
       });
     }
-    return this.waitForResult(prior.id);
+    return this.localizeView(await this.waitForResult(prior.id));
   }
 
   private async assertWithinLimits(
@@ -485,6 +496,44 @@ export class SubmissionsService {
       },
     });
   }
+}
+
+/**
+ * Test names of a graded view in the caller's content locale (docs/11 §3).
+ * Results are stored with the source names (the worker has no request
+ * locale) and translated by test id on the way out; anonymised hidden
+ * tests (`hidden-N`) match no id and stay as they are.
+ */
+export async function localizeSubmissionView(
+  prisma: PrismaService,
+  localizer: ContentLocalizer | undefined,
+  view: SubmissionView,
+): Promise<SubmissionView> {
+  if (!localizer || !view.results?.length) return view;
+  const ex = await prisma.exercise.findUnique({
+    where: { id: view.exerciseId },
+    select: {
+      id: true,
+      starterCode: true,
+      visibleTestsJson: true,
+      hiddenTestsJson: true,
+    },
+  });
+  if (!ex) return view;
+  const text = await localizeExercise(
+    localizer,
+    await attachedSourceLocale(prisma, { exerciseId: ex.id }),
+    ex,
+  );
+  const named = <T extends { id: string; name: string }>(r: T): T => ({
+    ...r,
+    name: text.testName(r.id, r.name),
+  });
+  return {
+    ...view,
+    results: view.results.map(named),
+    hiddenRevealed: view.hiddenRevealed?.map(named),
+  };
 }
 
 // ─── Pure helpers (exported for tests) ───────────────────────────────────

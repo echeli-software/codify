@@ -3,6 +3,7 @@ import {
   ForbiddenException,
   Injectable,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
 import type { ApiUser } from '../auth/auth.types.js';
 import {
@@ -33,12 +34,21 @@ import { PrismaService } from '../prisma/prisma.service.js';
 import { AccessService } from '../billing/access.service.js';
 import type { RewardResult } from '../gamification/gamification.types.js';
 import { scenarioEndingInfo } from '../progress/scenario-branch.js';
+import { ContentLocalizer } from '../translations/content-localizer.service.js';
+import {
+  attachedSourceLocale,
+  localizeScenario,
+  scenarioSourceValues,
+  type TranslationMeta,
+} from '../translations/runner-localization.js';
 
 export interface StudentScenarioView {
   id: string;
   lessonId: string;
   graph: ScenarioGraph;
   alreadyCompleted: boolean;
+  /** Locale of the graph's text (docs/11 §3). */
+  _translation?: TranslationMeta;
 }
 
 export interface CompleteResult {
@@ -60,6 +70,7 @@ export class ScenariosService {
     private readonly prisma: PrismaService,
     private readonly access: AccessService,
     private readonly progress: ProgressService,
+    @Optional() private readonly localizer?: ContentLocalizer,
   ) {}
 
   // ─── Admin ────────────────────────────────────────────────────────────
@@ -92,15 +103,28 @@ export class ScenariosService {
   ): Promise<Scenario> {
     const existing = await this.prisma.scenario.findUnique({
       where: { id },
-      select: { id: true },
+      select: { id: true, graphJson: true },
     });
     if (!existing) throw new NotFoundException('Scenario not found');
     await assertCanManageAttached(this.prisma, actor, { scenarioId: id });
     this.assertValid(graph);
-    return this.prisma.scenario.update({
+    const updated = await this.prisma.scenario.update({
       where: { id },
       data: { graphJson: graph as unknown as Prisma.InputJsonValue },
     });
+    // Source graph changed: its translations are now outdated (docs/11 §3).
+    if (
+      this.localizer &&
+      scenarioSourceValues(updated)['graph'] !==
+        scenarioSourceValues(existing)['graph']
+    )
+      await this.localizer.markSourceChanged(
+        'SCENARIO',
+        id,
+        ['graph'],
+        await attachedSourceLocale(this.prisma, { scenarioId: id }),
+      );
+    return updated;
   }
 
   async getAdmin(actor: ApiUser, id: string): Promise<Scenario> {
@@ -134,11 +158,17 @@ export class ScenariosService {
       where: { userId, scenarioId: s.id, completed: true },
       select: { id: true },
     });
+    const served = await localizeScenario(
+      this.localizer,
+      lesson.module?.course?.sourceLocale,
+      s,
+    );
     return {
       id: s.id,
       lessonId,
-      graph: s.graphJson as unknown as ScenarioGraph,
+      graph: served.graph,
       alreadyCompleted: !!completed,
+      _translation: served.translation ?? undefined,
     };
   }
 
@@ -147,6 +177,8 @@ export class ScenariosService {
    * completion. Offline plays (docs/16 §7 `scenario_complete`) send an
    * `Idempotency-Key` (a replayed key returns the original run, no new row,
    * no cooldown) and the device `clientTimestamp` for streak attribution.
+   * The run stores the source `outcome`; the response carries it in the
+   * caller's content locale.
    */
   async complete(
     userId: string,
@@ -169,6 +201,16 @@ export class ScenariosService {
     const recordKey = opts.idempotencyKey
       ? `scenario_complete:${userId}:${scenarioId}:${opts.idempotencyKey}`
       : null;
+    // The walk is validated on the SOURCE graph; a served translation has
+    // the same ids and edges, so only the outcome text comes from it.
+    const served = await localizeScenario(
+      this.localizer,
+      lesson.module?.course?.sourceLocale,
+      scenario,
+    );
+    const outcomeOf = (path: string[], fallback?: string) =>
+      walkScenario(served.graph, path).outcome ?? fallback;
+
     const replay = recordKey
       ? await this.replayRun(
           recordKey,
@@ -178,7 +220,8 @@ export class ScenariosService {
           clientTimestamp,
         )
       : null;
-    if (replay) return replay;
+    if (replay)
+      return { ...replay, outcome: outcomeOf(replay.path, replay.outcome) };
 
     const last = await this.prisma.scenarioRun.findFirst({
       where: { userId, scenarioId },
@@ -230,7 +273,8 @@ export class ScenariosService {
           scenarioId,
           clientTimestamp,
         );
-        if (again) return again;
+        if (again)
+          return { ...again, outcome: outcomeOf(again.path, again.outcome) };
       }
       throw err;
     }
@@ -239,7 +283,7 @@ export class ScenariosService {
       runId: run.id,
       completed: walk.completed,
       depth: walk.depth,
-      outcome: walk.outcome,
+      outcome: outcomeOf(choiceIds, walk.outcome),
       path: walk.path,
     };
 

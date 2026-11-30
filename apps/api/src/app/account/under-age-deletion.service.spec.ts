@@ -54,7 +54,9 @@ describe('UnderAgeDeletionService', () => {
       // No deletionRequestedAt → never restorable; the date goes too.
       data: { deletedAt: now, deletionRequestedAt: null, birthDate: null },
     });
-    expect(purge.purgeUser).toHaveBeenCalledWith('u1', now);
+    expect(purge.purgeUser).toHaveBeenCalledWith('u1', now, {
+      guardianConsentRetentionDays: 0,
+    });
     // The Clerk id is read before the purge overwrites it.
     expect(clerk.deleteUser).toHaveBeenCalledWith('user_abc');
   });

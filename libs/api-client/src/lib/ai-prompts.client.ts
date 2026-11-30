@@ -72,6 +72,8 @@ export interface AdminAiPrompt {
   id: string;
   promptText: string;
   contextText: string | null;
+  /** Guidance for the judge only; never served to learners. */
+  graderNotes: string | null;
   rubricJson: RubricCriterion[];
   passThreshold: number;
   maxAttempts: number;
@@ -80,6 +82,7 @@ export interface AdminAiPrompt {
 export interface AiPromptBody {
   promptText: string;
   contextText?: string | null;
+  graderNotes?: string | null;
   rubric: RubricCriterion[];
   passThreshold?: number;
   maxAttempts?: number;
