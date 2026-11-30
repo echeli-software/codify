@@ -1,5 +1,6 @@
-import { Allow, IsArray, IsInt, IsOptional, IsString, Length, Max, Min, ValidateNested } from 'class-validator';
+import { Allow, IsArray, IsIn, IsInt, IsOptional, IsString, Length, Max, Min, ValidateNested } from 'class-validator';
 import { Type } from 'class-transformer';
+import { SUPPORTED_LOCALES } from '../translations/translations.logic.js';
 
 /** A rubric criterion — `config` is free-form JSON kept via @Allow. */
 export class RubricCriterionDto {
@@ -38,4 +39,10 @@ export class UpdateAiPromptDto {
 export class ResponseDto {
   @IsString() @Length(0, 20000)
   response!: string;
+}
+
+/** POST /ai-prompts/:id/preview — `locale` grades with that translation. */
+export class PreviewDto extends ResponseDto {
+  @IsOptional() @IsIn(SUPPORTED_LOCALES)
+  locale?: (typeof SUPPORTED_LOCALES)[number];
 }
