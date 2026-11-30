@@ -195,3 +195,55 @@ Recorded, not built:
   on both sides, and the only cost is one console line. Plan, badge, quest
   and item names needed no change: the API already localises them; only
   category names are resolved by the client.
+
+### Readiness review (2026-11-30)
+
+A last pass over the whole product on a clean local database, with the six
+courses seeded.
+
+**Verified working**
+
+- **Gate:** lint, type check and tests for all 15 projects; course content
+  check; i18n key check; `pnpm audit --prod`; production builds of the
+  API, the admin app and the student app.
+- **Learner journey, end to end** (queues on, code runner on): a new
+  student sets a date of birth, enrolls, and completes the free module of
+  two courses: quizzes (a wrong attempt, then the right one), exercises
+  (starter fails, solution passes on the runner), an AI-graded answer (weak
+  sample rejected, good one accepted, in Portuguese), a scenario played to
+  a good ending with a Portuguese outcome. XP and coins were credited from
+  every source and a badge unlocked; the API logged no error.
+- **Rate limits:** with throttling on, the quiz cooldown and the global
+  limit stopped a script that went faster than a person.
+- **Production guards:** the API refuses to boot in production without the
+  Clerk, Stripe, RevenueCat, Judge0, R2 and e-mail settings; a Stripe
+  event with a bad signature and a RevenueCat call with wrong credentials
+  are rejected.
+- **Student app** at 390 × 844 in pt-BR and en-US and at 1280 × 800: 22
+  screens, no overflow, no raw keys, no console error beyond the expected
+  402 and 404.
+- **Admin app** at 1280 × 800: 23 screens, including the lesson, exercise,
+  AI prompt and scenario editors.
+
+**Found and fixed in this pass**
+
+- The admin Gamification page showed 12 raw translation keys (settings and
+  field names added after the labels were written). Labels added in both
+  languages.
+
+**Known, not blocking**
+
+- One admin unit test (`UsersPage load error › shows the error inline and
+retries`) failed once and passed on the next run: it depends on timing.
+- Three component style sheets are over their 4 kB budget (warnings).
+- The gamification labels are built from server keys at run time, so the
+  static key check cannot see a missing one; a test tying the two lists
+  together would prevent a repeat.
+
+**Verdict.** The code is ready to go to staging. It is not ready for
+production: every remaining gate is in the release checklist and outside
+the repository (accounts and infrastructure, real integrations on staging,
+load and restore drills, legal review of the drafts, store builds). The
+first things staging will tell us that a laptop cannot: Python on the real
+Judge0 image, a browser receiving a web push, and the Clerk, Stripe and
+RevenueCat round trips.
