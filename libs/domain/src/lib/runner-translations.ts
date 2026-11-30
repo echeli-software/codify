@@ -28,9 +28,69 @@ const quoted = (ids: Iterable<string>) =>
   [...ids].map((id) => `"${id}"`).join(', ');
 
 /**
+ * How far a translated word limit may move from the source's: languages
+ * need different word counts for the same answer (Portuguese runs longer
+ * than English), but not a different bar.
+ */
+export const WORD_LIMIT_TRANSLATION_TOLERANCE = 0.25;
+
+/**
+ * What is graded may not change per locale, only its wording: word limits
+ * stay within {@link WORD_LIMIT_TRANSLATION_TOLERANCE} of the source,
+ * regex flags stay the same, every required (`all`) keyword is kept and an
+ * `any` list is never emptied. Terms, patterns and `llm` text are free.
+ */
+function configTranslationIssues(
+  id: string,
+  kind: unknown,
+  src: RubricCriterion['config'] = {},
+  tr: RubricCriterion['config'] = {},
+): string[] {
+  const issues: string[] = [];
+  const count = (v: unknown) =>
+    Array.isArray(v) ? v.filter((t) => String(t ?? '').trim()).length : 0;
+  const wordLimit = (key: 'min' | 'max') => {
+    const want = src[key];
+    const got = tr[key];
+    if (typeof want !== 'number') return;
+    const lo = Math.floor(want * (1 - WORD_LIMIT_TRANSLATION_TOLERANCE));
+    const hi = Math.ceil(want * (1 + WORD_LIMIT_TRANSLATION_TOLERANCE));
+    if (typeof got !== 'number' || got < lo || got > hi)
+      issues.push(
+        `criterion "${id}": ${key} must stay between ${lo} and ${hi} (source ${want}, got ${String(got)})`,
+      );
+  };
+  switch (kind) {
+    case 'minWords':
+      wordLimit('min');
+      break;
+    case 'maxWords':
+      wordLimit('max');
+      break;
+    case 'regex':
+      if ((tr.flags ?? '') !== (src.flags ?? ''))
+        issues.push(
+          `criterion "${id}": flags must stay "${src.flags ?? ''}" (got "${tr.flags ?? ''}")`,
+        );
+      break;
+    case 'keyword':
+      if (count(tr.all) !== count(src.all))
+        issues.push(
+          `criterion "${id}": all must keep ${count(src.all)} required term(s) (got ${count(tr.all)})`,
+        );
+      if (count(src.any) > 0 && count(tr.any) === 0)
+        issues.push(`criterion "${id}": any must keep at least one term`);
+      break;
+  }
+  return issues;
+}
+
+/**
  * A translated rubric: valid on its own (`validateRubric`) and the same
  * criteria as the source — matched by id, with the same `kind` and
- * `weight`. `label` and `config` are free to differ.
+ * `weight`, and a config that grades to the same bar
+ * (`configTranslationIssues`). `label`, keyword terms, regex patterns and
+ * `llm` text may differ.
  */
 export function rubricTranslationIssues(
   source: unknown,
@@ -62,6 +122,10 @@ export function rubricTranslationIssues(
     if (c.weight !== src.weight)
       issues.push(
         `criterion "${c.id}": weight must stay ${String(src.weight)} (got ${String(c.weight)})`,
+      );
+    if (c.kind === src.kind)
+      issues.push(
+        ...configTranslationIssues(c.id, c.kind, src.config, c.config),
       );
     if (typeof c.label !== 'string' || !c.label.trim())
       issues.push(`criterion "${c.id}": label is required`);

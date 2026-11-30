@@ -77,6 +77,61 @@ describe('rubricTranslationIssues', () => {
     expect(issues).toContain('missing criteria from the source rubric: "r3"');
   });
 
+  it('keeps the grading bar: word limits within 25%, required terms, flags', () => {
+    const src = [
+      ...source,
+      {
+        id: 'r4',
+        label: 'Mentions both',
+        weight: 1,
+        kind: 'keyword',
+        config: { all: ['input', 'output'], any: ['loop'] },
+      },
+      {
+        id: 'r5',
+        label: 'Has a number',
+        weight: 1,
+        kind: 'regex',
+        config: { pattern: '\\d+', flags: 'i' },
+      },
+    ];
+    const ok = [
+      ...translated,
+      {
+        id: 'r4',
+        label: 'Cita os dois',
+        weight: 1,
+        kind: 'keyword',
+        config: { all: ['entrada', 'saída'], any: ['laço', 'loop'] },
+      },
+      {
+        id: 'r5',
+        label: 'Tem um número',
+        weight: 1,
+        kind: 'regex',
+        config: { pattern: '\\d+', flags: 'i' },
+      },
+    ];
+    expect(rubricTranslationIssues(src, ok, 60)).toEqual([]);
+
+    const loosened = [
+      { ...ok[0], config: { min: 1 } },
+      ok[1],
+      ok[2],
+      { ...ok[3], config: { all: ['entrada'], any: [] } },
+      { ...ok[4], config: { pattern: '\\d+', flags: '' } },
+    ];
+    const issues = rubricTranslationIssues(src, loosened, 60).join('\n');
+    expect(issues).toContain(
+      'criterion "r1": min must stay between 15 and 25 (source 20, got 1)',
+    );
+    expect(issues).toContain(
+      'criterion "r4": all must keep 2 required term(s)',
+    );
+    expect(issues).toContain('criterion "r4": any must keep at least one term');
+    expect(issues).toContain('criterion "r5": flags must stay "i"');
+  });
+
   it('rejects a rubric that is not valid on its own', () => {
     const bad = [
       { ...translated[0] },
