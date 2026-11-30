@@ -137,7 +137,10 @@ Run on a phone (390 px) and a desktop, in pt-BR and en-US.
 - [ ] Cloudflare WAF, bot protection and the webhook rate limits active
       (infra/README §2, §9).
 - [ ] `pnpm audit --prod` reviewed; no known critical vulnerabilities in
-      runtime dependencies.
+      runtime dependencies. Last run 2026-11-30: clean after pinning
+      `effect` to ≥ 3.22.1 (GHSA-7589-6fvf-x4pw, through Prisma's config
+      loader); CI runs the same check on every push
+      (`infra/ci/audit-check.mjs`). Run it again on release day.
 - [ ] Admin accounts: only the people who need them, each with the right
       role; Clerk MFA enforced for `ADMIN` and `SUPPORT` (docs/14).
 - [ ] Secrets stored only in GitHub environments / Coolify, never in the
@@ -166,9 +169,12 @@ from the public footer, the sign-in screen and Settings.
       plan.
 - [ ] The privacy policy also covers the date of birth, the IP-derived
       country, web push and promotional email (all added in Phase 14).
-- [ ] Decide how long guardian confirmations (`GuardianConsent`) are kept.
-      Today the account purge deletes them with the account; if they must
-      survive as consent records, the purge needs a change.
+- [ ] Decide how long guardian confirmations (`GuardianConsent`) are kept
+      and set `GUARDIAN_CONSENT_RETENTION_DAYS`. The default (0) deletes
+      them with the account; a positive value keeps the record, without IP
+      and user agent, for that many days after the purge (docs/14 §12). No
+      code change is needed either way; the privacy policy must state the
+      period chosen.
 - [ ] Accept or close the under-12 window: for the rest of a Clerk session
       token's life (about 60 s) after an under-12 deletion, a new request
       could create a fresh, empty account. The app signs out before making
@@ -178,16 +184,25 @@ from the public footer, the sign-in screen and Settings.
 
 ## 9. Content, pricing and configuration — Content + Product
 
-- [ ] Launch courses authored, translated and published; demo/seed and QA
-      data removed from production.
+- [ ] Launch courses published. The six pt-BR courses of
+      [docs/20](../20-launch-courses.md) are created with
+      `node tools/scripts/seed-launch-courses.mjs` (ADMIN token in
+      `SEED_TOKEN`; the API needs `JUDGE0_URL` for the Python course): run
+      it on staging, review each course in the student app, then run it on
+      production. Still to do by hand: cover images, and the en-US
+      translations (until then en-US learners see the pt-BR text).
+- [ ] Demo/seed and QA data removed from production (`seed-demo-course`,
+      `seed-python-course` and `seed-soft-skills-course` are for local
+      development only).
 - [ ] Plans and prices final in the admin and synced to Stripe; store
       product ids set for iOS/Android.
 - [ ] Gamification defaults, quest templates, badges and shop catalog
       reviewed.
 - [ ] Feature flags set for launch (`leagues.enabled`, `friends.enabled`,
       `shop.enabled`, any experiments).
-- [ ] Open product decisions settled or explicitly deferred: PROMO
-      notifications, web push, user country field.
+- [x] Open product decisions settled or explicitly deferred: PROMO
+      notifications, web push, user country field. Settled 2026-11-08 and
+      built (docs/15 Phase 14).
 
 ## 10. Mobile — Mobile
 
