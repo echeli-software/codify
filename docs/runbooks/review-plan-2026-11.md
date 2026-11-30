@@ -88,3 +88,85 @@ recommendations instead of being built.
   their column text in pt-BR, the API's default locale, with English
   stored as a translation. Making English the column language for those is
   a data migration of its own; it is listed under Phase 5.
+
+### Phases 2 and 3 — general and security review (2026-11-30)
+
+Done by reading the code and probing a local API seeded with the six
+courses. What was checked:
+
+- **Authorisation on every route** (272 handlers): each is public on
+  purpose, role-gated, or scoped to the caller. A student token gets 403 on
+  every staff route and 404 on unpublished courses, modules, lessons and
+  bundles.
+- **Paywall and answer keys**: a non-subscribed student gets 402/403 on a
+  paid lesson, its offline bundle, exercise, AI prompt and scenario, by
+  lesson and by id; free lessons are served without quiz keys,
+  explanations, hidden tests or solutions; the public translation resolver
+  serves no lesson body and nothing of exercises, prompts or scenarios.
+- **Cross-user access**: another student's submission and notification
+  answer 404; anonymous requests answer 401.
+- **Input and output**: no interpolated raw SQL (the one `Prisma.raw` takes
+  values from a fixed table); HTML sinks limited to sanitised highlighting
+  and allow-listed embed URLs; web-push endpoints allow-listed; certificate
+  SVG escaped; CORS refuses unknown origins; helmet headers present.
+- **Supply chain and containers**: no secrets committed; workflows declare
+  permissions and do not use `pull_request_target`; the API image runs as
+  `node`, the static images on unprivileged nginx; `pnpm audit --prod` is
+  clean after the `effect` pin.
+- **Whole-repo gate**: lint, type check and tests pass for all 15
+  projects.
+
+Found and fixed:
+
+- **Exercise test cases lost nested objects** (earlier in this round).
+- **The grading guide was shown to learners.** The launch courses kept
+  "what a good answer contains" in `contextText`, which the app displays.
+  It now travels as judge-only notes (docs/17).
+- **New courses took the author's UI language as their source.** They now
+  default to English, in the API and the admin app (docs/11 §3).
+- **The README index stopped at doc 16.**
+
+Not checked, and still worth doing before launch: rate limits under load
+(throttling was off on the local instance), the Clerk, Stripe and
+RevenueCat webhook paths against real signatures, and the mobile builds.
+Recommendation not applied: pin GitHub Actions to commit SHAs instead of
+version tags.
+
+### Phase 4 — UX review (2026-11-30)
+
+The student app was walked at 390 × 844 in pt-BR with an automated
+browser: today, catalog, course, every lesson type, paywall, subscription,
+profile, league, friends, shop, avatar, notifications, skills, downloads
+and a missing lesson. No horizontal overflow, no raw translation keys, no
+console errors beyond the expected 402 and 404 responses.
+
+Found and fixed:
+
+- **Section headings were as large as the lesson title.** Content `h2` and
+  `h3` are now one step below it.
+- **Scenario choices were upper-cased** with wide letter spacing, hard to
+  read for a full sentence. They now keep their case, wrap and align to
+  the start (`cdf-app-button [sentence]`).
+- **Criterion explanations were in English** for Portuguese learners
+  ("3 words (need ≥ 40)"). They follow the learner's locale now.
+- **The grading guide above the answer box** (same fix as above).
+
+Not covered: the admin app, the en-US walk, desktop width, dark theme,
+onboarding beyond the birth-date step and screen-reader testing.
+
+### Phase 5 — improvements
+
+Applied: the check and seed tooling for courses, translation parity, the
+`graderNotes` rule (the check refuses grading guidance in learner-visible
+context), English as the default source language.
+
+Recorded, not built:
+
+- Make English the column language of categories, plans, badges, items and
+  quests (today pt-BR, with English as a translation). It needs a data
+  migration and a change of `DEFAULT_LOCALE` semantics.
+- A dedicated `graderNotes` column on `AiPrompt`, editable in the admin,
+  instead of folding the notes into each `llm` instruction.
+- `GET /league/last-week` answers 404 when there is no previous week, which
+  logs a console error on Today; an empty 200 would be quieter.
+- Cover images for the six courses.

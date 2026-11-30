@@ -1,4 +1,5 @@
 import {
+  detailLanguageFor,
   gradeDeterministicCriterion,
   isLlmCriterion,
   MAX_REGEX_INPUT_LENGTH,
@@ -343,5 +344,37 @@ describe('validateRubric', () => {
     expect(validateRubric({} as unknown, 70)).toEqual([
       'rubric must be an array of criteria',
     ]);
+  });
+});
+
+describe('criterion explanations in the learner language', () => {
+  const words = {
+    id: 'w',
+    label: 'Tamanho',
+    weight: 1,
+    kind: 'minWords' as const,
+    config: { min: 40 },
+  };
+  const terms = {
+    id: 'k',
+    label: 'Termos',
+    weight: 1,
+    kind: 'keyword' as const,
+    config: { any: ['entrada', 'parâmetro'] },
+  };
+
+  it('writes Portuguese for a pt locale and English otherwise', () => {
+    expect(detailLanguageFor('pt-BR')).toBe('pt');
+    expect(detailLanguageFor('en-US')).toBe('en');
+    expect(detailLanguageFor(null)).toBe('en');
+    expect(
+      gradeDeterministicCriterion('me ajuda aí', words, 'pt')?.detail,
+    ).toBe('3 palavras (mínimo de 40)');
+    expect(gradeDeterministicCriterion('help me', words)?.detail).toBe(
+      '2 words (need ≥ 40)',
+    );
+    expect(gradeDeterministicCriterion('nada', terms, 'pt')?.detail).toBe(
+      'esperado um destes: entrada, parâmetro',
+    );
   });
 });

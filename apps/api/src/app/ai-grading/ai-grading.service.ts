@@ -10,6 +10,7 @@ import {
 } from '@nestjs/common';
 import type { AiPrompt, LessonType, Prisma } from '@prisma/client';
 import {
+  detailLanguageFor,
   gradeDeterministicCriterion,
   isLlmCriterion,
   scoreRubric,
@@ -90,6 +91,8 @@ export interface GradeResult {
 /** What a grade depends on — the source prompt or its served translation. */
 /** What grading needs: the source prompt, or the one served in a locale. */
 interface GradedPrompt {
+  /** Locale the prompt and rubric are in; explanations are written in it. */
+  locale?: string | null;
   rubricJson: unknown;
   passThreshold: number;
   promptText: string;
@@ -253,7 +256,13 @@ export class AiGradingService {
         )
       : null;
     const grade = await this.grade(
-      served ? { ...served, passThreshold: prompt.passThreshold } : prompt,
+      served
+        ? {
+            ...served,
+            passThreshold: prompt.passThreshold,
+            locale: served.translation?.source,
+          }
+        : prompt,
       response,
     );
     return {
@@ -365,6 +374,7 @@ export class AiGradingService {
     const graded: GradedPrompt = {
       ...served,
       passThreshold: prompt.passThreshold,
+      locale: served.translation?.source,
     };
 
     // Cross-user cache: identical (normalised) answer to the same rubric —
@@ -474,7 +484,11 @@ export class AiGradingService {
     for (const c of criteria) {
       if (isLlmCriterion(c)) llm.push(c);
       else {
-        const det = gradeDeterministicCriterion(response, c);
+        const det = gradeDeterministicCriterion(
+          response,
+          c,
+          detailLanguageFor(prompt.locale),
+        );
         if (det) deterministic.push(det);
       }
     }
@@ -482,6 +496,7 @@ export class AiGradingService {
       ? await this.grader.judge(response, llm, {
           promptText: prompt.promptText,
           contextText: prompt.contextText,
+          locale: prompt.locale,
         })
       : { results: [], gradedBy: 'HEURISTIC' as const, fallback: false };
 

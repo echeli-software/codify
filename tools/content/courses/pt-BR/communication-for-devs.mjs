@@ -188,7 +188,7 @@ const comunicacaoClara = module(
     aiPrompt: {
       promptText:
         'Escreva a mensagem que você publicaria no canal do time para pedir ajuda com esse problema. Ela precisa ser respondível por alguém que não acompanhou nada.',
-      contextText:
+      graderNotes:
         'Uma boa resposta tem de 50 a 150 palavras e contém: o que a pessoa estava fazendo (atualizou uma dependência; tela de login), o que aconteceu contra o que era esperado (tela em branco em vez do formulário), o texto do erro (TypeError ... reading token), o que já tentou (limpar cache, reinstalar dependências), o fato de funcionar na máquina do colega e uma pergunta específica no final. Não deve começar com "posso perguntar?" nem ser só "o login quebrou, alguém ajuda?".',
       passThreshold: 60,
       rubric: [
@@ -646,7 +646,7 @@ const feedback = module(
     aiPrompt: {
       promptText:
         'Escreva o que você diria ou mandaria para o Léo em privado. Use situação, comportamento e impacto, e termine com um próximo passo ou uma pergunta.',
-      contextText:
+      graderNotes:
         'Uma boa resposta tem de 50 a 150 palavras. Descreve o fato concreto (alteração enviada sem rodar os testes, código principal quebrado, terceira vez no mês), o impacto (três pessoas bloqueadas por uma manhã), não usa rótulos sobre a pessoa (descuidado, irresponsável, preguiçoso) nem "sempre/nunca", pede a visão do Léo e propõe ou pede um combinado para evitar a repetição. Tom firme e respeitoso.',
       passThreshold: 60,
       rubric: [
@@ -864,7 +864,7 @@ const feedback = module(
     aiPrompt: {
       promptText:
         'Reescreva o comentário de revisão para que seja respeitoso, específico e útil para a autora: qual é o problema, por que importa e o que ela pode fazer.',
-      contextText:
+      graderNotes:
         'Uma boa resposta tem de 30 a 120 palavras. Fala do código e não da autora, explica o problema (para cada pedido percorre toda a lista de usuários) e o impacto (lentidão com listas grandes, ou leitura mais difícil), sugere uma alternativa (por exemplo organizar os usuários por id antes e buscar direto) ou faz uma pergunta genuína, e indica se é bloqueio ou sugestão. Não contém insulto, ironia nem ordens secas como "refaz".',
       passThreshold: 60,
       rubric: [
@@ -1751,7 +1751,7 @@ const prazosEClientes = module(
     aiPrompt: {
       promptText:
         'Escreva a mensagem para a Sandra. Ela precisa terminar de ler sabendo o que aconteceu, se já acabou, o que acontece com os clientes afetados e quando.',
-      contextText:
+      graderNotes:
         'Uma boa resposta tem de 60 a 140 palavras e é escrita para uma pessoa não técnica: diz o impacto em termos do negócio (frete cobrado duas vezes, cerca de 40 pedidos, durante umas 3 horas), afirma que já foi corrigido, informa o reembolso e o prazo (até 2 dias úteis), assume a responsabilidade ou pede desculpas e, de preferência, oferece um próximo contato (lista dos pedidos, confirmação dos reembolsos). Não usa jargão sem tradução (deploy, endpoint, hotfix, rollback, regressão) nem minimiza ("pequena instabilidade").',
       passThreshold: 60,
       rubric: [
@@ -1972,7 +1972,7 @@ const prazosEClientes = module(
     aiPrompt: {
       promptText:
         'Escreva as duas mensagens, identificando cada uma. Mensagem 1, para a Marina, sobre o prazo. Mensagem 2, para o Otávio, em privado, sobre os comentários da revisão.',
-      contextText:
+      graderNotes:
         'Resposta esperada: de 120 a 300 palavras, com as duas mensagens separadas. Mensagem 1 (Marina): começa pelo ponto principal (sexta não fecha), dá a causa em uma frase (a transportadora mudou o acesso à API), a nova estimativa (terça), pelo menos uma opção (versão reduzida na sexta ou tudo na terça), pede uma decisão e, de preferência, marca o próximo aviso. Não é longa nem defensiva. Mensagem 2 (Otávio): reconhece o que ajudou, descreve o comportamento concreto (cita ou descreve os comentários), o impacto em você, sem rótulos como "grosso" ou "arrogante", e faz um pedido claro para as próximas revisões ou pergunta a visão dele.',
       passThreshold: 60,
       rubric: [

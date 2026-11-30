@@ -60,6 +60,7 @@ const SIZE_TO_ION: Record<AppButtonSize, 'small' | 'default' | 'large'> = {
       [attr.aria-expanded]="ariaExpanded()"
       [attr.aria-controls]="ariaControls()"
       [strong]="kind() === 'primary'"
+      [class.cdf-button--sentence]="sentence()"
       (click)="onClick($event)"
     >
       @if (loading()) {
@@ -77,6 +78,11 @@ export class AppButton {
   readonly disabled = input(false);
   readonly loading = input(false);
   readonly fullWidth = input(false);
+  /**
+   * The label is a sentence the user reads (a dialogue choice, an answer),
+   * not a short action: keep its case, let it wrap and align it to the start.
+   */
+  readonly sentence = input(false);
   /** Accessible name — required for icon-only buttons. */
   readonly ariaLabel = input<string | null>(null);
   /** Disclosure state for buttons that open a sheet / menu. */

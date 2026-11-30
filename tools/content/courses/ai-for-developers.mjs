@@ -503,7 +503,7 @@ const promptsThatWork = module(
     aiPrompt: {
       promptText:
         'Write the prompt you would send to an AI assistant to get a JavaScript function that validates a postal code (5 digits, optionally followed by a hyphen and 4 more digits). Write the request, not the function.',
-      contextText:
+      graderNotes:
         'The learner has just studied the parts of a prompt (goal, context, constraints, format, example). A good answer is a prompt of 50 to 150 words that: names the language (JavaScript); describes the input (a string) and the return value (true or false); explains the rule of the optional hyphen plus 4 digits after the first 5; gives at least one input/output example or an edge case; and states some constraint or answer format (no libraries, the function only, with comments and so on). If the learner writes the function instead of the prompt, the answer does not do the task.',
       passThreshold: 60,
       rubric: [
@@ -685,7 +685,7 @@ const promptsThatWork = module(
     aiPrompt: {
       promptText:
         'Rewrite the prompt "do some login code for me" so that an AI assistant can generate the function your colleague needs. Use the parts of a good prompt and include input and output examples.',
-      contextText:
+      graderNotes:
         'The learner knows the parts of a prompt (goal, context, constraints, format, example) and the technique of giving input/output examples. A good answer is a prompt of 60 to 180 words that: names the function validateLogin(email, password) and the JavaScript language; describes the returned object { ok, error }; gives both rules (email with an @ and text before and after it; password with at least 8 characters); makes clear it is format validation only; and includes at least two example calls with the expected return value, preferably one valid and one invalid. If the learner writes the function instead of the prompt, the answer does not do the task.',
       passThreshold: 60,
       rubric: [
@@ -1151,7 +1151,7 @@ const programmingWithAi = module(
     aiPrompt: {
       promptText:
         'Write the message you would send to an AI assistant to ask for help with this error. Include everything it needs to answer well and ask it to explain the cause, not just fix it.',
-      contextText:
+      graderNotes:
         'The learner studied what to paste into a debugging request: the full error message, the smallest code snippet, expected versus actual, what was already tried; and to ask for the cause and hypotheses instead of only the fix. The error in the exercise is TypeError: Cannot read properties of undefined (reading \'name\'), caused by an order without the customer field. A good answer (60 to 200 words) includes the error message, the code of the function or the relevant snippet, what was expected (["Ana", "Kai"]) and what happened, what was already investigated (console.log, the order with id 2) and ends by asking for an explanation of the cause. An answer such as "my code throws an error, fix it" does not do the task.',
       passThreshold: 60,
       rubric: [
@@ -1680,7 +1680,7 @@ const usingAiResponsibly = module(
     aiPrompt: {
       promptText:
         'Describe, in an organized text, how you would build the function shippingCost(postalCode, weightKg) with the help of an AI assistant: the context and prompt you would give, the test cases you define beforehand, how you review the result, what you do not share and how you make sure you understand the final code.',
-      contextText:
+      graderNotes:
         'Final project of the AI for Developers course. The learner must NOT hand in the function, but the work plan. Rules of the task: a postal code starting with "0" or "1" has a base cost of 10, all others 20; up to 5 kg (inclusive) only the base, above that add 2 per extra kg; a postal code without exactly 5 digits or a weight less than or equal to zero returns null. A good answer (150 to 350 words) covers the five points: (1) a prompt with the language, the name and parameters of the function, the rules, examples and the answer format; (2) test cases defined before the code, from the rules, including edges such as exactly 5 kg, 6 kg, an invalid postal code and zero weight, with correct expected values; (3) review: compare against each rule, check the limits, check that the methods exist, run the tests, do not accept tests written from the code; (4) do not share the API key or the real customer addresses, using made-up data instead; (5) understanding: ask for an explanation, explain it back in their own words, be able to change or redo it without help. Reward concrete answers and penalize generalities such as "I would test it well" or "I would be careful".',
       passThreshold: 60,
       rubric: [

@@ -526,7 +526,7 @@ const yourShowcase = module(
     aiPrompt: {
       promptText:
         'Write the opening section of the README of the "Expense Tracker" project: what it is, who it is for, main features, technologies used and how to open or run it. Use between 50 and 250 words.',
-      contextText:
+      graderNotes:
         'The project is a web app to record expenses by category and see the total for the month, made with HTML, CSS and JavaScript, with data saved in the browser and published online. A good answer opens by saying what the project does in plain language, says who it is for, lists 2 to 4 concrete features, names the technologies and explains how to open it (link) or run it (open the file in the browser). It should be specific, with no empty adjectives such as "modern" or "complete", and have between 50 and 250 words. The link can be a placeholder such as "project link".',
       passThreshold: 60,
       rubric: [
@@ -668,7 +668,7 @@ const yourShowcase = module(
     aiPrompt: {
       promptText:
         'Rewrite "I worked in customer service at a store" as 2 or 3 résumé bullet points for someone moving into tech, using the facts in the briefing. Maximum of 70 words.',
-      contextText:
+      graderNotes:
         'Facts available: 2 years at the store, about 40 customers served a day, created a spreadsheet that cut the time needed to find orders, trained 2 new employees. A good answer has 2 or 3 short bullets, each starting with an action verb in the past tense (served, created, trained), includes at least one number and one result, and highlights what is relevant to a technology team: organizing a process, building a tool (the spreadsheet) and the ability to teach. It must not invent facts or numbers that are not in the briefing, or go over 70 words.',
       passThreshold: 60,
       rubric: [
@@ -1061,7 +1061,7 @@ const hiringProcess = module(
     aiPrompt: {
       promptText:
         'Answer in STAR format the question: "Tell me about a time when you had to learn something new quickly." Use a real story of yours (studies, project or previous job), in the first person, with 60 to 220 words.',
-      contextText:
+      graderNotes:
         'The answer must tell ONE specific story, not describe qualities in general. It must contain: the context (where and when, what had to be learned and the deadline or pressure involved), the actions the person took to learn (in the first person: I studied, I practiced, I asked, I built), and a concrete result with something learned. The story can be from any field; it does not have to be about technology. Expected size: 60 to 220 words, the equivalent of one or two minutes of speech.',
       passThreshold: 60,
       rubric: [
@@ -2197,7 +2197,7 @@ const first90Days = module(
     aiPrompt: {
       promptText:
         'Write your plan for the next 90 days in search of a first job: target area and why, what you will study, which project you will build or finish, how you will improve your résumé and profile, how many applications and networking actions you will do a week and how you will measure progress. Minimum of 120 words.',
-      contextText:
+      graderNotes:
         'Final assignment of the "Tech Career" course. A good answer: (1) chooses ONE target area (front-end, back-end, data, mobile, QA, DevOps, security...) and justifies it with personal taste and/or jobs observed; (2) lists what to study in a coherent order, fundamentals before frameworks; (3) describes one or two specific projects, small in scope, with the intention of finishing, publishing and writing the README; (4) includes actions for the résumé, LinkedIn/GitHub and networking (communities, events, messages); (5) sets weekly goals with numbers (hours, applications, contacts); (6) explains how and when progress will be checked (weekly review, application spreadsheet). It must be realistic for the routine the person describes and must not promise a deadline for being hired. It can be organized by month or by topic. Minimum of 120 words.',
       passThreshold: 60,
       rubric: [

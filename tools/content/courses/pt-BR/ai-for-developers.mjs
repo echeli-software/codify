@@ -507,7 +507,7 @@ const prompts = module(
     aiPrompt: {
       promptText:
         'Escreva o prompt que você enviaria a um assistente de IA para obter uma função em JavaScript que valida um CEP brasileiro (8 dígitos, com hífen opcional depois do quinto). Escreva o pedido, não a função.',
-      contextText:
+      graderNotes:
         'O aluno acabou de aprender as partes de um prompt (objetivo, contexto, restrições, formato, exemplo). Uma boa resposta é um prompt de 50 a 150 palavras que: diz a linguagem (JavaScript); descreve a entrada (uma string) e o retorno (true ou false); explica a regra do hífen opcional depois do quinto dígito; traz ao menos um exemplo de entrada e saída ou um caso de borda; e declara alguma restrição ou formato de resposta (sem bibliotecas, só a função, com comentários etc.). Se o aluno escrever a função em vez do prompt, a resposta não atende à tarefa.',
       passThreshold: 60,
       rubric: [
@@ -692,7 +692,7 @@ const prompts = module(
     aiPrompt: {
       promptText:
         'Reescreva o prompt "faz um código de login aí" para que um assistente de IA consiga gerar a função de que o seu colega precisa. Use as partes de um bom prompt e inclua exemplos de entrada e saída.',
-      contextText:
+      graderNotes:
         'O aluno conhece as partes de um prompt (objetivo, contexto, restrições, formato, exemplo) e a técnica de dar exemplos de entrada e saída. Uma boa resposta é um prompt de 60 a 180 palavras que: nomeia a função validarLogin(email, senha) e a linguagem JavaScript; descreve o objeto de retorno { ok, erro }; traz as duas regras (e-mail com @ e texto antes e depois; senha com pelo menos 8 caracteres); deixa claro que é só validação de formato; e inclui pelo menos dois exemplos de chamada com o retorno esperado, de preferência um válido e um inválido. Se o aluno escrever a função em vez do prompt, a resposta não atende à tarefa.',
       passThreshold: 60,
       rubric: [
@@ -1235,7 +1235,7 @@ function applyDiscount(total, coupon) {
     aiPrompt: {
       promptText:
         'Escreva a mensagem que você enviaria a um assistente de IA para pedir ajuda com esse erro. Inclua tudo o que ele precisa para responder bem e peça que explique a causa, não só que conserte.',
-      contextText:
+      graderNotes:
         'O aluno aprendeu o que colar em um pedido de depuração: mensagem de erro completa, trecho mínimo de código, esperado versus acontecido, o que já tentou; e a pedir a causa e hipóteses em vez de só o conserto. O erro do exercício é TypeError: Cannot read properties of undefined (reading \'nome\'), causado por um pedido sem o campo cliente. Uma boa resposta (60 a 200 palavras) inclui a mensagem de erro, o código da função ou o trecho relevante, o que era esperado (["Ana", "Caio"]) e o que aconteceu, o que já foi investigado (console.log, pedido de id 2) e termina pedindo explicação da causa. Uma resposta como "meu código dá erro, conserta" não atende.',
       passThreshold: 60,
       rubric: [
@@ -1760,7 +1760,7 @@ const responsabilidade = module(
     aiPrompt: {
       promptText:
         'Descreva, em um texto organizado, como você faria a função calcularFrete(cep, pesoKg) com a ajuda de um assistente de IA: o contexto e o prompt que daria, os casos de teste que define antes, como revisa o resultado, o que não compartilha e como garante que entende o código final.',
-      contextText:
+      graderNotes:
         'Projeto final do curso IA para Desenvolvedores. O aluno NÃO deve entregar a função, e sim o plano de trabalho. Regras da tarefa: CEP começando com "0" ou "1" tem frete base 10, os demais 20; até 5 kg (inclusive) só o base, acima disso soma 2 por kg excedente; CEP sem exatamente 8 dígitos ou peso menor ou igual a zero devolve null. Uma boa resposta (150 a 350 palavras) cobre os cinco pontos: (1) prompt com linguagem, nome e parâmetros da função, as regras, exemplos e formato da resposta; (2) casos de teste definidos antes do código, a partir das regras, incluindo bordas como exatamente 5 kg, 6 kg, CEP inválido e peso zero, com valores esperados corretos; (3) revisão: comparar com cada regra, conferir os limites, checar se os métodos existem, rodar os testes, não aceitar testes escritos a partir do código; (4) não compartilhar a chave da API nem os endereços reais de clientes, usando dados inventados; (5) entendimento: pedir explicação, explicar de volta com as próprias palavras, conseguir alterar ou refazer sem ajuda. Valorize respostas concretas e penalize generalidades como "eu testaria bem" ou "tomaria cuidado".',
       passThreshold: 60,
       rubric: [

@@ -75,3 +75,14 @@ client-side and `POST /scenarios/:id/complete` records each play-through. The
 - **Structured rubric / visual scenario-graph builders** — admin editors use
   validated JSON for the rubric + graph (consistent with the exercise editor);
   drag-and-drop builders are a future enhancement.
+
+## Learner-facing text and judge-only notes (2026-11)
+
+- `contextText` is shown to the learner above the answer box and is also
+  sent to the judge. It must never describe what a good answer contains.
+- Grading guidance belongs in the `instruction` of the `llm` criteria: a
+  criterion's `config` is never served to learners. The launch-course seed
+  appends each lesson's `graderNotes` there.
+- The one-line explanation under each criterion is written in the locale
+  the learner is served: the deterministic checks (`detailLanguageFor`,
+  English or Portuguese) and the judge, which is told the task's locale.

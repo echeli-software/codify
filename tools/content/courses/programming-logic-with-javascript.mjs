@@ -3042,7 +3042,7 @@ for (const order of orders) {
     aiPrompt: {
       promptText:
         'Describe in plain English, without writing code, the algorithm of the movie theater ticket booth. The program receives the age of each person in a group, the price of a full ticket and the day of the week, and answers the total to pay. Rules: people under 12 and people aged 60 or over pay half price; everyone else pays full price; on Wednesdays everybody pays half. Your answer must say: (1) what the inputs are and the type of each one; (2) the steps in order up to the final amount; (3) where there are decisions and where there is repetition; (4) which functions you would create, with what each one receives and returns.',
-      contextText:
+      graderNotes:
         'The person answering is a beginner finishing an introductory course on programming logic with JavaScript (variables, conditionals, loops, arrays, objects and functions). Expect a text of 80 to 250 words, as prose or a numbered list, with no code. Precise technical vocabulary is not required: what matters is that the steps are clear, come in an order that works and reach the right amount. Check example: ages 8, 30 and 65, a $40 ticket, on a Saturday, total of $80 (20 + 40 + 20); on a Wednesday, total of $60.',
       passThreshold: 60,
       rubric: [

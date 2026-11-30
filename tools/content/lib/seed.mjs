@@ -226,8 +226,25 @@ async function seedExercise(api, lesson, spec, opts) {
     );
 }
 
-const rubricWithIds = (rubric) =>
-  rubric.map((c, i) => ({ id: `r${i + 1}`, ...c }));
+/**
+ * Rubric as the API stores it. `graderNotes` (what a good answer contains)
+ * are for the judge only, so they go into the instruction of each `llm`
+ * criterion: the API never serves a criterion's config to learners, while
+ * `contextText` is shown to them.
+ */
+const rubricWithIds = (rubric, graderNotes) =>
+  rubric.map((c, i) => ({
+    id: `r${i + 1}`,
+    ...c,
+    ...(c.kind === 'llm' && graderNotes
+      ? {
+          config: {
+            ...c.config,
+            instruction: `${c.config.instruction}\n\nGrading notes: ${plain(graderNotes)}`,
+          },
+        }
+      : {}),
+  }));
 
 /** Grade the two sample answers; `locale` picks a translated rubric. */
 async function checkSamples(api, id, title, samples, locale) {
@@ -256,7 +273,7 @@ async function seedAiPrompt(api, lesson, spec, opts) {
     promptText: plain(a.promptText),
     contextText: plain(a.contextText ?? ''),
     passThreshold: a.passThreshold,
-    rubric: rubricWithIds(a.rubric),
+    rubric: rubricWithIds(a.rubric, a.graderNotes),
     ...(a.maxAttempts ? { maxAttempts: a.maxAttempts } : {}),
   };
   const existing = await api.find(`/lessons/${lesson.id}/ai-prompt/admin`);
@@ -285,7 +302,7 @@ async function seedAiPrompt(api, lesson, spec, opts) {
       id,
       locale,
       'rubric',
-      rubricWithIds(t.rubric),
+      rubricWithIds(t.rubric, t.graderNotes),
     );
   }
   if (opts.verify === false) return;

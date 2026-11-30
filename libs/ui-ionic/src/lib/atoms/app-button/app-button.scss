@@ -13,3 +13,21 @@
   --padding-start: var(--cdf-space-4);
   --padding-end: var(--cdf-space-4);
 }
+
+// Sentence labels (scenario choices): readable case, wrapping, start-aligned.
+ion-button.cdf-button--sentence {
+  --padding-top: var(--cdf-space-3);
+  --padding-bottom: var(--cdf-space-3);
+  height: auto;
+  min-height: 44px;
+  text-transform: none;
+  letter-spacing: normal;
+  white-space: normal;
+  text-align: start;
+  line-height: 1.4;
+
+  &::part(native) {
+    justify-content: flex-start;
+    white-space: normal;
+  }
+}

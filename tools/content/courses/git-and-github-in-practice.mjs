@@ -1297,7 +1297,7 @@ index 7c1e2aa..b94d0f3 100644
     aiPrompt: {
       promptText:
         'Write the commit message for the change shown in the diff: a short title and, after a blank line, a body of 1 or 2 lines explaining the problem that existed and what happens now.',
-      contextText:
+      graderNotes:
         'The learner is a Git beginner who has just studied good commit messages (imperative verb at the start of the title, short title, body with the why, one subject per commit; Conventional Commits is optional and accepted). The diff replaces `item.quantity > 1` with `item.quantity >= 1` in the calculateTotal function: the coupon discount was ignored when the quantity of the item was 1. Expected answer: 15 to 60 words, in English. Do not demand a single verb form: "Fix", "Fixes" and "fix:" are acceptable, although the imperative is preferred. Vague messages ("fix bug", "tweaks") or ones that only repeat the diff ("change > to >=") without stating the effect do not meet the bar.',
       passThreshold: 60,
       rubric: [
@@ -1750,7 +1750,7 @@ git branch -d fix/cart-total-with-coupon`,
     aiPrompt: {
       promptText:
         'Describe step by step, with the Git commands, the complete flow to fix the text "Place odrer" in src/cart.html: from an up-to-date main to the merged pull request and the final cleanup. Include the branch name, the commit message and what you would write in the pull request.',
-      contextText:
+      graderNotes:
         'Final project of a Git and GitHub course for beginners. The learner studied GitHub flow: git switch main, git pull, git switch -c <branch>, edit, git status/diff, git add, git commit -m, git push -u origin <branch>, open the PR on GitHub (title, description, review, CI), merge the PR, and then git switch main, git pull, git branch -d. They also studied good commit messages (imperative verb, short and specific title, the why). Accept git checkout -b in place of git switch -c and reasonable variations in order. Expected answer: 100 to 300 words. Do not demand a single format; judge whether the flow is complete, in the right order, and whether each step has a reason. Fail answers that commit directly to main, skip the pull request or use push --force.',
       passThreshold: 60,
       rubric: [

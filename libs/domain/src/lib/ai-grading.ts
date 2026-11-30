@@ -218,10 +218,61 @@ export function compileCriterionRegex(
  * (those are the provider's job). Unknown kinds and misconfigured criteria
  * fail closed.
  */
+/** Languages the one-line criterion explanations are written in. */
+export type DetailLanguage = 'en' | 'pt';
+
+/** `pt` for any Portuguese locale tag, `en` otherwise. */
+export function detailLanguageFor(
+  locale: string | null | undefined,
+): DetailLanguage {
+  return locale?.toLowerCase().startsWith('pt') ? 'pt' : 'en';
+}
+
+/** The explanations a learner reads under each criterion (docs/17). */
+const DETAIL: Record<
+  DetailLanguage,
+  {
+    noKeywords: string;
+    mentions: string;
+    missing: (terms: string) => string;
+    expectedOneOf: (terms: string) => string;
+    patternUnusable: (problem: string) => string;
+    patternMatched: string;
+    patternNotFound: string;
+    wordsMin: (n: number, min: number) => string;
+    wordsMax: (n: number, max: number) => string;
+  }
+> = {
+  en: {
+    noKeywords: 'criterion has no keywords configured',
+    mentions: 'mentions the expected terms',
+    missing: (t) => `missing: ${t}`,
+    expectedOneOf: (t) => `expected one of: ${t}`,
+    patternUnusable: (p) => `pattern unusable: ${p}`,
+    patternMatched: 'pattern matched',
+    patternNotFound: 'pattern not found',
+    wordsMin: (n, min) => `${n} words (need ≥ ${min})`,
+    wordsMax: (n, max) => `${n} words (need ≤ ${max})`,
+  },
+  pt: {
+    noKeywords: 'o critério não tem termos configurados',
+    mentions: 'menciona os termos esperados',
+    missing: (t) => `faltou: ${t}`,
+    expectedOneOf: (t) => `esperado um destes: ${t}`,
+    patternUnusable: (p) => `padrão inutilizável: ${p}`,
+    patternMatched: 'padrão encontrado',
+    patternNotFound: 'padrão não encontrado',
+    wordsMin: (n, min) => `${n} palavras (mínimo de ${min})`,
+    wordsMax: (n, max) => `${n} palavras (máximo de ${max})`,
+  },
+};
+
 export function gradeDeterministicCriterion(
   response: string,
   c: RubricCriterion,
+  language: DetailLanguage = 'en',
 ): CriterionResult | null {
+  const msg = DETAIL[language];
   if (c.kind === 'llm') return null;
   const base = { id: c.id, label: c.label, weight: c.weight };
   const text = normalizeForMatch(response);
@@ -234,7 +285,7 @@ export function gradeDeterministicCriterion(
         return {
           ...base,
           passed: false,
-          detail: 'criterion has no keywords configured',
+          detail: msg.noKeywords,
         };
       }
       const missingAll = all.filter(
@@ -245,10 +296,10 @@ export function gradeDeterministicCriterion(
         any.some((k) => text.includes(normalizeForMatch(k)));
       const passed = missingAll.length === 0 && hasAny;
       const detail = passed
-        ? 'mentions the expected terms'
+        ? msg.mentions
         : missingAll.length
-          ? `missing: ${missingAll.join(', ')}`
-          : `expected one of: ${any.join(', ')}`;
+          ? msg.missing(missingAll.join(', '))
+          : msg.expectedOneOf(any.join(', '));
       return { ...base, passed, detail };
     }
     case 'regex': {
@@ -260,7 +311,7 @@ export function gradeDeterministicCriterion(
         return {
           ...base,
           passed: false,
-          detail: `pattern unusable: ${problem}`,
+          detail: msg.patternUnusable(String(problem)),
         };
       const passed = re.test(
         response.normalize('NFKD').slice(0, MAX_REGEX_INPUT_LENGTH),
@@ -268,7 +319,7 @@ export function gradeDeterministicCriterion(
       return {
         ...base,
         passed,
-        detail: passed ? 'pattern matched' : 'pattern not found',
+        detail: passed ? msg.patternMatched : msg.patternNotFound,
       };
     }
     case 'minWords': {
@@ -277,7 +328,7 @@ export function gradeDeterministicCriterion(
       return {
         ...base,
         passed: n >= min,
-        detail: `${n} words (need ≥ ${min})`,
+        detail: msg.wordsMin(n, min),
       };
     }
     case 'maxWords': {
@@ -286,7 +337,7 @@ export function gradeDeterministicCriterion(
       return {
         ...base,
         passed: n <= max,
-        detail: `${n} words (need ≤ ${max})`,
+        detail: msg.wordsMax(n, max),
       };
     }
     default:

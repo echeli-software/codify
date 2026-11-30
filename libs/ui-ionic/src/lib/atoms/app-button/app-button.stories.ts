@@ -5,7 +5,10 @@ const meta: Meta<AppButton> = {
   title: 'Atoms/AppButton',
   component: AppButton,
   argTypes: {
-    kind: { control: 'select', options: ['primary', 'secondary', 'ghost', 'danger', 'link'] },
+    kind: {
+      control: 'select',
+      options: ['primary', 'secondary', 'ghost', 'danger', 'link'],
+    },
     size: { control: 'select', options: ['sm', 'md', 'lg'] },
     type: { control: 'select', options: ['button', 'submit', 'reset'] },
     disabled: { control: 'boolean' },

@@ -1295,7 +1295,7 @@ index 7c1e2aa..b94d0f3 100644
     aiPrompt: {
       promptText:
         'Escreva a mensagem de commit para a mudança mostrada no diff: um título curto e, depois de uma linha em branco, um corpo de 1 ou 2 linhas explicando o problema que existia e o que passa a acontecer.',
-      contextText:
+      graderNotes:
         'Quem responde é iniciante em Git e acabou de estudar boas mensagens de commit (verbo de ação no início do título, título curto, corpo com o porquê, um assunto por commit; Conventional Commits é opcional e aceito). O diff troca `item.quantidade > 1` por `item.quantidade >= 1` na função calcularTotal: o desconto do cupom era ignorado quando a quantidade do item era 1. Resposta esperada: de 15 a 60 palavras, em português. Não exija um formato único de verbo: "Corrige", "Corrigir", "Corrija" e "fix:" são aceitáveis. Mensagens vagas ("corrige bug", "ajustes") ou que apenas repetem o diff ("troca > por >=") sem dizer o efeito não atendem.',
       passThreshold: 60,
       rubric: [
@@ -1751,7 +1751,7 @@ git branch -d fix/total-com-cupom`,
     aiPrompt: {
       promptText:
         'Descreva passo a passo, com os comandos do Git, o fluxo completo para corrigir o texto "Finalizar comrpa" em src/carrinho.html: de uma main atualizada até o pull request mesclado e a limpeza final. Inclua o nome da branch, a mensagem de commit e o que escreveria no pull request.',
-      contextText:
+      graderNotes:
         'Projeto final de um curso de Git e GitHub para iniciantes. O aluno aprendeu o GitHub flow: git switch main, git pull, git switch -c <branch>, editar, git status/diff, git add, git commit -m, git push -u origin <branch>, abrir o PR no GitHub (título, descrição, revisão, CI), merge do PR, e depois git switch main, git pull, git branch -d. Também aprendeu boas mensagens de commit (verbo de ação, título curto e específico, o porquê). Aceite git checkout -b no lugar de git switch -c e variações razoáveis de ordem. Resposta esperada: de 100 a 300 palavras. Não exija formato único; avalie se o fluxo está completo, na ordem certa e se cada passo tem uma justificativa. Reprove respostas que commitam direto na main, que pulam o pull request ou que usam push --force.',
       passThreshold: 60,
       rubric: [

@@ -221,6 +221,16 @@ function checkAiPrompt(l, err) {
   if (!a) return err(`${l.type} lesson without an aiPrompt`);
   if (!a.promptText || a.promptText.length > 8000) err('bad promptText');
   if ((a.contextText ?? '').length > 8000) err('contextText too long');
+  // Learners see contextText. What a good answer contains is for the judge.
+  if ((a.graderNotes ?? '').length > 1500) err('graderNotes too long');
+  if (
+    /good answer|boa resposta|must contain|deve conter/i.test(
+      a.contextText ?? '',
+    )
+  )
+    err(
+      'contextText is shown to the learner; move grading guidance to graderNotes',
+    );
   if (!Number.isInteger(a.passThreshold) || a.passThreshold < 40)
     err('passThreshold must be an integer ≥ 40');
   if (!Array.isArray(a.rubric) || a.rubric.length < 3)

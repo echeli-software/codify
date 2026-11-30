@@ -42,7 +42,9 @@ mirror the change in every translation; the check fails when they drift.
   reference solution that passes, a starter that does not, and ideally a
   `wrongCode` (a typical mistake) that the hidden tests catch.
 - **An AI-graded answer** has at least 3 criteria, one of them `rubric.llm`,
-  and two samples: `good` must pass and `weak` must fail.
+  and two samples: `good` must pass and `weak` must fail. What a good
+  answer contains goes in `graderNotes`, which only the judge reads;
+  `contextText` is shown to the learner.
 - **A scenario** has at least two decisions on its longest path, a good and
   a bad ending, and every ending points to a `closing()` node that explains
   the consequence.

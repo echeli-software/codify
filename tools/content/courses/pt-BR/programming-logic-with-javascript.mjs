@@ -3042,7 +3042,7 @@ for (const pedido of pedidos) {
     aiPrompt: {
       promptText:
         'Descreva em português, sem escrever código, o algoritmo do caixa do cinema. O programa recebe a idade de cada pessoa de um grupo, o preço do ingresso inteiro e o dia da semana, e responde o valor total a pagar. Regras: menores de 12 anos e pessoas com 60 anos ou mais pagam meia-entrada (metade do preço); as demais pagam inteira; às quartas-feiras todos pagam meia. Sua resposta deve dizer: (1) quais são as entradas e o tipo de cada uma; (2) os passos em ordem até o valor final; (3) onde há decisões e onde há repetição; (4) que funções você criaria, com o que cada uma recebe e devolve.',
-      contextText:
+      graderNotes:
         'Quem responde é um iniciante concluindo um curso introdutório de lógica de programação com JavaScript (variáveis, condicionais, laços, arrays, objetos e funções). Espera-se um texto de 80 a 250 palavras, corrido ou em lista numerada, sem código. Não se exige vocabulário técnico preciso: importa que os passos sejam claros, estejam em uma ordem que funciona e cheguem ao valor correto. Exemplo de conferência: idades 8, 30 e 65, ingresso de R$ 40, em um sábado, total de R$ 80 (20 + 40 + 20); em uma quarta-feira, total de R$ 60.',
       passThreshold: 60,
       rubric: [

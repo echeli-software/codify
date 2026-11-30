@@ -94,6 +94,7 @@ export function stepScenario(
               <cdf-app-button
                 kind="secondary"
                 [fullWidth]="true"
+                [sentence]="true"
                 (buttonClick)="choose(c.id, $event)"
               >
                 {{ c.label }} <cdf-icon name="chevron-forward" size="xs" />

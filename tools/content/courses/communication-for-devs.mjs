@@ -188,7 +188,7 @@ const clearCommunication = module(
     aiPrompt: {
       promptText:
         'Write the message you would post in the team channel to ask for help with this problem. Someone who followed none of it must be able to answer it.',
-      contextText:
+      graderNotes:
         'A good answer has 50 to 150 words and contains: what the person was doing (updated a dependency; login screen), what happened versus what was expected (a blank screen instead of the form), the error text (TypeError ... reading token), what was already tried (clearing the cache, reinstalling dependencies), the fact that it works on a teammate\'s machine, and a specific question at the end. It must not open with "can I ask a question?" or be just "login is broken, can anyone help?".',
       passThreshold: 60,
       rubric: [
@@ -642,7 +642,7 @@ const feedback = module(
     aiPrompt: {
       promptText:
         'Write what you would say or send to Leo in private. Use situation, behavior and impact, and end with a next step or a question.',
-      contextText:
+      graderNotes:
         'A good answer has 50 to 150 words. It describes the concrete fact (a change merged without running the tests, main code broken, third time this month), the impact (three people blocked for a morning), uses no labels about the person (careless, irresponsible, lazy) and no "always/never", asks for Leo\'s view and proposes or asks for an agreement to keep it from happening again. Firm and respectful tone.',
       passThreshold: 60,
       rubric: [
@@ -854,7 +854,7 @@ const feedback = module(
     aiPrompt: {
       promptText:
         'Rewrite the review comment so that it is respectful, specific and useful to the author: what the problem is, why it matters and what she can do.',
-      contextText:
+      graderNotes:
         'A good answer has 30 to 120 words. It talks about the code and not about the author, explains the problem (for each order it goes through the whole list of users) and the impact (slowness with large lists, or harder reading), suggests an alternative (for example organizing the users by id first and looking them up directly) or asks a genuine question, and says whether it is blocking or a suggestion. It contains no insult, sarcasm or curt orders such as "redo it".',
       passThreshold: 60,
       rubric: [
@@ -1736,7 +1736,7 @@ const deadlinesAndClients = module(
     aiPrompt: {
       promptText:
         'Write the message to Sandra. She needs to finish reading knowing what happened, whether it is over, what happens to the affected customers and when.',
-      contextText:
+      graderNotes:
         'A good answer has 60 to 140 words and is written for a non-technical person: it states the impact in business terms (shipping charged twice, about 40 orders, for around 3 hours), says it has already been fixed, gives the refund and its timing (within 2 business days), takes responsibility or apologizes and, preferably, offers a next contact (the list of orders, confirmation of the refunds). It uses no untranslated jargon (deploy, endpoint, hotfix, rollback, regression) and does not play it down ("a brief instability").',
       passThreshold: 60,
       rubric: [
@@ -1951,7 +1951,7 @@ const deadlinesAndClients = module(
     aiPrompt: {
       promptText:
         'Write both messages, labeling each one. Message 1, to Priya, about the deadline. Message 2, to Viktor, in private, about the review comments.',
-      contextText:
+      graderNotes:
         'Expected answer: 120 to 300 words, with the two messages separated. Message 1 (Priya): starts with the main point (Friday won\'t happen), gives the cause in one sentence (the carrier changed how its API is accessed), the new estimate (Tuesday), at least one option (a reduced version on Friday or everything on Tuesday), asks for a decision and, preferably, sets the next update. It is neither long nor defensive. Message 2 (Viktor): acknowledges what helped, describes the concrete behavior (quotes or describes the comments), the impact on you, with no labels such as "rude" or "arrogant", and makes a clear request for the next reviews or asks for his view.',
       passThreshold: 60,
       rubric: [

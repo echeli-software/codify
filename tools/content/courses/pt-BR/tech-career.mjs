@@ -532,7 +532,7 @@ const suaVitrine = module(
     aiPrompt: {
       promptText:
         'Escreva a seção de abertura do README do projeto "Controle de Gastos": o que é, para quem serve, principais funcionalidades, tecnologias usadas e como acessar ou rodar. Use entre 50 e 250 palavras.',
-      contextText:
+      graderNotes:
         'O projeto é um aplicativo web para registrar gastos por categoria e ver o total do mês, feito com HTML, CSS e JavaScript, com dados salvos no navegador e publicado online. Uma boa resposta abre dizendo o que o projeto faz em linguagem simples, diz para quem ele serve, lista 2 a 4 funcionalidades concretas, cita as tecnologias e explica como acessar (link) ou rodar (abrir o arquivo no navegador). Deve ser específica, sem adjetivos vazios como "moderno" ou "completo", e ter entre 50 e 250 palavras. O link pode ser um marcador como "link do projeto".',
       passThreshold: 60,
       rubric: [
@@ -673,7 +673,7 @@ const suaVitrine = module(
     aiPrompt: {
       promptText:
         'Reescreva "Trabalhei no atendimento de uma loja" como 2 ou 3 itens de currículo para quem está migrando para tecnologia, usando os fatos do briefing. Máximo de 70 palavras.',
-      contextText:
+      graderNotes:
         'Fatos disponíveis: 2 anos na loja, cerca de 40 clientes atendidos por dia, criou uma planilha que reduziu o tempo para localizar pedidos, treinou 2 funcionários novos. Uma boa resposta tem 2 ou 3 itens curtos, cada um começando com um verbo de ação no passado (atendi, criei, treinei), traz pelo menos um número e um resultado, e destaca o que é relevante para um time de tecnologia: organização de processo, criação de uma ferramenta (a planilha) e capacidade de ensinar. Não deve inventar fatos nem números que não estão no briefing, nem passar de 70 palavras.',
       passThreshold: 60,
       rubric: [
@@ -1072,7 +1072,7 @@ const processoSeletivo = module(
     aiPrompt: {
       promptText:
         'Responda em formato STAR à pergunta: "Conte sobre uma vez em que você teve que aprender algo novo rapidamente." Use uma história real sua (estudos, projeto ou trabalho anterior), em primeira pessoa, com 60 a 220 palavras.',
-      contextText:
+      graderNotes:
         'A resposta deve contar UMA história específica, não descrever qualidades em geral. Deve conter: o contexto (onde e quando, o que precisava ser aprendido e o prazo ou a pressão envolvida), as ações que a própria pessoa tomou para aprender (em primeira pessoa: estudei, pratiquei, perguntei, montei), e um resultado concreto com um aprendizado. A história pode ser de qualquer área, não precisa ser de tecnologia. Tamanho esperado: 60 a 220 palavras, o equivalente a um ou dois minutos de fala.',
       passThreshold: 60,
       rubric: [
@@ -2217,7 +2217,7 @@ const primeiros90Dias = module(
     aiPrompt: {
       promptText:
         'Escreva o seu plano para os próximos 90 dias em busca da primeira vaga: área-alvo e por quê, o que vai estudar, qual projeto vai construir ou terminar, como vai melhorar currículo e perfil, quantas candidaturas e ações de networking fará por semana e como vai medir o progresso. Mínimo de 120 palavras.',
-      contextText:
+      graderNotes:
         'Trabalho final do curso "Carreira em TI". Uma boa resposta: (1) escolhe UMA área-alvo (front-end, back-end, dados, mobile, QA, DevOps, segurança...) e justifica com gosto pessoal e/ou vagas observadas; (2) lista o que estudar em ordem coerente, fundamentos antes de frameworks; (3) descreve um ou dois projetos específicos, de escopo pequeno, com intenção de terminar, publicar e escrever o README; (4) traz ações para currículo, LinkedIn/GitHub e networking (comunidades, eventos, mensagens); (5) define metas semanais com números (horas, candidaturas, contatos); (6) explica como e quando vai conferir o progresso (revisão semanal, planilha de candidaturas). Deve ser realista para a rotina descrita pela pessoa e não prometer prazo para ser contratada. Pode ser organizada por meses ou por tópicos. Mínimo de 120 palavras.',
       passThreshold: 60,
       rubric: [

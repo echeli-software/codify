@@ -47,6 +47,8 @@ export class GraderUnavailableException extends RetryLaterException {
 export interface GradeContext {
   promptText: string;
   contextText?: string | null;
+  /** Locale of the task and rubric; the explanations are written in it. */
+  locale?: string | null;
 }
 
 export interface JudgeOutcome {
@@ -213,6 +215,9 @@ export function buildGradingMessage(
     `<criteria>\n${criteriaText}\n</criteria>`,
     wrapUntrusted('student_response', response),
     `Grade the student_response against every criterion above using the ${GRADE_TOOL_NAME} tool.`,
+    ctx.locale
+      ? `Write each explanation for the student in the language of the task (${ctx.locale}).`
+      : '',
   ]
     .filter(Boolean)
     .join('\n\n');
