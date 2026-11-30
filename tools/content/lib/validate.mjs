@@ -22,7 +22,7 @@ const GRADED = ['QUIZ', 'EXERCISE', 'AI_PROMPT', 'SCENARIO', 'CAPSTONE'];
 const PLACEHOLDER = /\b(TODO|FIXME|TBD)\b|lorem ipsum|\bxxx\b/;
 const MAX_DOC_BYTES = 500_000;
 
-const fold = (s) => s.normalize('NFKD').replace(/[̀-ͯ]/g, '');
+const fold = (s) => s.normalize('NFKD').replace(/\p{M}/gu, '');
 const hasAccent = (s) => fold(s) !== s.normalize('NFKD');
 const norm = (s) => s.normalize('NFKD').toLowerCase();
 const words = (s) => (s.trim().match(/\S+/g) ?? []).length;
@@ -107,6 +107,7 @@ function checkScenario(graph, err) {
       if (c.to && nodes[c.to]) stack.push(c.to);
   }
   const qualities = new Set();
+  const closings = new Set();
   for (const [id, n] of Object.entries(nodes)) {
     if (!reachable.has(id)) err(`scenario node "${id}" is never reached`);
     if (!n.text) err(`scenario node "${id}" has no text`);
@@ -123,6 +124,9 @@ function checkScenario(graph, err) {
         err(`choice "${c.label}" in "${id}" points to a missing node`);
       if (c.ending) {
         qualities.add(c.quality);
+        if (closings.has(c.to))
+          err(`two endings share the closing node "${c.to}"`);
+        closings.add(c.to);
         if (!c.outcome || c.outcome.length > 40)
           err(`ending "${c.label}" needs an outcome label of ≤ 40 chars`);
         if (nodes[c.to] && nodes[c.to].choices.length > 0)
