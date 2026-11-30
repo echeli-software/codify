@@ -1213,7 +1213,7 @@ const usingAiResponsibly = module(
       ul(
         '**Secrets:** passwords, API keys, access tokens.',
         '**Personal data** of customers and colleagues: name, ID number, email, address, health or payment data.',
-        "**Confidential material** from the company, if internal policy has not cleared that tool.",
+        '**Confidential material** from the company, if internal policy has not cleared that tool.',
       ),
       p(
         'The assistant almost never needs the real data. Replace the key with `"KEY_HERE"` and the customers with made-up data in the same format. And find out your company\'s policy: many have approved tools and rules about what may be sent.',
@@ -1542,7 +1542,7 @@ const usingAiResponsibly = module(
         ],
         correct: 2,
         explanation:
-          "Tests derived from the code inherit its assumptions. If the function handles a case wrongly, the test generated from it tends to expect the same wrong result. To count as proof, the cases have to come from the rule of the problem.",
+          'Tests derived from the code inherit its assumptions. If the function handles a case wrongly, the test generated from it tends to expect the same wrong result. To count as proof, the cases have to come from the rule of the problem.',
       }),
       quiz({
         kind: 'multiple',
@@ -1664,7 +1664,7 @@ const usingAiResponsibly = module(
         'shippingCost("10001", 3);  // 10\nshippingCost("90210", 7);  // 24\nshippingCost("123", 2);    // null',
       ),
       p(
-        "The store's project has a configuration file with the carrier's API key and a spreadsheet with real customer addresses, which someone suggested you \"use for testing\".",
+        'The store\'s project has a configuration file with the carrier\'s API key and a spreadsheet with real customer addresses, which someone suggested you "use for testing".',
       ),
       p(
         'You will do the task **with an AI assistant**. Do not write the function: describe your work plan by answering five questions.',

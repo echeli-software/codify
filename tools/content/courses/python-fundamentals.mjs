@@ -185,7 +185,8 @@ print(2 ** 10)  # 1024  power`,
         'The pair `//` and `%` solves every "how many fit and how much is left" problem: 135 minutes are `135 // 60` hours and `135 % 60` minutes, that is, 2 hours and 15 minutes.',
       ),
       quiz({
-        question: 'What are the values of `17 // 5` and `17 / 5`, in that order?',
+        question:
+          'What are the values of `17 // 5` and `17 / 5`, in that order?',
         options: ['3 and 3.4', '3.4 and 3', '2 and 3.4', '3 and 3'],
         correct: 0,
         explanation:
@@ -470,7 +471,11 @@ print(len(name))`,
           ['  Ana Silva ', 'Dev'],
           'ANA SILVA - Dev',
         ),
-        test('name already in uppercase', ['CAIO', 'Designer'], 'CAIO - Designer'),
+        test(
+          'name already in uppercase',
+          ['CAIO', 'Designer'],
+          'CAIO - Designer',
+        ),
       ],
       hiddenTests: [
         test(
@@ -1373,7 +1378,8 @@ print(highest - lowest)`,
           'The function returns the tuple `(3, 8)`. Unpacking puts 3 in `lowest` and 8 in `highest`, and 8 − 3 gives 5.',
       }),
       quiz({
-        question: 'Given `t = (10, 20, 30)`, which of these lines raises an error?',
+        question:
+          'Given `t = (10, 20, 30)`, which of these lines raises an error?',
         options: [
           'print(t[-1])',
           'print(t[1:])',
@@ -1992,8 +1998,16 @@ ZeroDivisionError: division by zero`,
           'The type is right, but the value is no good',
           '`int("abc")`',
         ],
-        ['`TypeError`', 'Operation between types that do not go together', '`"5" + 2`'],
-        ['`KeyError`', 'Key that does not exist in the dictionary', '`{"a": 1}["b"]`'],
+        [
+          '`TypeError`',
+          'Operation between types that do not go together',
+          '`"5" + 2`',
+        ],
+        [
+          '`KeyError`',
+          'Key that does not exist in the dictionary',
+          '`{"a": 1}["b"]`',
+        ],
         ['`IndexError`', 'Index outside the sequence', '`[1, 2][5]`'],
         ['`ZeroDivisionError`', 'Division by zero', '`10 / 0`'],
       ),
@@ -2108,7 +2122,11 @@ to_int("twelve", -1)  # -1`,
 `,
       visibleTests: [
         test('text with a number', ['42'], 42),
-        test('text without a number returns the given default', ['twelve', -1], -1),
+        test(
+          'text without a number returns the given default',
+          ['twelve', -1],
+          -1,
+        ),
       ],
       hiddenTests: [
         test('with no default given, returns zero', ['abc'], 0),
@@ -2275,7 +2293,11 @@ def most_popular(items):
           [['juice', 'café', 'café', 'juice']],
           'juice',
         ),
-        test('the most common one shows up at the end', [['a', 'b', 'b', 'b']], 'b'),
+        test(
+          'the most common one shows up at the end',
+          [['a', 'b', 'b', 'b']],
+          'b',
+        ),
         test('every item appears once', [['x', 'y', 'z']], 'x'),
       ],
     },
@@ -2548,11 +2570,15 @@ def class_summary(students):
           ],
           { passed: [], failed: ['Nina', 'Rui'], best: 'Nina' },
         ),
-        test('one student with a single score', [[{ name: 'Zeca', scores: [10] }]], {
-          passed: ['Zeca'],
-          failed: [],
-          best: 'Zeca',
-        }),
+        test(
+          'one student with a single score',
+          [[{ name: 'Zeca', scores: [10] }]],
+          {
+            passed: ['Zeca'],
+            failed: [],
+            best: 'Zeca',
+          },
+        ),
         test(
           'all scores are zero',
           [

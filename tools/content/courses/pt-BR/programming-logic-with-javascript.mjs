@@ -322,18 +322,26 @@ const primeirosPassos = module(
     practices: ['js.functions', 'js.arithmetic-operators'],
     content: [
       p(
-        'Complete a função `dobro` para que ela **devolva** o dobro do número recebido.',
+        'Complete a função `doubleOf` para que ela **devolva** o dobro do número recebido.',
       ),
-      code('javascript', 'dobro(4);   // 8\ndobro(-3);  // -6'),
+      code('javascript', 'doubleOf(4);   // 8\ndoubleOf(-3);  // -6'),
       tip('Lembre: devolver é com `return`, não com `console.log`.'),
     ],
     exercise: {
       language: 'javascript',
-      entryFunction: 'dobro',
-      starterCode:
-        'function dobro(numero) {\n  // devolva o dobro de numero\n}\n',
-      solutionCode: 'function dobro(numero) {\n  return numero * 2;\n}\n',
-      wrongCode: 'function dobro(numero) {\n  return numero + 2;\n}\n',
+      entryFunction: 'doubleOf',
+      starterCode: `function doubleOf(number) {
+  // devolva o dobro de number
+}
+`,
+      solutionCode: `function doubleOf(number) {
+  return number * 2;
+}
+`,
+      wrongCode: `function doubleOf(number) {
+  return number + 2;
+}
+`,
       visibleTests: [
         test('dobro de 4 é 8', [4], 8),
         test('dobro de 10 é 20', [10], 20),
@@ -352,11 +360,11 @@ const primeirosPassos = module(
     practices: ['js.functions', 'js.arithmetic-operators', 'js.variables'],
     content: [
       p(
-        'Um grupo pediu comida por aplicativo. Complete `valorPorPessoa` para devolver quanto cada um paga: o valor do pedido **mais a taxa de entrega**, dividido igualmente entre as pessoas.',
+        'Um grupo pediu comida por aplicativo. Complete `costPerPerson` para devolver quanto cada um paga: o valor do pedido **mais a taxa de entrega**, dividido igualmente entre as pessoas.',
       ),
       code(
         'javascript',
-        'valorPorPessoa(90, 10, 4);  // 25  (100 dividido por 4)\nvalorPorPessoa(120, 0, 3);  // 40',
+        'costPerPerson(90, 10, 4);  // 25  (100 dividido por 4)\ncostPerPerson(120, 0, 3);  // 40',
       ),
       tip(
         'Resolva em duas etapas e guarde o resultado da primeira em uma variável: primeiro o total com a entrega, depois a divisão. Se fizer tudo em uma linha, lembre que a divisão acontece antes da soma.',
@@ -364,13 +372,21 @@ const primeirosPassos = module(
     ],
     exercise: {
       language: 'javascript',
-      entryFunction: 'valorPorPessoa',
-      starterCode:
-        'function valorPorPessoa(pedido, entrega, pessoas) {\n  // 1. some o pedido e a entrega\n  // 2. divida o total pelo número de pessoas\n}\n',
-      solutionCode:
-        'function valorPorPessoa(pedido, entrega, pessoas) {\n  const total = pedido + entrega;\n  return total / pessoas;\n}\n',
-      wrongCode:
-        'function valorPorPessoa(pedido, entrega, pessoas) {\n  return pedido + entrega / pessoas;\n}\n',
+      entryFunction: 'costPerPerson',
+      starterCode: `function costPerPerson(order, delivery, people) {
+  // 1. some o pedido e a entrega
+  // 2. divida o total pelo número de pessoas
+}
+`,
+      solutionCode: `function costPerPerson(order, delivery, people) {
+  const total = order + delivery;
+  return total / people;
+}
+`,
+      wrongCode: `function costPerPerson(order, delivery, people) {
+  return order + delivery / people;
+}
+`,
       visibleTests: [
         test('pedido de 90 com entrega de 10 para 4', [90, 10, 4], 25),
         test('entrega grátis', [120, 0, 3], 40),
@@ -633,26 +649,26 @@ console.log(tamanho(5));`,
     practices: ['js.conditionals', 'js.arithmetic-operators'],
     content: [
       p(
-        'Complete `ehPar` para devolver `true` quando o número for par e `false` quando for ímpar.',
+        'Complete `isEven` para devolver `true` quando o número for par e `false` quando for ímpar.',
       ),
-      code('javascript', `ehPar(4);  // true\nehPar(7);  // false`),
+      code('javascript', `isEven(4);  // true\nisEven(7);  // false`),
       tip(
         'Um número é par quando o resto da divisão dele por 2 é zero. Você pode usar `if` e `else`, ou lembrar que uma comparação já resulta em `true` ou `false` e devolvê-la direto.',
       ),
     ],
     exercise: {
       language: 'javascript',
-      entryFunction: 'ehPar',
-      starterCode: `function ehPar(numero) {
-  // devolva true se numero for par, false se for ímpar
+      entryFunction: 'isEven',
+      starterCode: `function isEven(number) {
+  // devolva true se number for par, false se for ímpar
 }
 `,
-      solutionCode: `function ehPar(numero) {
-  return numero % 2 === 0;
+      solutionCode: `function isEven(number) {
+  return number % 2 === 0;
 }
 `,
-      wrongCode: `function ehPar(numero) {
-  return numero / 2 === 0;
+      wrongCode: `function isEven(number) {
+  return number / 2 === 0;
 }
 `,
       visibleTests: [test('4 é par', [4], true), test('7 é ímpar', [7], false)],
@@ -672,18 +688,18 @@ console.log(tamanho(5));`,
     practices: ['js.conditionals', 'js.comparison'],
     content: [
       p(
-        'Complete `classificarNota` para devolver a situação de um aluno a partir da nota final (de 0 a 10):',
+        'Complete `gradeStatus` para devolver a situação de um aluno a partir da nota final (de 0 a 10):',
       ),
       ul(
-        '`"Aprovado"` para nota 7 ou mais',
-        '`"Recuperação"` para nota de 5 até menos de 7',
-        '`"Reprovado"` para nota abaixo de 5',
+        '`"Pass"` (aprovado) para nota 7 ou mais',
+        '`"Retake"` (recuperação) para nota de 5 até menos de 7',
+        '`"Fail"` (reprovado) para nota abaixo de 5',
       ),
       code(
         'javascript',
-        `classificarNota(8);  // "Aprovado"
-classificarNota(6);  // "Recuperação"
-classificarNota(3);  // "Reprovado"`,
+        `gradeStatus(8);  // "Pass"
+gradeStatus(6);  // "Retake"
+gradeStatus(3);  // "Fail"`,
       ),
       tip(
         'Atenção às fronteiras: quem tirou exatamente 7 está aprovado, e quem tirou exatamente 5 vai para a recuperação.',
@@ -691,43 +707,43 @@ classificarNota(3);  // "Reprovado"`,
     ],
     exercise: {
       language: 'javascript',
-      entryFunction: 'classificarNota',
-      starterCode: `function classificarNota(nota) {
-  // devolva "Aprovado", "Recuperação" ou "Reprovado"
+      entryFunction: 'gradeStatus',
+      starterCode: `function gradeStatus(score) {
+  // devolva "Pass", "Retake" ou "Fail"
 }
 `,
-      solutionCode: `function classificarNota(nota) {
-  if (nota >= 7) {
-    return "Aprovado";
-  } else if (nota >= 5) {
-    return "Recuperação";
+      solutionCode: `function gradeStatus(score) {
+  if (score >= 7) {
+    return "Pass";
+  } else if (score >= 5) {
+    return "Retake";
   } else {
-    return "Reprovado";
+    return "Fail";
   }
 }
 `,
-      wrongCode: `function classificarNota(nota) {
-  if (nota > 7) {
-    return "Aprovado";
-  } else if (nota > 5) {
-    return "Recuperação";
+      wrongCode: `function gradeStatus(score) {
+  if (score > 7) {
+    return "Pass";
+  } else if (score > 5) {
+    return "Retake";
   } else {
-    return "Reprovado";
+    return "Fail";
   }
 }
 `,
       visibleTests: [
-        test('nota 8 é aprovado', [8], 'Aprovado'),
-        test('nota 6 é recuperação', [6], 'Recuperação'),
-        test('nota 3 é reprovado', [3], 'Reprovado'),
+        test('nota 8 é aprovado', [8], 'Pass'),
+        test('nota 6 é recuperação', [6], 'Retake'),
+        test('nota 3 é reprovado', [3], 'Fail'),
       ],
       hiddenTests: [
-        test('exatamente 7 é aprovado', [7], 'Aprovado'),
-        test('exatamente 5 é recuperação', [5], 'Recuperação'),
-        test('nota zero', [0], 'Reprovado'),
-        test('nota máxima', [10], 'Aprovado'),
-        test('6.9 ainda é recuperação', [6.9], 'Recuperação'),
-        test('4.9 ainda é reprovado', [4.9], 'Reprovado'),
+        test('exatamente 7 é aprovado', [7], 'Pass'),
+        test('exatamente 5 é recuperação', [5], 'Retake'),
+        test('nota zero', [0], 'Fail'),
+        test('nota máxima', [10], 'Pass'),
+        test('6.9 ainda é recuperação', [6.9], 'Retake'),
+        test('4.9 ainda é reprovado', [4.9], 'Fail'),
       ],
     },
   }),
@@ -838,31 +854,31 @@ const vaiSeMolhar = chovendo && !temGuardaChuva;`,
         'quem tem **menos de 12** não entra, nem acompanhado.',
       ),
       p(
-        'Complete `podeAssistir`. Ela recebe a idade e um boolean que diz se a pessoa está com um responsável, e devolve `true` ou `false`.',
+        'Complete `canWatch`. Ela recebe a idade e um boolean que diz se a pessoa está com um responsável, e devolve `true` ou `false`.',
       ),
       code(
         'javascript',
-        `podeAssistir(18, false); // true
-podeAssistir(14, true);  // true
-podeAssistir(14, false); // false`,
+        `canWatch(18, false); // true
+canWatch(14, true);  // true
+canWatch(14, false); // false`,
       ),
       tip(
-        '`comResponsavel` já é `true` ou `false`: dá para usá-lo direto em uma condição, sem comparar com nada.',
+        '`withGuardian` já é `true` ou `false`: dá para usá-lo direto em uma condição, sem comparar com nada.',
       ),
     ],
     exercise: {
       language: 'javascript',
-      entryFunction: 'podeAssistir',
-      starterCode: `function podeAssistir(idade, comResponsavel) {
+      entryFunction: 'canWatch',
+      starterCode: `function canWatch(age, withGuardian) {
   // devolva true se a pessoa pode entrar na sessão
 }
 `,
-      solutionCode: `function podeAssistir(idade, comResponsavel) {
-  return idade >= 16 || (idade >= 12 && comResponsavel);
+      solutionCode: `function canWatch(age, withGuardian) {
+  return age >= 16 || (age >= 12 && withGuardian);
 }
 `,
-      wrongCode: `function podeAssistir(idade, comResponsavel) {
-  return idade >= 16 || comResponsavel;
+      wrongCode: `function canWatch(age, withGuardian) {
+  return age >= 16 || withGuardian;
 }
 `,
       visibleTests: [
@@ -983,20 +999,20 @@ console.log(\`\${produto}: R$ \${preco * 2}\`);`,
     practices: ['js.strings', 'js.conditionals', 'js.logical-operators'],
     content: [
       p(
-        'Complete `saudacao` para cumprimentar uma pessoa de acordo com a hora do dia. A hora é um número inteiro de 0 a 23.',
+        'Complete `greeting` para cumprimentar uma pessoa de acordo com a hora do dia. A hora é um número inteiro de 0 a 23.',
       ),
       ul(
-        'das 5 às 11: `"Bom dia"`',
-        'das 12 às 17: `"Boa tarde"`',
-        'nas outras horas (das 18 às 23 e da 0 às 4): `"Boa noite"`',
+        'das 5 às 11: `"Good morning"`',
+        'das 12 às 17: `"Good afternoon"`',
+        'nas outras horas (das 18 às 23 e da 0 às 4): `"Good evening"`',
       ),
       p(
         'O texto devolvido tem o cumprimento, uma vírgula, um espaço, o nome e um ponto de exclamação.',
       ),
       code(
         'javascript',
-        `saudacao("Ana", 9);   // "Bom dia, Ana!"
-saudacao("Caio", 20); // "Boa noite, Caio!"`,
+        `greeting("Ana", 9);   // "Good morning, Ana!"
+greeting("Cal", 20);  // "Good evening, Cal!"`,
       ),
       tip(
         'Faça em duas etapas: primeiro descubra o cumprimento e guarde em uma variável; depois monte o texto final uma vez só, com um template literal.',
@@ -1004,46 +1020,50 @@ saudacao("Caio", 20); // "Boa noite, Caio!"`,
     ],
     exercise: {
       language: 'javascript',
-      entryFunction: 'saudacao',
-      starterCode: `function saudacao(nome, hora) {
+      entryFunction: 'greeting',
+      starterCode: `function greeting(name, hour) {
   // 1. descubra o cumprimento certo para a hora
-  // 2. devolva o texto no formato "Bom dia, Ana!"
+  // 2. devolva o texto no formato "Good morning, Ana!"
 }
 `,
-      solutionCode: `function saudacao(nome, hora) {
-  let cumprimento = "Boa noite";
-  if (hora >= 5 && hora < 12) {
-    cumprimento = "Bom dia";
-  } else if (hora >= 12 && hora < 18) {
-    cumprimento = "Boa tarde";
+      solutionCode: `function greeting(name, hour) {
+  let phrase = "Good evening";
+  if (hour >= 5 && hour < 12) {
+    phrase = "Good morning";
+  } else if (hour >= 12 && hour < 18) {
+    phrase = "Good afternoon";
   }
-  return \`\${cumprimento}, \${nome}!\`;
+  return \`\${phrase}, \${name}!\`;
 }
 `,
-      wrongCode: `function saudacao(nome, hora) {
-  let cumprimento = "Boa noite";
-  if (hora < 12) {
-    cumprimento = "Bom dia";
-  } else if (hora < 18) {
-    cumprimento = "Boa tarde";
+      wrongCode: `function greeting(name, hour) {
+  let phrase = "Good evening";
+  if (hour < 12) {
+    phrase = "Good morning";
+  } else if (hour < 18) {
+    phrase = "Good afternoon";
   }
-  return \`\${cumprimento}, \${nome}!\`;
+  return \`\${phrase}, \${name}!\`;
 }
 `,
       visibleTests: [
-        test('9 horas é bom dia', ['Ana', 9], 'Bom dia, Ana!'),
-        test('15 horas é boa tarde', ['Bia', 15], 'Boa tarde, Bia!'),
-        test('20 horas é boa noite', ['Caio', 20], 'Boa noite, Caio!'),
+        test('9 horas é bom dia', ['Ana', 9], 'Good morning, Ana!'),
+        test('15 horas é boa tarde', ['Bea', 15], 'Good afternoon, Bea!'),
+        test('20 horas é boa noite', ['Cal', 20], 'Good evening, Cal!'),
       ],
       hiddenTests: [
-        test('5 horas já é bom dia', ['Duda', 5], 'Bom dia, Duda!'),
-        test('11 horas ainda é bom dia', ['Edu', 11], 'Bom dia, Edu!'),
-        test('meio-dia é boa tarde', ['Fábio', 12], 'Boa tarde, Fábio!'),
-        test('17 horas ainda é boa tarde', ['Gabi', 17], 'Boa tarde, Gabi!'),
-        test('18 horas já é boa noite', ['Hugo', 18], 'Boa noite, Hugo!'),
-        test('meia-noite é boa noite', ['Iara', 0], 'Boa noite, Iara!'),
-        test('4 da madrugada é boa noite', ['João', 4], 'Boa noite, João!'),
-        test('nome composto', ['Maria Clara', 8], 'Bom dia, Maria Clara!'),
+        test('5 horas já é bom dia', ['Dee', 5], 'Good morning, Dee!'),
+        test('11 horas ainda é bom dia', ['Edu', 11], 'Good morning, Edu!'),
+        test('meio-dia é boa tarde', ['Zoë', 12], 'Good afternoon, Zoë!'),
+        test(
+          '17 horas ainda é boa tarde',
+          ['Gabi', 17],
+          'Good afternoon, Gabi!',
+        ),
+        test('18 horas já é boa noite', ['Hugo', 18], 'Good evening, Hugo!'),
+        test('meia-noite é boa noite', ['Iris', 0], 'Good evening, Iris!'),
+        test('4 da madrugada é boa noite', ['João', 4], 'Good evening, João!'),
+        test('nome composto', ['Mary Ann', 8], 'Good morning, Mary Ann!'),
       ],
     },
   }),
@@ -1245,12 +1265,12 @@ for (let i = 1; i <= 3; i++) {
     practices: ['js.for'],
     content: [
       p(
-        'Complete `somaAte` para devolver a soma de todos os números inteiros de 1 até `n`.',
+        'Complete `sumUpTo` para devolver a soma de todos os números inteiros de 1 até `n`.',
       ),
       code(
         'javascript',
-        `somaAte(4);  // 10  (1 + 2 + 3 + 4)
-somaAte(1);  // 1`,
+        `sumUpTo(4);  // 10  (1 + 2 + 3 + 4)
+sumUpTo(1);  // 1`,
       ),
       p('Quando `n` for 0, não há nada para somar e o resultado é 0.'),
       tip(
@@ -1259,25 +1279,25 @@ somaAte(1);  // 1`,
     ],
     exercise: {
       language: 'javascript',
-      entryFunction: 'somaAte',
-      starterCode: `function somaAte(n) {
+      entryFunction: 'sumUpTo',
+      starterCode: `function sumUpTo(n) {
   // some 1 + 2 + ... + n e devolva o resultado
 }
 `,
-      solutionCode: `function somaAte(n) {
-  let soma = 0;
+      solutionCode: `function sumUpTo(n) {
+  let sum = 0;
   for (let i = 1; i <= n; i++) {
-    soma += i;
+    sum += i;
   }
-  return soma;
+  return sum;
 }
 `,
-      wrongCode: `function somaAte(n) {
-  let soma = 0;
+      wrongCode: `function sumUpTo(n) {
+  let sum = 0;
   for (let i = 1; i < n; i++) {
-    soma += i;
+    sum += i;
   }
-  return soma;
+  return sum;
 }
 `,
       visibleTests: [
@@ -1404,54 +1424,54 @@ for (let mes = 1; mes <= 3; mes++) {
     practices: ['js.for', 'js.strings', 'js.conditionals'],
     content: [
       p(
-        'Complete `contarVogais` para devolver quantas vogais (a, e, i, o, u) existem em um texto. Vogais maiúsculas também contam. Os textos dos testes não têm acentos.',
+        'Complete `countVowels` para devolver quantas vogais (a, e, i, o, u) existem em um texto. Vogais maiúsculas também contam. Os textos dos testes não têm acentos.',
       ),
       code(
         'javascript',
-        `contarVogais("banana");  // 3
-contarVogais("Onibus");  // 3`,
+        `countVowels("banana");  // 3
+countVowels("Orange");  // 3`,
       ),
       tip(
-        'Percorra o texto com um `for`, do índice 0 até o último, pegando um caractere por vez com `texto[i]`. Para saber se um caractere é vogal, pergunte se o texto `"aeiou"` o contém, com `includes`. E as maiúsculas? Passe o texto para minúsculas antes de começar.',
+        'Percorra o texto com um `for`, do índice 0 até o último, pegando um caractere por vez com `text[i]`. Para saber se um caractere é vogal, pergunte se o texto `"aeiou"` o contém, com `includes`. E as maiúsculas? Passe o texto para minúsculas antes de começar.',
       ),
     ],
     exercise: {
       language: 'javascript',
-      entryFunction: 'contarVogais',
-      starterCode: `function contarVogais(texto) {
+      entryFunction: 'countVowels',
+      starterCode: `function countVowels(text) {
   // percorra o texto e conte os caracteres que são vogais
 }
 `,
-      solutionCode: `function contarVogais(texto) {
-  const minusculo = texto.toLowerCase();
-  let quantidade = 0;
-  for (let i = 0; i < minusculo.length; i++) {
-    if ("aeiou".includes(minusculo[i])) {
-      quantidade++;
+      solutionCode: `function countVowels(text) {
+  const lower = text.toLowerCase();
+  let count = 0;
+  for (let i = 0; i < lower.length; i++) {
+    if ("aeiou".includes(lower[i])) {
+      count++;
     }
   }
-  return quantidade;
+  return count;
 }
 `,
-      wrongCode: `function contarVogais(texto) {
-  let quantidade = 0;
-  for (let i = 0; i < texto.length; i++) {
-    if ("aeiou".includes(texto[i])) {
-      quantidade++;
+      wrongCode: `function countVowels(text) {
+  let count = 0;
+  for (let i = 0; i < text.length; i++) {
+    if ("aeiou".includes(text[i])) {
+      count++;
     }
   }
-  return quantidade;
+  return count;
 }
 `,
       visibleTests: [
         test('banana tem 3 vogais', ['banana'], 3),
-        test('a maiúscula de Onibus conta', ['Onibus'], 3),
+        test('o O maiúsculo de Orange conta', ['Orange'], 3),
       ],
       hiddenTests: [
         test('texto vazio tem 0 vogais', [''], 0),
         test('texto sem vogais', ['rtmp'], 0),
         test('todas as vogais em maiúsculas', ['AEIOU'], 5),
-        test('frase com espaço', ['Boa tarde'], 4),
+        test('frase com espaço', ['Good idea'], 5),
         test('vogal na última posição', ['pixe'], 2),
       ],
     },
@@ -1483,36 +1503,36 @@ fizzBuzz(30);  // "FizzBuzz"
 fizzBuzz(7);   // "7"`,
       ),
       tip(
-        'Pense na ordem dos testes: 30 é múltiplo de 3, mas a resposta não é "Fizz". E repare que o último caso devolve o texto `"7"`, não o número 7: use `String(numero)`.',
+        'Pense na ordem dos testes: 30 é múltiplo de 3, mas a resposta não é "Fizz". E repare que o último caso devolve o texto `"7"`, não o número 7: use `String(number)`.',
       ),
     ],
     exercise: {
       language: 'javascript',
       entryFunction: 'fizzBuzz',
-      starterCode: `function fizzBuzz(numero) {
+      starterCode: `function fizzBuzz(number) {
   // devolva "Fizz", "Buzz", "FizzBuzz" ou o número como texto
 }
 `,
-      solutionCode: `function fizzBuzz(numero) {
-  if (numero % 3 === 0 && numero % 5 === 0) {
+      solutionCode: `function fizzBuzz(number) {
+  if (number % 3 === 0 && number % 5 === 0) {
     return "FizzBuzz";
-  } else if (numero % 3 === 0) {
+  } else if (number % 3 === 0) {
     return "Fizz";
-  } else if (numero % 5 === 0) {
+  } else if (number % 5 === 0) {
     return "Buzz";
   }
-  return String(numero);
+  return String(number);
 }
 `,
-      wrongCode: `function fizzBuzz(numero) {
-  if (numero % 3 === 0) {
+      wrongCode: `function fizzBuzz(number) {
+  if (number % 3 === 0) {
     return "Fizz";
-  } else if (numero % 5 === 0) {
+  } else if (number % 5 === 0) {
     return "Buzz";
-  } else if (numero % 3 === 0 && numero % 5 === 0) {
+  } else if (number % 3 === 0 && number % 5 === 0) {
     return "FizzBuzz";
   }
-  return String(numero);
+  return String(number);
 }
 `,
       visibleTests: [
@@ -1538,53 +1558,53 @@ fizzBuzz(7);   // "7"`,
     practices: ['js.for', 'js.strings'],
     content: [
       p(
-        'Na virada do ano todo mundo conta junto. Complete `contagemRegressiva` para devolver **um texto** com os números de `n` até 1, cada um seguido de um espaço, terminando com `"Já!"`.',
+        'Antes da largada de uma corrida todo mundo conta junto. Complete `countdown` para devolver **um texto** com os números de `n` até 1, cada um seguido de um espaço, terminando com `"Go!"`.',
       ),
       code(
         'javascript',
-        `contagemRegressiva(3);  // "3 2 1 Já!"
-contagemRegressiva(1);  // "1 Já!"`,
+        `countdown(3);  // "3 2 1 Go!"
+countdown(1);  // "1 Go!"`,
       ),
-      p('Quando `n` for 0, o resultado é só `"Já!"`.'),
+      p('Quando `n` for 0, o resultado é só `"Go!"`.'),
       tip(
         'O acumulador também pode ser um texto: comece com `""` (um texto vazio) e junte um pedaço a cada iteração. O laço precisa andar para trás, de `n` até 1.',
       ),
     ],
     exercise: {
       language: 'javascript',
-      entryFunction: 'contagemRegressiva',
-      starterCode: `function contagemRegressiva(n) {
-  // monte e devolva um texto como "3 2 1 Já!"
+      entryFunction: 'countdown',
+      starterCode: `function countdown(n) {
+  // monte e devolva um texto como "3 2 1 Go!"
 }
 `,
-      solutionCode: `function contagemRegressiva(n) {
-  let texto = "";
+      solutionCode: `function countdown(n) {
+  let text = "";
   for (let i = n; i >= 1; i--) {
-    texto += \`\${i} \`;
+    text += \`\${i} \`;
   }
-  return texto + "Já!";
+  return text + "Go!";
 }
 `,
-      wrongCode: `function contagemRegressiva(n) {
-  let texto = "";
+      wrongCode: `function countdown(n) {
+  let text = "";
   for (let i = 1; i <= n; i++) {
-    texto += \`\${i} \`;
+    text += \`\${i} \`;
   }
-  return texto + "Já!";
+  return text + "Go!";
 }
 `,
       visibleTests: [
-        test('contagem a partir de 3', [3], '3 2 1 Já!'),
-        test('contagem a partir de 1', [1], '1 Já!'),
+        test('contagem a partir de 3', [3], '3 2 1 Go!'),
+        test('contagem a partir de 1', [1], '1 Go!'),
       ],
       hiddenTests: [
-        test('a partir de 0 sobra só o final', [0], 'Já!'),
-        test('contagem a partir de 2', [2], '2 1 Já!'),
-        test('contagem a partir de 5', [5], '5 4 3 2 1 Já!'),
+        test('a partir de 0 sobra só o final', [0], 'Go!'),
+        test('contagem a partir de 2', [2], '2 1 Go!'),
+        test('contagem a partir de 5', [5], '5 4 3 2 1 Go!'),
         test(
           'contagem a partir de 10, com número de dois dígitos',
           [10],
-          '10 9 8 7 6 5 4 3 2 1 Já!',
+          '10 9 8 7 6 5 4 3 2 1 Go!',
         ),
       ],
     },
@@ -1823,12 +1843,12 @@ console.log(fila[fila.length - 1]);`,
     practices: ['js.arrays', 'js.for', 'js.conditionals'],
     content: [
       p(
-        'Complete `maiorNumero` para devolver o maior número de uma lista. A lista sempre tem pelo menos um elemento.',
+        'Complete `largestNumber` para devolver o maior número de uma lista. A lista sempre tem pelo menos um elemento.',
       ),
       code(
         'javascript',
-        `maiorNumero([3, 9, 4]);     // 9
-maiorNumero([-5, -2, -8]);  // -2`,
+        `largestNumber([3, 9, 4]);     // 9
+largestNumber([-5, -2, -8]);  // -2`,
       ),
       tip(
         'Guarde em uma variável "o maior que vi até agora" e percorra a lista: sempre que aparecer um número maior, atualize a variável. Com qual valor ela deve começar? Pense em uma lista só com números negativos.',
@@ -1836,29 +1856,29 @@ maiorNumero([-5, -2, -8]);  // -2`,
     ],
     exercise: {
       language: 'javascript',
-      entryFunction: 'maiorNumero',
-      starterCode: `function maiorNumero(numeros) {
+      entryFunction: 'largestNumber',
+      starterCode: `function largestNumber(numbers) {
   // percorra a lista e devolva o maior valor
 }
 `,
-      solutionCode: `function maiorNumero(numeros) {
-  let maior = numeros[0];
-  for (let i = 1; i < numeros.length; i++) {
-    if (numeros[i] > maior) {
-      maior = numeros[i];
+      solutionCode: `function largestNumber(numbers) {
+  let largest = numbers[0];
+  for (let i = 1; i < numbers.length; i++) {
+    if (numbers[i] > largest) {
+      largest = numbers[i];
     }
   }
-  return maior;
+  return largest;
 }
 `,
-      wrongCode: `function maiorNumero(numeros) {
-  let maior = 0;
-  for (let i = 0; i < numeros.length; i++) {
-    if (numeros[i] > maior) {
-      maior = numeros[i];
+      wrongCode: `function largestNumber(numbers) {
+  let largest = 0;
+  for (let i = 0; i < numbers.length; i++) {
+    if (numbers[i] > largest) {
+      largest = numbers[i];
     }
   }
-  return maior;
+  return largest;
 }
 `,
       visibleTests: [
@@ -1970,12 +1990,12 @@ for (const n of numeros) {
     practices: ['js.for-of', 'js.arrays', 'js.conditionals'],
     content: [
       p(
-        'Complete `mediaDasNotas` para devolver a média de uma lista de notas: a soma de todas dividida pela quantidade.',
+        'Complete `averageScore` para devolver a média de uma lista de notas: a soma de todas dividida pela quantidade.',
       ),
       code(
         'javascript',
-        `mediaDasNotas([8, 6, 10]);  // 8
-mediaDasNotas([]);          // 0`,
+        `averageScore([8, 6, 10]);  // 8
+averageScore([]);          // 0`,
       ),
       p('Se a lista estiver vazia, devolva 0.'),
       tip(
@@ -1984,29 +2004,29 @@ mediaDasNotas([]);          // 0`,
     ],
     exercise: {
       language: 'javascript',
-      entryFunction: 'mediaDasNotas',
-      starterCode: `function mediaDasNotas(notas) {
+      entryFunction: 'averageScore',
+      starterCode: `function averageScore(scores) {
   // some as notas e divida pela quantidade
   // lista vazia: devolva 0
 }
 `,
-      solutionCode: `function mediaDasNotas(notas) {
-  if (notas.length === 0) {
+      solutionCode: `function averageScore(scores) {
+  if (scores.length === 0) {
     return 0;
   }
-  let soma = 0;
-  for (const nota of notas) {
-    soma += nota;
+  let sum = 0;
+  for (const score of scores) {
+    sum += score;
   }
-  return soma / notas.length;
+  return sum / scores.length;
 }
 `,
-      wrongCode: `function mediaDasNotas(notas) {
-  let soma = 0;
-  for (const nota of notas) {
-    soma += nota;
+      wrongCode: `function averageScore(scores) {
+  let sum = 0;
+  for (const score of scores) {
+    sum += score;
   }
-  return soma / notas.length;
+  return sum / scores.length;
 }
 `,
       visibleTests: [
@@ -2137,36 +2157,36 @@ const pedido = "caldo";`,
     practices: ['js.objects', 'js.for-of'],
     content: [
       p(
-        'Complete `totalDoCarrinho` para devolver o valor total de um carrinho de compras. Cada item da lista é um objeto com `nome`, `preco` (de uma unidade) e `quantidade`.',
+        'Complete `cartTotal` para devolver o valor total de um carrinho de compras. Cada item da lista é um objeto com `name` (nome), `price` (preço de uma unidade) e `quantity` (quantidade).',
       ),
       code(
         'javascript',
-        `totalDoCarrinho([
-  { nome: "Café", preco: 18, quantidade: 2 },
-  { nome: "Pão", preco: 5, quantidade: 4 },
+        `cartTotal([
+  { name: "Coffee", price: 18, quantity: 2 },
+  { name: "Bread", price: 5, quantity: 4 },
 ]); // 56  (36 do café + 20 do pão)`,
       ),
       p('Um carrinho vazio custa 0.'),
     ],
     exercise: {
       language: 'javascript',
-      entryFunction: 'totalDoCarrinho',
-      starterCode: `function totalDoCarrinho(itens) {
+      entryFunction: 'cartTotal',
+      starterCode: `function cartTotal(items) {
   // some o valor de cada item, considerando a quantidade
 }
 `,
-      solutionCode: `function totalDoCarrinho(itens) {
+      solutionCode: `function cartTotal(items) {
   let total = 0;
-  for (const item of itens) {
-    total += item.preco * item.quantidade;
+  for (const item of items) {
+    total += item.price * item.quantity;
   }
   return total;
 }
 `,
-      wrongCode: `function totalDoCarrinho(itens) {
+      wrongCode: `function cartTotal(items) {
   let total = 0;
-  for (const item of itens) {
-    total += item.preco;
+  for (const item of items) {
+    total += item.price;
   }
   return total;
 }
@@ -2176,15 +2196,15 @@ const pedido = "caldo";`,
           'dois itens com quantidades diferentes',
           [
             [
-              { nome: 'Café', preco: 18, quantidade: 2 },
-              { nome: 'Pão', preco: 5, quantidade: 4 },
+              { name: 'Coffee', price: 18, quantity: 2 },
+              { name: 'Bread', price: 5, quantity: 4 },
             ],
           ],
           56,
         ),
         test(
           'um item com uma unidade',
-          [[{ nome: 'Leite', preco: 6, quantidade: 1 }]],
+          [[{ name: 'Milk', price: 6, quantity: 1 }]],
           6,
         ),
       ],
@@ -2194,8 +2214,8 @@ const pedido = "caldo";`,
           'item com quantidade zero não soma nada',
           [
             [
-              { nome: 'Arroz', preco: 30, quantidade: 0 },
-              { nome: 'Feijão', preco: 9, quantidade: 2 },
+              { name: 'Rice', price: 30, quantity: 0 },
+              { name: 'Beans', price: 9, quantity: 2 },
             ],
           ],
           18,
@@ -2204,17 +2224,17 @@ const pedido = "caldo";`,
           'vários itens',
           [
             [
-              { nome: 'Sabão', preco: 4, quantidade: 3 },
-              { nome: 'Óleo', preco: 8, quantidade: 1 },
-              { nome: 'Sal', preco: 3, quantidade: 2 },
-              { nome: 'Macarrão', preco: 5, quantidade: 10 },
+              { name: 'Soap', price: 4, quantity: 3 },
+              { name: 'Oil', price: 8, quantity: 1 },
+              { name: 'Salt', price: 3, quantity: 2 },
+              { name: 'Pasta', price: 5, quantity: 10 },
             ],
           ],
           76,
         ),
         test(
           'muitas unidades do mesmo item',
-          [[{ nome: 'Água', preco: 2, quantidade: 24 }]],
+          [[{ name: 'Water', price: 2, quantity: 24 }]],
           48,
         ),
       ],
@@ -2231,7 +2251,7 @@ const pedido = "caldo";`,
       p('Estas duas funções fazem a mesma coisa:'),
       code(
         'javascript',
-        `function dobro(n) {
+        `function doubleOf(n) {
   return n * 2;
 }
 
@@ -2325,15 +2345,15 @@ const resultado = numeros.filter((n) => n > 2).map((n) => n * 10);`,
     practices: ['js.map-filter', 'js.arrow-functions', 'js.objects'],
     content: [
       p(
-        'Complete `nomesDosAprovados`. Ela recebe uma lista de alunos, cada um com `nome` e `nota`, e devolve uma lista só com os **nomes** de quem tirou 7 ou mais, na mesma ordem em que aparecem.',
+        'Complete `passingNames`. Ela recebe uma lista de alunos, cada um com `name` (nome) e `score` (nota), e devolve uma lista só com os **nomes** de quem tirou 7 ou mais, na mesma ordem em que aparecem.',
       ),
       code(
         'javascript',
-        `nomesDosAprovados([
-  { nome: "Ana", nota: 9 },
-  { nome: "Caio", nota: 6 },
-  { nome: "Bia", nota: 7 },
-]); // ["Ana", "Bia"]`,
+        `passingNames([
+  { name: "Ana", score: 9 },
+  { name: "Cal", score: 6 },
+  { name: "Bea", score: 7 },
+]); // ["Ana", "Bea"]`,
       ),
       p('Se ninguém foi aprovado, devolva uma lista vazia.'),
       tip(
@@ -2342,21 +2362,21 @@ const resultado = numeros.filter((n) => n > 2).map((n) => n * 10);`,
     ],
     exercise: {
       language: 'javascript',
-      entryFunction: 'nomesDosAprovados',
-      starterCode: `function nomesDosAprovados(alunos) {
+      entryFunction: 'passingNames',
+      starterCode: `function passingNames(students) {
   // devolva uma lista com os nomes de quem tem nota 7 ou mais
 }
 `,
-      solutionCode: `function nomesDosAprovados(alunos) {
-  return alunos
-    .filter((aluno) => aluno.nota >= 7)
-    .map((aluno) => aluno.nome);
+      solutionCode: `function passingNames(students) {
+  return students
+    .filter((student) => student.score >= 7)
+    .map((student) => student.name);
 }
 `,
-      wrongCode: `function nomesDosAprovados(alunos) {
-  return alunos
-    .filter((aluno) => aluno.nota > 7)
-    .map((aluno) => aluno.nome);
+      wrongCode: `function passingNames(students) {
+  return students
+    .filter((student) => student.score > 7)
+    .map((student) => student.name);
 }
 `,
       visibleTests: [
@@ -2364,17 +2384,17 @@ const resultado = numeros.filter((n) => n > 2).map((n) => n * 10);`,
           'turma com aprovados e reprovados',
           [
             [
-              { nome: 'Ana', nota: 9 },
-              { nome: 'Caio', nota: 6 },
-              { nome: 'Bia', nota: 8 },
+              { name: 'Ana', score: 9 },
+              { name: 'Cal', score: 6 },
+              { name: 'Bea', score: 8 },
             ],
           ],
-          ['Ana', 'Bia'],
+          ['Ana', 'Bea'],
         ),
         test(
           'um único aluno aprovado',
-          [[{ nome: 'Duda', nota: 10 }]],
-          ['Duda'],
+          [[{ name: 'Dee', score: 10 }]],
+          ['Dee'],
         ),
       ],
       hiddenTests: [
@@ -2383,8 +2403,8 @@ const resultado = numeros.filter((n) => n > 2).map((n) => n * 10);`,
           'ninguém aprovado devolve lista vazia',
           [
             [
-              { nome: 'Edu', nota: 3 },
-              { nome: 'Gabi', nota: 6.5 },
+              { name: 'Edu', score: 3 },
+              { name: 'Gabi', score: 6.5 },
             ],
           ],
           [],
@@ -2393,8 +2413,8 @@ const resultado = numeros.filter((n) => n > 2).map((n) => n * 10);`,
           'nota exatamente 7 é aprovado',
           [
             [
-              { nome: 'Hugo', nota: 7 },
-              { nome: 'Iara', nota: 6 },
+              { name: 'Hugo', score: 7 },
+              { name: 'Iris', score: 6 },
             ],
           ],
           ['Hugo'],
@@ -2403,13 +2423,13 @@ const resultado = numeros.filter((n) => n > 2).map((n) => n * 10);`,
           'a ordem original é mantida',
           [
             [
-              { nome: 'Zeca', nota: 8 },
-              { nome: 'Lia', nota: 2 },
-              { nome: 'Ari', nota: 10 },
-              { nome: 'Malu', nota: 7.5 },
+              { name: 'Zeke', score: 8 },
+              { name: 'Lia', score: 2 },
+              { name: 'Ari', score: 10 },
+              { name: 'Malu', score: 7.5 },
             ],
           ],
-          ['Zeca', 'Ari', 'Malu'],
+          ['Zeke', 'Ari', 'Malu'],
         ),
       ],
     },
@@ -2592,7 +2612,7 @@ console.log(alunos[1].nome);
       code(
         'text',
         `TypeError: Cannot read properties of undefined (reading 'preco')
-    at totalDoCarrinho (loja.js:12:25)`,
+    at cartTotal (loja.js:12:25)`,
       ),
       quiz({
         question: 'O que a mensagem acima está dizendo?',
@@ -2600,7 +2620,7 @@ console.log(alunos[1].nome);
           'A propriedade `preco` foi escrita com erro de digitação',
           'Na linha 12, o código tentou ler `preco` de um valor que é `undefined`',
           'O arquivo `loja.js` tem 12 erros',
-          'Falta fechar uma chave na função `totalDoCarrinho`',
+          'Falta fechar uma chave na função `cartTotal`',
         ],
         correct: 1,
         explanation:
@@ -2615,50 +2635,50 @@ console.log(alunos[1].nome);
     practices: ['prog.reading-errors', 'prog.tracing', 'js.arrays'],
     content: [
       p(
-        'A função `contarAprovados` deveria devolver quantas notas de uma lista são **7 ou mais**. Alguém a escreveu com pressa e ela tem **dois problemas**: um faz o programa parar com uma mensagem de erro, o outro faz a resposta sair errada.',
+        'A função `countPassing` deveria devolver quantas notas de uma lista são **7 ou mais**. Alguém a escreveu com pressa e ela tem **dois problemas**: um faz o programa parar com uma mensagem de erro, o outro faz a resposta sair errada.',
       ),
       code(
         'javascript',
-        `contarAprovados([7, 5, 9]);  // 2
-contarAprovados([4, 6]);     // 0`,
+        `countPassing([7, 5, 9]);  // 2
+countPassing([4, 6]);     // 0`,
       ),
       p('Um caminho para investigar:'),
       ol(
         'Execute o código como está e leia a mensagem de erro: o nome, a mensagem e a linha.',
-        'Depois de corrigir o primeiro problema, um teste ainda vai falhar. Faça o teste de mesa com a lista `[7, 5, 9]`, anotando `i` e `notas[i]` a cada iteração.',
+        'Depois de corrigir o primeiro problema, um teste ainda vai falhar. Faça o teste de mesa com a lista `[7, 5, 9]`, anotando `i` e `scores[i]` a cada iteração.',
       ),
     ],
     exercise: {
       language: 'javascript',
-      entryFunction: 'contarAprovados',
-      starterCode: `function contarAprovados(notas) {
-  let aprovados = 0;
-  for (let i = 1; i <= notas.length; i++) {
-    if (notas[i] >= 7) {
-      aprovados++;
+      entryFunction: 'countPassing',
+      starterCode: `function countPassing(scores) {
+  let passing = 0;
+  for (let i = 1; i <= scores.length; i++) {
+    if (scores[i] >= 7) {
+      passing++;
     }
   }
-  return aprovado;
+  return pasing;
 }
 `,
-      solutionCode: `function contarAprovados(notas) {
-  let aprovados = 0;
-  for (let i = 0; i < notas.length; i++) {
-    if (notas[i] >= 7) {
-      aprovados++;
+      solutionCode: `function countPassing(scores) {
+  let passing = 0;
+  for (let i = 0; i < scores.length; i++) {
+    if (scores[i] >= 7) {
+      passing++;
     }
   }
-  return aprovados;
+  return passing;
 }
 `,
-      wrongCode: `function contarAprovados(notas) {
-  let aprovados = 0;
-  for (let i = 1; i <= notas.length; i++) {
-    if (notas[i] >= 7) {
-      aprovados++;
+      wrongCode: `function countPassing(scores) {
+  let passing = 0;
+  for (let i = 1; i <= scores.length; i++) {
+    if (scores[i] >= 7) {
+      passing++;
     }
   }
-  return aprovados;
+  return passing;
 }
 `,
       visibleTests: [
@@ -2686,7 +2706,7 @@ contarAprovados([4, 6]);     // 0`,
     ],
     content: [
       p(
-        'Um site de cadastro só aceita senhas fortes. Complete `senhaForte` para devolver `true` quando a senha cumprir as **três** regras, e `false` quando falhar em qualquer uma:',
+        'Um site de cadastro só aceita senhas fortes. Complete `strongPassword` para devolver `true` quando a senha cumprir as **três** regras, e `false` quando falhar em qualquer uma:',
       ),
       ul(
         'tem pelo menos 8 caracteres;',
@@ -2695,8 +2715,8 @@ contarAprovados([4, 6]);     // 0`,
       ),
       code(
         'javascript',
-        `senhaForte("Carnaval2025");  // true
-senhaForte("carnaval2025");  // false (sem letra maiúscula)`,
+        `strongPassword("Carnival2025");  // true
+strongPassword("carnival2025");  // false (sem letra maiúscula)`,
       ),
       tip(
         'Decomponha: o código inicial já traz duas funções auxiliares para você completar, cada uma com uma única tarefa. Para saber se um caractere é um dígito, pergunte se `"0123456789"` o contém; a mesma ideia serve para as maiúsculas, com `"ABCDEFGHIJKLMNOPQRSTUVWXYZ"`. Assim que encontrar um caractere que serve, já pode devolver `true`.',
@@ -2704,77 +2724,77 @@ senhaForte("carnaval2025");  // false (sem letra maiúscula)`,
     ],
     exercise: {
       language: 'javascript',
-      entryFunction: 'senhaForte',
-      starterCode: `function temDigito(texto) {
-  // devolva true se algum caractere de texto for um dígito
+      entryFunction: 'strongPassword',
+      starterCode: `function hasDigit(text) {
+  // devolva true se algum caractere de text for um dígito
 }
 
-function temMaiuscula(texto) {
-  // devolva true se algum caractere de texto for uma letra maiúscula
+function hasUppercase(text) {
+  // devolva true se algum caractere de text for uma letra maiúscula
 }
 
-function senhaForte(senha) {
+function strongPassword(password) {
   // combine o tamanho da senha com as duas funções acima
 }
 `,
-      solutionCode: `function temDigito(texto) {
-  for (const caractere of texto) {
-    if ("0123456789".includes(caractere)) {
+      solutionCode: `function hasDigit(text) {
+  for (const character of text) {
+    if ("0123456789".includes(character)) {
       return true;
     }
   }
   return false;
 }
 
-function temMaiuscula(texto) {
-  for (const caractere of texto) {
-    if ("ABCDEFGHIJKLMNOPQRSTUVWXYZ".includes(caractere)) {
+function hasUppercase(text) {
+  for (const character of text) {
+    if ("ABCDEFGHIJKLMNOPQRSTUVWXYZ".includes(character)) {
       return true;
     }
   }
   return false;
 }
 
-function senhaForte(senha) {
-  return senha.length >= 8 && temDigito(senha) && temMaiuscula(senha);
+function strongPassword(password) {
+  return password.length >= 8 && hasDigit(password) && hasUppercase(password);
 }
 `,
-      wrongCode: `function temDigito(texto) {
-  for (const caractere of texto) {
-    if ("0123456789".includes(caractere)) {
+      wrongCode: `function hasDigit(text) {
+  for (const character of text) {
+    if ("0123456789".includes(character)) {
       return true;
     }
   }
   return false;
 }
 
-function temMaiuscula(texto) {
-  for (const caractere of texto) {
-    if ("ABCDEFGHIJKLMNOPQRSTUVWXYZ".includes(caractere)) {
+function hasUppercase(text) {
+  for (const character of text) {
+    if ("ABCDEFGHIJKLMNOPQRSTUVWXYZ".includes(character)) {
       return true;
     }
   }
   return false;
 }
 
-function senhaForte(senha) {
-  return senha.length > 8 && temDigito(senha) && temMaiuscula(senha);
+function strongPassword(password) {
+  return password.length > 8 && hasDigit(password) && hasUppercase(password);
 }
 `,
       visibleTests: [
-        test('senha que cumpre as três regras', ['Carnaval2025'], true),
-        test('senha sem letra maiúscula', ['carnaval2025'], false),
+        test('senha que cumpre as três regras', ['Carnival2025'], true),
+        test('senha sem letra maiúscula', ['carnival2025'], false),
         test('senha curta demais', ['Ab1'], false),
       ],
       hiddenTests: [
-        test('exatamente 8 caracteres é aceita', ['Senha123'], true),
-        test('7 caracteres é recusada', ['Senha12'], false),
-        test('senha sem dígito', ['SenhaForte'], false),
+        test('exatamente 8 caracteres é aceita', ['Secret12'], true),
+        test('7 caracteres é recusada', ['Secret1'], false),
+        test('senha sem dígito', ['StrongPass'], false),
         test('senha vazia', [''], false),
         test('só dígitos', ['1234567890'], false),
         test('só maiúsculas', ['ABCDEFGHIJ'], false),
         test('maiúscula só no último caractere', ['123456789Z'], true),
-        test('dígito só no último caractere', ['Brasileiro7'], true),
+        test('dígito só no último caractere', ['Brazilian7'], true),
       ],
     },
   }),
@@ -2785,12 +2805,12 @@ function senhaForte(senha) {
     practices: ['js.objects', 'js.for-of', 'js.conditionals'],
     content: [
       p(
-        'A turma votou para escolher o representante de classe. Complete `contarVotos`: ela recebe a lista com o nome escrito em cada voto e devolve um objeto em que cada chave é um nome e o valor é quantos votos esse nome recebeu.',
+        'A turma votou para escolher o representante de classe. Complete `countVotes`: ela recebe a lista com o nome escrito em cada voto e devolve um objeto em que cada chave é um nome e o valor é quantos votos esse nome recebeu.',
       ),
       code(
         'javascript',
-        `contarVotos(["Ana", "Bia", "Ana"]);  // { Ana: 2, Bia: 1 }
-contarVotos([]);                     // {}`,
+        `countVotes(["Ana", "Bea", "Ana"]);  // { Ana: 2, Bea: 1 }
+countVotes([]);                     // {}`,
       ),
       tip(
         'Comece com um objeto vazio, `{}`, e percorra os votos. Para cada nome há dois casos: se ele ainda não é uma chave do objeto (o valor lido é `undefined`), este é o primeiro voto e a contagem começa em 1; se já é, some 1. Como o nome está em uma variável, use colchetes.',
@@ -2798,57 +2818,57 @@ contarVotos([]);                     // {}`,
     ],
     exercise: {
       language: 'javascript',
-      entryFunction: 'contarVotos',
-      starterCode: `function contarVotos(votos) {
-  const contagem = {};
+      entryFunction: 'countVotes',
+      starterCode: `function countVotes(votes) {
+  const tally = {};
   // para cada voto, crie ou aumente a contagem daquele nome
-  return contagem;
+  return tally;
 }
 `,
-      solutionCode: `function contarVotos(votos) {
-  const contagem = {};
-  for (const nome of votos) {
-    if (contagem[nome] === undefined) {
-      contagem[nome] = 1;
+      solutionCode: `function countVotes(votes) {
+  const tally = {};
+  for (const name of votes) {
+    if (tally[name] === undefined) {
+      tally[name] = 1;
     } else {
-      contagem[nome] += 1;
+      tally[name] += 1;
     }
   }
-  return contagem;
+  return tally;
 }
 `,
-      wrongCode: `function contarVotos(votos) {
-  const contagem = {};
-  for (const nome of votos) {
-    contagem[nome] = 1;
+      wrongCode: `function countVotes(votes) {
+  const tally = {};
+  for (const name of votes) {
+    tally[name] = 1;
   }
-  return contagem;
+  return tally;
 }
 `,
       visibleTests: [
-        test('dois votos para Ana e um para Bia', [['Ana', 'Bia', 'Ana']], {
+        test('dois votos para Ana e um para Bea', [['Ana', 'Bea', 'Ana']], {
           Ana: 2,
-          Bia: 1,
+          Bea: 1,
         }),
-        test('um único voto', [['Caio']], { Caio: 1 }),
+        test('um único voto', [['Cal']], { Cal: 1 }),
       ],
       hiddenTests: [
         test('nenhum voto devolve um objeto vazio', [[]], {}),
-        test('todos os votos para a mesma pessoa', [['Bia', 'Bia', 'Bia']], {
-          Bia: 3,
+        test('todos os votos para a mesma pessoa', [['Bea', 'Bea', 'Bea']], {
+          Bea: 3,
         }),
-        test('cada pessoa com um voto', [['Ana', 'Bia', 'Caio']], {
+        test('cada pessoa com um voto', [['Ana', 'Bea', 'Cal']], {
           Ana: 1,
-          Bia: 1,
-          Caio: 1,
+          Bea: 1,
+          Cal: 1,
         }),
         test(
           'nomes com acento e espaço',
-          [['José', 'Maria Clara', 'José', 'Maria Clara', 'José']],
-          { José: 3, 'Maria Clara': 2 },
+          [['José', 'Mary Ann', 'José', 'Mary Ann', 'José']],
+          { José: 3, 'Mary Ann': 2 },
         ),
-        test('votos alternados', [['Duda', 'Edu', 'Duda', 'Edu']], {
-          Duda: 2,
+        test('votos alternados', [['Dee', 'Edu', 'Dee', 'Edu']], {
+          Dee: 2,
           Edu: 2,
         }),
       ],
