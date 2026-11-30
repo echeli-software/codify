@@ -33,7 +33,7 @@ const mapaDaArea = module(
   reading({
     title: 'As áreas de tecnologia',
     minutes: 6,
-    teaches: ['car.areas'],
+    teaches: ['career.areas'],
     content: [
       h2('"Trabalhar com TI" não diz quase nada'),
       p(
@@ -128,8 +128,8 @@ const mapaDaArea = module(
   reading({
     title: 'Estágio, júnior, pleno, sênior',
     minutes: 5,
-    teaches: ['car.niveis'],
-    requires: ['car.areas'],
+    teaches: ['career.levels'],
+    requires: ['career.areas'],
     content: [
       h2('O que muda de um nível para o outro'),
       p(
@@ -214,8 +214,8 @@ const mapaDaArea = module(
   reading({
     title: 'Monte seu plano de estudos',
     minutes: 6,
-    teaches: ['car.plano-de-estudos'],
-    requires: ['car.niveis'],
+    teaches: ['career.study-plan'],
+    requires: ['career.levels'],
     content: [
       h2('Dois planos para a mesma semana'),
       quote('**Antes:** "Esta semana vou estudar JavaScript."'),
@@ -281,7 +281,7 @@ const mapaDaArea = module(
   quizLesson({
     title: 'Revisão: o mapa',
     minutes: 5,
-    practices: ['car.areas', 'car.niveis', 'car.plano-de-estudos'],
+    practices: ['career.areas', 'career.levels', 'career.study-plan'],
     content: [
       p(
         'Cinco situações sobre áreas, níveis e plano de estudos. Em cada uma, pense no que você faria antes de olhar as opções.',
@@ -373,8 +373,8 @@ const suaVitrine = module(
   reading({
     title: 'Portfólio: poucos projetos, bem feitos',
     minutes: 5,
-    teaches: ['car.portfolio'],
-    requires: ['car.plano-de-estudos'],
+    teaches: ['career.portfolio'],
+    requires: ['career.study-plan'],
     content: [
       h2('Dois portfólios'),
       quote(
@@ -440,8 +440,8 @@ const suaVitrine = module(
   reading({
     title: 'README: a porta de entrada do projeto',
     minutes: 5,
-    teaches: ['car.readme'],
-    requires: ['car.portfolio'],
+    teaches: ['career.readme'],
+    requires: ['career.portfolio'],
     content: [
       h2('O primeiro arquivo que alguém lê'),
       p(
@@ -509,7 +509,7 @@ const suaVitrine = module(
   aiPrompt({
     title: 'Escreva a abertura do seu README',
     minutes: 8,
-    practices: ['car.readme'],
+    practices: ['career.readme'],
     content: [
       h2('O projeto'),
       p(
@@ -584,8 +584,8 @@ const suaVitrine = module(
   reading({
     title: 'Currículo de quem está começando',
     minutes: 6,
-    teaches: ['car.curriculo'],
-    requires: ['car.portfolio'],
+    teaches: ['career.resume'],
+    requires: ['career.portfolio'],
     content: [
       h2('Uma linha, duas versões'),
       quote('**Antes:** "Responsável pelo estoque de uma farmácia."'),
@@ -649,7 +649,7 @@ const suaVitrine = module(
   aiPrompt({
     title: 'Transforme uma tarefa em resultado',
     minutes: 7,
-    practices: ['car.curriculo'],
+    practices: ['career.resume'],
     content: [
       h2('A linha fraca'),
       p(
@@ -737,8 +737,8 @@ const suaVitrine = module(
   reading({
     title: 'Perfil online e networking',
     minutes: 6,
-    teaches: ['car.perfil-online', 'car.networking'],
-    requires: ['car.curriculo'],
+    teaches: ['career.online-profile', 'career.networking'],
+    requires: ['career.resume'],
     content: [
       h2('Seu perfil trabalha enquanto você dorme'),
       p(
@@ -809,11 +809,11 @@ const suaVitrine = module(
     title: 'Revisão: vitrine',
     minutes: 6,
     practices: [
-      'car.portfolio',
-      'car.readme',
-      'car.curriculo',
-      'car.perfil-online',
-      'car.networking',
+      'career.portfolio',
+      'career.readme',
+      'career.resume',
+      'career.online-profile',
+      'career.networking',
     ],
     content: [
       p(
@@ -910,8 +910,8 @@ const processoSeletivo = module(
   reading({
     title: 'Como funciona um processo seletivo',
     minutes: 6,
-    teaches: ['car.processo-seletivo'],
-    requires: ['car.curriculo'],
+    teaches: ['career.hiring-process'],
+    requires: ['career.resume'],
     content: [
       h2('As etapas mais comuns'),
       ol(
@@ -982,8 +982,8 @@ const processoSeletivo = module(
   reading({
     title: 'Entrevista comportamental e o método STAR',
     minutes: 6,
-    teaches: ['car.entrevista-comportamental'],
-    requires: ['car.processo-seletivo'],
+    teaches: ['career.behavioral-interview'],
+    requires: ['career.hiring-process'],
     content: [
       h2('"Conte sobre uma vez em que..."'),
       p(
@@ -1050,7 +1050,7 @@ const processoSeletivo = module(
   aiPrompt({
     title: 'Responda com STAR',
     minutes: 8,
-    practices: ['car.entrevista-comportamental'],
+    practices: ['career.behavioral-interview'],
     content: [
       h2('A pergunta'),
       p('Você está em uma entrevista e a pessoa do outro lado pergunta:'),
@@ -1155,8 +1155,8 @@ const processoSeletivo = module(
   reading({
     title: 'Entrevista técnica: pense em voz alta',
     minutes: 6,
-    teaches: ['car.entrevista-tecnica'],
-    requires: ['car.processo-seletivo'],
+    teaches: ['career.technical-interview'],
+    requires: ['career.hiring-process'],
     content: [
       h2('O que está sendo avaliado'),
       p(
@@ -1226,7 +1226,7 @@ const processoSeletivo = module(
   scenarioLesson({
     title: 'Deu branco na entrevista',
     minutes: 7,
-    practices: ['car.entrevista-tecnica'],
+    practices: ['career.technical-interview'],
     content: [
       h2('A situação'),
       p(
@@ -1238,128 +1238,128 @@ const processoSeletivo = module(
     ],
     scenario: scenario(
       node(
-        'inicio',
+        'start',
         'Paula, entrevistadora',
         '"O problema é este: dada uma lista de números, escreva uma função que devolva o segundo maior valor. Pode usar a linguagem que preferir. Fique à vontade."',
         go(
           'Dizer o que entendeu e perguntar: "A lista pode ter números repetidos? E se tiver menos de dois valores?"',
-          'esclarece',
+          'clarify',
         ),
         go(
           'Começar a digitar um laço imediatamente, para não parecer parado',
-          'digita',
+          'typing',
         ),
         end(
           'Ficar em silêncio, pensando, até ter a solução completa na cabeça',
           'Silêncio longo',
-          'fimSilencio',
+          'endSilence',
           'bad',
         ),
       ),
       node(
-        'esclarece',
+        'clarify',
         'Paula, entrevistadora',
         '"Boas perguntas. Números repetidos contam como um só: em [9, 9, 4], o segundo maior é 4. E pode supor que há pelo menos dois valores diferentes." Você entendeu o problema, mas ainda não enxerga uma solução elegante.',
         go(
           'Propor o caminho simples: "Posso ordenar do maior para o menor e pegar o primeiro valor diferente do maior."',
-          'simples',
+          'simple',
         ),
         go(
           'Comentar que "deve ter um jeito mais eficiente" e tentar lembrar dele em silêncio',
-          'trava',
+          'stuck',
         ),
         end(
           'Dizer "ah, esse é fácil, já fiz" e escrever depressa um código de memória',
           'Blefe exposto',
-          'fimBlefe',
+          'endBluff',
           'bad',
         ),
       ),
       node(
-        'digita',
+        'typing',
         'Paula, entrevistadora',
         'Depois de alguns minutos há um laço, duas variáveis e um `if` que você mesmo já não sabe para que serve. Paula interrompe: "Me conta o que você está tentando fazer?"',
         go(
           'Parar e admitir: "Comecei sem entender direito. Posso voltar um passo e confirmar o que o problema pede?"',
-          'esclarece',
+          'clarify',
         ),
         end(
           'Responder "calma, já vai funcionar" e continuar mexendo no código',
           'Código sem rumo',
-          'fimSemRumo',
+          'endNoDirection',
           'bad',
         ),
       ),
       node(
-        'trava',
+        'stuck',
         'Paula, entrevistadora',
         'Dois minutos sem uma palavra. Paula diz: "Vejo que você está pensando. Uma dica: não precisa ser a solução ótima de primeira."',
         go(
           'Aceitar a dica: "Faz sentido. Então começo ordenando a lista e pegando o primeiro valor diferente do maior."',
-          'simples',
+          'simple',
         ),
         end(
           'Agradecer, mas continuar buscando a versão eficiente em silêncio',
           'Dica desperdiçada',
-          'fimDica',
+          'endHint',
           'bad',
         ),
       ),
       node(
-        'simples',
+        'simple',
         'Paula, entrevistadora',
         '"Pode ser, vamos por aí." Você escreve a solução narrando cada linha: ordena, guarda o maior, percorre até achar um valor diferente. Parece certo. Restam seis minutos.',
         end(
           'Testar em voz alta com [9, 9, 4] e com [1, 2], e depois comentar como evitaria a ordenação',
           'Raciocínio à mostra',
-          'fimBom',
+          'endGood',
           'good',
         ),
         end(
           'Dizer "pronto, terminei" e esperar o que Paula vai dizer',
           'Faltou testar',
-          'fimSemTeste',
+          'endNoTest',
           'ok',
         ),
         end(
           'Apagar tudo e tentar a versão mais eficiente nos minutos que restam',
           'Trocou o certo pelo incerto',
-          'fimApagou',
+          'endDeleted',
           'bad',
         ),
       ),
       closing(
-        'fimBom',
+        'endGood',
         'Narrador',
         'Ao testar com [9, 9, 4], você percebeu que precisava pular os repetidos e confirmou que o código já fazia isso. Paula anotou: "entende o problema antes de codar, comunica bem, testa o próprio código, sabe onde melhorar". Você não apresentou a solução mais eficiente, e isso não foi necessário: ela viu como você pensa do início ao fim, que é o que uma entrevista para júnior procura.',
       ),
       closing(
-        'fimSemTeste',
+        'endNoTest',
         'Narrador',
         'A solução estava certa, e Paula gostou das perguntas do início. Mas foi ela quem precisou perguntar "e se a lista for [9, 9, 4]?", e você só então foi conferir. Entregar sem testar deixa para o outro o trabalho de achar seus erros. Da próxima vez, rode um exemplo comum e um caso de borda antes de dizer "terminei".',
       ),
       closing(
-        'fimApagou',
+        'endDeleted',
         'Narrador',
         'O tempo acabou com metade de uma ideia na tela e nenhuma função que rodasse. Paula tinha visto uma solução correta e, no fim, não havia mais nada para avaliar. Uma solução simples funcionando é um resultado; a melhoria pode ser explicada em palavras. Guarde o que funciona e fale sobre o próximo passo, sem apagar o que já está certo.',
       ),
       closing(
-        'fimSilencio',
+        'endSilence',
         'Narrador',
         'Passaram-se seis minutos sem uma palavra. Paula não sabia se você estava perto da resposta ou perdido, e ela não tinha como ajudar. Quando você começou a escrever, o tempo já era curto. Em silêncio, o seu raciocínio fica invisível, e é ele que está sendo avaliado. Dizer "entendi isto, estou em dúvida naquilo" já teria sido um começo.',
       ),
       closing(
-        'fimBlefe',
+        'endBluff',
         'Narrador',
         'O código de memória devolvia o maior valor em vez do segundo. Quando Paula perguntou "por que essa linha?", você não soube explicar. O erro de código era fácil de corrigir. O que pesou foi a combinação de excesso de confiança com um código que você não sabia justificar. Quem diz "nunca resolvi este, vou pensar em voz alta" sai melhor do que quem finge domínio.',
       ),
       closing(
-        'fimSemRumo',
+        'endNoDirection',
         'Narrador',
         'Você seguiu ajustando condições até o tempo acabar, sem conseguir dizer qual era o plano. A pergunta de Paula era um convite para organizar as ideias em voz alta, e você o recusou. Quando alguém pergunta "o que você está tentando fazer?", parar e reformular o problema quase sempre é o caminho mais curto.',
       ),
       closing(
-        'fimDica',
+        'endHint',
         'Narrador',
         'O tempo terminou sem código na tela. Paula tinha dito com todas as letras que uma solução simples bastava. Recusar uma dica não demonstra autonomia: demonstra dificuldade de mudar de rota quando recebe uma informação nova, e isso faz falta no trabalho em equipe.',
       ),
@@ -1369,8 +1369,8 @@ const processoSeletivo = module(
   reading({
     title: 'Proposta e negociação',
     minutes: 6,
-    teaches: ['car.negociacao'],
-    requires: ['car.processo-seletivo'],
+    teaches: ['career.negotiation'],
+    requires: ['career.hiring-process'],
     content: [
       h2('"Qual é a sua pretensão salarial?"'),
       quote('**Antes:** "Ah, não sei... o que vocês costumam pagar está bom."'),
@@ -1437,7 +1437,7 @@ const processoSeletivo = module(
   scenarioLesson({
     title: 'Qual é a sua pretensão salarial?',
     minutes: 7,
-    practices: ['car.negociacao'],
+    practices: ['career.negotiation'],
     content: [
       h2('A situação'),
       p(
@@ -1449,142 +1449,142 @@ const processoSeletivo = module(
     ],
     scenario: scenario(
       node(
-        'inicio',
+        'start',
         'Rui, recrutador',
         '"Gostei bastante do seu perfil. Para alinharmos as expectativas: qual é a sua pretensão salarial?"',
         go(
           'Dar a faixa pesquisada: "Para vagas júnior parecidas na região, busco entre X e Y, dependendo do pacote."',
-          'faixa',
+          'range',
         ),
         go(
           'Dizer um valor bem abaixo da sua pesquisa, para não correr o risco de ser cortado',
-          'baixo',
+          'low',
         ),
         go(
           'Responder: "Prefiro não falar de valores. Quem tem que dizer quanto paga é a empresa."',
-          'recusa',
+          'refuse',
         ),
       ),
       node(
-        'faixa',
+        'range',
         'Rui, recrutador',
         'Uma semana e duas entrevistas depois, Rui liga: "Temos uma proposta! O salário ficou um pouco abaixo do piso que você mencionou, mas o pacote de benefícios é bom. Podemos fechar?"',
         go(
           'Agradecer, pedir a proposta completa por escrito e combinar um retorno em dois dias',
-          'avalia',
+          'evaluate',
         ),
         end(
           'Aceitar na hora, com medo de perder a vaga se demorar',
           'Aceitou sem avaliar',
-          'fimNaHora',
+          'endOnTheSpot',
           'ok',
         ),
         end(
           'Responder: "Ou vocês chegam ao piso que eu informei, ou eu estou fora."',
           'Ultimato',
-          'fimUltimato',
+          'endUltimatum',
           'bad',
         ),
       ),
       node(
-        'avalia',
+        'evaluate',
         'Narrador',
         'A proposta chega por e-mail: regime CLT, salário um pouco abaixo do seu piso, plano de saúde, vale-refeição e trabalho remoto. Você faz as contas: sem gasto com transporte, o pacote fica perto do que você buscava. Rui aguarda o seu retorno.',
         end(
           'Reafirmar o interesse, citar a pesquisa e perguntar se há margem para chegar ao piso ou combinar uma revisão em seis meses',
           'Negociou com dados',
-          'fimBom',
+          'endGood',
           'good',
         ),
         end(
           'Aceitar a proposta como veio, já que as contas mostram que o pacote atende você',
           'Aceite consciente',
-          'fimAceite',
+          'endAccept',
           'good',
         ),
         end(
           'Não responder no prazo combinado, esperando que eles melhorem a oferta sozinhos',
           'Silêncio que custa',
-          'fimSumiu',
+          'endVanished',
           'bad',
         ),
       ),
       node(
-        'baixo',
+        'low',
         'Rui, recrutador',
         '"Perfeito, cabe com folga no nosso orçamento." Dias depois, a proposta chega exatamente no valor que você disse. Só então você pesquisa e descobre que vagas parecidas costumam pagar mais.',
         end(
           'Aceitar sem comentar: afinal, foi o número que você mesmo deu',
           'Âncora baixa',
-          'fimAncora',
+          'endAnchor',
           'bad',
         ),
         end(
           'Dizer com franqueza que pesquisou melhor depois e perguntar se existe margem para rever o valor',
           'Correção tardia',
-          'fimCorrecao',
+          'endCorrection',
           'ok',
         ),
       ),
       node(
-        'recusa',
+        'refuse',
         'Rui, recrutador',
         'Rui hesita um instante. "Entendo, mas preciso de alguma referência para seguir com o processo. Nós temos uma faixa aprovada para a vaga."',
         end(
           'Mudar o tom: "Desculpe a secura. Qual é a faixa prevista? Assim digo se está dentro do que pesquisei."',
           'Devolveu a pergunta',
-          'fimDevolveu',
+          'endTurned',
           'ok',
         ),
         end(
           'Manter a posição: "Então me digam a faixa. Eu não vou falar número nenhum."',
           'Processo travado',
-          'fimTravado',
+          'endStalled',
           'bad',
         ),
       ),
       closing(
-        'fimBom',
+        'endGood',
         'Narrador',
         'Rui respondeu no dia seguinte: o salário inicial não podia mudar, mas a empresa colocou por escrito uma revisão ao fim de seis meses. Você aceitou. Funcionou porque você mostrou interesse, apresentou dados no lugar de exigências e ofereceu duas saídas possíveis. Nem sempre vem um "sim", mas uma pergunta educada e fundamentada dificilmente derruba uma proposta séria.',
       ),
       closing(
-        'fimAceite',
+        'endAccept',
         'Narrador',
         'Você aceitou sabendo o que estava aceitando: comparou o pacote inteiro, e não só o salário, e concluiu que ele atendia ao que você precisava. Negociar é uma opção, e ninguém é obrigado a usá-la. A diferença para um "sim" dado na hora está no caminho: você pediu a proposta por escrito, fez as contas e decidiu com informação.',
       ),
       closing(
-        'fimNaHora',
+        'endOnTheSpot',
         'Narrador',
         'A vaga é sua, e pode até ser uma boa vaga. Mas você só descobriu os benefícios, o regime de contratação e o modelo de trabalho depois de dizer "sim", e ficou sem saber se havia margem para ajustar algo. Pedir um ou dois dias e a proposta por escrito é uma prática normal, que dificilmente custa a vaga a alguém.',
       ),
       closing(
-        'fimUltimato',
+        'endUltimatum',
         'Narrador',
         'Rui respondeu que ia verificar e voltou dois dias depois: a empresa seguiu com outra pessoa. A diferença era pequena e talvez houvesse espaço para conversar, mas um ultimato não deixa saída para o outro lado e mostra como você reagiria a um desacordo dentro do time. O mesmo pedido, feito como pergunta, teria mantido a conversa aberta.',
       ),
       closing(
-        'fimSumiu',
+        'endVanished',
         'Narrador',
         'O prazo que você mesmo propôs passou. Rui escreveu uma vez, não teve resposta e chamou o segundo colocado. Para a empresa, silêncio significa desinteresse ou desorganização. Se você precisa de mais tempo ou quer negociar, diga isso: quem pede prazo e depois some perde a credibilidade que tinha construído.',
       ),
       closing(
-        'fimAncora',
+        'endAnchor',
         'Narrador',
         'Você começou a trabalhar ganhando menos do que a própria empresa estava disposta a pagar. O primeiro número dito em uma negociação vira a referência de tudo o que vem depois, e os reajustes futuros costumam partir dele. Por isso a pesquisa vem antes da conversa: um chute para baixo não aumenta as suas chances e reduz o que você recebe.',
       ),
       closing(
-        'fimCorrecao',
+        'endCorrection',
         'Narrador',
         'Rui foi cordial e conseguiu um ajuste pequeno, bem abaixo do que a sua pesquisa indicava. Como o primeiro número tinha sido seu, ficou difícil sair de perto dele. Ser franco foi melhor do que aceitar calado, mas o momento de pesquisar era antes da primeira conversa. Subir um número que você mesmo deu é muito mais difícil do que começar pela faixa certa.',
       ),
       closing(
-        'fimDevolveu',
+        'endTurned',
         'Narrador',
         'Rui informou a faixa da vaga, e ela estava dentro do que você tinha pesquisado; o processo seguiu. Perguntar pela faixa da empresa é legítimo, e muitas a informam. O problema foi o tom da primeira resposta, que quase encerrou a conversa. Dava para chegar ao mesmo lugar dizendo: "Tenho uma faixa em mente. Vocês podem me dizer qual é a prevista para a vaga?"',
       ),
       closing(
-        'fimTravado',
+        'endStalled',
         'Narrador',
         'Rui agradeceu, encerrou a ligação e o processo parou ali. Você tinha uma faixa pesquisada e não a usou. A pessoa do RH precisa de uma referência para levar você adiante; tratá-la como adversária, em uma conversa que era de alinhamento, fez uma pergunta rotineira virar um impasse.',
       ),
@@ -1595,10 +1595,10 @@ const processoSeletivo = module(
     title: 'Revisão: processo seletivo',
     minutes: 6,
     practices: [
-      'car.processo-seletivo',
-      'car.entrevista-comportamental',
-      'car.entrevista-tecnica',
-      'car.negociacao',
+      'career.hiring-process',
+      'career.behavioral-interview',
+      'career.technical-interview',
+      'career.negotiation',
     ],
     content: [
       p(
@@ -1698,8 +1698,8 @@ const primeiros90Dias = module(
   reading({
     title: 'Começando com o pé direito',
     minutes: 6,
-    teaches: ['car.primeiros-dias'],
-    requires: ['car.niveis'],
+    teaches: ['career.first-days'],
+    requires: ['career.levels'],
     content: [
       h2('Duas primeiras semanas'),
       quote(
@@ -1780,8 +1780,8 @@ const primeiros90Dias = module(
   reading({
     title: 'Síndrome do impostor',
     minutes: 5,
-    teaches: ['car.sindrome-do-impostor'],
-    requires: ['car.primeiros-dias'],
+    teaches: ['career.impostor-syndrome'],
+    requires: ['career.first-days'],
     content: [
       h2('"Vão descobrir que eu não sei nada"'),
       p(
@@ -1849,8 +1849,8 @@ const primeiros90Dias = module(
   reading({
     title: 'Crescendo de propósito',
     minutes: 5,
-    teaches: ['car.crescimento'],
-    requires: ['car.primeiros-dias'],
+    teaches: ['career.growth'],
+    requires: ['career.first-days'],
     content: [
       h2('O que você fez este semestre?'),
       p(
@@ -1925,7 +1925,7 @@ const primeiros90Dias = module(
   scenarioLesson({
     title: 'A primeira tarefa grande demais',
     minutes: 7,
-    practices: ['car.primeiros-dias', 'car.sindrome-do-impostor'],
+    practices: ['career.first-days', 'career.impostor-syndrome'],
     content: [
       h2('A situação'),
       p(
@@ -1937,121 +1937,121 @@ const primeiros90Dias = module(
     ],
     scenario: scenario(
       node(
-        'inicio',
+        'start',
         'Lívia, líder técnica',
         '"E a exportação do relatório, como está indo?"',
         go(
           'Contar a verdade: o que entendeu da tarefa, o que já tentou e o ponto exato em que travou',
-          'conta',
+          'tell',
         ),
         go(
           'Dizer "está andando" e decidir resolver sozinho, trabalhando à noite',
-          'noite',
+          'night',
         ),
-        go('Dizer "quase pronto", para ganhar mais um dia', 'quase'),
+        go('Dizer "quase pronto", para ganhar mais um dia', 'almost'),
       ),
       node(
-        'conta',
+        'tell',
         'Lívia, líder técnica',
         '"Obrigada por me contar. Sistema novo, segunda semana: travar nesse relatório é esperado, ele é confuso mesmo. Do que você precisa para destravar?"',
         go(
           'Pedir meia hora de trabalho em par para entender de onde vêm os dados do relatório',
-          'par',
+          'pair',
         ),
         end(
           'Dizer "nada, eu só queria avisar" e voltar a tentar sozinho',
           'Aviso sem pedido',
-          'fimSemPedido',
+          'endNoRequest',
           'ok',
         ),
         end(
           'Sugerir que ela passe a tarefa a outra pessoa, porque você acha que não é capaz',
           'Desistiu cedo demais',
-          'fimDesistiu',
+          'endGaveUp',
           'ok',
         ),
       ),
       node(
-        'par',
+        'pair',
         'Narrador',
         'Em meia hora ao lado de Lívia, você entende de onde vêm os dados e anota tudo. A tarefa continua grande: buscar os pedidos, montar o arquivo, criar o botão e tratar os filtros. É quarta-feira à tarde.',
         end(
           'Quebrar a tarefa em três entregas pequenas, combinar a primeira para amanhã e avisar a cada etapa concluída',
           'Tarefa sob controle',
-          'fimBom',
+          'endGood',
           'good',
         ),
         end(
           'Guardar tudo para entregar de uma vez na sexta, compensando os dias parados',
           'Entrega no escuro',
-          'fimTudo',
+          'endAllAtOnce',
           'ok',
         ),
       ),
       node(
-        'noite',
+        'night',
         'Lívia, líder técnica',
         'Você trabalhou até tarde duas noites seguidas. Avançou um pouco, mas o arquivo sai vazio e o cansaço já atrapalha. Na sexta-feira: "A exportação sai hoje? O time de produto está perguntando."',
         go(
           'Admitir agora: "Não sai. Entendi o que precisa ser feito, mas travei na origem dos dados."',
-          'conta',
+          'tell',
         ),
         end(
           'Responder "só preciso de mais um dia" e passar o fim de semana tentando',
           'Semana perdida',
-          'fimSemana',
+          'endLostWeek',
           'bad',
         ),
       ),
       node(
-        'quase',
+        'almost',
         'Lívia, líder técnica',
         'Quinta-feira de manhã: "Que bom que estava quase! Avisei o time de produto que a exportação sai hoje. Pode me mostrar como ficou?"',
         end(
           'Mostrar o pouco que tem e admitir que "quase pronto" não era verdade',
           'Confiança arranhada',
-          'fimArranhada',
+          'endDented',
           'ok',
         ),
         end(
           'Dizer que o seu ambiente quebrou ontem à noite e que por isso atrasou',
           'Confiança quebrada',
-          'fimQuebrada',
+          'endBroken',
           'bad',
         ),
       ),
       closing(
-        'fimBom',
+        'endGood',
         'Narrador',
         'Na quinta-feira, a busca dos pedidos estava revisada; na sexta, o arquivo; na segunda, o botão e os filtros. Lívia soube em que ponto a tarefa estava a cada dia e pôde avisar o time de produto com segurança. O que resolveu foi tornar o problema visível cedo e dividir o trabalho em partes que cabiam em um dia. A velocidade teve pouco a ver com isso. A voz que dizia "qualquer um já teria terminado" estava errada: você precisava de uma informação que ainda não tinha.',
       ),
       closing(
-        'fimTudo',
+        'endAllAtOnce',
         'Narrador',
         'Você entregou na sexta-feira à noite, mas a revisão encontrou um problema nos filtros, e ele só foi corrigido na terça. Entre quarta e sexta, Lívia não soube como a tarefa estava. Uma entrega grande concentra todo o risco no final. Pedaços pequenos teriam mostrado o problema dos filtros mais cedo, e ninguém estava cobrando que você "compensasse" os dias parados.',
       ),
       closing(
-        'fimSemPedido',
+        'endNoRequest',
         'Narrador',
         'Lívia agora sabe do risco e pode avisar quem depende da tarefa, e isso já é melhor do que esconder. Mas você recusou a ajuda que ela ofereceu e passou mais um dia e meio no mesmo ponto. Avisar que travou resolve metade do problema; a outra metade é dizer o que destravaria você. Quando alguém perguntar "do que você precisa?", tenha um pedido concreto.',
       ),
       closing(
-        'fimDesistiu',
+        'endGaveUp',
         'Narrador',
         'Lívia não aceitou: "Você não é incapaz, só não conhece o relatório ainda. Vamos sentar meia hora." A tarefa saiu na semana seguinte. Você confundiu "não sei ainda" com "não sou capaz" e quase abriu mão de uma tarefa que estava ao seu alcance. Com duas semanas de casa, não conhecer o sistema é o esperado e não diz nada sobre a sua capacidade.',
       ),
       closing(
-        'fimSemana',
+        'endLostWeek',
         'Narrador',
         'Na segunda-feira, o arquivo ainda saía vazio e você estava exausto. Lívia descobriu o tamanho do atraso com uma semana de demora e precisou se explicar ao time de produto. O atraso em si era compreensível. O que preocupou foi ela ter ficado sem informação. Esconder o problema e trabalhar à noite pareceu um esforço extra, mas tirou do time a chance de resolver em meia hora o que consumiu a sua semana.',
       ),
       closing(
-        'fimArranhada',
+        'endDented',
         'Narrador',
         "Foi desconfortável. Lívia precisou desfazer o aviso ao time de produto e disse, com calma: \"Prefiro mil vezes um 'travei' a um 'quase pronto' que não é.\" Vocês sentaram juntos e a tarefa andou. Corrigir a informação no dia seguinte limitou o estrago, mas a partir de agora ela vai conferir os seus relatos de andamento por um tempo. Confiança se recupera com vários relatos precisos em sequência.",
       ),
       closing(
-        'fimQuebrada',
+        'endBroken',
         'Narrador',
         'Lívia pediu para ver o que existia antes de o ambiente "quebrar", e não havia quase nada. O atraso de uma pessoa na segunda semana seria esquecido em um mês; a desculpa inventada ficou na memória. Um time consegue planejar em torno de "estou travado". Não consegue planejar em torno de informação falsa, e a partir dali tudo o que você disser será verificado.',
       ),
@@ -2062,14 +2062,14 @@ const primeiros90Dias = module(
     title: 'Revisão final',
     minutes: 7,
     practices: [
-      'car.areas',
-      'car.portfolio',
-      'car.processo-seletivo',
-      'car.entrevista-tecnica',
-      'car.negociacao',
-      'car.primeiros-dias',
-      'car.sindrome-do-impostor',
-      'car.crescimento',
+      'career.areas',
+      'career.portfolio',
+      'career.hiring-process',
+      'career.technical-interview',
+      'career.negotiation',
+      'career.first-days',
+      'career.impostor-syndrome',
+      'career.growth',
     ],
     content: [
       p(
@@ -2186,10 +2186,10 @@ const primeiros90Dias = module(
     title: 'Projeto final: seu plano de 90 dias para a primeira vaga',
     minutes: 15,
     practices: [
-      'car.plano-de-estudos',
-      'car.portfolio',
-      'car.curriculo',
-      'car.networking',
+      'career.study-plan',
+      'career.portfolio',
+      'career.resume',
+      'career.networking',
     ],
     content: [
       h2('Do curso para a sua agenda'),
@@ -2307,12 +2307,12 @@ const primeiros90Dias = module(
 );
 
 export default course({
-  slug: 'carreira-em-ti',
+  slug: 'tech-career',
   title: 'Carreira em TI: da Primeira Vaga ao Primeiro Ano',
   description:
     'Um guia honesto para conquistar a primeira vaga em desenvolvimento e começar bem. Entenda as áreas e os níveis, monte um plano de estudos, um portfólio e um currículo que mostram o que você sabe, treine entrevistas e negociação em simulações e chegue preparado aos seus primeiros 90 dias de trabalho.',
   difficulty: 1,
-  categories: ['carreira'],
+  categories: ['career'],
   audience:
     'Estudantes e pessoas em transição de carreira que buscam a primeira vaga em desenvolvimento de software, e quem está no primeiro ano de trabalho na área. Não exige experiência profissional em tecnologia.',
   outcomes: [

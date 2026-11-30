@@ -2,503 +2,503 @@
 
 > Generated from `tools/content/courses/*.mjs` by `node tools/scripts/seed-launch-courses.mjs --plan`. Do not edit by hand: change the course files and regenerate. `--check` fails when this file is stale.
 
-The first courses of the catalog, authored in pt-BR (the primary locale, docs/00). They are created through the admin API by `tools/scripts/seed-launch-courses.mjs`; see [How it is checked](#how-it-is-checked) and [Running the seed](#running-the-seed).
+The first courses of the catalog. They are written in English (en-US, the source) and translated to pt-BR; this plan shows the English source. They are created through the admin API by `tools/scripts/seed-launch-courses.mjs`; see [How it is checked](#how-it-is-checked) and [Running the seed](#running-the-seed).
 
 ## Catalog
 
-| #   | Course                                                                          | Category                  | Level | Lessons | Time       | Needs first                          |
-| --- | ------------------------------------------------------------------------------- | ------------------------- | ----- | ------- | ---------- | ------------------------------------ |
-| 1   | [Lógica de Programação com JavaScript](#1-logica-de-programacao-com-javascript) | Programação               | 1/5   | 39      | 4 h 14 min | —                                    |
-| 2   | [Python: Fundamentos](#2-python-fundamentos)                                    | Programação               | 2/5   | 30      | 3 h 18 min | Lógica de Programação com JavaScript |
-| 3   | [Git e GitHub na Prática](#3-git-e-github-na-pratica)                           | Programação               | 1/5   | 20      | 2 h 16 min | —                                    |
-| 4   | [IA para Desenvolvedores](#4-ia-para-desenvolvedores)                           | Inteligência Artificial   | 2/5   | 24      | 2 h 40 min | Lógica de Programação com JavaScript |
-| 5   | [Comunicação e Trabalho em Equipe para Devs](#5-comunicacao-para-devs)          | Habilidades Interpessoais | 1/5   | 22      | 2 h 32 min | —                                    |
-| 6   | [Carreira em TI: da Primeira Vaga ao Primeiro Ano](#6-carreira-em-ti)           | Carreira                  | 1/5   | 25      | 2 h 42 min | —                                    |
+| #   | Course                                                                    | Category                | Level | Lessons | Time       | Needs first                       |
+| --- | ------------------------------------------------------------------------- | ----------------------- | ----- | ------- | ---------- | --------------------------------- |
+| 1   | [Programming Logic with JavaScript](#1-programming-logic-with-javascript) | Programming             | 1/5   | 39      | 4 h 14 min | —                                 |
+| 2   | [Python Fundamentals](#2-python-fundamentals)                             | Programming             | 2/5   | 30      | 3 h 18 min | Programming Logic with JavaScript |
+| 3   | [Git and GitHub in Practice](#3-git-and-github-in-practice)               | Programming             | 1/5   | 20      | 2 h 16 min | —                                 |
+| 4   | [AI for Developers](#4-ai-for-developers)                                 | Artificial Intelligence | 2/5   | 24      | 2 h 40 min | Programming Logic with JavaScript |
+| 5   | [Communication and Teamwork for Devs](#5-communication-for-devs)          | People Skills           | 1/5   | 22      | 2 h 32 min | —                                 |
+| 6   | [Tech Career: From Your First Job to Your First Year](#6-tech-career)     | Career                  | 1/5   | 25      | 2 h 42 min | —                                 |
 
 ### Learning paths
 
-- **Começando do zero** — quem nunca programou: Lógica de Programação com JavaScript → Git e GitHub na Prática → Python: Fundamentos
-- **Programar com IA** — quem já escreve código e quer usar IA com critério: Lógica de Programação com JavaScript → IA para Desenvolvedores
-- **Primeira vaga** — quem está se preparando para o mercado: Git e GitHub na Prática → Carreira em TI: da Primeira Vaga ao Primeiro Ano → Comunicação e Trabalho em Equipe para Devs
+- **Starting from zero** — people who have never programmed: Programming Logic with JavaScript → Git and GitHub in Practice → Python Fundamentals
+- **Programming with AI** — people who already write code and want to use AI with judgement: Programming Logic with JavaScript → AI for Developers
+- **First job** — people getting ready for the job market: Git and GitHub in Practice → Tech Career: From Your First Job to Your First Year → Communication and Teamwork for Devs
 
 ### What each course owns
 
 Each concept is taught in exactly one lesson of the catalog. Where two courses touch the same subject, this is the split:
 
-- **What a variable, a condition, a loop and a function are** is taught once, in Lógica de Programação com JavaScript. Python: Fundamentos assumes it and teaches how Python writes them, plus what is specific to Python (slicing, tuples, dictionaries, sets, comprehensions, exceptions, modules).
-- **Commit messages and pull-request mechanics** belong to Git e GitHub na Prática. **Reviewing code and giving or receiving feedback** belong to Comunicação e Trabalho em Equipe para Devs.
-- **Writing prompts and judging generated code** belong to IA para Desenvolvedores. The other courses use AI-graded answers as an assessment format but do not teach prompting.
-- **Asking for help, async writing, conflict and negotiation of deadlines** belong to Comunicação. Carreira em TI covers the hiring process, the offer negotiation and the first 90 days, and points to feedback as a habit without teaching the technique.
-- **Portfolio and README** belong to Carreira em TI; the Git course teaches the repository mechanics they rely on.
+- **What a variable, a condition, a loop and a function are** is taught once, in Programming Logic with JavaScript. Python Fundamentals assumes it and teaches how Python writes them, plus what is specific to Python (slicing, tuples, dictionaries, sets, comprehensions, exceptions, modules).
+- **Commit messages and pull-request mechanics** belong to Git and GitHub in Practice. **Reviewing code and giving or receiving feedback** belong to Communication and Teamwork for Devs.
+- **Writing prompts and judging generated code** belong to AI for Developers. The other courses use AI-graded answers as an assessment format but do not teach prompting.
+- **Asking for help, async writing, conflict and negotiation of deadlines** belong to Communication. Tech Career covers the hiring process, the offer negotiation and the first 90 days, and points to feedback as a habit without teaching the technique.
+- **Portfolio and README** belong to Tech Career; the Git course teaches the repository mechanics they rely on.
 
-## 1. Lógica de Programação com JavaScript
+## 1. Programming Logic with JavaScript
 
-<a id="1-logica-de-programacao-com-javascript"></a>
+<a id="1-programming-logic-with-javascript"></a>
 
-`logica-de-programacao-com-javascript` · level 1/5 · 39 lessons · 4 h 14 min
+`programming-logic-with-javascript` · level 1/5 · 39 lessons · 4 h 14 min
 
-Aprenda a programar do zero. Em lições curtas você entende como um computador segue instruções e escreve suas primeiras funções em JavaScript: variáveis, decisões, repetições, listas e objetos, sempre praticando com exercícios corrigidos na hora.
+Learn to program from scratch. In short lessons you will understand how a computer follows instructions and write your first functions in JavaScript: variables, decisions, loops, lists and objects, always practicing with exercises that are graded on the spot.
 
-**For whom:** Quem nunca programou, ou tentou e travou. Não exige conhecimento prévio além de usar um computador ou celular.
-
-**Needs first:** nothing — starts from zero.
-
-**By the end the learner can:**
-
-- Transformar um problema em uma sequência de passos (algoritmo) antes de escrever código.
-- Escrever funções em JavaScript com variáveis, condicionais e laços.
-- Trabalhar com textos, listas (arrays) e objetos.
-- Ler mensagens de erro e investigar por que um código não faz o que deveria.
-
-**Lesson mix:** 18 × Leitura, 17 × Exercício, 3 × Quiz, 1 × Projeto final. Free preview: the first module.
-
-### 1.1 Primeiros passos (free)
-
-Do "o que é programar" até escrever e testar a primeira função: valores, variáveis, operadores e funções.
-
-| Lesson                        | Type      | Min | Teaches                          | Practises / builds on                                                                       |
-| ----------------------------- | --------- | --- | -------------------------------- | ------------------------------------------------------------------------------------------- |
-| O que é programar             | Leitura   | 5   | `prog.algoritmo` `prog.programa` | —                                                                                           |
-| Valores e tipos               | Leitura   | 5   | `js.tipos-basicos`               | `prog.programa`                                                                             |
-| Variáveis: let e const        | Leitura   | 6   | `js.variaveis`                   | `js.tipos-basicos`                                                                          |
-| Operadores e expressões       | Leitura   | 5   | `js.operadores-aritmeticos`      | `js.variaveis`                                                                              |
-| Funções: uma receita com nome | Leitura   | 7   | `js.funcoes`                     | `js.operadores-aritmeticos` `prog.algoritmo`                                                |
-| Sua primeira função: o dobro  | Exercício | 5   | —                                | `js.funcoes` `js.operadores-aritmeticos`                                                    |
-| Dividindo a conta             | Exercício | 6   | —                                | `js.funcoes` `js.operadores-aritmeticos` `js.variaveis`                                     |
-| Revisão: primeiros passos     | Quiz      | 5   | —                                | `prog.algoritmo` `js.tipos-basicos` `js.variaveis` `js.operadores-aritmeticos` `js.funcoes` |
-
-### 1.2 Tomando decisões
-
-Comparações, if/else, operadores lógicos e textos: o código passa a escolher o que fazer em cada situação.
-
-| Lesson                        | Type      | Min | Teaches           | Practises / builds on                                  |
-| ----------------------------- | --------- | --- | ----------------- | ------------------------------------------------------ | ----------------------- | ----------------- |
-| Comparações e booleanos       | Leitura   | 5   | `js.comparacao`   | `js.tipos-basicos`                                     |
-| if, else if e else            | Leitura   | 6   | `js.condicionais` | `js.comparacao` `js.funcoes`                           |
-| Par ou ímpar                  | Exercício | 5   | —                 | `js.condicionais` `js.operadores-aritmeticos`          |
-| Classificando a nota          | Exercício | 6   | —                 | `js.condicionais` `js.comparacao`                      |
-| Operadores lógicos: &&,       |           | e ! | Leitura           | 6                                                      | `js.operadores-logicos` | `js.condicionais` |
-| Pode ver o filme?             | Exercício | 6   | —                 | `js.operadores-logicos` `js.comparacao`                |
-| Trabalhando com textos        | Leitura   | 6   | `js.strings`      | `js.variaveis`                                         |
-| Bom dia, boa tarde, boa noite | Exercício | 7   | —                 | `js.strings` `js.condicionais` `js.operadores-logicos` |
-
-### 1.3 Repetindo tarefas
-
-Laços while e for, o padrão do acumulador e como acompanhar à mão o que o código faz.
-
-| Lesson                                 | Type      | Min | Teaches              | Practises / builds on                                                                                           |
-| -------------------------------------- | --------- | --- | -------------------- | --------------------------------------------------------------------------------------------------------------- |
-| while: repita enquanto                 | Leitura   | 6   | `js.while`           | `js.condicionais` `js.variaveis`                                                                                |
-| for: repita um número de vezes         | Leitura   | 6   | `js.for`             | `js.while`                                                                                                      |
-| Soma de 1 até n                        | Exercício | 6   | —                    | `js.for`                                                                                                        |
-| Teste de mesa: seguindo o código à mão | Leitura   | 6   | `prog.teste-de-mesa` | `js.for`                                                                                                        |
-| Contando vogais                        | Exercício | 7   | —                    | `js.for` `js.strings` `js.condicionais`                                                                         |
-| FizzBuzz                               | Exercício | 7   | —                    | `js.condicionais` `js.operadores-aritmeticos` `js.operadores-logicos`                                           |
-| Contagem regressiva                    | Exercício | 7   | —                    | `js.for` `js.strings`                                                                                           |
-| Revisão: decisões e repetições         | Quiz      | 7   | —                    | `js.comparacao` `js.condicionais` `js.operadores-logicos` `js.strings` `js.while` `js.for` `prog.teste-de-mesa` |
-
-### 1.4 Listas e objetos
-
-Arrays, for...of, objetos e as funções map e filter: como guardar e transformar muitos dados de uma vez.
-
-| Lesson                          | Type      | Min | Teaches                              | Practises / builds on                             |
-| ------------------------------- | --------- | --- | ------------------------------------ | ------------------------------------------------- |
-| Arrays: listas de valores       | Leitura   | 6   | `js.arrays`                          | `js.variaveis` `js.for`                           |
-| O maior número da lista         | Exercício | 7   | —                                    | `js.arrays` `js.for` `js.condicionais`            |
-| Percorrendo listas com for...of | Leitura   | 5   | `js.for-of`                          | `js.arrays`                                       |
-| Média das notas                 | Exercício | 6   | —                                    | `js.for-of` `js.arrays` `js.condicionais`         |
-| Objetos: dados com nome         | Leitura   | 7   | `js.objetos`                         | `js.arrays`                                       |
-| Total do carrinho               | Exercício | 7   | —                                    | `js.objetos` `js.for-of`                          |
-| Funções de seta, map e filter   | Leitura   | 7   | `js.arrow-functions` `js.map-filter` | `js.arrays` `js.funcoes`                          |
-| Nomes dos aprovados             | Exercício | 7   | —                                    | `js.map-filter` `js.arrow-functions` `js.objetos` |
-
-### 1.5 Pensando como dev
-
-Dividir problemas em funções pequenas, ler mensagens de erro, consertar código e planejar uma solução do início ao fim.
-
-| Lesson                                    | Type          | Min | Teaches                 | Practises / builds on                                                                                                            |
-| ----------------------------------------- | ------------- | --- | ----------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| Dividir para conquistar                   | Leitura       | 6   | `prog.decomposicao`     | `js.funcoes` `prog.algoritmo`                                                                                                    |
-| Lendo mensagens de erro                   | Leitura       | 6   | `prog.leitura-de-erros` | `prog.teste-de-mesa`                                                                                                             |
-| Conserte o código                         | Exercício     | 8   | —                       | `prog.leitura-de-erros` `prog.teste-de-mesa` `js.arrays`                                                                         |
-| Senha forte                               | Exercício     | 8   | —                       | `prog.decomposicao` `js.strings` `js.for-of` `js.operadores-logicos`                                                             |
-| Apuração dos votos                        | Exercício     | 8   | —                       | `js.objetos` `js.for-of` `js.condicionais`                                                                                       |
-| Revisão final                             | Quiz          | 8   | —                       | `js.funcoes` `js.condicionais` `js.arrays` `js.objetos` `js.for-of` `js.map-filter` `prog.leitura-de-erros` `prog.teste-de-mesa` |
-| Projeto final: planeje antes de programar | Projeto final | 15  | —                       | `prog.algoritmo` `prog.decomposicao`                                                                                             |
-
-## 2. Python: Fundamentos
-
-<a id="2-python-fundamentos"></a>
-
-`python-fundamentos` · level 2/5 · 30 lessons · 3 h 18 min
-
-Você já sabe o que são variáveis, condições, laços e funções. Agora aprenda a escrevê-los em Python e domine o que a linguagem tem de próprio: indentação, f-strings, fatiamento, tuplas, dicionários, conjuntos, compreensões de lista, exceções e a biblioteca padrão. Lições curtas, com exercícios corrigidos na hora.
-
-**For whom:** Quem concluiu Lógica de Programação com JavaScript, ou já programa em outra linguagem, e quer escrever Python do jeito que a comunidade escreve.
-
-**Needs first:** Lógica de Programação com JavaScript
-
-**By the end the learner can:**
-
-- Ler e escrever Python idiomático: indentação, snake_case, def e f-strings.
-- Manipular textos e sequências com fatiamento, split e join.
-- Escolher entre lista, tupla, dicionário e conjunto conforme o problema.
-- Transformar e filtrar coleções com compreensões de lista.
-- Ler um traceback, tratar exceções com try/except e aproveitar a biblioteca padrão.
-
-**Lesson mix:** 14 × Leitura, 14 × Exercício, 2 × Quiz. Free preview: the first module.
-
-### 2.1 Do JavaScript ao Python (free)
-
-As ideias que você já conhece (variáveis, tipos, funções e textos) escritas do jeito do Python: indentação, def e f-strings.
-
-| Lesson                              | Type      | Min | Teaches             | Practises / builds on                                                             |
-| ----------------------------------- | --------- | --- | ------------------- | --------------------------------------------------------------------------------- |
-| Por que Python e como ele se parece | Leitura   | 5   | `py.sintaxe-basica` | `prog.algoritmo` `js.funcoes`                                                     |
-| Tipos e variáveis                   | Leitura   | 6   | `py.tipos`          | `py.sintaxe-basica` `js.tipos-basicos` `js.variaveis` `js.operadores-aritmeticos` |
-| Funções com def                     | Leitura   | 6   | `py.funcoes`        | `py.tipos` `js.funcoes`                                                           |
-| O troco da máquina                  | Exercício | 6   | —                   | `py.funcoes` `py.tipos`                                                           |
-| Textos e f-strings                  | Leitura   | 6   | `py.strings`        | `py.tipos` `js.strings`                                                           |
-| Crachá do evento                    | Exercício | 6   | —                   | `py.strings` `py.funcoes`                                                         |
-| Revisão: JavaScript x Python        | Quiz      | 6   | —                   | `py.sintaxe-basica` `py.tipos` `py.funcoes` `py.strings`                          |
-
-### 2.2 Controlando o fluxo
-
-Decisões e repetições com a escrita do Python, e a primeira ferramenta que o JavaScript não tem igual: o fatiamento.
-
-| Lesson               | Type      | Min | Teaches           | Practises / builds on                                         |
-| -------------------- | --------- | --- | ----------------- | ------------------------------------------------------------- |
-| if, elif e else      | Leitura   | 6   | `py.condicionais` | `py.sintaxe-basica` `js.condicionais` `js.operadores-logicos` |
-| Fila da vacinação    | Exercício | 6   | —                 | `py.condicionais` `py.funcoes`                                |
-| for, range e while   | Leitura   | 6   | `py.lacos`        | `py.condicionais` `js.for` `js.while`                         |
-| Soma dos múltiplos   | Exercício | 7   | —                 | `py.lacos` `py.condicionais`                                  |
-| Fatiamento de textos | Leitura   | 7   | `py.fatiamento`   | `py.strings` `py.lacos`                                       |
-| É palíndromo?        | Exercício | 7   | —                 | `py.fatiamento` `py.strings`                                  |
-| Iniciais do nome     | Exercício | 7   | —                 | `py.fatiamento` `py.lacos`                                    |
-
-### 2.3 Coleções
-
-As quatro coleções do Python e quando usar cada uma: listas, tuplas, dicionários e conjuntos.
-
-| Lesson                          | Type      | Min | Teaches          | Practises / builds on        |
-| ------------------------------- | --------- | --- | ---------------- | ---------------------------- |
-| Listas                          | Leitura   | 6   | `py.listas`      | `py.fatiamento` `js.arrays`  |
-| Lista de presença sem repetição | Exercício | 7   | —                | `py.listas` `py.lacos`       |
-| Tuplas e desempacotamento       | Leitura   | 6   | `py.tuplas`      | `py.listas`                  |
-| Quem tirou a maior nota         | Exercício | 7   | —                | `py.tuplas` `py.listas`      |
-| Dicionários                     | Leitura   | 6   | `py.dicionarios` | `py.tuplas` `js.objetos`     |
-| Contador de palavras            | Exercício | 8   | —                | `py.dicionarios` `py.lacos`  |
-| Conjuntos                       | Leitura   | 5   | `py.conjuntos`   | `py.listas` `py.dicionarios` |
-| Gostos em comum                 | Exercício | 6   | —                | `py.conjuntos` `py.listas`   |
-
-### 2.4 Código idiomático e robusto
-
-Escreva Python como a comunidade escreve: compreensões de lista, tratamento de erros e a biblioteca padrão. No fim, um projeto que junta tudo.
-
-| Lesson                          | Type      | Min | Teaches             | Practises / builds on                                                                                                |
-| ------------------------------- | --------- | --- | ------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| Compreensões de lista           | Leitura   | 6   | `py.comprehensions` | `py.listas` `js.map-filter`                                                                                          |
-| Quadrados dos pares             | Exercício | 5   | —                   | `py.comprehensions`                                                                                                  |
-| Erros e exceções                | Leitura   | 7   | `py.excecoes`       | `py.dicionarios` `prog.leitura-de-erros`                                                                             |
-| Conversão à prova de erro       | Exercício | 6   | —                   | `py.excecoes` `py.funcoes`                                                                                           |
-| Módulos e a biblioteca padrão   | Leitura   | 6   | `py.modulos`        | `py.funcoes` `py.tuplas` `py.dicionarios`                                                                            |
-| O pedido mais popular           | Exercício | 7   | —                   | `py.modulos` `py.tuplas`                                                                                             |
-| Revisão final                   | Quiz      | 8   | —                   | `py.fatiamento` `py.lacos` `py.listas` `py.tuplas` `py.dicionarios` `py.conjuntos` `py.comprehensions` `py.excecoes` |
-| Projeto final: boletim da turma | Exercício | 15  | —                   | `py.dicionarios` `py.comprehensions` `py.listas` `prog.decomposicao`                                                 |
-
-## 3. Git e GitHub na Prática
-
-<a id="3-git-e-github-na-pratica"></a>
-
-`git-e-github-na-pratica` · level 1/5 · 20 lessons · 2 h 16 min
-
-Pare de guardar o projeto em zips. Em lições curtas você aprende a registrar o seu código com Git, criar branches, resolver conflitos sem pânico e desfazer erros, e a trabalhar em equipe no GitHub com pull requests, treinando em situações reais do dia a dia de quem programa.
-
-**For whom:** Quem já escreve algum código e nunca usou Git, ou usa decorando comandos sem entender o que eles fazem. Não exige experiência com terminal além de abrir uma pasta e digitar comandos.
+**For whom:** People who have never programmed, or who tried and got stuck. No prior knowledge is needed beyond using a computer or a phone.
 
 **Needs first:** nothing — starts from zero.
 
 **By the end the learner can:**
 
-- Versionar um projeto do zero: criar o repositório, fazer commits pequenos e ler o histórico.
-- Trabalhar com branches, fazer merge e resolver conflitos com segurança.
-- Desfazer erros com o comando certo para cada situação, sem perder trabalho nem reescrever histórico compartilhado.
-- Sincronizar com o GitHub e manter dependências e segredos fora do repositório.
-- Escrever mensagens de commit úteis e levar uma mudança da branch ao merge por um pull request.
+- Turn a problem into a sequence of steps (an algorithm) before writing code.
+- Write JavaScript functions with variables, conditionals and loops.
+- Work with text, lists (arrays) and objects.
+- Read error messages and investigate why some code does not do what it should.
 
-**Lesson mix:** 13 × Leitura, 3 × Quiz, 2 × Cenário, 1 × Resposta avaliada por IA, 1 × Projeto final. Free preview: the first module.
+**Lesson mix:** 18 × Reading, 17 × Exercise, 3 × Quiz, 1 × Final project. Free preview: the first module.
 
-### 3.1 Controle de versão do zero (free)
+### 1.1 First steps (free)
 
-Por que versionar, como o Git organiza o seu projeto e o ciclo que você vai repetir todo dia: editar, preparar, commitar e conferir o histórico.
+From "what is programming" to writing and testing your first function: values, variables, operators and functions.
 
-| Lesson                      | Type    | Min | Teaches             | Practises / builds on                    |
-| --------------------------- | ------- | --- | ------------------- | ---------------------------------------- |
-| Por que versionar código    | Leitura | 5   | `git.versionamento` | —                                        |
-| Repositório e as três áreas | Leitura | 6   | `git.areas`         | `git.versionamento`                      |
-| Seu primeiro commit         | Leitura | 6   | `git.commit`        | `git.areas`                              |
-| Lendo o histórico           | Leitura | 6   | `git.historico`     | `git.commit`                             |
-| Revisão: o ciclo básico     | Quiz    | 6   | —                   | `git.areas` `git.commit` `git.historico` |
+| Lesson                          | Type     | Min | Teaches                         | Practises / builds on                                                                     |
+| ------------------------------- | -------- | --- | ------------------------------- | ----------------------------------------------------------------------------------------- |
+| What programming is             | Reading  | 5   | `prog.algorithm` `prog.program` | —                                                                                         |
+| Values and types                | Reading  | 5   | `js.basic-types`                | `prog.program`                                                                            |
+| Variables: let and const        | Reading  | 6   | `js.variables`                  | `js.basic-types`                                                                          |
+| Operators and expressions       | Reading  | 5   | `js.arithmetic-operators`       | `js.variables`                                                                            |
+| Functions: a recipe with a name | Reading  | 7   | `js.functions`                  | `js.arithmetic-operators` `prog.algorithm`                                                |
+| Your first function: double     | Exercise | 5   | —                               | `js.functions` `js.arithmetic-operators`                                                  |
+| Splitting the bill              | Exercise | 6   | —                               | `js.functions` `js.arithmetic-operators` `js.variables`                                   |
+| Review: first steps             | Quiz     | 5   | —                               | `prog.algorithm` `js.basic-types` `js.variables` `js.arithmetic-operators` `js.functions` |
 
-### 3.2 Ramificações e desfazer
+### 1.2 Making decisions
 
-Branches para experimentar sem medo, merge para juntar o trabalho, conflitos resolvidos com calma e os comandos certos para desfazer cada tipo de erro.
+Comparisons, if/else, logical operators and text: the code starts choosing what to do in each situation.
 
-| Lesson                              | Type    | Min | Teaches         | Practises / builds on                                   |
-| ----------------------------------- | ------- | --- | --------------- | ------------------------------------------------------- |
-| Branches: linhas do tempo paralelas | Leitura | 6   | `git.branch`    | `git.commit`                                            |
-| Juntando o trabalho com merge       | Leitura | 6   | `git.merge`     | `git.branch`                                            |
-| Conflitos sem pânico                | Leitura | 7   | `git.conflitos` | `git.merge`                                             |
-| Desfazendo coisas                   | Leitura | 7   | `git.desfazer`  | `git.historico`                                         |
-| Commitei na branch errada           | Cenário | 6   | —               | `git.branch` `git.desfazer`                             |
-| Revisão: branches e desfazer        | Quiz    | 7   | —               | `git.branch` `git.merge` `git.conflitos` `git.desfazer` |
+| Lesson                                     | Type     | Min   | Teaches           | Practises / builds on                                 |
+| ------------------------------------------ | -------- | ----- | ----------------- | ----------------------------------------------------- | ---------------------- | ----------------- |
+| Comparisons and booleans                   | Reading  | 5     | `js.comparison`   | `js.basic-types`                                      |
+| if, else if and else                       | Reading  | 6     | `js.conditionals` | `js.comparison` `js.functions`                        |
+| Even or odd                                | Exercise | 5     | —                 | `js.conditionals` `js.arithmetic-operators`           |
+| Grading the score                          | Exercise | 6     | —                 | `js.conditionals` `js.comparison`                     |
+| Logical operators: &&,                     |          | and ! | Reading           | 6                                                     | `js.logical-operators` | `js.conditionals` |
+| Can they watch the movie?                  | Exercise | 6     | —                 | `js.logical-operators` `js.comparison`                |
+| Working with text                          | Reading  | 6     | `js.strings`      | `js.variables`                                        |
+| Good morning, good afternoon, good evening | Exercise | 7     | —                 | `js.strings` `js.conditionals` `js.logical-operators` |
 
-### 3.3 Do seu computador para o GitHub
+### 1.3 Repeating tasks
 
-Repositórios remotos, o que deve ficar fora do repositório e mensagens de commit que ajudam quem lê o histórico.
+while and for loops, the accumulator pattern and how to follow by hand what the code does.
 
-| Lesson                           | Type                     | Min | Teaches                   | Practises / builds on     |
-| -------------------------------- | ------------------------ | --- | ------------------------- | ------------------------- |
-| Repositórios remotos             | Leitura                  | 7   | `git.remoto`              | `git.branch`              |
-| O que não vai para o repositório | Leitura                  | 6   | `git.gitignore`           | `git.commit`              |
-| Mensagens de commit que ajudam   | Leitura                  | 6   | `git.mensagens-de-commit` | `git.commit`              |
-| Escreva a mensagem do commit     | Resposta avaliada por IA | 6   | —                         | `git.mensagens-de-commit` |
+| Lesson                              | Type     | Min | Teaches        | Practises / builds on                                                                                    |
+| ----------------------------------- | -------- | --- | -------------- | -------------------------------------------------------------------------------------------------------- |
+| while: repeat as long as            | Reading  | 6   | `js.while`     | `js.conditionals` `js.variables`                                                                         |
+| for: repeat a number of times       | Reading  | 6   | `js.for`       | `js.while`                                                                                               |
+| Sum from 1 to n                     | Exercise | 6   | —              | `js.for`                                                                                                 |
+| Tracing: following the code by hand | Reading  | 6   | `prog.tracing` | `js.for`                                                                                                 |
+| Counting vowels                     | Exercise | 7   | —              | `js.for` `js.strings` `js.conditionals`                                                                  |
+| FizzBuzz                            | Exercise | 7   | —              | `js.conditionals` `js.arithmetic-operators` `js.logical-operators`                                       |
+| Countdown                           | Exercise | 7   | —              | `js.for` `js.strings`                                                                                    |
+| Review: decisions and loops         | Quiz     | 7   | —              | `js.comparison` `js.conditionals` `js.logical-operators` `js.strings` `js.while` `js.for` `prog.tracing` |
 
-### 3.4 Trabalho em equipe
+### 1.4 Lists and objects
 
-Pull requests, um fluxo completo para o dia a dia, um conflito na véspera da entrega e o projeto final.
+Arrays, for...of, objects and the map and filter functions: how to store and transform a lot of data at once.
 
-| Lesson                                | Type          | Min | Teaches                 | Practises / builds on                                                                                  |
-| ------------------------------------- | ------------- | --- | ----------------------- | ------------------------------------------------------------------------------------------------------ |
-| Pull requests                         | Leitura       | 7   | `git.pull-request`      | `git.remoto` `git.merge`                                                                               |
-| Um fluxo de trabalho para o dia a dia | Leitura       | 6   | `git.fluxo-de-trabalho` | `git.pull-request`                                                                                     |
-| Conflito na véspera da entrega        | Cenário       | 7   | —                       | `git.conflitos` `git.remoto` `git.fluxo-de-trabalho`                                                   |
-| Revisão final                         | Quiz          | 8   | —                       | `git.conflitos` `git.desfazer` `git.remoto` `git.gitignore` `git.pull-request` `git.fluxo-de-trabalho` |
-| Projeto final: do bug ao merge        | Projeto final | 15  | —                       | `git.fluxo-de-trabalho` `git.mensagens-de-commit` `git.pull-request`                                   |
+| Lesson                            | Type     | Min | Teaches                              | Practises / builds on                             |
+| --------------------------------- | -------- | --- | ------------------------------------ | ------------------------------------------------- |
+| Arrays: lists of values           | Reading  | 6   | `js.arrays`                          | `js.variables` `js.for`                           |
+| The largest number in the list    | Exercise | 7   | —                                    | `js.arrays` `js.for` `js.conditionals`            |
+| Going through lists with for...of | Reading  | 5   | `js.for-of`                          | `js.arrays`                                       |
+| Average score                     | Exercise | 6   | —                                    | `js.for-of` `js.arrays` `js.conditionals`         |
+| Objects: data with names          | Reading  | 7   | `js.objects`                         | `js.arrays`                                       |
+| Cart total                        | Exercise | 7   | —                                    | `js.objects` `js.for-of`                          |
+| Arrow functions, map and filter   | Reading  | 7   | `js.arrow-functions` `js.map-filter` | `js.arrays` `js.functions`                        |
+| Names of those who passed         | Exercise | 7   | —                                    | `js.map-filter` `js.arrow-functions` `js.objects` |
 
-## 4. IA para Desenvolvedores
+### 1.5 Thinking like a developer
 
-<a id="4-ia-para-desenvolvedores"></a>
+Splitting problems into small functions, reading error messages, fixing code and planning a solution from start to finish.
 
-`ia-para-desenvolvedores` · level 2/5 · 24 lessons · 2 h 40 min
+| Lesson                              | Type          | Min | Teaches               | Practises / builds on                                                                                                      |
+| ----------------------------------- | ------------- | --- | --------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| Divide and conquer                  | Reading       | 6   | `prog.decomposition`  | `js.functions` `prog.algorithm`                                                                                            |
+| Reading error messages              | Reading       | 6   | `prog.reading-errors` | `prog.tracing`                                                                                                             |
+| Fix the code                        | Exercise      | 8   | —                     | `prog.reading-errors` `prog.tracing` `js.arrays`                                                                           |
+| Strong password                     | Exercise      | 8   | —                     | `prog.decomposition` `js.strings` `js.for-of` `js.logical-operators`                                                       |
+| Counting the votes                  | Exercise      | 8   | —                     | `js.objects` `js.for-of` `js.conditionals`                                                                                 |
+| Final review                        | Quiz          | 8   | —                     | `js.functions` `js.conditionals` `js.arrays` `js.objects` `js.for-of` `js.map-filter` `prog.reading-errors` `prog.tracing` |
+| Final project: plan before you code | Final project | 15  | —                     | `prog.algorithm` `prog.decomposition`                                                                                      |
 
-Programe com assistentes de IA sem abrir mão do senso crítico. Você entende como um modelo de linguagem gera código e onde ele erra, escreve prompts que funcionam, revisa e testa o que recebe, depura fornecendo contexto e protege dados e segredos. Com exercícios de código e respostas avaliadas na hora.
+## 2. Python Fundamentals
 
-**For whom:** Quem já lê e escreve JavaScript básico (funções, condicionais, laços, arrays e objetos) e quer usar assistentes de IA, no chat ou no editor, para programar melhor e com critério.
+<a id="2-python-fundamentals"></a>
 
-**Needs first:** Lógica de Programação com JavaScript
+`python-fundamentals` · level 2/5 · 30 lessons · 3 h 18 min
+
+You already know what variables, conditions, loops and functions are. Now learn to write them in Python and master what is unique to the language: indentation, f-strings, slicing, tuples, dictionaries, sets, list comprehensions, exceptions and the standard library. Short lessons, with exercises graded on the spot.
+
+**For whom:** People who have finished Programming Logic with JavaScript, or who already program in another language, and want to write Python the way the community writes it.
+
+**Needs first:** Programming Logic with JavaScript
 
 **By the end the learner can:**
 
-- Explicar como um modelo de linguagem gera código e reconhecer seus erros típicos, como alucinações e versões desatualizadas.
-- Escrever prompts com objetivo, contexto, restrições, formato e exemplos, e melhorar a resposta a cada rodada da conversa.
-- Revisar código gerado com um checklist, encontrar erros em casos de borda e usar testes como especificação.
-- Pedir ajuda para depurar fornecendo o erro, o trecho mínimo e a diferença entre o esperado e o que aconteceu.
-- Usar IA sem expor segredos nem dados pessoais, conferindo dependências e respondendo pelo código que entrega.
-- Usar o assistente para aprender mais, em vez de terceirizar o raciocínio.
+- Read and write idiomatic Python: indentation, snake_case, def and f-strings.
+- Work with text and sequences using slicing, split and join.
+- Choose between a list, a tuple, a dictionary and a set depending on the problem.
+- Transform and filter collections with list comprehensions.
+- Read a traceback, handle exceptions with try/except and make the most of the standard library.
 
-**Lesson mix:** 14 × Leitura, 2 × Quiz, 3 × Resposta avaliada por IA, 3 × Exercício, 1 × Cenário, 1 × Projeto final. Free preview: the first module.
+**Lesson mix:** 14 × Reading, 14 × Exercise, 2 × Quiz. Free preview: the first module.
 
-### 4.1 Como a IA escreve código (free)
+### 2.1 From JavaScript to Python (free)
 
-O que um modelo de linguagem faz de verdade, o que ele enxerga, onde costuma errar e para que tipo de tarefa vale usá-lo.
+The ideas you already know (variables, types, functions and text) written the Python way: indentation, def and f-strings.
 
-| Lesson                           | Type    | Min | Teaches           | Practises / builds on                                 |
-| -------------------------------- | ------- | --- | ----------------- | ----------------------------------------------------- |
-| O que é um modelo de linguagem   | Leitura | 5   | `ia.llm`          | `prog.algoritmo`                                      |
-| Contexto: o que o modelo enxerga | Leitura | 5   | `ia.contexto`     | `ia.llm`                                              |
-| Onde a IA erra                   | Leitura | 5   | `ia.limites`      | `ia.llm`                                              |
-| Quando usar e quando não usar    | Leitura | 5   | `ia.casos-de-uso` | `ia.limites`                                          |
-| Revisão: como a IA funciona      | Quiz    | 6   | —                 | `ia.llm` `ia.contexto` `ia.limites` `ia.casos-de-uso` |
+| Lesson                             | Type     | Min | Teaches           | Practises / builds on                                                       |
+| ---------------------------------- | -------- | --- | ----------------- | --------------------------------------------------------------------------- |
+| Why Python, and what it looks like | Reading  | 5   | `py.basic-syntax` | `prog.algorithm` `js.functions`                                             |
+| Types and variables                | Reading  | 6   | `py.types`        | `py.basic-syntax` `js.basic-types` `js.variables` `js.arithmetic-operators` |
+| Functions with def                 | Reading  | 6   | `py.functions`    | `py.types` `js.functions`                                                   |
+| Change from the machine            | Exercise | 6   | —                 | `py.functions` `py.types`                                                   |
+| Text and f-strings                 | Reading  | 6   | `py.strings`      | `py.types` `js.strings`                                                     |
+| Event badge                        | Exercise | 6   | —                 | `py.strings` `py.functions`                                                 |
+| Review: JavaScript vs. Python      | Quiz     | 6   | —                 | `py.basic-syntax` `py.types` `py.functions` `py.strings`                    |
 
-### 4.2 Prompts que funcionam
+### 2.2 Controlling the flow
 
-Como pedir: as partes de um bom prompt, o poder dos exemplos, a conversa como ciclo de ajustes e o pedido de explicação.
+Decisions and repetition written the Python way, plus the first tool JavaScript has no match for: slicing.
 
-| Lesson                                  | Type                     | Min | Teaches               | Practises / builds on                              |
-| --------------------------------------- | ------------------------ | --- | --------------------- | -------------------------------------------------- |
-| Anatomia de um bom prompt               | Leitura                  | 6   | `ia.prompt-estrutura` | `ia.contexto`                                      |
-| Escreva um prompt para gerar uma função | Resposta avaliada por IA | 8   | —                     | `ia.prompt-estrutura`                              |
-| Exemplos valem mais que adjetivos       | Leitura                  | 5   | `ia.few-shot`         | `ia.prompt-estrutura`                              |
-| Conversar é iterar                      | Leitura                  | 5   | `ia.iteracao`         | `ia.prompt-estrutura` `prog.decomposicao`          |
-| Melhore um prompt ruim                  | Resposta avaliada por IA | 8   | —                     | `ia.prompt-estrutura` `ia.few-shot`                |
-| Peça explicações, não só respostas      | Leitura                  | 5   | `ia.explicar-codigo`  | `ia.iteracao` `js.map-filter` `prog.teste-de-mesa` |
+| Lesson               | Type     | Min | Teaches           | Practises / builds on                                      |
+| -------------------- | -------- | --- | ----------------- | ---------------------------------------------------------- |
+| if, elif and else    | Reading  | 6   | `py.conditionals` | `py.basic-syntax` `js.conditionals` `js.logical-operators` |
+| Vaccination line     | Exercise | 6   | —                 | `py.conditionals` `py.functions`                           |
+| for, range and while | Reading  | 6   | `py.loops`        | `py.conditionals` `js.for` `js.while`                      |
+| Sum of the multiples | Exercise | 7   | —                 | `py.loops` `py.conditionals`                               |
+| Slicing text         | Reading  | 7   | `py.slicing`      | `py.strings` `py.loops`                                    |
+| Is it a palindrome?  | Exercise | 7   | —                 | `py.slicing` `py.strings`                                  |
+| Initials of a name   | Exercise | 7   | —                 | `py.slicing` `py.loops`                                    |
 
-### 4.3 Programando com IA
+### 2.3 Collections
 
-Do código gerado ao código confiável: revisar com um checklist, usar testes como especificação e depurar fornecendo o contexto certo.
+The four Python collections and when to use each one: lists, tuples, dictionaries and sets.
 
-| Lesson                              | Type                     | Min | Teaches                       | Practises / builds on                                                   |
-| ----------------------------------- | ------------------------ | --- | ----------------------------- | ----------------------------------------------------------------------- |
-| Código gerado é código não revisado | Leitura                  | 6   | `ia.revisao-de-codigo-gerado` | `ia.limites` `prog.teste-de-mesa` `js.for-of`                           |
-| Revise o código da IA: média        | Exercício                | 7   | —                             | `ia.revisao-de-codigo-gerado` `js.arrays` `js.for`                      |
-| Revise o código da IA: desconto     | Exercício                | 8   | —                             | `ia.revisao-de-codigo-gerado` `js.condicionais` `js.operadores-logicos` |
-| Testes como especificação           | Leitura                  | 6   | `ia.testes`                   | `ia.revisao-de-codigo-gerado`                                           |
-| Implemente a partir dos testes      | Exercício                | 9   | —                             | `ia.testes` `js.strings` `js.condicionais`                              |
-| Depurando com a IA                  | Leitura                  | 6   | `ia.depuracao`                | `ia.contexto` `prog.leitura-de-erros`                                   |
-| Peça ajuda para depurar             | Resposta avaliada por IA | 8   | —                             | `ia.depuracao` `ia.prompt-estrutura`                                    |
+| Lesson                          | Type     | Min | Teaches           | Practises / builds on        |
+| ------------------------------- | -------- | --- | ----------------- | ---------------------------- |
+| Lists                           | Reading  | 6   | `py.lists`        | `py.slicing` `js.arrays`     |
+| Attendance list without repeats | Exercise | 7   | —                 | `py.lists` `py.loops`        |
+| Tuples and unpacking            | Reading  | 6   | `py.tuples`       | `py.lists`                   |
+| Who got the top score           | Exercise | 7   | —                 | `py.tuples` `py.lists`       |
+| Dictionaries                    | Reading  | 6   | `py.dictionaries` | `py.tuples` `js.objects`     |
+| Word counter                    | Exercise | 8   | —                 | `py.dictionaries` `py.loops` |
+| Sets                            | Reading  | 5   | `py.sets`         | `py.lists` `py.dictionaries` |
+| Tastes in common                | Exercise | 6   | —                 | `py.sets` `py.lists`         |
 
-### 4.4 Usando IA com responsabilidade
+### 2.4 Idiomatic, robust code
 
-O que nunca colar em uma conversa, quem responde pelo código gerado, como usar IA sem parar de aprender, e o projeto final.
+Write Python the way the community writes it: list comprehensions, error handling and the standard library. At the end, a project that brings it all together.
 
-| Lesson                                      | Type          | Min | Teaches          | Practises / builds on                                                                                                                                                  |
-| ------------------------------------------- | ------------- | --- | ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Segredos, dados e segurança                 | Leitura       | 6   | `ia.seguranca`   | `ia.casos-de-uso`                                                                                                                                                      |
-| De quem é esse código?                      | Leitura       | 6   | `ia.licencas`    | `ia.limites`                                                                                                                                                           |
-| Use IA sem parar de aprender                | Leitura       | 5   | `ia.aprendizado` | `ia.explicar-codigo`                                                                                                                                                   |
-| O atalho arriscado                          | Cenário       | 7   | —                | `ia.seguranca`                                                                                                                                                         |
-| Revisão final                               | Quiz          | 8   | —                | `ia.limites` `ia.contexto` `ia.casos-de-uso` `ia.few-shot` `ia.iteracao` `ia.explicar-codigo` `ia.testes` `ia.depuracao` `ia.seguranca` `ia.licencas` `ia.aprendizado` |
-| Projeto final: seu plano de trabalho com IA | Projeto final | 15  | —                | `ia.prompt-estrutura` `ia.testes` `ia.revisao-de-codigo-gerado` `ia.seguranca`                                                                                         |
+| Lesson                           | Type     | Min | Teaches             | Practises / builds on                                                                                          |
+| -------------------------------- | -------- | --- | ------------------- | -------------------------------------------------------------------------------------------------------------- |
+| List comprehensions              | Reading  | 6   | `py.comprehensions` | `py.lists` `js.map-filter`                                                                                     |
+| Squares of the even numbers      | Exercise | 5   | —                   | `py.comprehensions`                                                                                            |
+| Errors and exceptions            | Reading  | 7   | `py.exceptions`     | `py.dictionaries` `prog.reading-errors`                                                                        |
+| Error-proof conversion           | Exercise | 6   | —                   | `py.exceptions` `py.functions`                                                                                 |
+| Modules and the standard library | Reading  | 6   | `py.modules`        | `py.functions` `py.tuples` `py.dictionaries`                                                                   |
+| The most popular order           | Exercise | 7   | —                   | `py.modules` `py.tuples`                                                                                       |
+| Final review                     | Quiz     | 8   | —                   | `py.slicing` `py.loops` `py.lists` `py.tuples` `py.dictionaries` `py.sets` `py.comprehensions` `py.exceptions` |
+| Final project: class report      | Exercise | 15  | —                   | `py.dictionaries` `py.comprehensions` `py.lists` `prog.decomposition`                                          |
 
-## 5. Comunicação e Trabalho em Equipe para Devs
+## 3. Git and GitHub in Practice
 
-<a id="5-comunicacao-para-devs"></a>
+<a id="3-git-and-github-in-practice"></a>
 
-`comunicacao-para-devs` · level 1/5 · 22 lessons · 2 h 32 min
+`git-and-github-in-practice` · level 1/5 · 20 lessons · 2 h 16 min
 
-Código bom não basta se ninguém entende a sua mensagem. Aprenda a escrever com clareza, pedir ajuda, avisar atrasos, dar e receber feedback, revisar código sem ferir, resolver conflitos e negociar prazos, praticando em cenários de um time de software e em textos corrigidos por IA.
+Stop keeping your project in zip files. In short lessons you learn to record your code with Git, create branches, resolve conflicts without panic and undo mistakes, and to work as a team on GitHub with pull requests, practicing on real situations from a programmer’s day-to-day.
 
-**For whom:** Estudantes, pessoas em transição de carreira e devs em início de carreira que trabalham (ou vão trabalhar) em times remotos ou híbridos. Não exige saber programar: basta reconhecer termos como bug, deploy e pull request, que são explicados quando aparecem.
+**For whom:** People who already write some code and have never used Git, or who use it by memorizing commands without understanding what they do. No terminal experience is needed beyond opening a folder and typing commands.
 
 **Needs first:** nothing — starts from zero.
 
 **By the end the learner can:**
 
-- Escrever mensagens que começam pelo ponto principal e são respondidas de primeira.
-- Pedir ajuda com objetivo, erro completo e o que já foi tentado, sem travar por horas nem interromper à toa.
-- Manter um time remoto informado: status, decisões registradas e atrasos avisados cedo.
-- Dar feedback sobre o comportamento com situação, comportamento e impacto, e receber feedback sem se defender.
-- Escrever e responder comentários de revisão de código de forma específica e respeitosa.
-- Conduzir conflitos, negociar escopo e prazo com opções e explicar problemas técnicos para clientes não técnicos.
+- Version a project from scratch: create the repository, make small commits and read the history.
+- Work with branches, merge them and resolve conflicts safely.
+- Undo mistakes with the right command for each situation, without losing work or rewriting shared history.
+- Sync with GitHub and keep dependencies and secrets out of the repository.
+- Write useful commit messages and take a change from branch to merge through a pull request.
 
-**Lesson mix:** 10 × Leitura, 4 × Resposta avaliada por IA, 4 × Cenário, 3 × Quiz, 1 × Projeto final. Free preview: the first module.
+**Lesson mix:** 13 × Reading, 3 × Quiz, 2 × Scenario, 1 × AI-graded answer, 1 × Final project. Free preview: the first module.
 
-### 5.1 Comunicação clara (free)
+### 3.1 Version control from scratch (free)
 
-Mensagens que são entendidas de primeira: como escrever, como pedir ajuda e como manter um time remoto informado.
+Why version your code, how Git organizes your project, and the cycle you will repeat every day: edit, stage, commit and check the history.
 
-| Lesson                     | Type                     | Min | Teaches             | Practises / builds on                                  |
-| -------------------------- | ------------------------ | --- | ------------------- | ------------------------------------------------------ |
-| Escreva para ser entendido | Leitura                  | 5   | `com.escrita-clara` | —                                                      |
-| Como pedir ajuda           | Leitura                  | 6   | `com.pedir-ajuda`   | `com.escrita-clara`                                    |
-| Peça ajuda do jeito certo  | Resposta avaliada por IA | 8   | —                   | `com.pedir-ajuda` `com.escrita-clara`                  |
-| Comunicação assíncrona     | Leitura                  | 6   | `com.assincrona`    | `com.escrita-clara`                                    |
-| A daily e o atraso         | Cenário                  | 7   | —                   | `com.assincrona`                                       |
-| Revisão: comunicação clara | Quiz                     | 6   | —                   | `com.escrita-clara` `com.pedir-ajuda` `com.assincrona` |
+| Lesson                             | Type    | Min | Teaches               | Practises / builds on                  |
+| ---------------------------------- | ------- | --- | --------------------- | -------------------------------------- |
+| Why version your code              | Reading | 5   | `git.version-control` | —                                      |
+| The repository and the three areas | Reading | 6   | `git.areas`           | `git.version-control`                  |
+| Your first commit                  | Reading | 6   | `git.commit`          | `git.areas`                            |
+| Reading the history                | Reading | 6   | `git.history`         | `git.commit`                           |
+| Review: the basic cycle            | Quiz    | 6   | —                     | `git.areas` `git.commit` `git.history` |
 
-### 5.2 Feedback e revisão de código
+### 3.2 Branching and undoing
 
-Dar e receber feedback sem ferir nem se ferir, e aplicar isso onde devs mais trocam críticas: a revisão de código.
+Branches to experiment without fear, merge to bring the work together, conflicts resolved calmly and the right command to undo each kind of mistake.
 
-| Lesson                            | Type                     | Min | Teaches                | Practises / builds on                                       |
-| --------------------------------- | ------------------------ | --- | ---------------------- | ----------------------------------------------------------- |
-| Como dar feedback                 | Leitura                  | 6   | `com.dar-feedback`     | `com.escrita-clara`                                         |
-| Dê um feedback difícil            | Resposta avaliada por IA | 8   | —                      | `com.dar-feedback`                                          |
-| Como receber feedback             | Leitura                  | 5   | `com.receber-feedback` | `com.dar-feedback`                                          |
-| Revisão de código entre pessoas   | Leitura                  | 6   | `com.code-review`      | `com.dar-feedback` `com.receber-feedback`                   |
-| Reescreva o comentário de revisão | Resposta avaliada por IA | 8   | —                      | `com.code-review`                                           |
-| A revisão que doeu                | Cenário                  | 7   | —                      | `com.receber-feedback` `com.code-review`                    |
-| Revisão: feedback                 | Quiz                     | 6   | —                      | `com.dar-feedback` `com.receber-feedback` `com.code-review` |
+| Lesson                            | Type     | Min | Teaches         | Practises / builds on                               |
+| --------------------------------- | -------- | --- | --------------- | --------------------------------------------------- |
+| Branches: parallel timelines      | Reading  | 6   | `git.branch`    | `git.commit`                                        |
+| Bringing work together with merge | Reading  | 6   | `git.merge`     | `git.branch`                                        |
+| Conflicts without panic           | Reading  | 7   | `git.conflicts` | `git.merge`                                         |
+| Undoing things                    | Reading  | 7   | `git.undo`      | `git.history`                                       |
+| I committed to the wrong branch   | Scenario | 6   | —               | `git.branch` `git.undo`                             |
+| Review: branches and undoing      | Quiz     | 7   | —               | `git.branch` `git.merge` `git.conflicts` `git.undo` |
 
-### 5.3 Escuta e conflitos
+### 3.3 From your computer to GitHub
 
-Entender antes de responder, discordar sem brigar e resolver atritos direto com a pessoa.
+Remote repositories, what should stay out of the repository, and commit messages that help whoever reads the history.
 
-| Lesson                | Type    | Min | Teaches            | Practises / builds on                 |
-| --------------------- | ------- | --- | ------------------ | ------------------------------------- |
-| Escuta ativa          | Leitura | 5   | `com.escuta-ativa` | `com.receber-feedback`                |
-| Conflitos no time     | Leitura | 6   | `com.conflitos`    | `com.escuta-ativa` `com.dar-feedback` |
-| Mexeram no meu código | Cenário | 7   | —                  | `com.conflitos` `com.escuta-ativa`    |
+| Lesson                           | Type             | Min | Teaches               | Practises / builds on |
+| -------------------------------- | ---------------- | --- | --------------------- | --------------------- |
+| Remote repositories              | Reading          | 7   | `git.remote`          | `git.branch`          |
+| What stays out of the repository | Reading          | 6   | `git.gitignore`       | `git.commit`          |
+| Commit messages that help        | Reading          | 6   | `git.commit-messages` | `git.commit`          |
+| Write the commit message         | AI-graded answer | 6   | —                     | `git.commit-messages` |
 
-### 5.4 Prazos, clientes e projeto final
+### 3.4 Working as a team
 
-Negociar escopo e prazo sem dizer um não seco, explicar problemas técnicos para quem não é da área e juntar tudo em uma semana difícil.
+Pull requests, a complete workflow for everyday use, a conflict the night before a deadline and the final project.
 
-| Lesson                          | Type                     | Min | Teaches               | Practises / builds on                                                                                                                 |
-| ------------------------------- | ------------------------ | --- | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| Dizer não e negociar prazos     | Leitura                  | 6   | `com.negociar-prazos` | `com.assincrona`                                                                                                                      |
-| Só mais uma coisinha até sexta  | Cenário                  | 7   | —                     | `com.negociar-prazos`                                                                                                                 |
-| Falando com quem não é técnico  | Leitura                  | 6   | `com.nao-tecnicos`    | `com.escrita-clara`                                                                                                                   |
-| Explique o bug para o cliente   | Resposta avaliada por IA | 9   | —                     | `com.nao-tecnicos` `com.escrita-clara`                                                                                                |
-| Revisão final                   | Quiz                     | 7   | —                     | `com.pedir-ajuda` `com.assincrona` `com.receber-feedback` `com.escuta-ativa` `com.conflitos` `com.negociar-prazos` `com.nao-tecnicos` |
-| Projeto final: a semana difícil | Projeto final            | 15  | —                     | `com.negociar-prazos` `com.assincrona` `com.dar-feedback` `com.escrita-clara`                                                         |
+| Lesson                                   | Type          | Min | Teaches            | Practises / builds on                                                                     |
+| ---------------------------------------- | ------------- | --- | ------------------ | ----------------------------------------------------------------------------------------- |
+| Pull requests                            | Reading       | 7   | `git.pull-request` | `git.remote` `git.merge`                                                                  |
+| A workflow for everyday use              | Reading       | 6   | `git.workflow`     | `git.pull-request`                                                                        |
+| A conflict the night before the deadline | Scenario      | 7   | —                  | `git.conflicts` `git.remote` `git.workflow`                                               |
+| Final review                             | Quiz          | 8   | —                  | `git.conflicts` `git.undo` `git.remote` `git.gitignore` `git.pull-request` `git.workflow` |
+| Final project: from bug to merge         | Final project | 15  | —                  | `git.workflow` `git.commit-messages` `git.pull-request`                                   |
 
-## 6. Carreira em TI: da Primeira Vaga ao Primeiro Ano
+## 4. AI for Developers
 
-<a id="6-carreira-em-ti"></a>
+<a id="4-ai-for-developers"></a>
 
-`carreira-em-ti` · level 1/5 · 25 lessons · 2 h 42 min
+`ai-for-developers` · level 2/5 · 24 lessons · 2 h 40 min
 
-Um guia honesto para conquistar a primeira vaga em desenvolvimento e começar bem. Entenda as áreas e os níveis, monte um plano de estudos, um portfólio e um currículo que mostram o que você sabe, treine entrevistas e negociação em simulações e chegue preparado aos seus primeiros 90 dias de trabalho.
+Program with AI assistants without giving up your critical judgment. You will understand how a language model generates code and where it goes wrong, write prompts that work, review and test what you get back, debug by providing context and protect data and secrets. With code exercises and answers graded on the spot.
 
-**For whom:** Estudantes e pessoas em transição de carreira que buscam a primeira vaga em desenvolvimento de software, e quem está no primeiro ano de trabalho na área. Não exige experiência profissional em tecnologia.
+**For whom:** People who already read and write basic JavaScript (functions, conditionals, loops, arrays and objects) and want to use AI assistants, in a chat or in the editor, to program better and with good judgment.
+
+**Needs first:** Programming Logic with JavaScript
+
+**By the end the learner can:**
+
+- Explain how a language model generates code and recognize its typical mistakes, such as hallucinations and outdated versions.
+- Write prompts with a goal, context, constraints, format and examples, and improve the answer on every round of the conversation.
+- Review generated code with a checklist, find errors in edge cases and use tests as the specification.
+- Ask for debugging help by providing the error, the smallest snippet and the difference between expected and actual.
+- Use AI without exposing secrets or personal data, checking dependencies and answering for the code you ship.
+- Use the assistant to learn more instead of outsourcing your thinking.
+
+**Lesson mix:** 14 × Reading, 2 × Quiz, 3 × AI-graded answer, 3 × Exercise, 1 × Scenario, 1 × Final project. Free preview: the first module.
+
+### 4.1 How AI writes code (free)
+
+What a language model actually does, what it can see, where it tends to go wrong and which kinds of task it is worth using for.
+
+| Lesson                          | Type    | Min | Teaches        | Practises / builds on                            |
+| ------------------------------- | ------- | --- | -------------- | ------------------------------------------------ |
+| What a language model is        | Reading | 5   | `ai.llm`       | `prog.algorithm`                                 |
+| Context: what the model can see | Reading | 5   | `ai.context`   | `ai.llm`                                         |
+| Where AI gets it wrong          | Reading | 5   | `ai.limits`    | `ai.llm`                                         |
+| When to use it and when not to  | Reading | 5   | `ai.use-cases` | `ai.limits`                                      |
+| Review: how AI works            | Quiz    | 6   | —              | `ai.llm` `ai.context` `ai.limits` `ai.use-cases` |
+
+### 4.2 Prompts that work
+
+How to ask: the parts of a good prompt, the power of examples, the conversation as a cycle of adjustments and asking for an explanation.
+
+| Lesson                                 | Type             | Min | Teaches               | Practises / builds on                         |
+| -------------------------------------- | ---------------- | --- | --------------------- | --------------------------------------------- |
+| Anatomy of a good prompt               | Reading          | 6   | `ai.prompt-structure` | `ai.context`                                  |
+| Write a prompt to generate a function  | AI-graded answer | 8   | —                     | `ai.prompt-structure`                         |
+| Examples beat adjectives               | Reading          | 5   | `ai.few-shot`         | `ai.prompt-structure`                         |
+| A conversation is iteration            | Reading          | 5   | `ai.iteration`        | `ai.prompt-structure` `prog.decomposition`    |
+| Improve a bad prompt                   | AI-graded answer | 8   | —                     | `ai.prompt-structure` `ai.few-shot`           |
+| Ask for explanations, not just answers | Reading          | 5   | `ai.explain-code`     | `ai.iteration` `js.map-filter` `prog.tracing` |
+
+### 4.3 Programming with AI
+
+From generated code to code you can trust: reviewing with a checklist, using tests as the specification and debugging by providing the right context.
+
+| Lesson                            | Type             | Min | Teaches                       | Practises / builds on                                                  |
+| --------------------------------- | ---------------- | --- | ----------------------------- | ---------------------------------------------------------------------- |
+| Generated code is unreviewed code | Reading          | 6   | `ai.reviewing-generated-code` | `ai.limits` `prog.tracing` `js.for-of`                                 |
+| Review the AI's code: average     | Exercise         | 7   | —                             | `ai.reviewing-generated-code` `js.arrays` `js.for`                     |
+| Review the AI's code: discount    | Exercise         | 8   | —                             | `ai.reviewing-generated-code` `js.conditionals` `js.logical-operators` |
+| Tests as the specification        | Reading          | 6   | `ai.tests`                    | `ai.reviewing-generated-code`                                          |
+| Implement from the tests          | Exercise         | 9   | —                             | `ai.tests` `js.strings` `js.conditionals`                              |
+| Debugging with AI                 | Reading          | 6   | `ai.debugging`                | `ai.context` `prog.reading-errors`                                     |
+| Ask for help debugging            | AI-graded answer | 8   | —                             | `ai.debugging` `ai.prompt-structure`                                   |
+
+### 4.4 Using AI responsibly
+
+What never to paste into a conversation, who answers for generated code, how to use AI without ceasing to learn, and the final project.
+
+| Lesson                                       | Type          | Min | Teaches       | Practises / builds on                                                                                                                                      |
+| -------------------------------------------- | ------------- | --- | ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Secrets, data and security                   | Reading       | 6   | `ai.security` | `ai.use-cases`                                                                                                                                             |
+| Whose code is this?                          | Reading       | 6   | `ai.licenses` | `ai.limits`                                                                                                                                                |
+| Use AI without ceasing to learn              | Reading       | 5   | `ai.learning` | `ai.explain-code`                                                                                                                                          |
+| The risky shortcut                           | Scenario      | 7   | —             | `ai.security`                                                                                                                                              |
+| Final review                                 | Quiz          | 8   | —             | `ai.limits` `ai.context` `ai.use-cases` `ai.few-shot` `ai.iteration` `ai.explain-code` `ai.tests` `ai.debugging` `ai.security` `ai.licenses` `ai.learning` |
+| Final project: your plan for working with AI | Final project | 15  | —             | `ai.prompt-structure` `ai.tests` `ai.reviewing-generated-code` `ai.security`                                                                               |
+
+## 5. Communication and Teamwork for Devs
+
+<a id="5-communication-for-devs"></a>
+
+`communication-for-devs` · level 1/5 · 22 lessons · 2 h 32 min
+
+Good code is not enough if nobody understands your message. Learn to write clearly, ask for help, report delays, give and receive feedback, review code without hurting anyone, settle conflicts and negotiate deadlines, practicing in scenarios from a software team and in writing graded by AI.
+
+**For whom:** Students, career changers and early-career devs who work (or will work) on remote or hybrid teams. You don't need to know how to program: it is enough to recognize terms such as bug, deploy and pull request, which are explained when they appear.
 
 **Needs first:** nothing — starts from zero.
 
 **By the end the learner can:**
 
-- Escolher uma área de partida e montar um plano de estudos com metas semanais verificáveis.
-- Montar um portfólio enxuto, com README, currículo de uma página e perfil online que mostram o que você sabe fazer.
-- Organizar as candidaturas e responder a entrevistas comportamentais com o método STAR.
-- Conduzir uma entrevista técnica pensando em voz alta, mesmo quando travar.
-- Avaliar uma proposta pelo pacote completo e negociar com educação e dados.
-- Atravessar os primeiros 90 dias de trabalho com entregas pequenas, expectativas alinhadas e hábitos de crescimento.
+- Write messages that start with the main point and get answered the first time.
+- Ask for help with the goal, the full error and what was already tried, without staying stuck for hours or interrupting for nothing.
+- Keep a remote team informed: status, recorded decisions and delays reported early.
+- Give feedback about behavior using situation, behavior and impact, and receive feedback without getting defensive.
+- Write and answer code review comments in a specific and respectful way.
+- Handle conflict, negotiate scope and deadline with options, and explain technical problems to non-technical clients.
 
-**Lesson mix:** 14 × Leitura, 4 × Quiz, 3 × Resposta avaliada por IA, 3 × Cenário, 1 × Projeto final. Free preview: the first module.
+**Lesson mix:** 10 × Reading, 4 × AI-graded answer, 4 × Scenario, 3 × Quiz, 1 × Final project. Free preview: the first module.
 
-### 6.1 O mapa da área (free)
+### 5.1 Clear communication (free)
 
-Antes de estudar qualquer coisa: quais áreas existem, o que se espera de quem está começando e como montar um plano de estudos que você consegue cumprir.
+Messages that are understood the first time: how to write, how to ask for help and how to keep a remote team informed.
 
-| Lesson                         | Type    | Min | Teaches                | Practises / builds on                           |
-| ------------------------------ | ------- | --- | ---------------------- | ----------------------------------------------- |
-| As áreas de tecnologia         | Leitura | 6   | `car.areas`            | —                                               |
-| Estágio, júnior, pleno, sênior | Leitura | 5   | `car.niveis`           | `car.areas`                                     |
-| Monte seu plano de estudos     | Leitura | 6   | `car.plano-de-estudos` | `car.niveis`                                    |
-| Revisão: o mapa                | Quiz    | 5   | —                      | `car.areas` `car.niveis` `car.plano-de-estudos` |
+| Lesson                      | Type             | Min | Teaches                | Practises / builds on                                    |
+| --------------------------- | ---------------- | --- | ---------------------- | -------------------------------------------------------- |
+| Write to be understood      | Reading          | 5   | `comm.clear-writing`   | —                                                        |
+| How to ask for help         | Reading          | 6   | `comm.asking-for-help` | `comm.clear-writing`                                     |
+| Ask for help the right way  | AI-graded answer | 8   | —                      | `comm.asking-for-help` `comm.clear-writing`              |
+| Asynchronous communication  | Reading          | 6   | `comm.async`           | `comm.clear-writing`                                     |
+| The standup and the delay   | Scenario         | 7   | —                      | `comm.async`                                             |
+| Review: clear communication | Quiz             | 6   | —                      | `comm.clear-writing` `comm.asking-for-help` `comm.async` |
 
-### 6.2 Sua vitrine
+### 5.2 Feedback and code review
 
-Como mostrar o que você sabe para quem nunca viu você trabalhar: portfólio, README, currículo, perfil online e networking.
+Giving and receiving feedback without hurting or getting hurt, and applying it where devs trade the most criticism: code review.
 
-| Lesson                                 | Type                     | Min | Teaches                              | Practises / builds on                                                             |
-| -------------------------------------- | ------------------------ | --- | ------------------------------------ | --------------------------------------------------------------------------------- |
-| Portfólio: poucos projetos, bem feitos | Leitura                  | 5   | `car.portfolio`                      | `car.plano-de-estudos`                                                            |
-| README: a porta de entrada do projeto  | Leitura                  | 5   | `car.readme`                         | `car.portfolio`                                                                   |
-| Escreva a abertura do seu README       | Resposta avaliada por IA | 8   | —                                    | `car.readme`                                                                      |
-| Currículo de quem está começando       | Leitura                  | 6   | `car.curriculo`                      | `car.portfolio`                                                                   |
-| Transforme uma tarefa em resultado     | Resposta avaliada por IA | 7   | —                                    | `car.curriculo`                                                                   |
-| Perfil online e networking             | Leitura                  | 6   | `car.perfil-online` `car.networking` | `car.curriculo`                                                                   |
-| Revisão: vitrine                       | Quiz                     | 6   | —                                    | `car.portfolio` `car.readme` `car.curriculo` `car.perfil-online` `car.networking` |
+| Lesson                     | Type             | Min | Teaches                   | Practises / builds on                                               |
+| -------------------------- | ---------------- | --- | ------------------------- | ------------------------------------------------------------------- |
+| How to give feedback       | Reading          | 6   | `comm.giving-feedback`    | `comm.clear-writing`                                                |
+| Give difficult feedback    | AI-graded answer | 8   | —                         | `comm.giving-feedback`                                              |
+| How to receive feedback    | Reading          | 5   | `comm.receiving-feedback` | `comm.giving-feedback`                                              |
+| Code review between people | Reading          | 6   | `comm.code-review`        | `comm.giving-feedback` `comm.receiving-feedback`                    |
+| Rewrite the review comment | AI-graded answer | 8   | —                         | `comm.code-review`                                                  |
+| The review that stung      | Scenario         | 7   | —                         | `comm.receiving-feedback` `comm.code-review`                        |
+| Review: feedback           | Quiz             | 6   | —                         | `comm.giving-feedback` `comm.receiving-feedback` `comm.code-review` |
 
-### 6.3 O processo seletivo
+### 5.3 Listening and conflict
 
-Da candidatura à proposta: como os processos costumam funcionar, como se preparar para as entrevistas comportamental e técnica e como avaliar e negociar uma oferta.
+Understanding before answering, disagreeing without fighting and settling friction directly with the person.
 
-| Lesson                                    | Type                     | Min | Teaches                         | Practises / builds on                                                                             |
-| ----------------------------------------- | ------------------------ | --- | ------------------------------- | ------------------------------------------------------------------------------------------------- |
-| Como funciona um processo seletivo        | Leitura                  | 6   | `car.processo-seletivo`         | `car.curriculo`                                                                                   |
-| Entrevista comportamental e o método STAR | Leitura                  | 6   | `car.entrevista-comportamental` | `car.processo-seletivo`                                                                           |
-| Responda com STAR                         | Resposta avaliada por IA | 8   | —                               | `car.entrevista-comportamental`                                                                   |
-| Entrevista técnica: pense em voz alta     | Leitura                  | 6   | `car.entrevista-tecnica`        | `car.processo-seletivo`                                                                           |
-| Deu branco na entrevista                  | Cenário                  | 7   | —                               | `car.entrevista-tecnica`                                                                          |
-| Proposta e negociação                     | Leitura                  | 6   | `car.negociacao`                | `car.processo-seletivo`                                                                           |
-| Qual é a sua pretensão salarial?          | Cenário                  | 7   | —                               | `car.negociacao`                                                                                  |
-| Revisão: processo seletivo                | Quiz                     | 6   | —                               | `car.processo-seletivo` `car.entrevista-comportamental` `car.entrevista-tecnica` `car.negociacao` |
+| Lesson                  | Type     | Min | Teaches                 | Practises / builds on                          |
+| ----------------------- | -------- | --- | ----------------------- | ---------------------------------------------- |
+| Active listening        | Reading  | 5   | `comm.active-listening` | `comm.receiving-feedback`                      |
+| Conflict on the team    | Reading  | 6   | `comm.conflict`         | `comm.active-listening` `comm.giving-feedback` |
+| Someone touched my code | Scenario | 7   | —                       | `comm.conflict` `comm.active-listening`        |
 
-### 6.4 Os primeiros 90 dias
+### 5.4 Deadlines, clients and final project
 
-Você foi contratado. Como começar bem, lidar com a sensação de não ser bom o bastante e crescer com intenção no primeiro ano.
+Negotiating scope and deadline without a flat no, explaining technical problems to people outside tech and putting it all together in one hard week.
 
-| Lesson                                                   | Type          | Min | Teaches                    | Practises / builds on                                                                                                                                           |
-| -------------------------------------------------------- | ------------- | --- | -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Começando com o pé direito                               | Leitura       | 6   | `car.primeiros-dias`       | `car.niveis`                                                                                                                                                    |
-| Síndrome do impostor                                     | Leitura       | 5   | `car.sindrome-do-impostor` | `car.primeiros-dias`                                                                                                                                            |
-| Crescendo de propósito                                   | Leitura       | 5   | `car.crescimento`          | `car.primeiros-dias`                                                                                                                                            |
-| A primeira tarefa grande demais                          | Cenário       | 7   | —                          | `car.primeiros-dias` `car.sindrome-do-impostor`                                                                                                                 |
-| Revisão final                                            | Quiz          | 7   | —                          | `car.areas` `car.portfolio` `car.processo-seletivo` `car.entrevista-tecnica` `car.negociacao` `car.primeiros-dias` `car.sindrome-do-impostor` `car.crescimento` |
-| Projeto final: seu plano de 90 dias para a primeira vaga | Projeto final | 15  | —                          | `car.plano-de-estudos` `car.portfolio` `car.curriculo` `car.networking`                                                                                         |
+| Lesson                               | Type             | Min | Teaches                      | Practises / builds on                                                                                                                                   |
+| ------------------------------------ | ---------------- | --- | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Saying no and negotiating deadlines  | Reading          | 6   | `comm.negotiating-deadlines` | `comm.async`                                                                                                                                            |
+| Just one more little thing by Friday | Scenario         | 7   | —                            | `comm.negotiating-deadlines`                                                                                                                            |
+| Talking to non-technical people      | Reading          | 6   | `comm.non-technical`         | `comm.clear-writing`                                                                                                                                    |
+| Explain the bug to the client        | AI-graded answer | 9   | —                            | `comm.non-technical` `comm.clear-writing`                                                                                                               |
+| Final review                         | Quiz             | 7   | —                            | `comm.asking-for-help` `comm.async` `comm.receiving-feedback` `comm.active-listening` `comm.conflict` `comm.negotiating-deadlines` `comm.non-technical` |
+| Final project: the hard week         | Final project    | 15  | —                            | `comm.negotiating-deadlines` `comm.async` `comm.giving-feedback` `comm.clear-writing`                                                                   |
+
+## 6. Tech Career: From Your First Job to Your First Year
+
+<a id="6-tech-career"></a>
+
+`tech-career` · level 1/5 · 25 lessons · 2 h 42 min
+
+An honest guide to landing your first job in software development and starting well. Understand the areas and the levels, build a study plan, a portfolio and a résumé that show what you can do, practice interviews and negotiation in simulations and arrive prepared for your first 90 days at work.
+
+**For whom:** Students and career changers looking for a first job in software development, and people in their first year working in the field. No professional experience in technology is required.
+
+**Needs first:** nothing — starts from zero.
+
+**By the end the learner can:**
+
+- Choose a starting area and build a study plan with checkable weekly goals.
+- Put together a lean portfolio with a README, a one-page résumé and an online profile that show what you can do.
+- Organize your applications and answer behavioral interviews with the STAR method.
+- Get through a technical interview thinking out loud, even when you get stuck.
+- Evaluate an offer by the whole package and negotiate with politeness and data.
+- Go through your first 90 days at work with small deliveries, aligned expectations and growth habits.
+
+**Lesson mix:** 14 × Reading, 4 × Quiz, 3 × AI-graded answer, 3 × Scenario, 1 × Final project. Free preview: the first module.
+
+### 6.1 The map of the field (free)
+
+Before studying anything: which areas exist, what is expected of someone starting out and how to build a study plan you can actually keep.
+
+| Lesson                            | Type    | Min | Teaches             | Practises / builds on                              |
+| --------------------------------- | ------- | --- | ------------------- | -------------------------------------------------- |
+| The areas of tech                 | Reading | 6   | `career.areas`      | —                                                  |
+| Intern, junior, mid-level, senior | Reading | 5   | `career.levels`     | `career.areas`                                     |
+| Build your study plan             | Reading | 6   | `career.study-plan` | `career.levels`                                    |
+| Review: the map                   | Quiz    | 5   | —                   | `career.areas` `career.levels` `career.study-plan` |
+
+### 6.2 Your showcase
+
+How to show what you know to people who have never seen you work: portfolio, README, résumé, online profile and networking.
+
+| Lesson                               | Type             | Min | Teaches                                     | Practises / builds on                                                                          |
+| ------------------------------------ | ---------------- | --- | ------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| Portfolio: a few projects, done well | Reading          | 5   | `career.portfolio`                          | `career.study-plan`                                                                            |
+| README: the project's front door     | Reading          | 5   | `career.readme`                             | `career.portfolio`                                                                             |
+| Write the opening of your README     | AI-graded answer | 8   | —                                           | `career.readme`                                                                                |
+| A résumé for someone starting out    | Reading          | 6   | `career.resume`                             | `career.portfolio`                                                                             |
+| Turn a task into a result            | AI-graded answer | 7   | —                                           | `career.resume`                                                                                |
+| Online profile and networking        | Reading          | 6   | `career.online-profile` `career.networking` | `career.resume`                                                                                |
+| Review: showcase                     | Quiz             | 6   | —                                           | `career.portfolio` `career.readme` `career.resume` `career.online-profile` `career.networking` |
+
+### 6.3 The hiring process
+
+From application to offer: how processes usually work, how to prepare for behavioral and technical interviews and how to evaluate and negotiate an offer.
+
+| Lesson                                    | Type             | Min | Teaches                       | Practises / builds on                                                                                   |
+| ----------------------------------------- | ---------------- | --- | ----------------------------- | ------------------------------------------------------------------------------------------------------- |
+| How a hiring process works                | Reading          | 6   | `career.hiring-process`       | `career.resume`                                                                                         |
+| Behavioral interviews and the STAR method | Reading          | 6   | `career.behavioral-interview` | `career.hiring-process`                                                                                 |
+| Answer with STAR                          | AI-graded answer | 8   | —                             | `career.behavioral-interview`                                                                           |
+| Technical interviews: think out loud      | Reading          | 6   | `career.technical-interview`  | `career.hiring-process`                                                                                 |
+| My mind went blank in the interview       | Scenario         | 7   | —                             | `career.technical-interview`                                                                            |
+| Offer and negotiation                     | Reading          | 6   | `career.negotiation`          | `career.hiring-process`                                                                                 |
+| What are your salary expectations?        | Scenario         | 7   | —                             | `career.negotiation`                                                                                    |
+| Review: hiring process                    | Quiz             | 6   | —                             | `career.hiring-process` `career.behavioral-interview` `career.technical-interview` `career.negotiation` |
+
+### 6.4 The first 90 days
+
+You were hired. How to start well, deal with the feeling of not being good enough and grow on purpose in your first year.
+
+| Lesson                                          | Type          | Min | Teaches                    | Practises / builds on                                                                                                                                                      |
+| ----------------------------------------------- | ------------- | --- | -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Getting off to a good start                     | Reading       | 6   | `career.first-days`        | `career.levels`                                                                                                                                                            |
+| Impostor syndrome                               | Reading       | 5   | `career.impostor-syndrome` | `career.first-days`                                                                                                                                                        |
+| Growing on purpose                              | Reading       | 5   | `career.growth`            | `career.first-days`                                                                                                                                                        |
+| The first task that is too big                  | Scenario      | 7   | —                          | `career.first-days` `career.impostor-syndrome`                                                                                                                             |
+| Final review                                    | Quiz          | 7   | —                          | `career.areas` `career.portfolio` `career.hiring-process` `career.technical-interview` `career.negotiation` `career.first-days` `career.impostor-syndrome` `career.growth` |
+| Final project: your 90-day plan for a first job | Final project | 15  | —                          | `career.study-plan` `career.portfolio` `career.resume` `career.networking`                                                                                                 |
 
 ## How it is checked
 
@@ -509,6 +509,7 @@ Você foi contratado. Como começar bem, lidar com a sensação de não ser bom 
 - **Thin teaching:** a reading without a quiz, a module without a graded lesson or not opening with a reading, a lesson teaching more than four concepts, readings under 90 or over 520 words.
 - **Weak assessment:** quizzes without an explanation or with the right answer mostly in one position; exercises whose reference solution fails a test, whose starter code already passes, or whose `wrongCode` survives the hidden tests; AI-graded answers whose good sample fails or weak sample passes; scenarios without a good and a bad ending or with fewer than two decisions.
 - **Shape:** anything the API would reject (lengths, ids, block nesting), and this document being out of date.
+- **Translation drift:** a translation that is not the same course as its English source: a different number of modules, lessons, blocks, quiz options or tests, another answer key, test data, rubric shape or scenario graph. Every check above also runs on the translated text.
 
 Concepts that are taught but never used again are listed as warnings. The seed then repeats the authoritative checks through the API: lesson schema, scenario graph, rubric rules, every reference solution on the code runner, and the two sample answers through the grader.
 
@@ -525,7 +526,7 @@ node tools/scripts/seed-launch-courses.mjs
 API_URL=https://api.staging.codify.app/api SEED_TOKEN=… node tools/scripts/seed-launch-courses.mjs
 
 # one course, or leave everything as a draft for review
-node tools/scripts/seed-launch-courses.mjs --only python-fundamentos
+node tools/scripts/seed-launch-courses.mjs --only python-fundamentals
 node tools/scripts/seed-launch-courses.mjs --draft
 ```
 
@@ -533,7 +534,7 @@ The seed is idempotent: courses are found by slug, modules and lessons by title;
 
 ## Not covered yet
 
-- **en-US translations.** The courses are authored in pt-BR; en-US learners get the pt-BR text through the source-locale fallback (docs/11 §3) until the translations are written in the admin Translations page.
 - **Cover images.** Courses are created without a cover; upload them in the admin.
 - **Video lessons** (post-launch backlog, docs/15).
-- **Next courses:** TypeScript, HTML/CSS, SQL and APIs with Node.js are the natural follow-ups of the two paths above.
+- **More locales.** Adding one means a `courses/<locale>/` folder with a translation of each course file and the locale in `TRANSLATION_LOCALES`.
+- **Next courses:** TypeScript, HTML/CSS, SQL and APIs with Node.js are the natural follow-ups of the paths above.
