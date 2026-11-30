@@ -11,19 +11,28 @@ import {
   Min,
   ValidateNested,
 } from 'class-validator';
-import { Type } from 'class-transformer';
+import { Transform, Type } from 'class-transformer';
 import { ENTRY_FUNCTION_PATTERN, EXERCISE_LANGUAGES } from '@codify/domain';
 import {
   EXERCISE_MEMORY_LIMIT_KB,
   EXERCISE_TIME_LIMIT_MS,
 } from './judge0-limits.js';
 
+/**
+ * Keep a free-form JSON field exactly as it was sent. Without it the
+ * validation pipe's implicit conversion rebuilds the value from its declared
+ * type and turns every object inside an array into `[]` (a test with
+ * `args: [[{ price: 5 }]]` was stored as `[[[]]]`).
+ */
+const RawJson = () =>
+  Transform(({ obj, key }) => (obj as Record<string, unknown>)[key]);
+
 /** A test case — fields pass the whitelist via @Allow (values are free-form JSON; checked in the service). */
 export class TestCaseDto {
   @Allow() id?: string;
   @Allow() name?: string;
-  @Allow() args?: unknown[];
-  @Allow() expected?: unknown;
+  @Allow() @RawJson() args?: unknown[];
+  @Allow() @RawJson() expected?: unknown;
 }
 
 const ENTRY_MESSAGE =
