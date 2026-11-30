@@ -1106,6 +1106,12 @@ enum TranslatableEntity {
   ITEM
   ITEM_CATEGORY
   QUEST
+  /// entityId = Exercise.id — fields `starterCode`, `testNames`.
+  EXERCISE
+  /// entityId = AiPrompt.id — fields `promptText`, `contextText`, `rubric`.
+  AI_PROMPT
+  /// entityId = Scenario.id — field `graph`.
+  SCENARIO
 }
 
 /// Polymorphic translations table. Tried Prisma named relations

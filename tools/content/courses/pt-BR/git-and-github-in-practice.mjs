@@ -22,7 +22,7 @@ import {
   tip,
   ul,
   warn,
-} from '../lib/blocks.mjs';
+} from '../../lib/blocks.mjs';
 
 // ─── Módulo 1 — Controle de versão do zero ─────────────────────────────────
 
@@ -33,7 +33,7 @@ const controleDeVersao = module(
   reading({
     title: 'Por que versionar código',
     minutes: 5,
-    teaches: ['git.versionamento'],
+    teaches: ['git.version-control'],
     content: [
       h2('A pasta que todo mundo já teve'),
       p(
@@ -101,7 +101,7 @@ git version 2.47.0`,
     title: 'Repositório e as três áreas',
     minutes: 6,
     teaches: ['git.areas'],
-    requires: ['git.versionamento'],
+    requires: ['git.version-control'],
     content: [
       h2('Transformando uma pasta em repositório'),
       p(
@@ -277,7 +277,7 @@ Changes to be committed:
   reading({
     title: 'Lendo o histórico',
     minutes: 6,
-    teaches: ['git.historico'],
+    teaches: ['git.history'],
     requires: ['git.commit'],
     content: [
       h2('O que já foi feito aqui?'),
@@ -357,7 +357,7 @@ index 5d3c1a2..8e4f7b9 100644
   quizLesson({
     title: 'Revisão: o ciclo básico',
     minutes: 6,
-    practices: ['git.areas', 'git.commit', 'git.historico'],
+    practices: ['git.areas', 'git.commit', 'git.history'],
     content: [
       p(
         'Seis perguntas sobre o ciclo que você vai repetir muitas vezes por dia. Em cada uma, imagine onde a mudança está: na pasta, na staging area ou no histórico.',
@@ -618,7 +618,7 @@ Deleted branch novo-layout (was e5a7d10).`,
   reading({
     title: 'Conflitos sem pânico',
     minutes: 7,
-    teaches: ['git.conflitos'],
+    teaches: ['git.conflicts'],
     requires: ['git.merge'],
     content: [
       h2('Quando o Git pede a sua ajuda'),
@@ -701,8 +701,8 @@ Automatic merge failed; fix conflicts and then commit the result.`,
   reading({
     title: 'Desfazendo coisas',
     minutes: 7,
-    teaches: ['git.desfazer'],
-    requires: ['git.historico'],
+    teaches: ['git.undo'],
+    requires: ['git.history'],
     content: [
       h2('Primeiro: o erro está em qual área?'),
       p(
@@ -799,7 +799,7 @@ git reset --hard HEAD~1   # desfaz o commit e descarta as mudanças`,
   scenarioLesson({
     title: 'Commitei na branch errada',
     minutes: 6,
-    practices: ['git.branch', 'git.desfazer'],
+    practices: ['git.branch', 'git.undo'],
     content: [
       p(
         'Você é dev júnior em uma loja virtual de materiais de construção. Passou a tarde corrigindo o cálculo do frete e fez dois commits caprichados. Só então olhou o terminal e viu: estava na `main` o tempo todo. A regra da equipe é clara: cada tarefa em sua branch.',
@@ -810,91 +810,91 @@ git reset --hard HEAD~1   # desfaz o commit e descarta as mudanças`,
     ],
     scenario: scenario(
       node(
-        'inicio',
+        'start',
         'Carla, dev sênior',
         'Respira. Você ainda não enviou nada, então esses dois commits só existem na sua máquina, e isso é a melhor notícia possível. Antes de digitar qualquer coisa: qual é o seu primeiro movimento?',
         go(
           'Rodar git status e git log --oneline para ver exatamente onde estou e o que commitei',
-          'olhou',
+          'looked',
         ),
         end(
           'Apagar a pasta do projeto e baixar tudo de novo do GitHub; depois refaço a correção',
           'Uma tarde de trabalho perdida',
-          'fimApagou',
+          'endDeleted',
           'bad',
         ),
         end(
           'Enviar a main para o GitHub do jeito que está, antes que eu perca o trabalho',
           'Código sem revisão na main',
-          'fimEnviou',
+          'endPushed',
           'bad',
         ),
       ),
       node(
-        'olhou',
+        'looked',
         'Carla, dev sênior',
         'Boa. O status diz que você está na main, sem nada pendente, e o log mostra seus dois commits no topo, logo acima do último commit da equipe. O trabalho está certo, só está com a etiqueta errada. O que você faz primeiro?',
         go(
           'git switch -c corrige-frete: crio a branch aqui mesmo, apontando para os meus commits',
-          'criouBranch',
+          'branchCreated',
         ),
         end(
           'git reset --hard HEAD~2 para limpar a main, e depois crio a branch corrige-frete',
           'Commits fora de qualquer branch',
-          'fimResetAntes',
+          'endResetFirst',
           'bad',
         ),
       ),
       node(
-        'criouBranch',
+        'branchCreated',
         'Carla, dev sênior',
         'Isso. Agora main e corrige-frete são duas etiquetas no mesmo commit, e o seu trabalho está guardado na branch nova. Falta a main: ela ainda aponta para os seus commits. Como você a devolve para o lugar?',
         end(
           'git switch main e git reset --hard HEAD~2: a main volta dois commits e a corrige-frete continua com eles',
           'Cada commit no seu lugar',
-          'fimBom',
+          'endGood',
           'good',
         ),
         end(
           'git switch main e git revert nos dois commits, para não reescrever histórico',
           'Main com quatro commits a mais',
-          'fimRevert',
+          'endRevert',
           'ok',
         ),
         end(
           'Deixo a main como está e sigo trabalhando só na corrige-frete',
           'Main local fora de sincronia',
-          'fimDeixou',
+          'endLeft',
           'ok',
         ),
       ),
       closing(
-        'fimBom',
+        'endGood',
         'Carla, dev sênior',
         'Perfeito. Você primeiro colou uma etiqueta nova nos commits e só depois moveu a main para trás, então em nenhum momento o trabalho ficou solto. E o reset era a ferramenta certa aqui porque esses commits nunca saíram da sua máquina: reescrever histórico que ninguém recebeu não atrapalha ninguém. Agora é seguir na corrige-frete normalmente.',
       ),
       closing(
-        'fimApagou',
+        'endDeleted',
         'Carla, dev sênior',
         'Funcionou no sentido de que a main ficou limpa, mas você jogou fora uma tarde inteira para resolver algo que pedia dois comandos. Commits feitos quase nunca precisam ser refeitos: uma branch é só uma etiqueta, e mudar etiquetas de lugar é barato. Da próxima vez, antes de apagar qualquer coisa, rode git status e git log e pergunte.',
       ),
       closing(
-        'fimEnviou',
+        'endPushed',
         'Carla, dev sênior',
         'O medo de perder o trabalho é compreensível, mas ele não estava em risco: commit feito é commit guardado. Ao enviar, a correção do frete foi parar na main de todo mundo sem revisão, e o que era um engano local virou histórico compartilhado. Agora não dá mais para simplesmente mover a etiqueta: desfazer exige um revert visível para a equipe inteira. Enquanto o erro é só seu, resolva antes de enviar.',
       ),
       closing(
-        'fimResetAntes',
+        'endResetFirst',
         'Carla, dev sênior',
         'A ordem importava. Quando você rodou o reset, a main era a única etiqueta apontando para os seus commits. Ao recuá-la, eles ficaram sem branch nenhuma, e a corrige-frete nasceu vazia, no commit antigo. Dessa vez eu consegui recuperá-los com você, porque o Git ainda guarda por um tempo um registro dos lugares por onde o HEAD passou. Mas foi um susto desnecessário. Primeiro cole a etiqueta nova no trabalho, depois mova a antiga.',
       ),
       closing(
-        'fimRevert',
+        'endRevert',
         'Carla, dev sênior',
         'A intenção foi boa, mas a regra de não reescrever vale para histórico compartilhado, e esses commits nunca saíram da sua máquina. O revert não tira commits da branch, ele acrescenta: sua main agora tem os dois originais e mais dois desfazendo, quatro commits que o GitHub não tem. O conteúdo voltou ao normal, a main local continua diferente da main da equipe, e esses reverts ainda vão confundir o merge da corrige-frete depois. Aqui o reset era mais limpo.',
       ),
       closing(
-        'fimDeixou',
+        'endLeft',
         'Carla, dev sênior',
         'O trabalho está salvo na branch certa, e isso é o principal. Mas a sua main local continua com dois commits que a main da equipe não tem. A próxima branch que você criar a partir dela vai carregar a correção do frete de carona, misturando duas tarefas. Faltou o último passo: voltar para a main e recuá-la com git reset --hard HEAD~2.',
       ),
@@ -904,7 +904,7 @@ git reset --hard HEAD~1   # desfaz o commit e descarta as mudanças`,
   quizLesson({
     title: 'Revisão: branches e desfazer',
     minutes: 7,
-    practices: ['git.branch', 'git.merge', 'git.conflitos', 'git.desfazer'],
+    practices: ['git.branch', 'git.merge', 'git.conflicts', 'git.undo'],
     content: [
       p(
         'Seis perguntas sobre o módulo. A primeira pede que você leia um conflito de verdade, com os marcadores.',
@@ -1014,7 +1014,7 @@ const paraOGitHub = module(
   reading({
     title: 'Repositórios remotos',
     minutes: 7,
-    teaches: ['git.remoto'],
+    teaches: ['git.remote'],
     requires: ['git.branch'],
     content: [
       h2('Uma cópia fora da sua máquina'),
@@ -1181,7 +1181,7 @@ dist/
   reading({
     title: 'Mensagens de commit que ajudam',
     minutes: 6,
-    teaches: ['git.mensagens-de-commit'],
+    teaches: ['git.commit-messages'],
     requires: ['git.commit'],
     content: [
       h2('Um histórico que não diz nada'),
@@ -1265,7 +1265,7 @@ quantidade era maior que 1. Agora multiplica preço por quantidade.`,
   aiPrompt({
     title: 'Escreva a mensagem do commit',
     minutes: 6,
-    practices: ['git.mensagens-de-commit'],
+    practices: ['git.commit-messages'],
     content: [
       p(
         'Clientes da loja reclamaram: o cupom de desconto não funciona para quem compra **uma única unidade** de um produto. Com duas ou mais, funciona. Você encontrou a causa e corrigiu. Este é o resultado de `git diff --staged`:',
@@ -1347,7 +1347,7 @@ const trabalhoEmEquipe = module(
     title: 'Pull requests',
     minutes: 7,
     teaches: ['git.pull-request'],
-    requires: ['git.remoto', 'git.merge'],
+    requires: ['git.remote', 'git.merge'],
     content: [
       h2('Um merge com conversa antes'),
       p(
@@ -1418,7 +1418,7 @@ const trabalhoEmEquipe = module(
   reading({
     title: 'Um fluxo de trabalho para o dia a dia',
     minutes: 6,
-    teaches: ['git.fluxo-de-trabalho'],
+    teaches: ['git.workflow'],
     requires: ['git.pull-request'],
     content: [
       h2('Juntando as peças'),
@@ -1505,7 +1505,7 @@ git branch -d fix/total-com-cupom`,
   scenarioLesson({
     title: 'Conflito na véspera da entrega',
     minutes: 7,
-    practices: ['git.conflitos', 'git.remoto', 'git.fluxo-de-trabalho'],
+    practices: ['git.conflicts', 'git.remote', 'git.workflow'],
     content: [
       p(
         'Quinta-feira, 18h. Você trabalha na loja virtual do Mercadinho da Vila e o cupom de desconto, na sua branch `feat/cupom-desconto`, precisa estar na `main` até sexta às 10h. O PR está aberto desde ontem.',
@@ -1516,91 +1516,91 @@ git branch -d fix/total-com-cupom`,
     ],
     scenario: scenario(
       node(
-        'inicio',
+        'start',
         'Bia, colega de equipe',
         'Oi! Acho que sei o que houve: hoje à tarde o revisor pediu para trocar o texto do botão do cupom e, como você estava em reunião, eu mesma fiz um commit na sua branch e dei push. Devia ter avisado, desculpa. O que você vai fazer com esse push rejeitado?',
         go(
           'Rodar git pull na minha branch para trazer o commit da Bia e juntar com o meu',
-          'puxou',
+          'pulled',
         ),
         end(
           'git push --force: a branch é minha e a versão da minha máquina é a mais completa',
           'Commit da colega apagado',
-          'fimForce',
+          'endForce',
           'bad',
         ),
         end(
           'Copiar meus arquivos para outra pasta, clonar o repositório de novo e colar por cima',
           'Ajuste do botão sumiu sem aviso',
-          'fimCopiou',
+          'endCopied',
           'bad',
         ),
       ),
       node(
-        'puxou',
+        'pulled',
         'Bia, colega de equipe',
         'Deu certo: mexemos em arquivos diferentes, o pull fez o merge sozinho e o seu push passou. Só que olhei a página do PR e apareceu outro aviso: a branch tem conflitos com a main. O PR do Diego, de frete grátis, entrou na main há uma hora e mexeu no mesmo trecho do carrinho.js. E agora?',
         go(
           'Atualizar minha main local, voltar para a minha branch e fazer git merge main para resolver o conflito aqui',
-          'conflito',
+          'conflict',
         ),
         end(
           'Deixar para amanhã cedo: aviso no chat e peço para alguém resolver antes das 10h',
           'Entrega no sufoco',
-          'fimAdiou',
+          'endPostponed',
           'ok',
         ),
       ),
       node(
-        'conflito',
+        'conflict',
         'Bia, colega de equipe',
         'O merge parou em carrinho.js, na função que calcula o total. Do seu lado, o total aplica o desconto do cupom. Do lado do Diego, a mesma linha compara o total com 200 para decidir o frete grátis. Não está óbvio se o frete grátis olha o valor antes ou depois do cupom. O Diego ainda está online. Como você resolve?',
         end(
           'Fico com a minha versão inteira do trecho: o cupom é a entrega de amanhã, o frete o Diego reaplica depois',
           'Frete grátis removido da main',
-          'fimMeuLado',
+          'endMySide',
           'bad',
         ),
         end(
           'Chamo o Diego, confirmo a regra, combino os dois lados, rodo os testes e só então git add, git commit e git push',
           'Conflito resolvido com segurança',
-          'fimBom',
+          'endGood',
           'good',
         ),
         end(
           'Combino os dois lados do jeito que me parece lógico, git add, git commit e git push; a CI avisa se quebrar',
           'Resolvido no escuro',
-          'fimChute',
+          'endGuess',
           'ok',
         ),
       ),
       closing(
-        'fimBom',
+        'endGood',
         'Bia, colega de equipe',
         'Foram dez minutos de conversa: o Diego explicou que o frete grátis considera o valor já com o cupom, vocês montaram o trecho juntos e os testes passaram. O aviso de conflito sumiu do PR e a entrega ficou tranquila. Conflito é uma pergunta que o Git não sabe responder, e quem sabe é quem escreveu cada lado. Trazer a main para a sua branch, perguntar e testar antes do commit é o caminho inteiro.',
       ),
       closing(
-        'fimForce',
+        'endForce',
         'Bia, colega de equipe',
         'O push passou, e o meu commit com o texto novo do botão deixou de existir no remoto. O revisor abriu o PR, viu o texto antigo de volta e achou que o pedido tinha sido ignorado. Perdemos a manhã de sexta descobrindo o que houve. A rejeição do push era o Git avisando que havia trabalho ali que você não tinha visto. Force só em branch que é comprovadamente só sua, e nunca como resposta a um rejected que você não entendeu.',
       ),
       closing(
-        'fimCopiou',
+        'endCopied',
         'Bia, colega de equipe',
         'Colar por cima é um force push feito à mão: seus arquivos antigos sobrescreveram o meu ajuste no botão, e dessa vez nem houve aviso, porque para o Git foi só mais uma edição sua. O texto antigo voltou e ninguém percebeu até o revisor reclamar. O pull existe para isso: ele junta os dois trabalhos linha a linha e só para quando há um conflito real para você decidir.',
       ),
       closing(
-        'fimAdiou',
+        'endPostponed',
         'Bia, colega de equipe',
         'Não quebrou nada, mas você trocou um problema de quinta à noite por um de sexta às 9h, com o prazo em cima e dependendo de alguém estar disponível. Conflito não melhora com o tempo: cada PR que entra na main pode aumentá-lo. E quem resolve melhor é quem conhece um dos lados, ou seja, você. Se a hora fosse ruim, valia ao menos trazer a main para a branch e medir o tamanho do conflito antes de sair.',
       ),
       closing(
-        'fimMeuLado',
+        'endMySide',
         'Bia, colega de equipe',
         'O conflito sumiu, o PR foi aprovado às pressas e entrou. Na sexta à tarde o suporte avisou: pedidos acima de R$ 200 estavam pagando frete. Ao ficar só com o seu lado, você apagou a regra do Diego, que já estava na main, e o Git registrou isso como uma decisão sua. Os dois lados de um conflito são trabalho de alguém. Escolher um inteiro só está certo quando você sabe que o outro não vale mais.',
       ),
       closing(
-        'fimChute',
+        'endGuess',
         'Bia, colega de equipe',
         'Dessa vez a sua leitura estava certa e a CI passou. Mas a CI só pega o que tem teste, e a regra do frete com cupom não tinha. Se o palpite estivesse errado, o erro iria para produção com o seu nome no merge. O Diego estava online: uma pergunta de dois minutos e rodar os testes na sua máquina trocariam sorte por certeza.',
       ),
@@ -1611,12 +1611,12 @@ git branch -d fix/total-com-cupom`,
     title: 'Revisão final',
     minutes: 8,
     practices: [
-      'git.conflitos',
-      'git.desfazer',
-      'git.remoto',
+      'git.conflicts',
+      'git.undo',
+      'git.remote',
       'git.gitignore',
       'git.pull-request',
-      'git.fluxo-de-trabalho',
+      'git.workflow',
     ],
     content: [
       p(
@@ -1726,8 +1726,8 @@ git branch -d fix/total-com-cupom`,
     title: 'Projeto final: do bug ao merge',
     minutes: 15,
     practices: [
-      'git.fluxo-de-trabalho',
-      'git.mensagens-de-commit',
+      'git.workflow',
+      'git.commit-messages',
       'git.pull-request',
     ],
     content: [
@@ -1805,12 +1805,12 @@ git branch -d fix/total-com-cupom`,
 );
 
 export default course({
-  slug: 'git-e-github-na-pratica',
+  slug: 'git-and-github-in-practice',
   title: 'Git e GitHub na Prática',
   description:
     'Pare de guardar o projeto em zips. Em lições curtas você aprende a registrar o seu código com Git, criar branches, resolver conflitos sem pânico e desfazer erros, e a trabalhar em equipe no GitHub com pull requests, treinando em situações reais do dia a dia de quem programa.',
   difficulty: 1,
-  categories: ['programacao'],
+  categories: ['programming'],
   audience:
     'Quem já escreve algum código e nunca usou Git, ou usa decorando comandos sem entender o que eles fazem. Não exige experiência com terminal além de abrir uma pasta e digitar comandos.',
   outcomes: [

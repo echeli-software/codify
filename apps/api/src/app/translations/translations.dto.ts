@@ -65,7 +65,10 @@ export class TranslationUpsertDto {
   @IsIn(SUPPORTED_LOCALES)
   locale!: (typeof SUPPORTED_LOCALES)[number];
 
-  /** Translated text (JSON-encoded for `contentJson`). */
+  /**
+   * Translated text. JSON-encoded for `contentJson`, `testNames`,
+   * `rubric` and `graph`.
+   */
   @IsString()
   @MaxLength(600_000)
   value!: string;

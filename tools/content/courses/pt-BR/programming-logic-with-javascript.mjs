@@ -18,7 +18,7 @@ import {
   tip,
   ul,
   warn,
-} from '../lib/blocks.mjs';
+} from '../../lib/blocks.mjs';
 
 // ─── Módulo 1 — Primeiros passos ───────────────────────────────────────────
 
@@ -29,7 +29,7 @@ const primeirosPassos = module(
   reading({
     title: 'O que é programar',
     minutes: 5,
-    teaches: ['prog.algoritmo', 'prog.programa'],
+    teaches: ['prog.algorithm', 'prog.program'],
     content: [
       h2('Um computador só segue instruções'),
       p(
@@ -89,8 +89,8 @@ const primeirosPassos = module(
   reading({
     title: 'Valores e tipos',
     minutes: 5,
-    teaches: ['js.tipos-basicos'],
-    requires: ['prog.programa'],
+    teaches: ['js.basic-types'],
+    requires: ['prog.program'],
     content: [
       h2('Todo dado tem um tipo'),
       p(
@@ -147,8 +147,8 @@ const primeirosPassos = module(
   reading({
     title: 'Variáveis: let e const',
     minutes: 6,
-    teaches: ['js.variaveis'],
-    requires: ['js.tipos-basicos'],
+    teaches: ['js.variables'],
+    requires: ['js.basic-types'],
     content: [
       h2('Dando nome aos valores'),
       p(
@@ -207,8 +207,8 @@ const primeirosPassos = module(
   reading({
     title: 'Operadores e expressões',
     minutes: 5,
-    teaches: ['js.operadores-aritmeticos'],
-    requires: ['js.variaveis'],
+    teaches: ['js.arithmetic-operators'],
+    requires: ['js.variables'],
     content: [
       h2('Fazendo contas'),
       p(
@@ -257,8 +257,8 @@ const primeirosPassos = module(
   reading({
     title: 'Funções: uma receita com nome',
     minutes: 7,
-    teaches: ['js.funcoes'],
-    requires: ['js.operadores-aritmeticos', 'prog.algoritmo'],
+    teaches: ['js.functions'],
+    requires: ['js.arithmetic-operators', 'prog.algorithm'],
     content: [
       h2('Escreva uma vez, use sempre'),
       p(
@@ -319,7 +319,7 @@ const primeirosPassos = module(
   exercise({
     title: 'Sua primeira função: o dobro',
     minutes: 5,
-    practices: ['js.funcoes', 'js.operadores-aritmeticos'],
+    practices: ['js.functions', 'js.arithmetic-operators'],
     content: [
       p(
         'Complete a função `dobro` para que ela **devolva** o dobro do número recebido.',
@@ -349,7 +349,7 @@ const primeirosPassos = module(
   exercise({
     title: 'Dividindo a conta',
     minutes: 6,
-    practices: ['js.funcoes', 'js.operadores-aritmeticos', 'js.variaveis'],
+    practices: ['js.functions', 'js.arithmetic-operators', 'js.variables'],
     content: [
       p(
         'Um grupo pediu comida por aplicativo. Complete `valorPorPessoa` para devolver quanto cada um paga: o valor do pedido **mais a taxa de entrega**, dividido igualmente entre as pessoas.',
@@ -387,11 +387,11 @@ const primeirosPassos = module(
     title: 'Revisão: primeiros passos',
     minutes: 5,
     practices: [
-      'prog.algoritmo',
-      'js.tipos-basicos',
-      'js.variaveis',
-      'js.operadores-aritmeticos',
-      'js.funcoes',
+      'prog.algorithm',
+      'js.basic-types',
+      'js.variables',
+      'js.arithmetic-operators',
+      'js.functions',
     ],
     content: [
       p(
@@ -456,8 +456,8 @@ const tomandoDecisoes = module(
   reading({
     title: 'Comparações e booleanos',
     minutes: 5,
-    teaches: ['js.comparacao'],
-    requires: ['js.tipos-basicos'],
+    teaches: ['js.comparison'],
+    requires: ['js.basic-types'],
     content: [
       h2('Perguntas de sim ou não'),
       p(
@@ -525,8 +525,8 @@ console.log(7 === "7"); // false (number e string são tipos diferentes)`,
   reading({
     title: 'if, else if e else',
     minutes: 6,
-    teaches: ['js.condicionais'],
-    requires: ['js.comparacao', 'js.funcoes'],
+    teaches: ['js.conditionals'],
+    requires: ['js.comparison', 'js.functions'],
     content: [
       h2('Caminhos diferentes'),
       p(
@@ -630,7 +630,7 @@ console.log(tamanho(5));`,
   exercise({
     title: 'Par ou ímpar',
     minutes: 5,
-    practices: ['js.condicionais', 'js.operadores-aritmeticos'],
+    practices: ['js.conditionals', 'js.arithmetic-operators'],
     content: [
       p(
         'Complete `ehPar` para devolver `true` quando o número for par e `false` quando for ímpar.',
@@ -669,7 +669,7 @@ console.log(tamanho(5));`,
   exercise({
     title: 'Classificando a nota',
     minutes: 6,
-    practices: ['js.condicionais', 'js.comparacao'],
+    practices: ['js.conditionals', 'js.comparison'],
     content: [
       p(
         'Complete `classificarNota` para devolver a situação de um aluno a partir da nota final (de 0 a 10):',
@@ -735,8 +735,8 @@ classificarNota(3);  // "Reprovado"`,
   reading({
     title: 'Operadores lógicos: &&, || e !',
     minutes: 6,
-    teaches: ['js.operadores-logicos'],
-    requires: ['js.condicionais'],
+    teaches: ['js.logical-operators'],
+    requires: ['js.conditionals'],
     content: [
       h2('Juntando condições'),
       p(
@@ -827,7 +827,7 @@ const vaiSeMolhar = chovendo && !temGuardaChuva;`,
   exercise({
     title: 'Pode ver o filme?',
     minutes: 6,
-    practices: ['js.operadores-logicos', 'js.comparacao'],
+    practices: ['js.logical-operators', 'js.comparison'],
     content: [
       p(
         'Um filme tem classificação indicativa de 16 anos. O cinema segue esta regra:',
@@ -886,7 +886,7 @@ podeAssistir(14, false); // false`,
     title: 'Trabalhando com textos',
     minutes: 6,
     teaches: ['js.strings'],
-    requires: ['js.variaveis'],
+    requires: ['js.variables'],
     content: [
       h2('Montando frases'),
       p(
@@ -980,7 +980,7 @@ console.log(\`\${produto}: R$ \${preco * 2}\`);`,
   exercise({
     title: 'Bom dia, boa tarde, boa noite',
     minutes: 7,
-    practices: ['js.strings', 'js.condicionais', 'js.operadores-logicos'],
+    practices: ['js.strings', 'js.conditionals', 'js.logical-operators'],
     content: [
       p(
         'Complete `saudacao` para cumprimentar uma pessoa de acordo com a hora do dia. A hora é um número inteiro de 0 a 23.',
@@ -1059,7 +1059,7 @@ const repetindoTarefas = module(
     title: 'while: repita enquanto',
     minutes: 6,
     teaches: ['js.while'],
-    requires: ['js.condicionais', 'js.variaveis'],
+    requires: ['js.conditionals', 'js.variables'],
     content: [
       h2('Fazer de novo, e de novo'),
       p(
@@ -1296,7 +1296,7 @@ somaAte(1);  // 1`,
   reading({
     title: 'Teste de mesa: seguindo o código à mão',
     minutes: 6,
-    teaches: ['prog.teste-de-mesa'],
+    teaches: ['prog.tracing'],
     requires: ['js.for'],
     content: [
       h2('Seja o computador'),
@@ -1401,7 +1401,7 @@ for (let mes = 1; mes <= 3; mes++) {
   exercise({
     title: 'Contando vogais',
     minutes: 7,
-    practices: ['js.for', 'js.strings', 'js.condicionais'],
+    practices: ['js.for', 'js.strings', 'js.conditionals'],
     content: [
       p(
         'Complete `contarVogais` para devolver quantas vogais (a, e, i, o, u) existem em um texto. Vogais maiúsculas também contam. Os textos dos testes não têm acentos.',
@@ -1461,9 +1461,9 @@ contarVogais("Onibus");  // 3`,
     title: 'FizzBuzz',
     minutes: 7,
     practices: [
-      'js.condicionais',
-      'js.operadores-aritmeticos',
-      'js.operadores-logicos',
+      'js.conditionals',
+      'js.arithmetic-operators',
+      'js.logical-operators',
     ],
     content: [
       p(
@@ -1594,13 +1594,13 @@ contagemRegressiva(1);  // "1 Já!"`,
     title: 'Revisão: decisões e repetições',
     minutes: 7,
     practices: [
-      'js.comparacao',
-      'js.condicionais',
-      'js.operadores-logicos',
+      'js.comparison',
+      'js.conditionals',
+      'js.logical-operators',
       'js.strings',
       'js.while',
       'js.for',
-      'prog.teste-de-mesa',
+      'prog.tracing',
     ],
     content: [
       p(
@@ -1725,7 +1725,7 @@ const listasEObjetos = module(
     title: 'Arrays: listas de valores',
     minutes: 6,
     teaches: ['js.arrays'],
-    requires: ['js.variaveis', 'js.for'],
+    requires: ['js.variables', 'js.for'],
     content: [
       h2('Muitos valores, um nome só'),
       p(
@@ -1820,7 +1820,7 @@ console.log(fila[fila.length - 1]);`,
   exercise({
     title: 'O maior número da lista',
     minutes: 7,
-    practices: ['js.arrays', 'js.for', 'js.condicionais'],
+    practices: ['js.arrays', 'js.for', 'js.conditionals'],
     content: [
       p(
         'Complete `maiorNumero` para devolver o maior número de uma lista. A lista sempre tem pelo menos um elemento.',
@@ -1967,7 +1967,7 @@ for (const n of numeros) {
   exercise({
     title: 'Média das notas',
     minutes: 6,
-    practices: ['js.for-of', 'js.arrays', 'js.condicionais'],
+    practices: ['js.for-of', 'js.arrays', 'js.conditionals'],
     content: [
       p(
         'Complete `mediaDasNotas` para devolver a média de uma lista de notas: a soma de todas dividida pela quantidade.',
@@ -2026,7 +2026,7 @@ mediaDasNotas([]);          // 0`,
   reading({
     title: 'Objetos: dados com nome',
     minutes: 7,
-    teaches: ['js.objetos'],
+    teaches: ['js.objects'],
     requires: ['js.arrays'],
     content: [
       h2('Dados que andam juntos'),
@@ -2134,7 +2134,7 @@ const pedido = "caldo";`,
   exercise({
     title: 'Total do carrinho',
     minutes: 7,
-    practices: ['js.objetos', 'js.for-of'],
+    practices: ['js.objects', 'js.for-of'],
     content: [
       p(
         'Complete `totalDoCarrinho` para devolver o valor total de um carrinho de compras. Cada item da lista é um objeto com `nome`, `preco` (de uma unidade) e `quantidade`.',
@@ -2225,7 +2225,7 @@ const pedido = "caldo";`,
     title: 'Funções de seta, map e filter',
     minutes: 7,
     teaches: ['js.arrow-functions', 'js.map-filter'],
-    requires: ['js.arrays', 'js.funcoes'],
+    requires: ['js.arrays', 'js.functions'],
     content: [
       h2('Um jeito curto de escrever funções'),
       p('Estas duas funções fazem a mesma coisa:'),
@@ -2322,7 +2322,7 @@ const resultado = numeros.filter((n) => n > 2).map((n) => n * 10);`,
   exercise({
     title: 'Nomes dos aprovados',
     minutes: 7,
-    practices: ['js.map-filter', 'js.arrow-functions', 'js.objetos'],
+    practices: ['js.map-filter', 'js.arrow-functions', 'js.objects'],
     content: [
       p(
         'Complete `nomesDosAprovados`. Ela recebe uma lista de alunos, cada um com `nome` e `nota`, e devolve uma lista só com os **nomes** de quem tirou 7 ou mais, na mesma ordem em que aparecem.',
@@ -2425,8 +2425,8 @@ const pensandoComoDev = module(
   reading({
     title: 'Dividir para conquistar',
     minutes: 6,
-    teaches: ['prog.decomposicao'],
-    requires: ['js.funcoes', 'prog.algoritmo'],
+    teaches: ['prog.decomposition'],
+    requires: ['js.functions', 'prog.algorithm'],
     content: [
       h2('Um problema grande são vários pequenos'),
       p(
@@ -2515,8 +2515,8 @@ console.log(boletim({ nome: "Ana", notas: [8, 10] }));
   reading({
     title: 'Lendo mensagens de erro',
     minutes: 6,
-    teaches: ['prog.leitura-de-erros'],
-    requires: ['prog.teste-de-mesa'],
+    teaches: ['prog.reading-errors'],
+    requires: ['prog.tracing'],
     content: [
       h2('O erro é uma pista'),
       p(
@@ -2612,7 +2612,7 @@ console.log(alunos[1].nome);
   exercise({
     title: 'Conserte o código',
     minutes: 8,
-    practices: ['prog.leitura-de-erros', 'prog.teste-de-mesa', 'js.arrays'],
+    practices: ['prog.reading-errors', 'prog.tracing', 'js.arrays'],
     content: [
       p(
         'A função `contarAprovados` deveria devolver quantas notas de uma lista são **7 ou mais**. Alguém a escreveu com pressa e ela tem **dois problemas**: um faz o programa parar com uma mensagem de erro, o outro faz a resposta sair errada.',
@@ -2679,10 +2679,10 @@ contarAprovados([4, 6]);     // 0`,
     title: 'Senha forte',
     minutes: 8,
     practices: [
-      'prog.decomposicao',
+      'prog.decomposition',
       'js.strings',
       'js.for-of',
-      'js.operadores-logicos',
+      'js.logical-operators',
     ],
     content: [
       p(
@@ -2782,7 +2782,7 @@ function senhaForte(senha) {
   exercise({
     title: 'Apuração dos votos',
     minutes: 8,
-    practices: ['js.objetos', 'js.for-of', 'js.condicionais'],
+    practices: ['js.objects', 'js.for-of', 'js.conditionals'],
     content: [
       p(
         'A turma votou para escolher o representante de classe. Complete `contarVotos`: ela recebe a lista com o nome escrito em cada voto e devolve um objeto em que cada chave é um nome e o valor é quantos votos esse nome recebeu.',
@@ -2859,14 +2859,14 @@ contarVotos([]);                     // {}`,
     title: 'Revisão final',
     minutes: 8,
     practices: [
-      'js.funcoes',
-      'js.condicionais',
+      'js.functions',
+      'js.conditionals',
       'js.arrays',
-      'js.objetos',
+      'js.objects',
       'js.for-of',
       'js.map-filter',
-      'prog.leitura-de-erros',
-      'prog.teste-de-mesa',
+      'prog.reading-errors',
+      'prog.tracing',
     ],
     content: [
       p(
@@ -2990,7 +2990,7 @@ for (const pedido of pedidos) {
   capstone({
     title: 'Projeto final: planeje antes de programar',
     minutes: 15,
-    practices: ['prog.algoritmo', 'prog.decomposicao'],
+    practices: ['prog.algorithm', 'prog.decomposition'],
     content: [
       h2('Seu último desafio não tem código'),
       p(
@@ -3098,12 +3098,12 @@ Conferindo com idades 8, 30 e 65 e ingresso de 40 em um sábado: 20 + 40 + 20 = 
 );
 
 export default course({
-  slug: 'logica-de-programacao-com-javascript',
+  slug: 'programming-logic-with-javascript',
   title: 'Lógica de Programação com JavaScript',
   description:
     'Aprenda a programar do zero. Em lições curtas você entende como um computador segue instruções e escreve suas primeiras funções em JavaScript: variáveis, decisões, repetições, listas e objetos, sempre praticando com exercícios corrigidos na hora.',
   difficulty: 1,
-  categories: ['programacao'],
+  categories: ['programming'],
   audience:
     'Quem nunca programou, ou tentou e travou. Não exige conhecimento prévio além de usar um computador ou celular.',
   outcomes: [

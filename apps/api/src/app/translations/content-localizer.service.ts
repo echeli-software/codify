@@ -172,11 +172,15 @@ export class ContentLocalizer {
    * The source text of `fields` changed: flag every existing translation of
    * them as outdated (column-sourced entities have no source-locale rows,
    * so every row is a translation). Pass only fields whose value changed.
+   * `sourceLocale` is the locale the columns are written in: `pt-BR` for
+   * catalog entities, the course's for exercises / AI prompts / scenarios
+   * (null = unknown, flag every row).
    */
   async markSourceChanged(
     entityType: TranslatableEntityType,
     entityId: string,
     fields: readonly string[],
+    sourceLocale: string | null = DEFAULT_LOCALE,
   ): Promise<void> {
     const translatable = fields.filter((f) =>
       TRANSLATABLE_FIELDS[entityType].includes(f),
@@ -187,7 +191,7 @@ export class ContentLocalizer {
         entityType,
         entityId,
         field: { in: translatable },
-        locale: { not: DEFAULT_LOCALE },
+        ...(sourceLocale ? { locale: { not: sourceLocale } } : {}),
         outdated: false,
       },
       data: { outdated: true },

@@ -276,7 +276,12 @@ export class LessonsService {
       },
       imageSrcs: collectLessonRefs(doc).imageSrcs,
       updatedAt: meta.updatedAt,
-      ...(await offlineRunners(this.prisma, l)),
+      ...(await offlineRunners(
+        this.prisma,
+        l,
+        this.localizer,
+        l.module.course.sourceLocale,
+      )),
     };
   }
 

@@ -2,6 +2,14 @@ import { BadRequestException, Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { checkTranslatedBody } from '../lessons/lesson-content.js';
 import {
+  aiPromptSourceValues,
+  checkRunnerTranslation,
+  exerciseSourceValues,
+  RUNNER_LESSON_KEY,
+  scenarioSourceValues,
+  type RunnerEntityType,
+} from './runner-localization.js';
+import {
   parseImportFile,
   toCsv,
   toJsonExport,
@@ -220,7 +228,8 @@ export class TranslationsService {
    * Validate upserts without writing: supported locale, known field,
    * existing entity in scope, never the source locale; lesson bodies must
    * be valid LessonDocs with the source's block structure (docs/11 §3,
-   * FIX-6). `errors` are human-readable, prefixed with `items[i]`.
+   * FIX-6) and exercise test names / AI rubrics / scenario graphs must keep
+   * the source's ids, weights and edges. `errors` are human-readable, prefixed with `items[i]`.
    */
   private async checkItems(
     items: TranslationUpsert[],
@@ -277,6 +286,19 @@ export class TranslationsService {
                 `${at}.value${issue.path ? ` ${issue.path}` : ''}: ${issue.message}`,
               );
         }
+      } else if (entity) {
+        // Test names / rubrics / scenario graphs: JSON locked to the source.
+        const result = checkRunnerTranslation(
+          it.entityType,
+          it.field,
+          entity.sourceValues[it.field],
+          it.value,
+          entity.passThreshold,
+        );
+        if (result?.ok) stored = result.stored;
+        else if (result)
+          for (const issue of result.issues)
+            errors.push(`${at}.value: ${issue}`);
       }
       if (errors.length === before && entity)
         checked.push({ ...it, stored, entity, index: i });
@@ -600,6 +622,8 @@ export class TranslationsService {
    * own `sourceLocale`; modules/lessons inherit their course's. Categories,
    * plans, badges, items, item categories (id = slug) and quest templates
    * keep their source text in their own columns, in the default locale.
+   * Exercises, AI prompts and scenarios (id = their own) keep theirs in
+   * their own columns, in the source locale of their lesson's course.
    * `includeBody` = staff workspace (all rows); false = public resolver
    * (active, non-hidden rows only).
    */
@@ -795,7 +819,82 @@ export class TranslationsService {
         }
         return entities;
       }
+      case 'EXERCISE':
+      case 'AI_PROMPT':
+      case 'SCENARIO':
+        // Staff workspace only: never served by the public resolver.
+        return includeBody ? this.runnerEntities(type, ids, authorFilter) : [];
     }
+  }
+
+  /**
+   * Exercises / AI prompts / scenarios attached to a live lesson, labelled
+   * with the lesson's title.
+   */
+  private async runnerEntities(
+    type: RunnerEntityType,
+    ids: string[] | undefined,
+    authorFilter: { authorId?: string },
+  ): Promise<SourceEntity[]> {
+    const key = RUNNER_LESSON_KEY[type];
+    const rows = await this.prisma.lesson.findMany({
+      where: {
+        deletedAt: null,
+        [key]: ids ? { in: ids } : { not: null },
+        module: {
+          deletedAt: null,
+          course: { deletedAt: null, ...authorFilter },
+        },
+      },
+      select: {
+        id: true,
+        order: true,
+        exercise: type === 'EXERCISE',
+        aiPrompt: type === 'AI_PROMPT',
+        scenario: type === 'SCENARIO',
+        module: {
+          select: { course: { select: { sourceLocale: true, slug: true } } },
+        },
+      },
+      orderBy: [{ moduleId: 'asc' }, { order: 'asc' }],
+    });
+    const lessons = await this.withSourceTitles(
+      'LESSON',
+      rows.map((l) => ({
+        id: l.id,
+        sourceLocale: l.module.course.sourceLocale,
+        fallbackLabel: `${l.module.course.slug} · lesson ${l.order}`,
+      })),
+      ['title'],
+    );
+    const out: SourceEntity[] = [];
+    rows.forEach((l, i) => {
+      const base = {
+        entityType: type,
+        sourceLocale: l.module.course.sourceLocale,
+        label: lessons[i].label,
+      };
+      if (l.exercise)
+        out.push({
+          ...base,
+          entityId: l.exercise.id,
+          sourceValues: exerciseSourceValues(l.exercise),
+        });
+      else if (l.aiPrompt)
+        out.push({
+          ...base,
+          entityId: l.aiPrompt.id,
+          sourceValues: aiPromptSourceValues(l.aiPrompt),
+          passThreshold: l.aiPrompt.passThreshold,
+        });
+      else if (l.scenario)
+        out.push({
+          ...base,
+          entityId: l.scenario.id,
+          sourceValues: scenarioSourceValues(l.scenario),
+        });
+    });
+    return out;
   }
 
   private async withSourceTitles(

@@ -30,6 +30,9 @@ export const TRANSLATABLE_ENTITIES = [
   'ITEM',
   'ITEM_CATEGORY',
   'QUEST',
+  'EXERCISE',
+  'AI_PROMPT',
+  'SCENARIO',
 ] as const;
 export type TranslatableEntityType = (typeof TRANSLATABLE_ENTITIES)[number];
 
@@ -47,6 +50,11 @@ export const TRANSLATABLE_FIELDS: Record<
   ITEM: ['name', 'description'],
   ITEM_CATEGORY: ['name'],
   QUEST: ['title'],
+  // Interactive lesson payloads (entityId = their own id). `testNames`,
+  // `rubric` and `graph` are JSON, structure-locked to the source.
+  EXERCISE: ['starterCode', 'testNames'],
+  AI_PROMPT: ['promptText', 'contextText', 'rubric'],
+  SCENARIO: ['graph'],
 };
 
 /** Fields the public batch-resolve endpoint may return (no paywalled body). */
@@ -61,6 +69,10 @@ export const PUBLIC_FIELDS: Record<TranslatableEntityType, readonly string[]> =
     ITEM: ['name', 'description'],
     ITEM_CATEGORY: ['name'],
     QUEST: ['title'],
+    // Paywalled, and they carry hidden test names / rubric answers.
+    EXERCISE: [],
+    AI_PROMPT: [],
+    SCENARIO: [],
   };
 
 /** Normalize a locale tag to a supported locale ("en" / "en-GB" → "en-US"). */
@@ -178,6 +190,8 @@ export interface SourceEntity {
   label: string;
   /** Source values; null/'' = nothing to translate for that field. */
   sourceValues: Record<string, string | null>;
+  /** AI_PROMPT: the pass threshold a translated rubric is validated with. */
+  passThreshold?: number;
 }
 
 export interface TranslationRowLike {
