@@ -16,7 +16,13 @@ export type TranslatableEntityType =
   /** entityId = ItemCategory.slug */
   | 'ITEM_CATEGORY'
   /** entityId = QuestTemplate.id */
-  | 'QUEST';
+  | 'QUEST'
+  /** entityId = Exercise.id; fields `starterCode`, `testNames` (JSON) */
+  | 'EXERCISE'
+  /** entityId = AiPrompt.id; fields `promptText`, `contextText`, `rubric` (JSON) */
+  | 'AI_PROMPT'
+  /** entityId = Scenario.id; field `graph` (JSON) */
+  | 'SCENARIO';
 
 /**
  * Response header naming the locale some translatable text fell back to

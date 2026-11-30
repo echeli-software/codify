@@ -1209,6 +1209,9 @@
         "ITEM": "Itens da loja",
         "ITEM_CATEGORY": "Categorias de itens",
         "QUEST": "Missões",
+        "EXERCISE": "Exercícios",
+        "AI_PROMPT": "Prompts de IA",
+        "SCENARIO": "Cenários",
         "ALL": "Todos"
       },
       "fields": {
@@ -1216,7 +1219,13 @@
         "description": "Descrição",
         "name": "Nome",
         "contentJson": "Corpo da aula",
-        "tagline": "Slogan"
+        "tagline": "Chamada",
+        "starterCode": "Código inicial",
+        "testNames": "Nomes dos testes (JSON: id do teste → nome)",
+        "promptText": "Tarefa",
+        "contextText": "Contexto",
+        "rubric": "Rubrica (JSON, mesmos critérios da origem)",
+        "graph": "Grafo do cenário (JSON, mesmos nós e escolhas da origem)"
       },
       "statuses": {
         "missing": "Faltando",

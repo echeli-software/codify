@@ -88,10 +88,13 @@ export interface GradeResult {
 }
 
 /** What a grade depends on — the source prompt or its served translation. */
-type GradedPrompt = Pick<
-  AiPrompt,
-  'rubricJson' | 'passThreshold' | 'promptText' | 'contextText'
->;
+/** What grading needs: the source prompt, or the one served in a locale. */
+interface GradedPrompt {
+  rubricJson: unknown;
+  passThreshold: number;
+  promptText: string;
+  contextText: string | null;
+}
 
 interface Grade {
   scorePct: number;
@@ -464,10 +467,7 @@ export class AiGradingService {
 
   // ─── Grading core ─────────────────────────────────────────────────────
 
-  private async grade(
-    prompt: GradedPrompt,
-    response: string,
-  ): Promise<Grade> {
+  private async grade(prompt: GradedPrompt, response: string): Promise<Grade> {
     const criteria = toCriteria(prompt.rubricJson);
     const deterministic: CriterionResult[] = [];
     const llm: RubricCriterion[] = [];

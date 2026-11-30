@@ -388,41 +388,49 @@ Deliverables:
 
 ## Phase 15 — Launch courses (November 2026)
 
-**Goal**: the catalog a learner finds on day one. Six pt-BR courses, 160
-lessons, described in [20-launch-courses.md](./20-launch-courses.md) and
-kept as code in `tools/content/`.
+**Goal**: the catalog a learner finds on day one. Six courses, 160 lessons,
+written in English (the source) and translated to pt-BR, described in
+[20-launch-courses.md](./20-launch-courses.md) and kept as code in
+`tools/content/`.
 
 Deliverables:
 
-- **Course files** (`tools/content/courses/*.mjs`): Lógica de Programação
-  com JavaScript, Python: Fundamentos, Git e GitHub na Prática, IA para
-  Desenvolvedores, Comunicação e Trabalho em Equipe para Devs, Carreira em
-  TI. The first module of each is the free preview.
+- **Course files**: `tools/content/courses/<slug>.mjs` (English) and
+  `courses/pt-BR/<slug>.mjs` (translation) for Programming Logic with
+  JavaScript, Python Fundamentals, Git and GitHub in Practice, AI for
+  Developers, Communication and Teamwork for Devs, and Tech Career. The
+  first module of each is the free preview.
 - **Check** (`seed-launch-courses.mjs --check`, in CI): each concept taught
   once in the catalog and used only after it is taught; every reading
   checked by a quiz; every exercise solution, starter and typical mistake
   run locally; every AI-graded answer with a sample that passes and one
-  that fails; the plan document generated from the same files.
-- **Seed** (`seed-launch-courses.mjs`): creates or updates the courses
-  through the admin API, verifies every reference solution on the code
-  runner and every sample answer through the grader, then publishes.
-  Idempotent.
+  that fails; each translation structurally identical to its source; the
+  plan document generated from the same files.
+- **Seed** (`seed-launch-courses.mjs`): creates or updates the courses in
+  `en-US` through the admin API, stores the pt-BR translations, verifies
+  every reference solution on the code runner and every sample answer (in
+  both languages) through the grader, then publishes. Idempotent.
+- **Translatable interactive lessons** (docs/11 §3): exercises, AI prompts
+  and scenarios are delivered in the learner's locale, and an answer is
+  graded with the rubric of that locale.
 - **Fix found on the way**: exercise test cases lost objects nested in
   arrays (`args: [[{ … }]]` was stored as `[[[]]]`); the DTO now keeps
   test JSON as sent.
 
 **Acceptance**:
 
-- ✅ `--check` passes with no warnings for the six courses.
+- ✅ `--check` passes with no warnings for the six courses, source and
+  translation.
 - ✅ The seed creates and publishes all six on a clean database and a
-  second run changes nothing; the stored lessons, tests, rubrics and
-  scenario graphs equal the course files.
-- ✅ A student sees the six courses, reads a free lesson with quiz answers
-  stripped, submits an exercise, and gets a paywall on a paid lesson.
+  second run changes nothing.
+- ✅ A pt-BR learner and an en-US learner each get course, module and
+  lesson text, starter code and test names, AI task and rubric, and
+  scenario dialogue in their language; a Portuguese answer is graded by
+  the Portuguese rubric.
 - ◑ Python exercises verified on the real Judge0 image: checked here with
   the API's Judge0 executor and harness against a local stand-in running
   python3; the real Judge0 run happens when the seed runs on staging.
-- ⬜ en-US translations and cover images (release checklist §9).
+- ⬜ Cover images (release checklist §9).
 
 ## Future (post-launch backlog)
 

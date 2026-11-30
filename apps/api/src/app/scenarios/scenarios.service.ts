@@ -160,7 +160,7 @@ export class ScenariosService {
     });
     const served = await localizeScenario(
       this.localizer,
-      lesson.module.course.sourceLocale,
+      lesson.module?.course?.sourceLocale,
       s,
     );
     return {
@@ -205,7 +205,7 @@ export class ScenariosService {
     // the same ids and edges, so only the outcome text comes from it.
     const served = await localizeScenario(
       this.localizer,
-      lesson.module.course.sourceLocale,
+      lesson.module?.course?.sourceLocale,
       scenario,
     );
     const outcomeOf = (path: string[], fallback?: string) =>

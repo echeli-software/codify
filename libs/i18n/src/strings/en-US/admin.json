@@ -1209,6 +1209,9 @@
         "ITEM": "Shop items",
         "ITEM_CATEGORY": "Item categories",
         "QUEST": "Quests",
+        "EXERCISE": "Exercises",
+        "AI_PROMPT": "AI prompts",
+        "SCENARIO": "Scenarios",
         "ALL": "All"
       },
       "fields": {
@@ -1216,7 +1219,13 @@
         "description": "Description",
         "name": "Name",
         "contentJson": "Lesson body",
-        "tagline": "Tagline"
+        "tagline": "Tagline",
+        "starterCode": "Starter code",
+        "testNames": "Test names (JSON: test id → name)",
+        "promptText": "Task",
+        "contextText": "Context",
+        "rubric": "Rubric (JSON, same criteria as the source)",
+        "graph": "Scenario graph (JSON, same nodes and choices as the source)"
       },
       "statuses": {
         "missing": "Missing",

@@ -88,18 +88,18 @@ export function scenarioTranslationIssues(
   if (!isRecord(translated) || !isRecord(translated['nodes']))
     return ['graph must be an object with startId and nodes'];
   const t = translated as unknown as ScenarioGraph;
-  const s = (
-    isRecord(source) && isRecord(source['nodes'])
-      ? source
-      : { startId: '', nodes: {} }
-  ) as unknown as ScenarioGraph;
+  const s = (isRecord(source) && isRecord(source['nodes'])
+    ? source
+    : { startId: '', nodes: {} }) as unknown as ScenarioGraph;
   const issues = validateScenario(t);
   if (t.startId !== s.startId)
     issues.push(
       `startId must stay "${String(s.startId)}" (got "${String(t.startId)}")`,
     );
   const sourceIds = Object.keys(s.nodes);
-  const extra = Object.keys(t.nodes).filter((id) => !Object.hasOwn(s.nodes, id));
+  const extra = Object.keys(t.nodes).filter(
+    (id) => !Object.hasOwn(s.nodes, id),
+  );
   const missing = sourceIds.filter((id) => !Object.hasOwn(t.nodes, id));
   if (extra.length)
     issues.push(`nodes not in the source graph: ${quoted(extra)}`);

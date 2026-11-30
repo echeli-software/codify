@@ -69,4 +69,22 @@ recommendations instead of being built.
 
 ## Results
 
-_Filled in as each phase closes._
+### Phase 1 — done (2026-11-30)
+
+- The six courses (160 lessons) are English-first: `courses/<slug>.mjs` is
+  the source and `courses/pt-BR/<slug>.mjs` the translation, with English
+  slugs, concept ids and exercise function names. Exercise test data and
+  reference solutions are shared by both languages, so a pt-BR learner
+  writes the same function and returns the same values as an en-US one.
+- The check validates the source, each translation on its own and their
+  parity; it passes with no warnings.
+- The API serves exercises, AI prompts and scenarios in the learner's
+  locale and grades with that locale's rubric (docs/11 §3).
+- Verified on a clean local database: both seeds runs succeed, 34 exercises
+  pass on the code runner, the 16 AI-graded lessons accept the good sample
+  and reject the weak one in both languages, and a learner of each locale
+  gets every lesson type in their language.
+- Left as it is: categories, plans, badges, items and quests still keep
+  their column text in pt-BR, the API's default locale, with English
+  stored as a translation. Making English the column language for those is
+  a data migration of its own; it is listed under Phase 5.

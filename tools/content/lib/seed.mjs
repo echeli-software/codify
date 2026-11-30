@@ -131,15 +131,28 @@ const cleanGraph = (graph) => ({
   ),
 });
 
-export async function ensureCategories(api, categories, log) {
+/**
+ * Categories have no source-locale column: the API reads their name and
+ * description columns as its default locale (pt-BR, docs/11 §3). So the
+ * column gets the pt-BR text and every other language, English included,
+ * is stored as a translation.
+ */
+const CATEGORY_COLUMN_LOCALE = 'pt-BR';
+
+export async function ensureCategories(api, categories, sourceLocale, log) {
   const { items } = await api.get('/categories?take=200');
   const ids = new Map();
   const translations = createTranslationQueue(api);
   for (const [i, spec] of categories.entries()) {
+    const texts = {
+      [sourceLocale]: { name: spec.name, description: spec.description },
+      ...(spec.translations ?? {}),
+    };
+    const column = texts[CATEGORY_COLUMN_LOCALE] ?? texts[sourceLocale];
     const body = {
       slug: spec.slug,
-      name: spec.name,
-      description: spec.description,
+      name: column.name,
+      description: column.description,
       iconName: spec.iconName,
       colorToken: spec.colorToken,
       sortOrder: (i + 1) * 10,
@@ -153,7 +166,8 @@ export async function ensureCategories(api, categories, log) {
       ids.set(spec.slug, created.id);
       log(`• category "${spec.name}" created`);
     }
-    for (const [locale, tr] of Object.entries(spec.translations ?? {})) {
+    for (const [locale, tr] of Object.entries(texts)) {
+      if (locale === CATEGORY_COLUMN_LOCALE) continue;
       const id = ids.get(spec.slug);
       translations.add('CATEGORY', id, locale, 'name', tr.name);
       translations.add('CATEGORY', id, locale, 'description', tr.description);

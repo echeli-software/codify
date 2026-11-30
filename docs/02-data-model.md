@@ -819,6 +819,9 @@ enum TranslatableEntity {
   ITEM
   ITEM_CATEGORY
   QUEST
+  EXERCISE
+  AI_PROMPT
+  SCENARIO
 }
 
 model ContentTranslation {

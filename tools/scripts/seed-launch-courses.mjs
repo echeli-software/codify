@@ -167,8 +167,11 @@ async function main() {
   });
   const opts = { publish: !flag('--draft'), verify: !flag('--no-verify') };
   console.log(`\nSeeding ${selected.length} course(s) into ${apiUrl}`);
-  const categoryIds = await ensureCategories(api, catalog.categories, (m) =>
-    console.log(m),
+  const categoryIds = await ensureCategories(
+    api,
+    catalog.categories,
+    catalog.sourceLocale,
+    (m) => console.log(m),
   );
 
   const extras = [];
