@@ -94,7 +94,7 @@ recommendations instead of being built.
 Done by reading the code and probing a local API seeded with the six
 courses. What was checked:
 
-- **Authorisation on every route** (272 handlers): each is public on
+- **Authorisation on every route** (256 handlers): each is public on
   purpose, role-gated, or scoped to the caller. A student token gets 403 on
   every staff route and 404 on unpublished courses, modules, lessons and
   bundles.
@@ -134,8 +134,8 @@ version tags.
 
 ### Phase 4 — UX review (2026-11-30)
 
-The student app was walked at 390 × 844 in pt-BR with an automated
-browser: today, catalog, course, every lesson type, paywall, subscription,
+The student app was walked at 390 × 844 in pt-BR and en-US with an
+automated browser: today, catalog, course, every lesson type, paywall, subscription,
 profile, league, friends, shop, avatar, notifications, skills, downloads
 and a missing lesson. No horizontal overflow, no raw translation keys, no
 console errors beyond the expected 402 and 404 responses.
@@ -150,8 +150,11 @@ Found and fixed:
 - **Criterion explanations were in English** for Portuguese learners
   ("3 words (need ≥ 40)"). They follow the learner's locale now.
 - **The grading guide above the answer box** (same fix as above).
+- **Mixed languages in the English catalog.** Category names were
+  translated in the filter tabs and left in Portuguese on the course
+  cards. Both use the translated name now.
 
-Not covered: the admin app, the en-US walk, desktop width, dark theme,
+Not covered: the admin app, desktop width, dark theme,
 onboarding beyond the birth-date step and screen-reader testing.
 
 ### Phase 5 — improvements
@@ -169,4 +172,8 @@ Recorded, not built:
   instead of folding the notes into each `llm` instruction.
 - `GET /league/last-week` answers 404 when there is no previous week, which
   logs a console error on Today; an empty 200 would be quieter.
+- Plan, badge and shop item names are printed as stored in a few student
+  screens (course detail, paywall, shop, profile); they should go through
+  the content translation pipe like category names. Not changed here
+  because the local database has none to verify against.
 - Cover images for the six courses.
