@@ -364,6 +364,7 @@ describe('cache keys', () => {
     expect(rubricHash({ ...PROMPT, passThreshold: 50 })).not.toBe(base);
     expect(rubricHash({ ...PROMPT, promptText: 'other' })).not.toBe(base);
     expect(rubricHash({ ...PROMPT, rubricJson: [] })).not.toBe(base);
+    expect(rubricHash({ ...PROMPT, locale: 'pt-BR' })).not.toBe(base);
     expect(rubricHash({ ...PROMPT })).toBe(base);
   });
 });

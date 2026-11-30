@@ -179,6 +179,10 @@ export async function attachedSourceLocale(
 interface Resolved {
   /** The translation of a field, or undefined when there is none. */
   get(field: string): string | undefined;
+  /** The field's translation is marked outdated (its source changed). */
+  outdated(field: string): boolean;
+  /** Locale the caller asked for. */
+  locale: string;
   /** Finish: a field's translation turned out unusable → source served. */
   meta(stale: boolean): TranslationMeta;
 }
@@ -190,14 +194,17 @@ async function resolve(
   sourceLocale: string | null | undefined,
   values: Record<string, string | null>,
   locale?: string,
+  optionalFields?: readonly string[],
 ): Promise<Resolved | null> {
   if (!localizer || !sourceLocale) return null;
   const localized = await localizer.localize(
-    [{ entityType, items: [{ id, sourceLocale, values }] }],
+    [{ entityType, items: [{ id, sourceLocale, values }], optionalFields }],
     locale,
   );
   return {
     get: (field) => localized.text(entityType, id, field, null) ?? undefined,
+    outdated: (field) => localized.isOutdated(entityType, id, field),
+    locale: localized.locale,
     meta: (stale) => {
       if (stale) noteTranslationFallback(sourceLocale);
       const fallback = stale || localized.fallbackFrom != null;
@@ -275,13 +282,22 @@ export interface LocalizedAiPrompt {
   graderNotes: string | null;
   /** The rubric to show AND grade with (source order). */
   rubricJson: unknown;
+  /**
+   * Locale of `rubricJson`: the requested locale when its translated rubric
+   * is served, else the source locale. Explanations are written in it, so
+   * they match the criteria labels the learner reads.
+   */
+  rubricLocale: string | null;
   translation: TranslationMeta | null;
 }
 
 /**
  * An AI prompt's task, context and rubric in the caller's content locale.
- * The translated rubric is used only when it still has the source's
- * criteria (id, kind, weight); otherwise the source rubric is.
+ * The translated rubric is used only while it is current (not marked
+ * outdated by a source edit) and still fits the source rubric
+ * (`rubricTranslationIssues`); otherwise the source rubric is, so learners
+ * are never graded by rules the author has since changed. `graderNotes` is
+ * judge-only: a missing translation of it is not a learner-facing fallback.
  */
 export async function localizeAiPrompt(
   localizer: ContentLocalizer | undefined,
@@ -296,6 +312,7 @@ export async function localizeAiPrompt(
     sourceLocale,
     aiPromptSourceValues(p),
     locale,
+    ['graderNotes'],
   );
   const source = {
     promptText: p.promptText,
@@ -303,16 +320,24 @@ export async function localizeAiPrompt(
     graderNotes: p.graderNotes ?? null,
     rubricJson: p.rubricJson,
   };
-  if (!r) return { ...source, translation: sourceMeta(sourceLocale) };
+  if (!r)
+    return {
+      ...source,
+      rubricLocale: sourceLocale ?? null,
+      translation: sourceMeta(sourceLocale),
+    };
   const raw = r.get('rubric');
   let rubricJson = p.rubricJson;
+  let rubricLocale: string | null = sourceLocale ?? null;
   let stale = false;
   if (raw !== undefined) {
     const translated = parse(raw);
     stale =
+      r.outdated('rubric') ||
       rubricTranslationIssues(p.rubricJson, translated, p.passThreshold)
         .length > 0;
     if (!stale) {
+      rubricLocale = r.locale;
       const byId = new Map(
         (translated as { id: string }[]).map((c) => [c.id, c]),
       );
@@ -326,6 +351,7 @@ export async function localizeAiPrompt(
     contextText: r.get('contextText') ?? p.contextText,
     graderNotes: r.get('graderNotes') ?? p.graderNotes ?? null,
     rubricJson,
+    rubricLocale,
     translation: r.meta(stale),
   };
 }

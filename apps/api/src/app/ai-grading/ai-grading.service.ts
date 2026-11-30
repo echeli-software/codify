@@ -90,7 +90,6 @@ export interface GradeResult {
   _translation?: TranslationMeta;
 }
 
-/** What a grade depends on — the source prompt or its served translation. */
 /** What grading needs: the source prompt, or the one served in a locale. */
 interface GradedPrompt {
   /** Locale the prompt and rubric are in; explanations are written in it. */
@@ -144,6 +143,8 @@ export function rubricHash(prompt: GradedPrompt): string {
       promptText: prompt.promptText,
       contextText: prompt.contextText ?? null,
       graderNotes: prompt.graderNotes ?? null,
+      // Explanations are written in this locale.
+      locale: prompt.locale ?? null,
     }),
   );
 }
@@ -252,22 +253,22 @@ export class AiGradingService {
     _translation?: TranslationMeta;
   }> {
     const prompt = await this.getAdmin(actor, id);
+    const sourceLocale = await attachedSourceLocale(this.prisma, {
+      aiPromptId: id,
+    });
     const served = locale
-      ? await localizeAiPrompt(
-          this.localizer,
-          await attachedSourceLocale(this.prisma, { aiPromptId: id }),
-          prompt,
-          locale,
-        )
+      ? await localizeAiPrompt(this.localizer, sourceLocale, prompt, locale)
       : null;
+    // Without `locale` the sample is graded like a learner in the source
+    // locale: explanations in that language, not the platform default.
     const grade = await this.grade(
       served
         ? {
             ...served,
             passThreshold: prompt.passThreshold,
-            locale: served.translation?.source,
+            locale: served.rubricLocale,
           }
-        : prompt,
+        : { ...prompt, locale: sourceLocale },
       response,
     );
     return {
@@ -379,7 +380,7 @@ export class AiGradingService {
     const graded: GradedPrompt = {
       ...served,
       passThreshold: prompt.passThreshold,
-      locale: served.translation?.source,
+      locale: served.rubricLocale,
     };
 
     // Cross-user cache: identical (normalised) answer to the same rubric —

@@ -23,7 +23,20 @@ export class Localized {
     private readonly values: ReadonlyMap<string, string>,
     /** Source locale text fell back to, or null when fully translated. */
     readonly fallbackFrom: string | null,
+    private readonly outdatedKeys: ReadonlySet<string> = new Set(),
   ) {}
+
+  /**
+   * True when the translation served for this field is marked outdated
+   * (its source changed after it was written).
+   */
+  isOutdated(
+    entityType: TranslatableEntityType,
+    entityId: string,
+    field: string,
+  ): boolean {
+    return this.outdatedKeys.has(localizedKey(entityType, entityId, field));
+  }
 
   /** The translation in `locale`, or `source` when there is none. */
   text<T extends string | null | undefined>(
@@ -141,11 +154,16 @@ export class ContentLocalizer {
         locale: true,
         field: true,
         value: true,
+        outdated: true,
       },
     });
-    const { values, fallbackFrom } = localizeValues(groups, rows, loc);
+    const { values, fallbackFrom, outdated } = localizeValues(
+      groups,
+      rows,
+      loc,
+    );
     if (fallbackFrom) noteTranslationFallback(fallbackFrom);
-    return new Localized(loc, values, fallbackFrom);
+    return new Localized(loc, values, fallbackFrom, outdated);
   }
 
   /**

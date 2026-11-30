@@ -140,6 +140,12 @@ export interface LocalizableEntity {
 export interface LocalizeGroup {
   entityType: TranslatableEntityType;
   items: readonly LocalizableEntity[];
+  /**
+   * Fields the learner never sees (e.g. an AI prompt's judge-only
+   * `graderNotes`): still translated, but a missing translation does not
+   * count as a fallback.
+   */
+  optionalFields?: readonly string[];
 }
 
 export const localizedKey = (
@@ -156,6 +162,8 @@ export interface LocalizedValues {
    * translation in the requested locale (→ `X-Translation-Fallback`).
    */
   fallbackFrom: string | null;
+  /** Keys of the returned translations whose row is marked `outdated`. */
+  outdated: Set<string>;
 }
 
 /**
@@ -166,21 +174,27 @@ export interface LocalizedValues {
  */
 export function localizeValues(
   groups: readonly LocalizeGroup[],
-  rows: readonly Pick<
+  rows: readonly (Pick<
     TranslationRowLike,
     'entityType' | 'entityId' | 'locale' | 'field' | 'value'
-  >[],
+  > &
+    Partial<Pick<TranslationRowLike, 'outdated'>>)[],
   locale: string,
 ): LocalizedValues {
   const found = new Map<string, string>();
+  const outdatedRows = new Set<string>();
   for (const r of rows) {
     if (r.locale !== locale || !r.value) continue;
-    found.set(localizedKey(r.entityType, r.entityId, r.field), r.value);
+    const k = localizedKey(r.entityType, r.entityId, r.field);
+    found.set(k, r.value);
+    if (r.outdated) outdatedRows.add(k);
   }
   const values = new Map<string, string>();
+  const outdated = new Set<string>();
   let fallbackFrom: string | null = null;
   for (const g of groups) {
     const fields = TRANSLATABLE_FIELDS[g.entityType];
+    const optional = new Set(g.optionalFields ?? []);
     for (const e of g.items) {
       const source = e.sourceLocale ?? COLUMN_SOURCE_LOCALE;
       if (source === locale) continue;
@@ -189,12 +203,14 @@ export function localizeValues(
         if (sourceValue == null || sourceValue === '') continue;
         const k = localizedKey(g.entityType, e.id, field);
         const t = found.get(k);
-        if (t != null) values.set(k, t);
-        else fallbackFrom ??= source;
+        if (t != null) {
+          values.set(k, t);
+          if (outdatedRows.has(k)) outdated.add(k);
+        } else if (!optional.has(field)) fallbackFrom ??= source;
       }
     }
   }
-  return { values, fallbackFrom };
+  return { values, fallbackFrom, outdated };
 }
 
 /** An entity with its source locale and source-locale field values. */

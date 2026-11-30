@@ -213,6 +213,7 @@ describe('localizeValues', () => {
     expect(localizeValues(groups, [], 'en-US')).toEqual({
       values: new Map(),
       fallbackFrom: null,
+      outdated: new Set(),
     });
   });
 });
