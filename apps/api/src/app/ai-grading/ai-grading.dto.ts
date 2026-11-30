@@ -32,6 +32,12 @@ export class CreateAiPromptDto {
   @Length(0, 8000)
   contextText?: string;
 
+  /** Guidance for the judge only; never served to learners. */
+  @IsOptional()
+  @IsString()
+  @Length(0, 4000)
+  graderNotes?: string;
+
   @IsArray()
   @ValidateNested({ each: true })
   @Type(() => RubricCriterionDto)
@@ -53,6 +59,7 @@ export class CreateAiPromptDto {
 export class UpdateAiPromptDto {
   @IsOptional() @IsString() @Length(1, 8000) promptText?: string;
   @IsOptional() @IsString() @Length(0, 8000) contextText?: string;
+  @IsOptional() @IsString() @Length(0, 4000) graderNotes?: string;
   @IsOptional()
   @IsArray()
   @ValidateNested({ each: true })

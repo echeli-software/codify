@@ -52,6 +52,8 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 export interface AiPromptInput {
   promptText: string;
   contextText?: string | null;
+  /** Guidance for the judge only; never served to learners. */
+  graderNotes?: string | null;
   rubric: RubricCriterion[];
   passThreshold?: number;
   maxAttempts?: number;
@@ -97,6 +99,8 @@ interface GradedPrompt {
   passThreshold: number;
   promptText: string;
   contextText: string | null;
+  /** What a good answer contains; goes to the judge, never to the learner. */
+  graderNotes?: string | null;
 }
 
 interface Grade {
@@ -139,6 +143,7 @@ export function rubricHash(prompt: GradedPrompt): string {
       passThreshold: prompt.passThreshold,
       promptText: prompt.promptText,
       contextText: prompt.contextText ?? null,
+      graderNotes: prompt.graderNotes ?? null,
     }),
   );
 }
@@ -496,6 +501,7 @@ export class AiGradingService {
       ? await this.grader.judge(response, llm, {
           promptText: prompt.promptText,
           contextText: prompt.contextText,
+          graderNotes: prompt.graderNotes,
           locale: prompt.locale,
         })
       : { results: [], gradedBy: 'HEURISTIC' as const, fallback: false };
@@ -589,6 +595,8 @@ export class AiGradingService {
     if (input.promptText !== undefined) data['promptText'] = input.promptText;
     if (input.contextText !== undefined)
       data['contextText'] = input.contextText;
+    if (input.graderNotes !== undefined)
+      data['graderNotes'] = input.graderNotes;
     if (input.rubric !== undefined)
       data['rubricJson'] = input.rubric as unknown as Prisma.InputJsonValue;
     if (input.passThreshold !== undefined)

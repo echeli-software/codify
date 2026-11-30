@@ -492,6 +492,8 @@
       "promptText": "Prompt exibido ao aluno",
       "contextText": "Contexto (opcional)",
       "contextHelp": "Informação extra que o aluno vê acima da caixa de resposta.",
+      "graderNotes": "Notas de correção (opcional)",
+      "graderNotesHelp": "O que uma boa resposta contém. Só o corretor lê; o aluno nunca vê.",
       "passThreshold": "Nota mínima (%)",
       "passThresholdHelp": "Pontuação ponderada necessária para passar (0–100).",
       "maxAttempts": "Máximo de tentativas",
@@ -1225,6 +1227,7 @@
         "testNames": "Nomes dos testes (JSON: id do teste → nome)",
         "promptText": "Tarefa",
         "contextText": "Contexto",
+        "graderNotes": "Notas de correção",
         "rubric": "Rubrica (JSON, mesmos critérios da origem)",
         "graph": "Grafo do cenário (JSON, mesmos nós e escolhas da origem)"
       },

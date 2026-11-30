@@ -132,27 +132,19 @@ const cleanGraph = (graph) => ({
 });
 
 /**
- * Categories have no source-locale column: the API reads their name and
- * description columns as its default locale (pt-BR, docs/11 §3). So the
- * column gets the pt-BR text and every other language, English included,
- * is stored as a translation.
+ * Categories keep their English text in their own columns (the API reads
+ * column text as English, docs/11 §3); every other language is stored as a
+ * translation.
  */
-const CATEGORY_COLUMN_LOCALE = 'pt-BR';
-
-export async function ensureCategories(api, categories, sourceLocale, log) {
+export async function ensureCategories(api, categories, log) {
   const { items } = await api.get('/categories?take=200');
   const ids = new Map();
   const translations = createTranslationQueue(api);
   for (const [i, spec] of categories.entries()) {
-    const texts = {
-      [sourceLocale]: { name: spec.name, description: spec.description },
-      ...(spec.translations ?? {}),
-    };
-    const column = texts[CATEGORY_COLUMN_LOCALE] ?? texts[sourceLocale];
     const body = {
       slug: spec.slug,
-      name: column.name,
-      description: column.description,
+      name: spec.name,
+      description: spec.description,
       iconName: spec.iconName,
       colorToken: spec.colorToken,
       sortOrder: (i + 1) * 10,
@@ -166,8 +158,7 @@ export async function ensureCategories(api, categories, sourceLocale, log) {
       ids.set(spec.slug, created.id);
       log(`• category "${spec.name}" created`);
     }
-    for (const [locale, tr] of Object.entries(texts)) {
-      if (locale === CATEGORY_COLUMN_LOCALE) continue;
+    for (const [locale, tr] of Object.entries(spec.translations ?? {})) {
       const id = ids.get(spec.slug);
       translations.add('CATEGORY', id, locale, 'name', tr.name);
       translations.add('CATEGORY', id, locale, 'description', tr.description);
@@ -226,25 +217,8 @@ async function seedExercise(api, lesson, spec, opts) {
     );
 }
 
-/**
- * Rubric as the API stores it. `graderNotes` (what a good answer contains)
- * are for the judge only, so they go into the instruction of each `llm`
- * criterion: the API never serves a criterion's config to learners, while
- * `contextText` is shown to them.
- */
-const rubricWithIds = (rubric, graderNotes) =>
-  rubric.map((c, i) => ({
-    id: `r${i + 1}`,
-    ...c,
-    ...(c.kind === 'llm' && graderNotes
-      ? {
-          config: {
-            ...c.config,
-            instruction: `${c.config.instruction}\n\nGrading notes: ${plain(graderNotes)}`,
-          },
-        }
-      : {}),
-  }));
+const rubricWithIds = (rubric) =>
+  rubric.map((c, i) => ({ id: `r${i + 1}`, ...c }));
 
 /** Grade the two sample answers; `locale` picks a translated rubric. */
 async function checkSamples(api, id, title, samples, locale) {
@@ -273,7 +247,9 @@ async function seedAiPrompt(api, lesson, spec, opts) {
     promptText: plain(a.promptText),
     contextText: plain(a.contextText ?? ''),
     passThreshold: a.passThreshold,
-    rubric: rubricWithIds(a.rubric, a.graderNotes),
+    // What a good answer contains: for the judge only (docs/17).
+    graderNotes: plain(a.graderNotes ?? ''),
+    rubric: rubricWithIds(a.rubric),
     ...(a.maxAttempts ? { maxAttempts: a.maxAttempts } : {}),
   };
   const existing = await api.find(`/lessons/${lesson.id}/ai-prompt/admin`);
@@ -302,7 +278,14 @@ async function seedAiPrompt(api, lesson, spec, opts) {
       id,
       locale,
       'rubric',
-      rubricWithIds(t.rubric, t.graderNotes),
+      rubricWithIds(t.rubric),
+    );
+    opts.translations.add(
+      'AI_PROMPT',
+      id,
+      locale,
+      'graderNotes',
+      plain(t.graderNotes ?? ''),
     );
   }
   if (opts.verify === false) return;

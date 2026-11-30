@@ -14,6 +14,15 @@ export type SupportedLocale = (typeof SUPPORTED_LOCALES)[number];
 export const DEFAULT_LOCALE: SupportedLocale = 'pt-BR';
 
 /**
+ * Language of the text held in an entity's own columns (categories, plans,
+ * badges, items, item categories, quests). English first (docs/11 §3): the
+ * column is the English source and every other language, pt-BR included,
+ * is a `ContentTranslation` row. Not to be confused with `DEFAULT_LOCALE`,
+ * the locale a request falls back to when it states none.
+ */
+export const COLUMN_SOURCE_LOCALE: SupportedLocale = 'en-US';
+
+/**
  * Locale new courses are written in. Content is authored in English first
  * and translated afterwards (docs/11 §3), whatever the author's UI
  * language; a caller may still pass another `sourceLocale` explicitly.
@@ -60,7 +69,7 @@ export const TRANSLATABLE_FIELDS: Record<
   // Interactive lesson payloads (entityId = their own id). `testNames`,
   // `rubric` and `graph` are JSON, structure-locked to the source.
   EXERCISE: ['starterCode', 'testNames'],
-  AI_PROMPT: ['promptText', 'contextText', 'rubric'],
+  AI_PROMPT: ['promptText', 'contextText', 'graderNotes', 'rubric'],
   SCENARIO: ['graph'],
 };
 
@@ -122,7 +131,7 @@ export function explicitRequestLocale(
 /** One entity's source values for {@link localizeValues}. */
 export interface LocalizableEntity {
   id: string;
-  /** Locale of `values`; defaults to `DEFAULT_LOCALE` (column-sourced). */
+  /** Locale of `values`; defaults to `COLUMN_SOURCE_LOCALE` (column-sourced). */
   sourceLocale?: string;
   /** Source text per translatable field; null/'' = nothing to translate. */
   values: Record<string, string | null | undefined>;
@@ -173,7 +182,7 @@ export function localizeValues(
   for (const g of groups) {
     const fields = TRANSLATABLE_FIELDS[g.entityType];
     for (const e of g.items) {
-      const source = e.sourceLocale ?? DEFAULT_LOCALE;
+      const source = e.sourceLocale ?? COLUMN_SOURCE_LOCALE;
       if (source === locale) continue;
       for (const field of fields) {
         const sourceValue = e.values[field];

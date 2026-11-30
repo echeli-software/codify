@@ -177,3 +177,21 @@ Recorded, not built:
   the content translation pipe like category names. Not changed here
   because the local database has none to verify against.
 - Cover images for the six courses.
+
+### Follow-up — recorded items applied (2026-11-30)
+
+- **English is the column language** of categories, plans, badges, items,
+  item categories and quests (`COLUMN_SOURCE_LOCALE`); a migration swapped
+  the existing text and kept Portuguese as translations. Verified on a
+  clean database: columns in English, 28 pt-BR rows, learners of each
+  locale see their language.
+- **`AiPrompt.graderNotes`** exists as its own judge-only field, editable
+  in the admin and translatable; the seed uses it instead of folding the
+  notes into rubric instructions.
+- **Renovate pins GitHub Actions to commit digests**
+  (`helpers:pinGitHubActionDigests`); the pins arrive as Renovate PRs.
+- **Not changed, on purpose:** `GET /league/last-week` keeps answering 404
+  when there is no previous week. It is a documented contract with tests
+  on both sides, and the only cost is one console line. Plan, badge, quest
+  and item names needed no change: the API already localises them; only
+  category names are resolved by the client.

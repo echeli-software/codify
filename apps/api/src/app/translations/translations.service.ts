@@ -19,7 +19,7 @@ import {
 import {
   buildCompleteness,
   buildWorkRows,
-  DEFAULT_LOCALE,
+  COLUMN_SOURCE_LOCALE,
   filterWorkRows,
   PUBLIC_FIELDS,
   resolveField,
@@ -647,7 +647,7 @@ export class TranslationsService {
         return rows.map((c) => ({
           entityType: type,
           entityId: c.id,
-          sourceLocale: DEFAULT_LOCALE,
+          sourceLocale: COLUMN_SOURCE_LOCALE,
           label: c.name || c.slug,
           sourceValues: { name: c.name, description: c.description },
         }));
@@ -933,7 +933,7 @@ export class TranslationsService {
   }
 }
 
-/** An entity whose source text is its own columns, in `DEFAULT_LOCALE`. */
+/** An entity whose source text is its own columns, in `COLUMN_SOURCE_LOCALE`. */
 function columnEntity(
   entityType: TranslatableEntityType,
   entityId: string,
@@ -943,7 +943,7 @@ function columnEntity(
   return {
     entityType,
     entityId,
-    sourceLocale: DEFAULT_LOCALE,
+    sourceLocale: COLUMN_SOURCE_LOCALE,
     label,
     sourceValues,
   };

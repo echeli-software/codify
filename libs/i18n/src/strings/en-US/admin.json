@@ -492,6 +492,8 @@
       "promptText": "Prompt shown to the student",
       "contextText": "Context (optional)",
       "contextHelp": "Extra background the student sees above the answer box.",
+      "graderNotes": "Grading notes (optional)",
+      "graderNotesHelp": "What a good answer contains. Only the grader reads this; the student never sees it.",
       "passThreshold": "Pass threshold (%)",
       "passThresholdHelp": "Weighted score needed to pass (0–100).",
       "maxAttempts": "Max attempts",
@@ -1225,6 +1227,7 @@
         "testNames": "Test names (JSON: test id → name)",
         "promptText": "Task",
         "contextText": "Context",
+        "graderNotes": "Grading notes",
         "rubric": "Rubric (JSON, same criteria as the source)",
         "graph": "Scenario graph (JSON, same nodes and choices as the source)"
       },

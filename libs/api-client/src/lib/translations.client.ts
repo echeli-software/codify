@@ -19,7 +19,7 @@ export type TranslatableEntityType =
   | 'QUEST'
   /** entityId = Exercise.id; fields `starterCode`, `testNames` (JSON) */
   | 'EXERCISE'
-  /** entityId = AiPrompt.id; fields `promptText`, `contextText`, `rubric` (JSON) */
+  /** entityId = AiPrompt.id; fields `promptText`, `contextText`, `graderNotes`, `rubric` (JSON) */
   | 'AI_PROMPT'
   /** entityId = Scenario.id; field `graph` (JSON) */
   | 'SCENARIO';

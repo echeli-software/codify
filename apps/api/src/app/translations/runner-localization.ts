@@ -56,6 +56,7 @@ export interface AiPromptSource {
   id: string;
   promptText: string;
   contextText: string | null;
+  graderNotes?: string | null;
   rubricJson: unknown;
   passThreshold: number;
 }
@@ -93,6 +94,7 @@ export function aiPromptSourceValues(
   return {
     promptText: p.promptText || null,
     contextText: p.contextText || null,
+    graderNotes: p.graderNotes || null,
     rubric:
       Array.isArray(p.rubricJson) && p.rubricJson.length
         ? json(p.rubricJson)
@@ -269,6 +271,8 @@ export async function localizeExercise(
 export interface LocalizedAiPrompt {
   promptText: string;
   contextText: string | null;
+  /** Judge-only guidance, in the same locale as the rubric. */
+  graderNotes: string | null;
   /** The rubric to show AND grade with (source order). */
   rubricJson: unknown;
   translation: TranslationMeta | null;
@@ -296,6 +300,7 @@ export async function localizeAiPrompt(
   const source = {
     promptText: p.promptText,
     contextText: p.contextText,
+    graderNotes: p.graderNotes ?? null,
     rubricJson: p.rubricJson,
   };
   if (!r) return { ...source, translation: sourceMeta(sourceLocale) };
@@ -319,6 +324,7 @@ export async function localizeAiPrompt(
   return {
     promptText: r.get('promptText') ?? p.promptText,
     contextText: r.get('contextText') ?? p.contextText,
+    graderNotes: r.get('graderNotes') ?? p.graderNotes ?? null,
     rubricJson,
     translation: r.meta(stale),
   };

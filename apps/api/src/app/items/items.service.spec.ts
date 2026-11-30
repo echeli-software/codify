@@ -226,14 +226,14 @@ describe('ItemsService content translations (docs/11 §3)', () => {
       {
         entityType: 'ITEM',
         entityId: 'i1',
-        locale: 'en-US',
+        locale: 'pt-BR',
         field: 'name',
         value: 'Top Hat (EN)',
       },
       {
         entityType: 'ITEM_CATEGORY',
         entityId: 'hats',
-        locale: 'en-US',
+        locale: 'pt-BR',
         field: 'name',
         value: 'Hats',
       },
@@ -256,7 +256,7 @@ describe('ItemsService content translations (docs/11 §3)', () => {
       },
     ]);
     const ctx = await runInTranslationContext(
-      { query: {}, headers: { 'accept-language': 'en-US' } } as never,
+      { query: {}, headers: { 'accept-language': 'pt-BR' } } as never,
       async (c) => ({ shop: await svc.shop('u1', {}), c }),
     );
     const byId = new Map(ctx.shop.map((s) => [s.id, s]));
@@ -269,7 +269,7 @@ describe('ItemsService content translations (docs/11 §3)', () => {
       name: 'Óculos',
       description: 'Escuros',
     });
-    expect(ctx.c.fallbackFrom).toBe('pt-BR');
+    expect(ctx.c.fallbackFrom).toBe('en-US');
     expect(findMany).toHaveBeenCalledTimes(1);
   });
 
@@ -278,7 +278,7 @@ describe('ItemsService content translations (docs/11 §3)', () => {
     const localizer = new ContentLocalizer({
       contentTranslation: {
         findMany: jest.fn(async () => [
-          { entityId: 'i1', locale: 'en-US', value: 'Crown' },
+          { entityId: 'i1', locale: 'pt-BR', value: 'Crown' },
         ]),
       },
     } as never);
@@ -296,7 +296,7 @@ describe('ItemsService content translations (docs/11 §3)', () => {
     const build = (push.sendToUser.mock.calls[0] as unknown[])[1] as (u: {
       locale: string;
     }) => { title: string };
-    expect(build({ locale: 'en-US' }).title).toContain('Crown');
-    expect(build({ locale: 'pt-BR' }).title).toContain('Coroa');
+    expect(build({ locale: 'pt-BR' }).title).toContain('Crown');
+    expect(build({ locale: 'en-US' }).title).toContain('Coroa');
   });
 });

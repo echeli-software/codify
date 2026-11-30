@@ -24,6 +24,7 @@ const PROMPT: AiPrompt = {
   id: 'p1',
   promptText: 'Explain errors',
   contextText: null,
+  graderNotes: null,
   rubricJson: [
     {
       id: 'kw',

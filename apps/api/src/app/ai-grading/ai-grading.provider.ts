@@ -47,6 +47,8 @@ export class GraderUnavailableException extends RetryLaterException {
 export interface GradeContext {
   promptText: string;
   contextText?: string | null;
+  /** What a good answer contains; the learner never sees it. */
+  graderNotes?: string | null;
   /** Locale of the task and rubric; the explanations are written in it. */
   locale?: string | null;
 }
@@ -212,6 +214,7 @@ export function buildGradingMessage(
   return [
     wrapUntrusted('task', ctx.promptText),
     ctx.contextText ? wrapUntrusted('context', ctx.contextText) : '',
+    ctx.graderNotes ? wrapUntrusted('grading_notes', ctx.graderNotes) : '',
     `<criteria>\n${criteriaText}\n</criteria>`,
     wrapUntrusted('student_response', response),
     `Grade the student_response against every criterion above using the ${GRADE_TOOL_NAME} tool.`,

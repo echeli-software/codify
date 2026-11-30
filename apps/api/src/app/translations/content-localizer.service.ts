@@ -5,6 +5,7 @@ import {
   noteTranslationFallback,
 } from './translation-context.js';
 import {
+  COLUMN_SOURCE_LOCALE,
   DEFAULT_LOCALE,
   explicitRequestLocale,
   isSupportedLocale,
@@ -118,7 +119,7 @@ export class ContentLocalizer {
         ids: [
           ...new Set(
             g.items
-              .filter((i) => (i.sourceLocale ?? DEFAULT_LOCALE) !== loc)
+              .filter((i) => (i.sourceLocale ?? COLUMN_SOURCE_LOCALE) !== loc)
               .map((i) => i.id),
           ),
         ],
@@ -180,7 +181,7 @@ export class ContentLocalizer {
     entityType: TranslatableEntityType,
     entityId: string,
     fields: readonly string[],
-    sourceLocale: string | null = DEFAULT_LOCALE,
+    sourceLocale: string | null = COLUMN_SOURCE_LOCALE,
   ): Promise<void> {
     const translatable = fields.filter((f) =>
       TRANSLATABLE_FIELDS[entityType].includes(f),

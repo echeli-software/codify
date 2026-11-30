@@ -165,31 +165,31 @@ describe('localizeValues', () => {
         {
           entityType: 'ITEM',
           entityId: 'i1',
-          locale: 'en-US',
+          locale: 'pt-BR',
           field: 'name',
           value: 'Hat',
         },
         {
           entityType: 'ITEM',
           entityId: 'i1',
-          locale: 'en-US',
+          locale: 'pt-BR',
           field: 'description',
           value: 'A hat',
         },
         {
           entityType: 'ITEM',
           entityId: 'i2',
-          locale: 'en-US',
+          locale: 'pt-BR',
           field: 'name',
           value: '',
         },
       ],
-      'en-US',
+      'pt-BR',
     );
     expect(values.get(localizedKey('ITEM', 'i1', 'name'))).toBe('Hat');
     expect(values.has(localizedKey('ITEM', 'i2', 'name'))).toBe(false);
     // i2.name had source text but an empty translation → fallback.
-    expect(fallbackFrom).toBe('pt-BR');
+    expect(fallbackFrom).toBe('en-US');
   });
 
   it('no fallback when fully translated, or when asking for the source locale', () => {
@@ -197,20 +197,20 @@ describe('localizeValues', () => {
       {
         entityType: 'ITEM',
         entityId: id,
-        locale: 'en-US',
+        locale: 'pt-BR',
         field: 'name',
         value: `${id}-en`,
       },
       {
         entityType: 'ITEM',
         entityId: id,
-        locale: 'en-US',
+        locale: 'pt-BR',
         field: 'description',
         value: `${id}-desc`,
       },
     ]);
-    expect(localizeValues(groups, rows, 'en-US').fallbackFrom).toBeNull();
-    expect(localizeValues(groups, [], 'pt-BR')).toEqual({
+    expect(localizeValues(groups, rows, 'pt-BR').fallbackFrom).toBeNull();
+    expect(localizeValues(groups, [], 'en-US')).toEqual({
       values: new Map(),
       fallbackFrom: null,
     });
@@ -222,7 +222,7 @@ describe('ContentLocalizer.localize', () => {
     {
       entityType: 'ITEM',
       entityId: 'i1',
-      locale: 'en-US',
+      locale: 'pt-BR',
       field: 'name',
       value: 'Hat',
     },
@@ -248,7 +248,7 @@ describe('ContentLocalizer.localize', () => {
 
   it('one query for every type, applies translations and notes the fallback', async () => {
     const ctx = await runInTranslationContext(
-      req({ headers: { 'accept-language': 'en-US' } }),
+      req({ headers: { 'accept-language': 'pt-BR' } }),
       async (c) => {
         const tr = await localizer.localize(groups);
         const item = { name: 'Chapéu', description: null };
@@ -257,7 +257,7 @@ describe('ContentLocalizer.localize', () => {
         expect(tr.text('ITEM_CATEGORY', 'hats', 'name', 'Chapéus')).toBe(
           'Chapéus',
         );
-        expect(tr.fallbackFrom).toBe('pt-BR');
+        expect(tr.fallbackFrom).toBe('en-US');
         return c;
       },
     );
@@ -265,7 +265,7 @@ describe('ContentLocalizer.localize', () => {
     expect(findMany).toHaveBeenCalledWith(
       expect.objectContaining({
         where: {
-          locale: 'en-US',
+          locale: 'pt-BR',
           OR: [
             {
               entityType: 'ITEM',
@@ -281,11 +281,11 @@ describe('ContentLocalizer.localize', () => {
         },
       }),
     );
-    expect(ctx.fallbackFrom).toBe('pt-BR');
+    expect(ctx.fallbackFrom).toBe('en-US');
   });
 
   it('skips the query when the requested locale is the source', async () => {
-    const tr = await localizer.localize(groups, 'pt-BR');
+    const tr = await localizer.localize(groups, 'en-US');
     expect(findMany).not.toHaveBeenCalled();
     expect(tr.fallbackFrom).toBeNull();
     expect(tr.text('ITEM', 'i1', 'name', 'Chapéu')).toBe('Chapéu');
@@ -314,7 +314,7 @@ describe('outdated marking', () => {
         entityType: 'PLAN',
         entityId: 'p1',
         field: { in: ['name'] },
-        locale: { not: 'pt-BR' },
+        locale: { not: 'en-US' },
         outdated: false,
       },
       data: { outdated: true },
@@ -396,7 +396,7 @@ describe('TranslationsService — new entity types', () => {
         {
           entityType: 'PLAN',
           entityId: 'p1',
-          locale: 'en-US',
+          locale: 'pt-BR',
           field: 'name',
           value: 'Pro',
           outdated: true,
@@ -410,11 +410,11 @@ describe('TranslationsService — new entity types', () => {
   const svc = new TranslationsService(prisma as never);
 
   it('lists plan fields with source text from the columns', async () => {
-    const res = await svc.list({ entityType: 'PLAN', locale: 'en-US' });
+    const res = await svc.list({ entityType: 'PLAN', locale: 'pt-BR' });
     expect(
       res.items.map((r) => `${r.field}:${r.sourceValue}:${r.status}`),
     ).toEqual(['name:Pro:outdated', 'description:Tudo:missing']);
-    expect(res.items[0].sourceLocale).toBe('pt-BR');
+    expect(res.items[0].sourceLocale).toBe('en-US');
   });
 
   it('upserts item-category translations keyed by slug', async () => {
@@ -423,14 +423,14 @@ describe('TranslationsService — new entity types', () => {
         entityType: 'ITEM_CATEGORY',
         entityId: 'hats',
         field: 'name',
-        locale: 'en-US',
+        locale: 'pt-BR',
         value: 'Hats',
       },
       {
         entityType: 'QUEST',
         entityId: 'q1',
         field: 'title',
-        locale: 'en-US',
+        locale: 'pt-BR',
         value: 'Complete 2 lessons',
       },
     ]);

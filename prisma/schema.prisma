@@ -985,6 +985,9 @@ model AiPrompt {
   promptText    String
   /// Optional reference material shown alongside the prompt.
   contextText   String?
+  /// What a good answer contains: guidance for the judge only. Never served
+  /// to learners (docs/17).
+  graderNotes   String?
   /// Rubric criteria JSON: [{ id, label, weight, kind, config }] — see
   /// libs/domain ai-grading. `llm` criteria are graded by the provider.
   rubricJson    Json

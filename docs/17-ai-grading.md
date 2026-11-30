@@ -80,9 +80,11 @@ client-side and `POST /scenarios/:id/complete` records each play-through. The
 
 - `contextText` is shown to the learner above the answer box and is also
   sent to the judge. It must never describe what a good answer contains.
-- Grading guidance belongs in the `instruction` of the `llm` criteria: a
-  criterion's `config` is never served to learners. The launch-course seed
-  appends each lesson's `graderNotes` there.
+- Grading guidance belongs in `AiPrompt.graderNotes` (admin editor:
+  "Grading notes"). It is sent to the judge inside `<grading_notes>`, is
+  part of the grade-cache key, is translatable (`AI_PROMPT.graderNotes`)
+  and is never part of a learner response. A criterion's `config` is not
+  served to learners either.
 - The one-line explanation under each criterion is written in the locale
   the learner is served: the deterministic checks (`detailLanguageFor`,
   English or Portuguese) and the judge, which is told the task's locale.
