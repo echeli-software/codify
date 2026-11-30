@@ -61,6 +61,11 @@ prisma/.env
 
 
 storybook-static
+# Playwright MCP browser artifacts (screenshots, snapshots, console logs)
+.playwright-mcp/
+
+# Superpowers brainstorm visual-companion working dir
+.superpowers/
 # Terraform (infra/terraform) — state lives in the remote backend
 .terraform/
 *.tfstate
