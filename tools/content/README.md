@@ -48,8 +48,13 @@ structure, tone and depth.
   implementation, and hidden tests cover the edges (empty input, zero,
   negatives, repeated values, accents).
 - **Keyword criteria keep accents.** `validação` does not match
-  `validacao`. Use accent-free stems (`valid`, `test`, `erro`) and, in
+  `validacao`, and a stem only matches up to the first accented letter:
+  `valid` finds "validação" but `funcao` and `preco` never match. Use stems
+  that end before the accent (`valid`, `test`, `erro`, `func`) and, in
   `rubric.any`, list both spellings.
+- **Quiz text is plain.** Questions, options and explanations are shown
+  without inline markup; backticks are dropped, `**bold**` would show as
+  typed.
 - **Scenario outcomes are short labels** (they are shown as a badge); the
   explanation goes in the closing node.
 - **An exercise only needs what was taught.** If the natural solution uses

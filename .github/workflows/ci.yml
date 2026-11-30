@@ -75,6 +75,12 @@ jobs:
       - name: Licence check
         run: node infra/ci/licence-check.mjs
 
+      # Launch courses (docs/20): structure, concept coherence across the
+      # catalog, every exercise solution run with Node / python3, and the
+      # generated plan being up to date. No API needed.
+      - name: Launch course content check
+        run: node tools/scripts/seed-launch-courses.mjs --check
+
       # Prisma 7 does not generate the client on install; the API's types and
       # tests need it before typecheck/test run.
       - run: pnpm prisma:generate

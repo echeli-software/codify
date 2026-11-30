@@ -12,6 +12,7 @@
  * are reported and left alone.
  */
 
+import { plain } from './blocks.mjs';
 import { minutesOf } from './validate.mjs';
 
 export class SeedError extends Error {}
@@ -162,8 +163,9 @@ async function seedExercise(api, lesson, spec, opts) {
 async function seedAiPrompt(api, lesson, spec, opts) {
   const a = spec.aiPrompt;
   const body = {
-    promptText: a.promptText,
-    contextText: a.contextText ?? '',
+    // Shown as plain text: drop the backticks around code.
+    promptText: plain(a.promptText),
+    contextText: plain(a.contextText ?? ''),
     passThreshold: a.passThreshold,
     rubric: a.rubric.map((c, i) => ({ id: `r${i + 1}`, ...c })),
     ...(a.maxAttempts ? { maxAttempts: a.maxAttempts } : {}),

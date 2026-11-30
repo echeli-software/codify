@@ -163,6 +163,9 @@ function checkQuiz(q, err) {
     err(
       `${label}: no line breaks in a question; put code in a code() block before the quiz`,
     );
+  for (const t of [a.question, a.explanation, ...a.options.map((o) => o.text)])
+    if (/\*\*\S(?:[^*]*\S)?\*\*/.test(t ?? ''))
+      err(`${label}: quiz text is plain; remove the **bold** markup`);
   if (!a.explanation) err(`${label}: needs an explanation`);
   else if (a.explanation.length > 2000) err(`${label}: explanation too long`);
   if (a.options.length < 2 || a.options.length > 10)

@@ -128,8 +128,14 @@ export const table = (headers, ...rows) => ({
 // ─── Quiz ──────────────────────────────────────────────────────────────────
 
 const LETTERS = 'abcdefghij';
+/**
+ * Quiz and scenario text is shown as plain text (no inline markup), so the backticks an
+ * author writes around code out of habit are dropped.
+ */
+export const plain = (text) =>
+  typeof text === 'string' ? text.replace(/`([^`]+)`/g, '$1') : text;
 const toOptions = (texts, prefix = '') =>
-  texts.map((text, i) => ({ id: `${prefix}${LETTERS[i]}`, text }));
+  texts.map((text, i) => ({ id: `${prefix}${LETTERS[i]}`, text: plain(text) }));
 
 /**
  * Quiz block. The id is assigned per lesson (`q1`, `q2`, …) by `lesson()`.
@@ -145,11 +151,11 @@ export function quiz(spec) {
   const kind = spec.kind ?? 'single';
   const attrs = {
     id: spec.id ?? '',
-    question: spec.question,
+    question: plain(spec.question),
     kind,
     options: [],
     correctOptionIds: [],
-    explanation: spec.explanation ?? null,
+    explanation: plain(spec.explanation) ?? null,
   };
   if (kind === 'match') {
     attrs.options = toOptions(spec.pairs.map(([left]) => left));
@@ -264,9 +270,15 @@ export function scenario(...nodes) {
   for (const n of nodes) {
     if (graph.nodes[n.id])
       throw new Error(`scenario(): duplicate node id "${n.id}"`);
+    // Dialogue is shown as plain text, like quiz text.
     graph.nodes[n.id] = {
       ...n,
-      choices: n.choices.map((c, i) => ({ id: `c${i + 1}`, ...c })),
+      text: plain(n.text),
+      choices: n.choices.map((c, i) => ({
+        id: `c${i + 1}`,
+        ...c,
+        label: plain(c.label),
+      })),
     };
   }
   return graph;
