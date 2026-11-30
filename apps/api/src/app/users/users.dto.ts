@@ -1,6 +1,4 @@
 import {
-  ArrayMaxSize,
-  IsArray,
   IsBoolean,
   IsIn,
   IsInt,
@@ -64,8 +62,6 @@ export const ONBOARDING_GOALS = [
   'softSkills',
 ] as const;
 export type OnboardingGoal = (typeof ONBOARDING_GOALS)[number];
-
-export const DAILY_XP_GOALS = [10, 20, 30, 50] as const;
 
 export class UpdateMeDto {
   @IsOptional()
@@ -137,11 +133,6 @@ export class UpdateMeDto {
   @ValidateIf((_o, v) => v !== null)
   @IsIn(ONBOARDING_GOALS)
   onboardingGoal?: OnboardingGoal | null;
-
-  /** Daily XP goal (profile settings); one of DAILY_XP_GOALS. */
-  @IsOptional()
-  @IsIn(DAILY_XP_GOALS)
-  dailyXpGoal?: (typeof DAILY_XP_GOALS)[number];
 }
 
 /** Public shape returned by /api/me. Excludes deletedAt + clerkId. */
@@ -156,11 +147,6 @@ export interface MeResponse {
   quietHoursStart: number | null;
   quietHoursEnd: number | null;
   onboardedAt: string | null;
-  dailyXpGoal: number | null;
-  startingLevel: 'NEW' | 'SOME' | 'EXPERIENCED' | null;
-  pushConsentAt: string | null;
-  /** Selected interest category slugs. */
-  interests: string[];
   lastSeenAt: string | null;
   createdAt: string;
   /** Running gamification totals; cached on the student client. */
@@ -186,31 +172,6 @@ export interface MeResponse {
   ageGroup: 'minor' | 'adult' | null;
   /** ISO 3166-1 alpha-2 from the IP address (CF-IPCountry), null = unknown. */
   country: string | null;
-}
-
-export const STARTING_LEVELS = ['NEW', 'SOME', 'EXPERIENCED'] as const;
-
-export class CompleteOnboardingDto {
-  @IsIn(DAILY_XP_GOALS)
-  dailyXpGoal!: (typeof DAILY_XP_GOALS)[number];
-
-  @IsIn(STARTING_LEVELS)
-  startingLevel!: (typeof STARTING_LEVELS)[number];
-
-  /** Selected interest category slugs (max 8). */
-  @IsArray()
-  @IsString({ each: true })
-  @ArrayMaxSize(8)
-  interests!: string[];
-
-  @IsOptional()
-  @IsString()
-  @Length(2, 64)
-  timezone?: string;
-
-  @IsOptional()
-  @IsBoolean()
-  pushConsent?: boolean;
 }
 
 export interface AdminUserListItem {

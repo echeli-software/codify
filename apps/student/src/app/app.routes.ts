@@ -1,6 +1,5 @@
 import { Route } from '@angular/router';
 import { authGuard } from '@codify/auth';
-import { onboardingGuard } from './onboarding/onboarding.guard.js';
 import {
   growthLinkGuard,
   rootRedirectGuard,
@@ -108,14 +107,8 @@ export const appRoutes: Route[] = [
       ),
   },
   {
-    path: 'onboarding',
-    canActivate: [authGuard()],
-    loadComponent: () =>
-      import('./pages/onboarding.page').then((m) => m.OnboardingPage),
-  },
-  {
     path: '',
-    canActivate: [authGuard(), onboardingGuard()],
+    canActivate: [authGuard()],
     loadComponent: () => import('./pages/shell.page').then((m) => m.ShellPage),
     children: [
       {

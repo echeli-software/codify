@@ -29,10 +29,6 @@ export interface MeResponse {
   /** Running totals updated by Progress completions. */
   totalXp: number;
   coins: number;
-  dailyXpGoal: number | null;
-  startingLevel: 'NEW' | 'SOME' | 'EXPERIENCED' | null;
-  pushConsentAt: string | null;
-  interests: string[];
   /** Name of the user's pet (docs/08 §10). Optional for older APIs. */
   petName?: string | null;
   /** Friends may see this user's learning activity (docs/10 §5). */
@@ -57,7 +53,6 @@ export interface UpdateMeBody {
   quietHoursStart?: number;
   quietHoursEnd?: number;
   marketingEmailOptIn?: boolean;
-  dailyXpGoal?: number;
   /** `true` marks first-run onboarding finished (sets `onboardedAt` once). */
   onboarded?: boolean;
   /** Pet name (max 30 chars); null or "" clears it. */
@@ -66,22 +61,6 @@ export interface UpdateMeBody {
   activityFeedOptIn?: boolean;
   /** Onboarding goal (one of four); null clears it. */
   onboardingGoal?: OnboardingGoal | null;
-}
-
-export interface CompleteOnboardingBody {
-  dailyXpGoal: 10 | 20 | 30 | 50;
-  startingLevel: 'NEW' | 'SOME' | 'EXPERIENCED';
-  interests: string[];
-  timezone?: string;
-  pushConsent?: boolean;
-}
-
-export interface CategoryTopic {
-  id: string;
-  slug: string;
-  name: string;
-  iconName: string | null;
-  colorToken: string | null;
 }
 
 export interface AdminUserListItem {

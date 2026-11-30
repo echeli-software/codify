@@ -3,7 +3,6 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
 import { API_CLIENT_CONFIG } from './api-config.js';
 import { withIdempotency } from './idempotency.js';
-import type { CategoryTopic } from './types.js';
 
 export interface Category {
   id: string;
@@ -58,18 +57,6 @@ export class CategoriesClient {
         params,
       }),
     );
-  }
-
-  /** GET /api/categories?featured=true → curated onboarding topics. */
-  async featured(): Promise<CategoryTopic[]> {
-    const params = new HttpParams().set('featured', 'true');
-    const res = await firstValueFrom(
-      this.http.get<{ items: CategoryTopic[]; total: number }>(
-        `${this.config.baseUrl}/categories`,
-        { params },
-      ),
-    );
-    return res.items;
   }
 
   detail(id: string): Promise<Category> {

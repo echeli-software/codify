@@ -808,8 +808,6 @@
       "sound": "Efeitos sonoros",
       "reduceMotion": "Reduzir animações",
       "reduceMotionHint": "Dispensa confetes e moedas voando; as recompensas aparecem como uma mensagem curta.",
-      "dailyGoal": "Meta diária",
-      "dailyGoalSaved": "Meta diária atualizada",
       "session": "Sessão",
       "signedInAs": "Conectado como {email}",
       "certificates": {

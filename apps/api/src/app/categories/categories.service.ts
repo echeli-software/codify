@@ -29,21 +29,16 @@ export class CategoriesService {
   async list(opts: {
     skip: number;
     take: number;
-    featured?: boolean;
   }): Promise<CategoryListResponse> {
-    const where = {
-      deletedAt: null,
-      ...(opts.featured ? { featured: true } : {}),
-    };
     const [items, total] = await this.prisma.$transaction([
       this.prisma.category.findMany({
         skip: opts.skip,
         take: opts.take,
-        where,
+        where: { deletedAt: null },
         // docs/04 Categories: admin-defined order, newest first on ties.
         orderBy: [{ sortOrder: 'asc' }, { createdAt: 'desc' }],
       }),
-      this.prisma.category.count({ where }),
+      this.prisma.category.count({ where: { deletedAt: null } }),
     ]);
     return { items: items.map(toResponse), total };
   }
@@ -74,7 +69,6 @@ export class CategoriesService {
         description: input.description ?? null,
         iconName: input.iconName ?? null,
         colorToken: input.colorToken ?? null,
-        featured: input.featured ?? false,
         sortOrder: input.sortOrder ?? (last ? last.sortOrder + 1 : 0),
       },
     });
@@ -171,7 +165,6 @@ function toResponse(c: Category): CategoryResponse {
     description: c.description,
     iconName: c.iconName,
     colorToken: c.colorToken,
-    featured: c.featured,
     sortOrder: c.sortOrder,
     createdAt: c.createdAt.toISOString(),
     updatedAt: c.updatedAt.toISOString(),

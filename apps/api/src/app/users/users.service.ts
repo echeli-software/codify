@@ -24,7 +24,6 @@ import {
   COUNTRY_UNKNOWN,
   type AdminUserCountry,
   type AdminUserListItem,
-  type CompleteOnboardingDto,
   type MeResponse,
   type UpdateMeDto,
 } from './users.dto.js';
@@ -40,10 +39,6 @@ const ME_FIELDS = {
   quietHoursStart: true,
   quietHoursEnd: true,
   onboardedAt: true,
-  dailyXpGoal: true,
-  startingLevel: true,
-  pushConsentAt: true,
-  interests: { select: { category: { select: { slug: true } } } },
   lastSeenAt: true,
   createdAt: true,
   totalXp: true,
@@ -245,45 +240,6 @@ export class UsersService {
     delete detail.birthDate;
     return detail;
   }
-
-  async completeOnboarding(
-    userId: string,
-    dto: CompleteOnboardingDto,
-  ): Promise<MeResponse> {
-    // Resolve selected slugs to ids, restricted to featured categories.
-    const cats = dto.interests.length
-      ? await this.prisma.category.findMany({
-          where: {
-            slug: { in: dto.interests },
-            featured: true,
-            deletedAt: null,
-          },
-          select: { id: true },
-        })
-      : [];
-
-    const user = await this.prisma.$transaction(async (tx) => {
-      await tx.userInterest.deleteMany({ where: { userId } });
-      if (cats.length) {
-        await tx.userInterest.createMany({
-          data: cats.map((c) => ({ userId, categoryId: c.id })),
-          skipDuplicates: true,
-        });
-      }
-      return tx.user.update({
-        where: { id: userId },
-        data: {
-          dailyXpGoal: dto.dailyXpGoal,
-          startingLevel: dto.startingLevel,
-          timezone: dto.timezone ?? undefined,
-          pushConsentAt: dto.pushConsent ? new Date() : null,
-          onboardedAt: new Date(),
-        },
-        select: ME_FIELDS,
-      });
-    });
-    return this.withPetName(toMeResponse(user));
-  }
 }
 
 /**
@@ -300,11 +256,7 @@ function subscriptionWhere(
   return { subscriptions: { some: { status } } };
 }
 
-function toMeResponse(
-  u: Pick<User, Exclude<keyof typeof ME_FIELDS, 'interests'>> & {
-    interests: { category: { slug: string } }[];
-  },
-): MeResponse {
+function toMeResponse(u: Pick<User, keyof typeof ME_FIELDS>): MeResponse {
   return {
     id: u.id,
     email: u.email,
@@ -316,10 +268,6 @@ function toMeResponse(
     quietHoursStart: u.quietHoursStart ?? null,
     quietHoursEnd: u.quietHoursEnd ?? null,
     onboardedAt: u.onboardedAt?.toISOString() ?? null,
-    dailyXpGoal: u.dailyXpGoal ?? null,
-    startingLevel: u.startingLevel ?? null,
-    pushConsentAt: u.pushConsentAt?.toISOString() ?? null,
-    interests: (u.interests ?? []).map((i) => i.category.slug),
     lastSeenAt: u.lastSeenAt?.toISOString() ?? null,
     createdAt: u.createdAt.toISOString(),
     totalXp: u.totalXp,

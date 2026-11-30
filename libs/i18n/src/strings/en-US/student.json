@@ -808,8 +808,6 @@
       "sound": "Sound effects",
       "reduceMotion": "Reduce motion",
       "reduceMotionHint": "Skips confetti and flying coins; rewards still show as a short message.",
-      "dailyGoal": "Daily goal",
-      "dailyGoalSaved": "Daily goal updated",
       "session": "Session",
       "signedInAs": "Signed in as {email}",
       "certificates": {

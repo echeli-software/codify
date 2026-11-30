@@ -236,8 +236,6 @@ export type {
   ApiUserRole,
   MeResponse,
   UpdateMeBody,
-  CompleteOnboardingBody,
-  CategoryTopic,
   OnboardingGoal,
   AgeGroup,
   AdminUserListItem,

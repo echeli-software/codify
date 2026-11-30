@@ -1,5 +1,4 @@
 import {
-  IsBoolean,
   ArrayMaxSize,
   ArrayMinSize,
   IsArray,
@@ -41,10 +40,6 @@ export class CreateCategoryDto {
   @IsString()
   @Length(0, 40)
   colorToken?: string;
-
-  @IsOptional()
-  @IsBoolean()
-  featured?: boolean;
 
   @IsOptional()
   @IsInt()
@@ -97,7 +92,6 @@ export interface CategoryResponse {
   description: string | null;
   iconName: string | null;
   colorToken: string | null;
-  featured: boolean;
   /** Catalog order (ascending). */
   sortOrder: number;
   createdAt: string;

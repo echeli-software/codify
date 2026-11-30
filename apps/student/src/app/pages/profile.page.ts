@@ -17,12 +17,9 @@ import {
   AppButton,
   AppCard,
   AppInput,
-  AppSelect,
-  type AppSelectOption,
   AppToggle,
   AvatarRenderer,
   FormField,
-  GOAL_TIERS,
   Icon,
   LanguageSwitcher,
   LevelBadge,
@@ -141,7 +138,6 @@ const STAT_TILES: {
     AppButton,
     AppCard,
     AppInput,
-    AppSelect,
     AppToggle,
     AvatarRenderer,
     FormField,
@@ -298,17 +294,6 @@ const STAT_TILES: {
               <p class="pf__muted">
                 {{ 'student.profile.reduceMotionHint' | translate }}
               </p>
-              <cdf-form-field
-                [label]="'student.profile.dailyGoal' | translate"
-                class="pf__field"
-              >
-                <cdf-app-select
-                  [options]="goalOptions"
-                  [ngModel]="dailyGoal()"
-                  (ngModelChange)="onDailyGoalChange($event)"
-                  data-testid="daily-goal"
-                />
-              </cdf-form-field>
             </div>
           </cdf-app-card>
 
@@ -539,10 +524,6 @@ export class ProfilePage {
   protected readonly reducedMotion = this.motion.reducedMotion;
   protected readonly savingName = signal(false);
   protected displayName = this.auth.user()?.displayName ?? '';
-  protected readonly dailyGoal = signal<number>(20);
-  protected readonly goalOptions: AppSelectOption<number>[] = GOAL_TIERS.map(
-    (t) => ({ value: t.xp, label: `${t.label} — ${t.xp} XP/day` }),
-  );
 
   constructor() {
     void this.loadAvatar();
@@ -553,7 +534,6 @@ export class ProfilePage {
     try {
       // The server id (the dev-mode auth stub has its own placeholder id).
       const me = await this.me.me();
-      this.dailyGoal.set(me.dailyXpGoal ?? 20);
       this.profile.set(await this.leagues.profile(me.id));
     } catch {
       // Offline: the stats card stays hidden.
@@ -586,23 +566,6 @@ export class ProfilePage {
       this.toast.error(err);
     } finally {
       this.savingName.set(false);
-    }
-  }
-
-  /** Public so the spec can drive it directly. */
-  async onDailyGoalChange(value: number | null): Promise<void> {
-    if (value == null || value === this.dailyGoal()) return;
-    const prev = this.dailyGoal();
-    this.dailyGoal.set(value);
-    try {
-      await this.me.update({ dailyXpGoal: value });
-      this.toast.show({
-        message: 'student.profile.dailyGoalSaved',
-        kind: 'success',
-      });
-    } catch (err) {
-      this.dailyGoal.set(prev);
-      this.toast.error(err);
     }
   }
 

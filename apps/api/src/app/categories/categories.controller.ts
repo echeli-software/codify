@@ -6,7 +6,6 @@ import {
   Get,
   HttpCode,
   Param,
-  ParseBoolPipe,
   Patch,
   Post,
   Put,
@@ -45,10 +44,8 @@ export class CategoriesController {
     @Query('skip', new DefaultValuePipe(0), new IntRangePipe(0)) skip: number,
     @Query('take', new DefaultValuePipe(50), new IntRangePipe(1, 200))
     take: number,
-    @Query('featured', new DefaultValuePipe(false), ParseBoolPipe)
-    featured: boolean,
   ): Promise<CategoryListResponse> {
-    return this.categories.list({ skip, take, featured });
+    return this.categories.list({ skip, take });
   }
 
   /** Drag-to-reorder (docs/04 Categories). */

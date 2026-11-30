@@ -1,6 +1,0 @@
-.cdf-onb { --background: var(--cdf-color-bg, #fbfbfd); }
-.cdf-onb__frame { max-width: 480px; margin: 0 auto; padding: 24px 18px 32px; display: flex; flex-direction: column; gap: 16px; min-height: 100%; }
-.cdf-onb__prog { height: 6px; border-radius: 99px; background: var(--cdf-color-border, #e5e7eb); overflow: hidden; }
-.cdf-onb__prog > i { display: block; height: 100%; background: var(--cdf-color-primary, #7c4dff); transition: width .25s ease; }
-.cdf-onb__h { font-size: 20px; margin: 4px 0 0; }
-.cdf-onb__sub { color: var(--cdf-color-text-muted, #6b7280); margin: 0; }
