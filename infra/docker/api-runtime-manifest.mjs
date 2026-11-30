@@ -46,6 +46,22 @@ const generated = createPackageJson('api', graph, {
 const rootPkg = JSON.parse(
   readFileSync(join(workspaceRoot, 'package.json'), 'utf8'),
 );
+
+// pnpm settings the runtime install needs: the build-script allow-list
+// (prisma, @prisma/engines, …) and the security overrides. They live in
+// pnpm-workspace.yaml (pnpm 11 no longer reads package.json "pnpm"); the
+// image installs from this manifest alone, so they go into its "pnpm" field,
+// which pnpm 10 reads. `yaml` comes with nx, like the helpers above.
+const workspaceYaml = require(
+  require.resolve('yaml', {
+    paths: [require.resolve('nx/package.json')],
+  }),
+).parse(readFileSync(join(workspaceRoot, 'pnpm-workspace.yaml'), 'utf8'));
+const pnpmSettings = Object.fromEntries(
+  ['onlyBuiltDependencies', 'overrides']
+    .filter((k) => workspaceYaml?.[k] != null)
+    .map((k) => [k, workspaceYaml[k]]),
+);
 const rootVersions = { ...rootPkg.devDependencies, ...rootPkg.dependencies };
 const dependencies = { ...generated.dependencies };
 
@@ -88,7 +104,7 @@ const manifest = {
   private: true,
   main: 'main.js',
   dependencies: sorted,
-  pnpm: rootPkg.pnpm,
+  pnpm: pnpmSettings,
 };
 
 writeFileSync(
