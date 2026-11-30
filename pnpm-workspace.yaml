@@ -30,4 +30,5 @@ overrides:
   'multer@<2.5.0': '^2.5.0'
   'postcss@<8.5.18': '^8.5.18'
   'shell-quote@<1.9.0': '^1.9.0'
+  'webpack-dev-middleware@>=7 <7.4.6': '^7.4.6'
   'websocket-driver@<0.7.5': '^0.7.5'

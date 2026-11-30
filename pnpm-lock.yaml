@@ -17,6 +17,7 @@ overrides:
   multer@<2.5.0: ^2.5.0
   postcss@<8.5.18: ^8.5.18
   shell-quote@<1.9.0: ^1.9.0
+  webpack-dev-middleware@>=7 <7.4.6: ^7.4.6
   websocket-driver@<0.7.5: ^0.7.5
 
 importers:
@@ -11479,8 +11480,8 @@ packages:
       webpack:
         optional: true
 
-  webpack-dev-middleware@7.4.5:
-    resolution: {integrity: sha512-uxQ6YqGdE4hgDKNf7hUiPXOdtkXvBJXrfEGYSx7P7LC8hnUYGK70X6xQXUvXeNyBDDcsiQXpG2m3G9vxowaEuA==}
+  webpack-dev-middleware@7.4.6:
+    resolution: {integrity: sha512-yBWCMvIfUmuhAE8vdqUKzH0vg9kuWN0KeG4vBnqRplUFHRU7lMQjkiJWxVQzvo2BTewqhPhDlMB41rAt2jVA9A==}
     engines: {node: '>= 18.12.0'}
     peerDependencies:
       webpack: ^5.0.0
@@ -11975,7 +11976,7 @@ snapshots:
       tslib: 2.8.1
       typescript: 5.9.3
       webpack: 5.105.2(@swc/core@1.15.8(@swc/helpers@0.5.18))(esbuild@0.27.3)(postcss@8.5.32)(webpack-cli@5.1.4(webpack-dev-server@5.2.3)(webpack@5.106.2))
-      webpack-dev-middleware: 7.4.5(tslib@2.8.1)(webpack@5.105.2(@swc/core@1.15.8(@swc/helpers@0.5.18))(esbuild@0.27.3)(postcss@8.5.32)(webpack-cli@5.1.4(webpack-dev-server@5.2.3)(webpack@5.106.2)))
+      webpack-dev-middleware: 7.4.6(tslib@2.8.1)(webpack@5.105.2(@swc/core@1.15.8(@swc/helpers@0.5.18))(esbuild@0.27.3)(postcss@8.5.32)(webpack-cli@5.1.4(webpack-dev-server@5.2.3)(webpack@5.106.2)))
       webpack-dev-server: 5.2.3(tslib@2.8.1)(webpack-cli@5.1.4(webpack-dev-server@5.2.3)(webpack@5.106.2))(webpack@5.105.2(@swc/core@1.15.8(@swc/helpers@0.5.18))(esbuild@0.27.3)(postcss@8.5.32)(webpack-cli@5.1.4(webpack-dev-server@5.2.3)(webpack@5.106.2)))
       webpack-merge: 6.0.1
       webpack-subresource-integrity: 5.1.0(html-webpack-plugin@5.6.7(@rspack/core@1.6.8(@swc/helpers@0.5.18))(webpack@5.106.2))(webpack@5.105.2(@swc/core@1.15.8(@swc/helpers@0.5.18))(esbuild@0.27.3)(postcss@8.5.32)(webpack-cli@5.1.4(webpack-dev-server@5.2.3)(webpack@5.106.2)))
@@ -17161,7 +17162,7 @@ snapshots:
       serve-index: 1.9.2
       sockjs: 0.3.24
       spdy: 4.0.2
-      webpack-dev-middleware: 7.4.5(tslib@2.9.1)(webpack@5.106.2)
+      webpack-dev-middleware: 7.4.6(tslib@2.9.1)(webpack@5.106.2)
       ws: 8.21.0
     transitivePeerDependencies:
       - bufferutil
@@ -25438,7 +25439,7 @@ snapshots:
     optionalDependencies:
       webpack: 5.106.2(@swc/core@1.15.8(@swc/helpers@0.5.18))(postcss@8.5.32)(webpack-cli@5.1.4(webpack-dev-server@5.2.3)(webpack@5.106.2))
 
-  webpack-dev-middleware@7.4.5(tslib@2.8.1)(webpack@5.105.2(@swc/core@1.15.8(@swc/helpers@0.5.18))(esbuild@0.27.3)(postcss@8.5.32)(webpack-cli@5.1.4(webpack-dev-server@5.2.3)(webpack@5.106.2))):
+  webpack-dev-middleware@7.4.6(tslib@2.8.1)(webpack@5.105.2(@swc/core@1.15.8(@swc/helpers@0.5.18))(esbuild@0.27.3)(postcss@8.5.32)(webpack-cli@5.1.4(webpack-dev-server@5.2.3)(webpack@5.106.2))):
     dependencies:
       colorette: 2.0.20
       memfs: 4.57.2(tslib@2.8.1)
@@ -25451,7 +25452,7 @@ snapshots:
     transitivePeerDependencies:
       - tslib
 
-  webpack-dev-middleware@7.4.5(tslib@2.9.1)(webpack@5.106.2):
+  webpack-dev-middleware@7.4.6(tslib@2.9.1)(webpack@5.106.2):
     dependencies:
       colorette: 2.0.20
       memfs: 4.57.2(tslib@2.9.1)
@@ -25492,7 +25493,7 @@ snapshots:
       serve-index: 1.9.2
       sockjs: 0.3.24
       spdy: 4.0.2
-      webpack-dev-middleware: 7.4.5(tslib@2.8.1)(webpack@5.105.2(@swc/core@1.15.8(@swc/helpers@0.5.18))(esbuild@0.27.3)(postcss@8.5.32)(webpack-cli@5.1.4(webpack-dev-server@5.2.3)(webpack@5.106.2)))
+      webpack-dev-middleware: 7.4.6(tslib@2.8.1)(webpack@5.105.2(@swc/core@1.15.8(@swc/helpers@0.5.18))(esbuild@0.27.3)(postcss@8.5.32)(webpack-cli@5.1.4(webpack-dev-server@5.2.3)(webpack@5.106.2)))
       ws: 8.21.0
     optionalDependencies:
       webpack: 5.105.2(@swc/core@1.15.8(@swc/helpers@0.5.18))(esbuild@0.27.3)(postcss@8.5.32)(webpack-cli@5.1.4(webpack-dev-server@5.2.3)(webpack@5.106.2))
@@ -25532,7 +25533,7 @@ snapshots:
       serve-index: 1.9.2
       sockjs: 0.3.24
       spdy: 4.0.2
-      webpack-dev-middleware: 7.4.5(tslib@2.9.1)(webpack@5.106.2)
+      webpack-dev-middleware: 7.4.6(tslib@2.9.1)(webpack@5.106.2)
       ws: 8.21.0
     optionalDependencies:
       webpack: 5.106.2(@swc/core@1.15.8(@swc/helpers@0.5.18))(postcss@8.5.32)(webpack-cli@5.1.4(webpack-dev-server@5.2.3)(webpack@5.106.2))
