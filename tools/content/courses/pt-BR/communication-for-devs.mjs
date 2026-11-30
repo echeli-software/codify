@@ -23,7 +23,7 @@ import {
   tip,
   ul,
   warn,
-} from '../lib/blocks.mjs';
+} from '../../lib/blocks.mjs';
 
 // ─── Módulo 1 — Comunicação clara ──────────────────────────────────────────
 
@@ -34,7 +34,7 @@ const comunicacaoClara = module(
   reading({
     title: 'Escreva para ser entendido',
     minutes: 5,
-    teaches: ['com.escrita-clara'],
+    teaches: ['comm.clear-writing'],
     content: [
       h2('A primeira linha decide tudo'),
       p(
@@ -97,8 +97,8 @@ const comunicacaoClara = module(
   reading({
     title: 'Como pedir ajuda',
     minutes: 6,
-    teaches: ['com.pedir-ajuda'],
-    requires: ['com.escrita-clara'],
+    teaches: ['comm.asking-for-help'],
+    requires: ['comm.clear-writing'],
     content: [
       h2('Uma boa pergunta já é metade da resposta'),
       p(
@@ -165,7 +165,7 @@ const comunicacaoClara = module(
   aiPrompt({
     title: 'Peça ajuda do jeito certo',
     minutes: 8,
-    practices: ['com.pedir-ajuda', 'com.escrita-clara'],
+    practices: ['comm.asking-for-help', 'comm.clear-writing'],
     content: [
       h2('A situação'),
       p(
@@ -237,8 +237,8 @@ const comunicacaoClara = module(
   reading({
     title: 'Comunicação assíncrona',
     minutes: 6,
-    teaches: ['com.assincrona'],
-    requires: ['com.escrita-clara'],
+    teaches: ['comm.async'],
+    requires: ['comm.clear-writing'],
     content: [
       h2('Quem lê não está ao seu lado'),
       p(
@@ -318,7 +318,7 @@ const comunicacaoClara = module(
   scenarioLesson({
     title: 'A daily e o atraso',
     minutes: 7,
-    practices: ['com.assincrona'],
+    practices: ['comm.async'],
     content: [
       h2('A situação'),
       p(
@@ -330,131 +330,131 @@ const comunicacaoClara = module(
     ],
     scenario: scenario(
       node(
-        'inicio',
+        'start',
         'Marina, tech lead',
         'E a integração do Pix, como está? Quinta continua de pé?',
-        go('"Tudo certo, está andando."', 'quarta'),
+        go('"Tudo certo, está andando."', 'wednesday'),
         go(
           '"Está indo. Peguei uns probleminhas com o provedor, mas acho que dá."',
-          'vago',
+          'vague',
         ),
         go(
           '"Quinta não fecha. O ambiente de testes do provedor ficou instável, perdi um dia. Minha estimativa realista é segunda."',
-          'opcoes',
+          'options',
         ),
       ),
       node(
-        'vago',
+        'vague',
         'Marina, tech lead',
         'Probleminhas de que tamanho? Hoje eu confirmo com o cliente a demonstração de quinta, preciso saber se posso.',
         go(
           '"Sendo direto: estou na metade. Quinta não fecha com tudo; segunda é o realista."',
-          'opcoes',
+          'options',
         ),
-        go('"Pode confirmar. Eu dou um jeito."', 'quarta'),
+        go('"Pode confirmar. Eu dou um jeito."', 'wednesday'),
       ),
       node(
-        'quarta',
+        'wednesday',
         'Narrador',
         'Quarta, 16h. Marina confirmou a demonstração com o cliente. Você trabalhou até tarde ontem, continua longe do fim e agora tem certeza: não fecha. Ela escreve no chat: "Amanhã, 15h, demonstração. Tudo pronto do seu lado?"',
         end(
           '"Tudo pronto sim." E virar a noite tentando terminar',
           'Surpresa na frente do cliente',
-          'fimSurpresa',
+          'endSurprise',
           'bad',
         ),
         go(
           '"Marina, eu devia ter avisado ontem: não fica pronto para amanhã."',
-          'tarde',
+          'late',
         ),
       ),
       node(
-        'tarde',
+        'late',
         'Marina, tech lead',
         'Quarta à tarde... Eu já confirmei com o cliente. O que dá para salvar até amanhã, às 15h?',
         end(
           'Dizer o que funciona hoje, o que não funciona, e propor mostrar só a parte pronta',
           'Salvou parte, com custo',
-          'fimTarde',
+          'endLate',
           'ok',
         ),
         end(
           'Explicar em detalhe tudo o que deu errado no provedor, para ela ver que a culpa não foi sua',
           'Justificativa sem plano',
-          'fimJustifica',
+          'endJustify',
           'bad',
         ),
       ),
       node(
-        'opcoes',
+        'options',
         'Marina, tech lead',
         'Hum. A demonstração para o cliente é quinta, 15h. Isso complica. O que dá para fazer?',
         go(
           '"Até quinta consigo o pagamento por QR code funcionando. O estorno fica para segunda. Serve para a demonstração?"',
-          'plano',
+          'plan',
         ),
         end(
           '"Se eu virar as duas noites, entrego tudo na quinta. Pode manter."',
           'Nova promessa sem base',
-          'fimHeroi',
+          'endHero',
           'ok',
         ),
         end(
           '"Não tem muito o que fazer. O problema é do provedor, não meu."',
           'Problema devolvido',
-          'fimDefensivo',
+          'endDefensive',
           'bad',
         ),
       ),
       node(
-        'plano',
+        'plan',
         'Marina, tech lead',
         'Serve, o estorno nem estava no roteiro. Mas e se o ambiente do provedor cair de novo amanhã?',
         end(
           '"Amanhã, 14h, te confirmo se está de pé. O Caio conhece esse provedor: se ele puder me ajudar por uma hora, o risco cai."',
           'Plano com ponto de checagem',
-          'fimPlano',
+          'endPlan',
           'good',
         ),
         end(
           '"Aí não tem jeito. A gente vê na hora."',
           'Recorte bom, risco aberto',
-          'fimSemPlano',
+          'endNoPlan',
           'ok',
         ),
       ),
       closing(
-        'fimSurpresa',
+        'endSurprise',
         'Narrador',
         'Às 15h de quinta o pagamento falha na frente do cliente. Marina descobre o atraso junto com ele. O problema técnico era pequeno; o que custou caro foi a informação errada: ela planejou dois dias em cima de um "tudo certo". Atraso avisado na terça é um problema de planejamento. Atraso descoberto na quinta é um problema de confiança.',
       ),
       closing(
-        'fimTarde',
+        'endLate',
         'Narrador',
         'Vocês mostram só o QR code e Marina avisa o cliente em cima da hora que o resto vem depois. Funcionou, mas ela teve que desfazer uma confirmação, e sobraram menos saídas do que haveria na terça. Você fez o certo no fim: admitiu sem enrolar e veio com o estado real. O mesmo aviso, um dia antes, teria custado quase nada.',
       ),
       closing(
-        'fimJustifica',
+        'endJustify',
         'Narrador',
         'Depois de dez minutos sobre o provedor, Marina continua sem saber o que mostrar amanhã e pergunta de novo. Quem recebe a notícia de um atraso quer três coisas: a causa em uma frase, a nova estimativa e as opções. Explicação longa para provar que a culpa não foi sua responde uma pergunta que ninguém fez.',
       ),
       closing(
-        'fimHeroi',
+        'endHero',
         'Narrador',
         'Você avisou cedo, e isso foi o mais importante. Mas trocou uma promessa furada por outra: o provedor continua instável, e isso não depende das suas noites. Marina mantém o plano inteiro apoiada em um risco que você conhece e ela não. Quando o prazo aperta, quase sempre é melhor oferecer menos escopo com certeza do que tudo com esperança.',
       ),
       closing(
-        'fimDefensivo',
+        'endDefensive',
         'Narrador',
         'Você avisou cedo, mas devolveu o problema inteiro para a Marina, e ela é quem menos conhece os detalhes da tarefa. A causa pode ser externa; a tarefa continua sendo sua. Quem avisa um atraso ajuda de verdade quando chega com opções: o que dá para cortar, o que dá para adiantar, de quem precisa de ajuda.',
       ),
       closing(
-        'fimPlano',
+        'endPlan',
         'Narrador',
         'A demonstração acontece com o QR code, o cliente nem sente falta do estorno e a entrega completa sai na segunda. Você fez as três coisas que tornam um atraso administrável: avisou assim que soube, com causa e nova estimativa; propôs um recorte que atendia ao objetivo real (a demonstração); e marcou a hora do próximo aviso, pedindo a ajuda certa. Marina teve dois dias para decidir com informação boa.',
       ),
       closing(
-        'fimSemPlano',
+        'endNoPlan',
         'Narrador',
         'O recorte foi uma boa proposta e a Marina aceitou. Mas "a gente vê na hora" deixa o risco conhecido sem dono: se o provedor cair na quinta de manhã, ela descobre às 15h. Bastava combinar um horário para confirmar e uma saída reserva. Avisar cedo vale também para o risco, não só para o atraso já consumado.',
       ),
@@ -464,7 +464,7 @@ const comunicacaoClara = module(
   quizLesson({
     title: 'Revisão: comunicação clara',
     minutes: 6,
-    practices: ['com.escrita-clara', 'com.pedir-ajuda', 'com.assincrona'],
+    practices: ['comm.clear-writing', 'comm.asking-for-help', 'comm.async'],
     content: [
       p(
         'Seis situações do dia a dia. Em várias delas você vai comparar mensagens: leia cada uma como se fosse quem recebe.',
@@ -566,8 +566,8 @@ const feedback = module(
   reading({
     title: 'Como dar feedback',
     minutes: 6,
-    teaches: ['com.dar-feedback'],
-    requires: ['com.escrita-clara'],
+    teaches: ['comm.giving-feedback'],
+    requires: ['comm.clear-writing'],
     content: [
       h2('Do rótulo ao fato'),
       p(
@@ -630,7 +630,7 @@ const feedback = module(
   aiPrompt({
     title: 'Dê um feedback difícil',
     minutes: 8,
-    practices: ['com.dar-feedback'],
+    practices: ['comm.giving-feedback'],
     content: [
       h2('A situação'),
       p(
@@ -699,8 +699,8 @@ const feedback = module(
   reading({
     title: 'Como receber feedback',
     minutes: 5,
-    teaches: ['com.receber-feedback'],
-    requires: ['com.dar-feedback'],
+    teaches: ['comm.receiving-feedback'],
+    requires: ['comm.giving-feedback'],
     content: [
       h2('A primeira reação quase sempre é defesa'),
       p(
@@ -764,8 +764,8 @@ const feedback = module(
   reading({
     title: 'Revisão de código entre pessoas',
     minutes: 6,
-    teaches: ['com.code-review'],
-    requires: ['com.dar-feedback', 'com.receber-feedback'],
+    teaches: ['comm.code-review'],
+    requires: ['comm.giving-feedback', 'comm.receiving-feedback'],
     content: [
       h2('Um texto sobre o código, lido por uma pessoa'),
       p(
@@ -840,7 +840,7 @@ const feedback = module(
   aiPrompt({
     title: 'Reescreva o comentário de revisão',
     minutes: 8,
-    practices: ['com.code-review'],
+    practices: ['comm.code-review'],
     content: [
       h2('A situação'),
       p(
@@ -932,7 +932,7 @@ const feedback = module(
   scenarioLesson({
     title: 'A revisão que doeu',
     minutes: 7,
-    practices: ['com.receber-feedback', 'com.code-review'],
+    practices: ['comm.receiving-feedback', 'comm.code-review'],
     content: [
       h2('A situação'),
       p(
@@ -944,128 +944,128 @@ const feedback = module(
     ],
     scenario: scenario(
       node(
-        'inicio',
+        'start',
         'Otávio, dev sênior',
         'Esse PR do cupom está uma bagunça. Função de 80 linhas, variável com nome sem sentido e nem teste tem. Não dá para aprovar. Parece feito com pressa.',
         go(
           'Responder no canal: "Os testes estão no PR, é só olhar. E a função de 80 linhas já existia antes de mim."',
-          'publico',
+          'public',
         ),
         go(
           'Não responder. Pegar outra tarefa e deixar o PR parado até a raiva passar',
-          'silencio',
+          'silence',
         ),
         go(
           'Esperar 20 minutos, reler o comentário e separar o que é sobre o código do que é tom',
-          'separar',
+          'separate',
         ),
       ),
       node(
-        'publico',
+        'public',
         'Otávio, dev sênior',
         'Se estivesse fácil de achar, eu tinha achado. E se a função já era ruim, por que você aumentou? (Duas pessoas reagiram à mensagem. O canal inteiro está lendo.)',
         end(
           'Rebater de novo, ponto a ponto, ali mesmo no canal',
           'Briga pública',
-          'fimBriga',
+          'endFight',
           'bad',
         ),
         go(
           '"Vou olhar os pontos com calma e respondo no PR." E sair do canal',
-          'separar',
+          'separate',
         ),
       ),
       node(
-        'silencio',
+        'silence',
         'Narrador',
         'Dois dias depois o PR continua aberto, sem resposta sua. Na daily, Marina pergunta por que o cupom parou.',
         end(
           '"Está aguardando revisão." E não tocar no assunto',
           'PR parado, mágoa crescendo',
-          'fimParado',
+          'endStalled',
           'bad',
         ),
         go(
           '"Recebi uma revisão que ainda não respondi. Respondo hoje." E reler os comentários agora',
-          'separar',
+          'separate',
         ),
       ),
       node(
-        'separar',
+        'separate',
         'Narrador',
         'Relendo com calma, você separa. Nomes `d` e `tmp2`: ele tem razão. Testes: existem, mas você não disse onde. Função longa: já era assim, você só somou 12 linhas. "Bagunça" e "feito com pressa": julgamento, não informação. E agora?',
         go(
           'Renomear as variáveis e responder no PR: "Renomeei. Os testes estão em tests/pedido. Divido a função aqui ou em outro PR?"',
-          'tom',
+          'tone',
         ),
         end(
           'Fazer tudo o que ele citou, inclusive reescrever a função inteira, sem responder nada',
           'Obedeceu sem conversar',
-          'fimObedece',
+          'endObey',
           'ok',
         ),
         end(
           'Responder só onde ele errou (os testes e a função antiga), para deixar registrado',
           'Ganhou o ponto, perdeu o resto',
-          'fimPlacar',
+          'endScore',
           'bad',
         ),
       ),
       node(
-        'tom',
+        'tone',
         'Otávio, dev sênior',
         'Boa, não tinha visto a pasta de testes. Dividir a função pode ficar para outro PR. Aprovado.',
         end(
           'Em privado: "Os pontos técnicos ajudaram. Só que ler bagunça e feito com pressa no canal aberto pesou. Pode comentar no PR da próxima vez?"',
           'Código e tom resolvidos',
-          'fimConversa',
+          'endTalk',
           'good',
         ),
         end(
           'Deixar para lá: o PR foi aprovado, não vale criar clima',
           'Resolveu o código, não o tom',
-          'fimDeixa',
+          'endLetGo',
           'ok',
         ),
         end(
           'Desabafar com dois colegas no privado: "O Otávio é sempre grosso assim?"',
           'Conversa pelas costas',
-          'fimFofoca',
+          'endGossip',
           'bad',
         ),
       ),
       closing(
-        'fimBriga',
+        'endFight',
         'Narrador',
         'A discussão rende 25 mensagens e termina com a Marina pedindo para os dois pararem. O PR segue aberto, as variáveis seguem com nomes ruins e agora o time lembra da briga, não do cupom. Você tinha razão em dois pontos, mas em público, e de cabeça quente, cada resposta vira defesa de imagem para os dois lados. Sem tirar o assunto do canal, nenhum dos dois consegue ceder.',
       ),
       closing(
-        'fimParado',
+        'endStalled',
         'Narrador',
         'O cupom atrasa uma semana e o Otávio conclui que você não liga para revisão. Esperar a raiva passar foi sensato; não voltar foi o erro. Um comentário mal dado continua tendo conteúdo, e ele não some por ser ignorado. Dar um tempo ajuda quando ele tem hora para acabar: vinte minutos, não dois dias.',
       ),
       closing(
-        'fimObedece',
+        'endObey',
         'Narrador',
         'O PR triplica de tamanho, leva mais três dias e o Otávio segue achando que não havia testes. Você tratou toda a crítica como ordem, quando parte dela estava errada e parte era opcional. Receber bem um feedback não é acatar tudo: é responder a cada ponto, corrigir o que procede e esclarecer o que não procede.',
       ),
       closing(
-        'fimPlacar',
+        'endScore',
         'Narrador',
         'Otávio lê sua resposta como "não aceito crítica" e endurece. As variáveis `d` e `tmp2`, o único ponto em que ele estava certo, ficam sem resposta. Quando você responde só ao que o outro errou, a conversa deixa de ser sobre o código e vira disputa de quem tem razão. Começar pelo que procede ("renomeei") faz o resto da resposta ser ouvido.',
       ),
       closing(
-        'fimConversa',
+        'endTalk',
         'Narrador',
         'Otávio responde: "Justo. Escrevi no meio de um incêndio e descontei no texto. Vou comentar no PR". As revisões seguintes dele vêm duras no conteúdo e limpas no tom. Você separou conteúdo de embalagem: primeiro aproveitou o que era válido e esclareceu o resto no lugar certo (o PR); depois tratou do tom em privado, descrevendo o que leu e o efeito, sem chamá-lo de grosso. Com o código já resolvido, a conversa sobre o tom não soa como desculpa.',
       ),
       closing(
-        'fimDeixa',
+        'endLetGo',
         'Narrador',
         'O PR entrou e você respondeu à revisão com maturidade. Mas o Otávio não sabe o efeito que as palavras dele tiveram, e na próxima vez provavelmente escreve igual, para você ou para alguém mais novo. Nem todo incômodo exige conversa. Um que se repete em canal aberto costuma valer os dois minutos de uma mensagem privada.',
       ),
       closing(
-        'fimFofoca',
+        'endGossip',
         'Narrador',
         'Um dos colegas comenta com outro, e em uma semana chega ao Otávio que você "anda falando dele". Agora existe um problema de relacionamento maior do que o comentário original, e ele ainda não ouviu de você o que incomodou. Falar sobre a pessoa em vez de falar com a pessoa alivia na hora e cobra depois.',
       ),
@@ -1075,7 +1075,11 @@ const feedback = module(
   quizLesson({
     title: 'Revisão: feedback',
     minutes: 6,
-    practices: ['com.dar-feedback', 'com.receber-feedback', 'com.code-review'],
+    practices: [
+      'comm.giving-feedback',
+      'comm.receiving-feedback',
+      'comm.code-review',
+    ],
     content: [
       p(
         'Seis situações com mensagens e comentários reais de time. Em cada uma, pergunte: quem recebe isso sabe o que fazer depois?',
@@ -1178,8 +1182,8 @@ const conflitos = module(
   reading({
     title: 'Escuta ativa',
     minutes: 5,
-    teaches: ['com.escuta-ativa'],
-    requires: ['com.receber-feedback'],
+    teaches: ['comm.active-listening'],
+    requires: ['comm.receiving-feedback'],
     content: [
       h2('Responder rápido não é entender'),
       p(
@@ -1239,8 +1243,8 @@ const conflitos = module(
   reading({
     title: 'Conflitos no time',
     minutes: 6,
-    teaches: ['com.conflitos'],
-    requires: ['com.escuta-ativa', 'com.dar-feedback'],
+    teaches: ['comm.conflict'],
+    requires: ['comm.active-listening', 'comm.giving-feedback'],
     content: [
       h2('Discordar faz parte; brigar, não'),
       p(
@@ -1302,7 +1306,7 @@ const conflitos = module(
   scenarioLesson({
     title: 'Mexeram no meu código',
     minutes: 7,
-    practices: ['com.conflitos', 'com.escuta-ativa'],
+    practices: ['comm.conflict', 'comm.active-listening'],
     content: [
       h2('A situação'),
       p(
@@ -1314,117 +1318,117 @@ const conflitos = module(
     ],
     scenario: scenario(
       node(
-        'inicio',
+        'start',
         'Bia, colega de time',
         'Vi que você alterou o cálculo de frete na sexta sem falar comigo. Eu estava reescrevendo esse arquivo e perdi a manhã consertando o que se misturou. Por que ninguém me avisa de nada?',
         go(
           '"Era um erro em produção, com cliente parado. Alguém tinha que corrigir. Eu te fiz um favor."',
-          'defesa',
+          'defense',
         ),
         go(
           '"Foi mal. Mas foram só três linhas, nem achei que fosse impactar."',
-          'minimiza',
+          'minimize',
         ),
         go(
           '"Você perdeu a manhã por causa disso, entendo a irritação. Me conta o que se misturou do seu lado?"',
-          'ouve',
+          'listen',
         ),
       ),
       node(
-        'defesa',
+        'defense',
         'Bia, colega de time',
         'Favor? Eu perdi quatro horas. E "alguém tinha que corrigir": eu estava online na sexta até as 19h.',
         end(
           '"Então a gente discorda. O cliente estava parado e eu faria de novo."',
           'Impasse',
-          'fimImpasse',
+          'endDeadlock',
           'bad',
         ),
         go(
           '"Nisso você tem razão: eu não te avisei. Me conta o que aconteceu do seu lado?"',
-          'ouve',
+          'listen',
         ),
       ),
       node(
-        'minimiza',
+        'minimize',
         'Bia, colega de time',
         'Três linhas no meio de um arquivo que eu estava reescrevendo. Não é o tamanho. É eu descobrir pelo histórico.',
         go(
           '"Então o problema não foi a mudança em si, foi você não ficar sabendo. É isso?"',
-          'ouve',
+          'listen',
         ),
         end(
           '"Tá, desculpa. Não mexo mais no seu código, pode deixar."',
           'Paz fria',
-          'fimEvita',
+          'endAvoid',
           'ok',
         ),
       ),
       node(
-        'ouve',
+        'listen',
         'Bia, colega de time',
         'Eu estava trocando o cálculo inteiro. Sua correção entrou por cima e tive que refazer na mão. E o pior: se tivesse me chamado, eu te dizia que o erro de verdade está em outro ponto. O seu ajuste só esconde.',
         go(
           '"Então foram duas coisas: o retrabalho na sua reescrita e uma correção que pode estar no lugar errado. Entendi certo?"',
-          'acordo',
+          'agreement',
         ),
         end(
           'Explicar passo a passo o que você viu na sexta, para ela entender por que a correção fazia sentido',
           'Explicou antes de entender',
-          'fimExplica',
+          'endExplain',
           'ok',
         ),
       ),
       node(
-        'acordo',
+        'agreement',
         'Bia, colega de time',
         'Isso. E eu entendo que cliente parado é urgente, eu também teria corrido. Só não quero descobrir pelo histórico de novo.',
         end(
           '"Proposta: mexeu em módulo de outra pessoa, avisa antes. Se for urgente e ela não responder em 15 minutos, corrige e avisa na hora. Topa?"',
           'Acordo claro para a próxima',
-          'fimAcordo',
+          'endAgreement',
           'good',
         ),
         end(
           '"Combinado. Da próxima vez eu aviso."',
           'Promessa vaga',
-          'fimPromessa',
+          'endPromise',
           'ok',
         ),
         end(
           '"Acho melhor a Marina definir uma regra para o time. Vou falar com ela."',
           'Escalou o que dava para resolver',
-          'fimEscala',
+          'endEscalate',
           'ok',
         ),
       ),
       closing(
-        'fimImpasse',
+        'endDeadlock',
         'Narrador',
         'A conversa acaba ali, e nas semanas seguintes a Bia revisa seus PRs com lupa. Sua decisão de sexta era defensável: o cliente estava parado. Só que ela não estava reclamando da correção, e sim de não ter sido avisada. Você defendeu uma posição que ninguém atacou e deixou sem resposta o que de fato a incomodava.',
       ),
       closing(
-        'fimEvita',
+        'endAvoid',
         'Narrador',
         'A Bia responde "ok" e o clima esfria. Um mês depois aparece outro erro urgente no frete, ela está de férias, e você fica sem saber se pode mexer. O pedido de desculpas encerrou a conversa cedo demais: "não mexo mais" não era o que ela queria (ela queria ser avisada) e não serve ao time. Evitar o conflito deixou a regra para a próxima vez sem combinar.',
       ),
       closing(
-        'fimExplica',
+        'endExplain',
         'Narrador',
         'Sua explicação está correta e a Bia até concorda com o raciocínio. Mas ela tinha acabado de dizer duas coisas importantes (o retrabalho e a correção no lugar errado) e ouviu de volta uma defesa da sexta. Ela encerra com "tá, entendi". Explicar seus motivos faz parte da conversa, só que depois de mostrar que você entendeu os dela. Na ordem inversa, soa como justificativa.',
       ),
       closing(
-        'fimAcordo',
+        'endAgreement',
         'Narrador',
         'A Bia topa e sugere publicar o combinado no canal do time. À tarde vocês olham juntos o ponto em que o erro realmente estava. Você ouviu antes de se explicar, parafraseou para confirmar e reconheceu o impacto sem abrir mão do motivo (cliente parado). Só então propôs uma regra concreta que atende aos dois interesses: urgências resolvidas e ninguém surpreendido. Um conflito bem conduzido termina com um combinado.',
       ),
       closing(
-        'fimPromessa',
+        'endPromise',
         'Narrador',
         'A conversa termina bem e a Bia agradece por você ter ouvido. O ponto fraco é o combinado: "eu aviso" depende da sua memória em uma sexta às 18h40 e não diz o que fazer se ela não responder. Em conflito de tarefa, o final que dura é específico: quem faz o quê, em qual situação, e o que vale como exceção.',
       ),
       closing(
-        'fimEscala',
+        'endEscalate',
         'Narrador',
         'Marina ouve e devolve: "Vocês dois não conseguem combinar isso?". Você conduziu bem até aqui, mas passou para a liderança uma decisão que estava a uma frase de distância e que a Bia estava pronta para fechar. Escalar faz sentido depois que a conversa direta falhou ou quando a decisão não cabe aos dois. Aqui cabia.',
       ),
@@ -1441,8 +1445,8 @@ const prazosEClientes = module(
   reading({
     title: 'Dizer não e negociar prazos',
     minutes: 6,
-    teaches: ['com.negociar-prazos'],
-    requires: ['com.assincrona'],
+    teaches: ['comm.negotiating-deadlines'],
+    requires: ['comm.async'],
     content: [
       h2('Sim ou não é a pergunta errada'),
       p(
@@ -1508,7 +1512,7 @@ const prazosEClientes = module(
   scenarioLesson({
     title: 'Só mais uma coisinha até sexta',
     minutes: 7,
-    practices: ['com.negociar-prazos'],
+    practices: ['comm.negotiating-deadlines'],
     content: [
       h2('A situação'),
       p(
@@ -1518,140 +1522,140 @@ const prazosEClientes = module(
     ],
     scenario: scenario(
       node(
-        'inicio',
+        'start',
         'Júlia, gerente de produto',
         'Preciso de um favorzinho: um relatório de vendas por região, até sexta também. É simples, só uma tabelinha. Consegue encaixar?',
-        go('"Consigo sim, deixa comigo."', 'aceitou'),
-        go('"Não dá, Júlia. O sprint já está fechado."', 'naoSeco'),
+        go('"Consigo sim, deixa comigo."', 'accepted'),
+        go('"Não dá, Júlia. O sprint já está fechado."', 'flatNo'),
         go(
           '"Antes de responder: para que é o relatório e quem vai usar na sexta?"',
-          'entende',
+          'understand',
         ),
       ),
       node(
-        'aceitou',
+        'accepted',
         'Narrador',
         'Quinta, 19h. A "tabelinha" pedia dados de três lugares diferentes. A tela de pagamento está 80% pronta e o relatório, 50%. Os dois não fecham até amanhã.',
         end(
           'Entregar os dois como estiverem, pulando os testes da tela de pagamento',
           'Falha em produção',
-          'fimBug',
+          'endBug',
           'bad',
         ),
         end(
           'Escrever já para a Júlia: "Errei ao aceitar sem avaliar. Amanhã só um dos dois fica pronto. Qual é o mais importante?"',
           'Aviso tardio, mas honesto',
-          'fimTarde',
+          'endLate',
           'ok',
         ),
         end(
           'Terminar a tela de pagamento e avisar na sexta à tarde que o relatório ficou para depois',
           'Surpresa na sexta',
-          'fimSurpresa',
+          'endSurprise',
           'bad',
         ),
       ),
       node(
-        'naoSeco',
+        'flatNo',
         'Júlia, gerente de produto',
         'Poxa. É para a reunião com a diretoria na sexta. Não tem nenhum jeito?',
         end(
           '"Regra é regra: abre uma tarefa e entra no próximo sprint."',
           'Sprint protegido, porta fechada',
-          'fimMuro',
+          'endWall',
           'ok',
         ),
         go(
           '"Me conta mais dessa reunião: o que a diretoria precisa ver?"',
-          'entende',
+          'understand',
         ),
       ),
       node(
-        'entende',
+        'understand',
         'Júlia, gerente de produto',
         'A diretoria decide na sexta se abre operação no Nordeste. Querem ver quanto cada região vendeu no último trimestre.',
         go(
           '"Entendi. O relatório completo leva uns 3 dias, não cabe junto com a tela de pagamento. Mas vejo algumas opções."',
-          'opcoes',
+          'options',
         ),
         end(
           '"Ah, sendo para a diretoria, eu dou um jeito de fazer os dois."',
           'Sim sob pressão',
-          'fimHeroi',
+          'endHero',
           'bad',
         ),
         end(
           '"Entendi a importância. Mesmo assim não cabe nesta semana, sinto muito."',
           'Não educado, sem saída',
-          'fimNaoEducado',
+          'endPoliteNo',
           'ok',
         ),
       ),
       node(
-        'opcoes',
+        'options',
         'Júlia, gerente de produto',
         'Quais opções?',
         end(
           '"A: planilha com os números hoje, em 2h. B: relatório completo na quarta. C: completo na sexta, e o pagamento atrasa. Qual atende?"',
           'Troca visível, decisão dela',
-          'fimOpcoes',
+          'endOptions',
           'good',
         ),
         end(
           '"Faço uma planilha com os números hoje e pronto, resolvido."',
           'Boa ideia, decidida sozinho',
-          'fimDecide',
+          'endDecide',
           'ok',
         ),
         end(
           '"Consigo o relatório até sexta se eu pular os testes da tela de pagamento."',
           'Qualidade como moeda',
-          'fimQualidade',
+          'endQuality',
           'bad',
         ),
       ),
       closing(
-        'fimBug',
+        'endBug',
         'Narrador',
         'Na segunda, a tela de pagamento falha com cartões de uma bandeira que você não testou. O relatório saiu, mas com números que ninguém conferiu, e foram eles que a diretoria viu. Ao aceitar sem avaliar, o escopo cresceu e o prazo ficou igual. O lado do triângulo que cedeu foi a qualidade, em silêncio, e isso aparece depois, para mais gente e custando mais caro.',
       ),
       closing(
-        'fimTarde',
+        'endLate',
         'Narrador',
         'Júlia escolhe a tela de pagamento e vai para a reunião de sexta com números montados às pressas por ela mesma. Você fez o certo ao admitir e devolver a decisão de prioridade a quem cabe. Mas na quinta à noite as opções eram só duas, ambas ruins. A mesma conversa, na terça, teria muito mais saídas: a troca precisa aparecer antes do sim.',
       ),
       closing(
-        'fimSurpresa',
+        'endSurprise',
         'Narrador',
         'Júlia descobre às 15h de sexta, uma hora antes da reunião, que não tem relatório. Você priorizou o certo (a tela de pagamento), mas escolheu sozinho e avisou tarde: ela planejou a semana em cima do seu "deixa comigo". Um sim dado na terça precisa ser desfeito assim que você percebe que não cabe, não no dia da entrega.',
       ),
       closing(
-        'fimMuro',
+        'endWall',
         'Narrador',
         'Você protegeu a entrega, e isso tem valor. Só que a Júlia continua com o problema: vai até a Marina, que te pede para "ver o que dá para fazer", e a negociação acontece do mesmo jeito, agora sem você conduzir. O "não" pode até ser a resposta certa. Sozinho, sem entender a necessidade e sem oferecer opção, ele só empurra o problema para outra mesa.',
       ),
       closing(
-        'fimHeroi',
+        'endHero',
         'Narrador',
         'Você perguntou o motivo, o que foi ótimo, e depois deixou a importância da reunião decidir por você. É o mesmo sim sem avaliação, com mais pressão em cima. A diretoria ser importante não aumenta as horas até sexta. Quanto mais importante o pedido, mais a pessoa precisa de uma resposta em que possa confiar.',
       ),
       closing(
-        'fimNaoEducado',
+        'endPoliteNo',
         'Narrador',
         'Júlia agradece a sinceridade e sai sem nada. Você entendeu a necessidade (números por região para uma decisão), só não usou o que descobriu: a diretoria não precisa de um relatório dentro do sistema, precisa de números. Perguntar "para quê?" serve justamente para encontrar uma versão menor que resolve.',
       ),
       closing(
-        'fimOpcoes',
+        'endOptions',
         'Narrador',
         'Júlia escolhe a opção A na hora: "Planilha serve, é isso que eles querem ver". Você gasta duas horas, a tela de pagamento sai na sexta, testada, e o relatório completo entra planejado no ciclo seguinte. Funcionou porque você descobriu o interesse por trás do pedido, mostrou o custo de cada caminho e deixou a escolha de prioridade com quem responde por ela. Ninguém ouviu um não.',
       ),
       closing(
-        'fimDecide',
+        'endDecide',
         'Narrador',
         'A planilha resolve, e era mesmo a melhor ideia. O risco está no "pronto, resolvido": você escolheu por ela. Se a diretoria esperasse um relatório navegável, a Júlia só descobriria na sexta. Custava dez segundos apresentar a planilha como uma opção entre outras e confirmar: "isso atende?".',
       ),
       closing(
-        'fimQualidade',
+        'endQuality',
         'Narrador',
         'Júlia, que não é técnica, responde "ótimo, pode ser". Ela não tem como avaliar o que significa uma tela de pagamento sem testes, e você sabe disso. Oferecer a qualidade como moeda de troca parece transparência, mas passa uma decisão de risco para quem não consegue medi-la. As opções honestas mexem em escopo ou em prazo.',
       ),
@@ -1661,8 +1665,8 @@ const prazosEClientes = module(
   reading({
     title: 'Falando com quem não é técnico',
     minutes: 6,
-    teaches: ['com.nao-tecnicos'],
-    requires: ['com.escrita-clara'],
+    teaches: ['comm.non-technical'],
+    requires: ['comm.clear-writing'],
     content: [
       h2('O que mudou na vida de quem lê'),
       p(
@@ -1728,7 +1732,7 @@ const prazosEClientes = module(
   aiPrompt({
     title: 'Explique o bug para o cliente',
     minutes: 9,
-    practices: ['com.nao-tecnicos', 'com.escrita-clara'],
+    practices: ['comm.non-technical', 'comm.clear-writing'],
     content: [
       h2('A situação'),
       p(
@@ -1811,13 +1815,13 @@ const prazosEClientes = module(
     title: 'Revisão final',
     minutes: 7,
     practices: [
-      'com.pedir-ajuda',
-      'com.assincrona',
-      'com.receber-feedback',
-      'com.escuta-ativa',
-      'com.conflitos',
-      'com.negociar-prazos',
-      'com.nao-tecnicos',
+      'comm.asking-for-help',
+      'comm.async',
+      'comm.receiving-feedback',
+      'comm.active-listening',
+      'comm.conflict',
+      'comm.negotiating-deadlines',
+      'comm.non-technical',
     ],
     content: [
       p(
@@ -1934,10 +1938,10 @@ const prazosEClientes = module(
     title: 'Projeto final: a semana difícil',
     minutes: 15,
     practices: [
-      'com.negociar-prazos',
-      'com.assincrona',
-      'com.dar-feedback',
-      'com.escrita-clara',
+      'comm.negotiating-deadlines',
+      'comm.async',
+      'comm.giving-feedback',
+      'comm.clear-writing',
     ],
     content: [
       h2('Duas mensagens na mesma semana'),
@@ -2054,12 +2058,12 @@ const prazosEClientes = module(
 );
 
 export default course({
-  slug: 'comunicacao-para-devs',
+  slug: 'communication-for-devs',
   title: 'Comunicação e Trabalho em Equipe para Devs',
   description:
     'Código bom não basta se ninguém entende a sua mensagem. Aprenda a escrever com clareza, pedir ajuda, avisar atrasos, dar e receber feedback, revisar código sem ferir, resolver conflitos e negociar prazos, praticando em cenários de um time de software e em textos corrigidos por IA.',
   difficulty: 1,
-  categories: ['habilidades-interpessoais'],
+  categories: ['people-skills'],
   audience:
     'Estudantes, pessoas em transição de carreira e devs em início de carreira que trabalham (ou vão trabalhar) em times remotos ou híbridos. Não exige saber programar: basta reconhecer termos como bug, deploy e pull request, que são explicados quando aparecem.',
   outcomes: [

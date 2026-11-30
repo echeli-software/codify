@@ -14,7 +14,7 @@ import {
   tip,
   ul,
   warn,
-} from '../lib/blocks.mjs';
+} from '../../lib/blocks.mjs';
 
 // ─── Módulo 1 — Do JavaScript ao Python ────────────────────────────────────
 
@@ -25,8 +25,8 @@ const doJavascriptAoPython = module(
   reading({
     title: 'Por que Python e como ele se parece',
     minutes: 5,
-    teaches: ['py.sintaxe-basica'],
-    requires: ['prog.algoritmo', 'js.funcoes'],
+    teaches: ['py.basic-syntax'],
+    requires: ['prog.algorithm', 'js.functions'],
     content: [
       h2('Você já sabe programar; agora muda o sotaque'),
       p(
@@ -123,12 +123,12 @@ print("Obrigado!")`,
   reading({
     title: 'Tipos e variáveis',
     minutes: 6,
-    teaches: ['py.tipos'],
+    teaches: ['py.types'],
     requires: [
-      'py.sintaxe-basica',
-      'js.tipos-basicos',
-      'js.variaveis',
-      'js.operadores-aritmeticos',
+      'py.basic-syntax',
+      'js.basic-types',
+      'js.variables',
+      'js.arithmetic-operators',
     ],
     content: [
       h2('Criar uma variável é só atribuir'),
@@ -210,8 +210,8 @@ print(2 ** 10)  # 1024  potência`,
   reading({
     title: 'Funções com def',
     minutes: 6,
-    teaches: ['py.funcoes'],
-    requires: ['py.tipos', 'js.funcoes'],
+    teaches: ['py.functions'],
+    requires: ['py.types', 'js.functions'],
     content: [
       h2('De function para def'),
       code(
@@ -295,18 +295,18 @@ print(dobro(4))`,
   exercise({
     title: 'O troco da máquina',
     minutes: 6,
-    practices: ['py.funcoes', 'py.tipos'],
+    practices: ['py.functions', 'py.types'],
     content: [
       p(
         'Uma máquina de salgadinhos devolve o troco com o **menor número de peças**: primeiro notas de 5 reais, depois moedas de 1 real para o que sobrar.',
       ),
       p(
-        'Complete `pecas_do_troco` para devolver quantas peças a máquina entrega (notas mais moedas). O parâmetro `nota` permite trocar o valor da nota e vale 5 quando não é informado. O troco é sempre um número inteiro de reais.',
+        'Complete `change_pieces` para devolver quantas peças a máquina entrega (notas mais moedas). O parâmetro `nota` permite trocar o valor da nota e vale 5 quando não é informado. O troco é sempre um número inteiro de reais.',
       ),
       code(
         'python',
-        `pecas_do_troco(13)      # 5  (2 notas de 5 + 3 moedas)
-pecas_do_troco(13, 10)  # 4  (1 nota de 10 + 3 moedas)`,
+        `change_pieces(13)      # 5  (2 notas de 5 + 3 moedas)
+change_pieces(13, 10)  # 4  (1 nota de 10 + 3 moedas)`,
       ),
       tip(
         '`//` conta quantas notas cabem; `%` diz quanto sobra para as moedas.',
@@ -314,20 +314,20 @@ pecas_do_troco(13, 10)  # 4  (1 nota de 10 + 3 moedas)`,
     ],
     exercise: {
       language: 'python',
-      entryFunction: 'pecas_do_troco',
-      starterCode: `def pecas_do_troco(troco, nota=5):
+      entryFunction: 'change_pieces',
+      starterCode: `def change_pieces(change, bill=5):
     # devolva o total de notas e moedas de 1 real que formam o troco
     pass
 `,
-      solutionCode: `def pecas_do_troco(troco, nota=5):
-    notas = troco // nota
-    moedas = troco % nota
-    return notas + moedas
+      solutionCode: `def change_pieces(change, bill=5):
+    bills = change // bill
+    coins = change % bill
+    return bills + coins
 `,
-      wrongCode: `def pecas_do_troco(troco, nota=5):
-    notas = troco / nota
-    moedas = troco % nota
-    return notas + moedas
+      wrongCode: `def change_pieces(change, bill=5):
+    bills = change / bill
+    coins = change % bill
+    return bills + coins
 `,
       visibleTests: [
         test('troco de 13 reais: 2 notas e 3 moedas', [13], 5),
@@ -347,7 +347,7 @@ pecas_do_troco(13, 10)  # 4  (1 nota de 10 + 3 moedas)`,
     title: 'Textos e f-strings',
     minutes: 6,
     teaches: ['py.strings'],
-    requires: ['py.tipos', 'js.strings'],
+    requires: ['py.types', 'js.strings'],
     content: [
       h2('Aspas simples ou duplas'),
       p(
@@ -436,33 +436,33 @@ print(len(nome))`,
   exercise({
     title: 'Crachá do evento',
     minutes: 6,
-    practices: ['py.strings', 'py.funcoes'],
+    practices: ['py.strings', 'py.functions'],
     content: [
       p(
-        'Os crachás de um evento são impressos a partir de um formulário em que cada pessoa digita do seu jeito. Complete `cracha` para devolver o texto no formato `NOME - Cargo`:',
+        'Os crachás de um evento são impressos a partir de um formulário em que cada pessoa digita do seu jeito. Complete `badge` para devolver o texto no formato `NOME - Cargo`:',
       ),
       ul(
         'o nome em maiúsculas;',
         'o cargo como foi digitado;',
         'nome e cargo sem espaços sobrando no começo e no fim.',
       ),
-      code('python', 'cracha("  Ana Silva ", "Dev")  # "ANA SILVA - Dev"'),
+      code('python', 'badge("  Ana Silva ", "Dev")  # "ANA SILVA - Dev"'),
       tip(
         'Entre o nome e o cargo vai um hífen com um espaço de cada lado. Uma f-string monta isso em uma linha.',
       ),
     ],
     exercise: {
       language: 'python',
-      entryFunction: 'cracha',
-      starterCode: `def cracha(nome, cargo):
+      entryFunction: 'badge',
+      starterCode: `def badge(name, role):
     # devolva o texto no formato "NOME - Cargo"
     pass
 `,
-      solutionCode: `def cracha(nome, cargo):
-    return f"{nome.strip().upper()} - {cargo.strip()}"
+      solutionCode: `def badge(name, role):
+    return f"{name.strip().upper()} - {role.strip()}"
 `,
-      wrongCode: `def cracha(nome, cargo):
-    return f"{nome.strip().upper()} - {cargo}"
+      wrongCode: `def badge(name, role):
+    return f"{name.strip().upper()} - {role}"
 `,
       visibleTests: [
         test(
@@ -475,8 +475,8 @@ print(len(nome))`,
       hiddenTests: [
         test(
           'nome com acento',
-          ['joão conceição', 'Analista de Dados'],
-          'JOÃO CONCEIÇÃO - Analista de Dados',
+          ['joão conceição', 'Data Analyst'],
+          'JOÃO CONCEIÇÃO - Data Analyst',
         ),
         test('cargo com espaços nas pontas', ['Bia', '  QA  '], 'BIA - QA'),
         test(
@@ -496,7 +496,7 @@ print(len(nome))`,
   quizLesson({
     title: 'Revisão: JavaScript x Python',
     minutes: 6,
-    practices: ['py.sintaxe-basica', 'py.tipos', 'py.funcoes', 'py.strings'],
+    practices: ['py.basic-syntax', 'py.types', 'py.functions', 'py.strings'],
     content: [
       p(
         'Seis perguntas para conferir se a troca de sotaque está firme. Nas que têm código, acompanhe linha por linha antes de responder.',
@@ -593,8 +593,8 @@ const controlandoOFluxo = module(
   reading({
     title: 'if, elif e else',
     minutes: 6,
-    teaches: ['py.condicionais'],
-    requires: ['py.sintaxe-basica', 'js.condicionais', 'js.operadores-logicos'],
+    teaches: ['py.conditionals'],
+    requires: ['py.basic-syntax', 'js.conditionals', 'js.logical-operators'],
     content: [
       h2('A mesma decisão, outra escrita'),
       code(
@@ -704,10 +704,10 @@ print(nivel)`,
   exercise({
     title: 'Fila da vacinação',
     minutes: 6,
-    practices: ['py.condicionais', 'py.funcoes'],
+    practices: ['py.conditionals', 'py.functions'],
     content: [
       p(
-        'Um posto de saúde organiza a fila da vacinação por faixa etária. Complete `faixa_etaria` para devolver, a partir da idade em anos:',
+        'Um posto de saúde organiza a fila da vacinação por faixa etária. Complete `age_group` para devolver, a partir da idade em anos:',
       ),
       ul(
         '`"criança"` para menos de 12 anos;',
@@ -717,48 +717,48 @@ print(nivel)`,
       ),
       code(
         'python',
-        `faixa_etaria(8)   # "criança"
-faixa_etaria(35)  # "adulto"`,
+        `age_group(8)   # "child"
+age_group(35)  # "adult"`,
       ),
     ],
     exercise: {
       language: 'python',
-      entryFunction: 'faixa_etaria',
-      starterCode: `def faixa_etaria(idade):
-    # devolva "criança", "adolescente", "adulto" ou "idoso"
+      entryFunction: 'age_group',
+      starterCode: `def age_group(age):
+    # devolva "child", "teen", "adult" ou "senior"
     pass
 `,
-      solutionCode: `def faixa_etaria(idade):
-    if idade < 12:
-        return "criança"
-    elif idade < 18:
-        return "adolescente"
-    elif idade < 60:
-        return "adulto"
+      solutionCode: `def age_group(age):
+    if age < 12:
+        return "child"
+    elif age < 18:
+        return "teen"
+    elif age < 60:
+        return "adult"
     else:
-        return "idoso"
+        return "senior"
 `,
-      wrongCode: `def faixa_etaria(idade):
-    if idade <= 12:
-        return "criança"
-    elif idade <= 18:
-        return "adolescente"
-    elif idade <= 60:
-        return "adulto"
+      wrongCode: `def age_group(age):
+    if age <= 12:
+        return "child"
+    elif age <= 18:
+        return "teen"
+    elif age <= 60:
+        return "adult"
     else:
-        return "idoso"
+        return "senior"
 `,
       visibleTests: [
-        test('8 anos é criança', [8], 'criança'),
-        test('35 anos é adulto', [35], 'adulto'),
+        test('8 anos é criança', [8], 'child'),
+        test('35 anos é adulto', [35], 'adult'),
       ],
       hiddenTests: [
-        test('recém-nascido é criança', [0], 'criança'),
-        test('12 anos já é adolescente', [12], 'adolescente'),
-        test('17 anos ainda é adolescente', [17], 'adolescente'),
-        test('18 anos já é adulto', [18], 'adulto'),
-        test('59 anos ainda é adulto', [59], 'adulto'),
-        test('60 anos já é idoso', [60], 'idoso'),
+        test('recém-nascido é criança', [0], 'child'),
+        test('12 anos já é adolescente', [12], 'teen'),
+        test('17 anos ainda é adolescente', [17], 'teen'),
+        test('18 anos já é adulto', [18], 'adult'),
+        test('59 anos ainda é adulto', [59], 'adult'),
+        test('60 anos já é idoso', [60], 'senior'),
       ],
     },
   }),
@@ -766,8 +766,8 @@ faixa_etaria(35)  # "adulto"`,
   reading({
     title: 'for, range e while',
     minutes: 6,
-    teaches: ['py.lacos'],
-    requires: ['py.condicionais', 'js.for', 'js.while'],
+    teaches: ['py.loops'],
+    requires: ['py.conditionals', 'js.for', 'js.while'],
     content: [
       h2('O for percorre uma sequência'),
       p(
@@ -866,15 +866,15 @@ print(soma)`,
   exercise({
     title: 'Soma dos múltiplos',
     minutes: 7,
-    practices: ['py.lacos', 'py.condicionais'],
+    practices: ['py.loops', 'py.conditionals'],
     content: [
       p(
-        'Complete `soma_dos_multiplos` para devolver a soma de todos os números inteiros positivos **menores que** `n` que são múltiplos de 3 ou de 5.',
+        'Complete `sum_of_multiples` para devolver a soma de todos os números inteiros positivos **menores que** `n` que são múltiplos de 3 ou de 5.',
       ),
       code(
         'python',
-        `soma_dos_multiplos(10)  # 23  (3 + 5 + 6 + 9)
-soma_dos_multiplos(6)   # 8   (3 + 5)`,
+        `sum_of_multiples(10)  # 23  (3 + 5 + 6 + 9)
+sum_of_multiples(6)   # 8   (3 + 5)`,
       ),
       tip(
         'Um número é múltiplo de 3 quando o resto da divisão por 3 é zero. Um número que é múltiplo dos dois, como o 15, entra na soma uma vez só.',
@@ -882,24 +882,24 @@ soma_dos_multiplos(6)   # 8   (3 + 5)`,
     ],
     exercise: {
       language: 'python',
-      entryFunction: 'soma_dos_multiplos',
-      starterCode: `def soma_dos_multiplos(n):
+      entryFunction: 'sum_of_multiples',
+      starterCode: `def sum_of_multiples(n):
     # some os múltiplos de 3 ou de 5 que são menores que n
     pass
 `,
-      solutionCode: `def soma_dos_multiplos(n):
-    soma = 0
-    for numero in range(1, n):
-        if numero % 3 == 0 or numero % 5 == 0:
-            soma += numero
-    return soma
+      solutionCode: `def sum_of_multiples(n):
+    total = 0
+    for number in range(1, n):
+        if number % 3 == 0 or number % 5 == 0:
+            total += number
+    return total
 `,
-      wrongCode: `def soma_dos_multiplos(n):
-    soma = 0
-    for numero in range(1, n + 1):
-        if numero % 3 == 0 or numero % 5 == 0:
-            soma += numero
-    return soma
+      wrongCode: `def sum_of_multiples(n):
+    total = 0
+    for number in range(1, n + 1):
+        if number % 3 == 0 or number % 5 == 0:
+            total += number
+    return total
 `,
       visibleTests: [
         test('abaixo de 10: 3 + 5 + 6 + 9', [10], 23),
@@ -919,8 +919,8 @@ soma_dos_multiplos(6)   # 8   (3 + 5)`,
   reading({
     title: 'Fatiamento de textos',
     minutes: 7,
-    teaches: ['py.fatiamento'],
-    requires: ['py.strings', 'py.lacos'],
+    teaches: ['py.slicing'],
+    requires: ['py.strings', 'py.loops'],
     content: [
       h2('Índices, inclusive negativos'),
       code(
@@ -998,19 +998,19 @@ print("-".join(partes))  # 30-11-2026`,
   exercise({
     title: 'É palíndromo?',
     minutes: 7,
-    practices: ['py.fatiamento', 'py.strings'],
+    practices: ['py.slicing', 'py.strings'],
     content: [
       p(
-        'Um palíndromo é um texto que fica igual quando lido de trás para frente, como "arara" e "ovo". Em frases, a brincadeira ignora os espaços e a diferença entre maiúsculas e minúsculas: "A base do teto desaba" também vale.',
+        'Um palíndromo é um texto que fica igual quando lido de trás para frente, como "radar" e "ovo". Em frases, a brincadeira ignora os espaços e a diferença entre maiúsculas e minúsculas: "Never odd or even" também vale.',
       ),
       p(
-        'Complete `eh_palindromo` para devolver `True` quando o texto for um palíndromo e `False` quando não for. Um texto vazio conta como palíndromo.',
+        'Complete `is_palindrome` para devolver `True` quando o texto for um palíndromo e `False` quando não for. Um texto vazio conta como palíndromo.',
       ),
       code(
         'python',
-        `eh_palindromo("arara")                  # True
-eh_palindromo("A base do teto desaba")  # True
-eh_palindromo("python")                 # False`,
+        `is_palindrome("radar")              # True
+is_palindrome("Never odd or even")  # True
+is_palindrome("python")             # False`,
       ),
       tip(
         'Primeiro "limpe" o texto (tudo em minúsculas, sem espaços); depois compare a versão limpa com ela mesma invertida.',
@@ -1018,33 +1018,33 @@ eh_palindromo("python")                 # False`,
     ],
     exercise: {
       language: 'python',
-      entryFunction: 'eh_palindromo',
-      starterCode: `def eh_palindromo(texto):
+      entryFunction: 'is_palindrome',
+      starterCode: `def is_palindrome(text):
     # devolva True se o texto for igual de trás para frente,
     # ignorando espaços e maiúsculas/minúsculas
     pass
 `,
-      solutionCode: `def eh_palindromo(texto):
-    limpo = texto.lower().replace(" ", "")
-    return limpo == limpo[::-1]
+      solutionCode: `def is_palindrome(text):
+    clean = text.lower().replace(" ", "")
+    return clean == clean[::-1]
 `,
-      wrongCode: `def eh_palindromo(texto):
-    limpo = texto.replace(" ", "")
-    return limpo == limpo[::-1]
+      wrongCode: `def is_palindrome(text):
+    clean = text.replace(" ", "")
+    return clean == clean[::-1]
 `,
       visibleTests: [
-        test('"arara" é palíndromo', ['arara'], true),
+        test('"arara" é palíndromo', ['radar'], true),
         test('"python" não é palíndromo', ['python'], false),
-        test('frase com espaços e maiúscula', ['A base do teto desaba'], true),
+        test('frase com espaços e maiúscula', ['Never odd or even'], true),
       ],
       hiddenTests: [
         test('palavra com inicial maiúscula', ['Ana'], true),
         test('texto vazio', [''], true),
         test('uma letra só', ['x'], true),
-        test('frase em minúsculas', ['roma me tem amor'], true),
-        test('quase palíndromo', ['arame'], false),
-        test('maiúsculas no meio da frase', ['A Torre Da Derrota'], true),
-        test('frase que não é palíndromo', ['Bom dia Brasil'], false),
+        test('frase em minúsculas', ['step on no pets'], true),
+        test('quase palíndromo', ['radio'], false),
+        test('maiúsculas no meio da frase', ['Was It A Rat I Saw'], true),
+        test('frase que não é palíndromo', ['Good morning world'], false),
       ],
     },
   }),
@@ -1052,15 +1052,15 @@ eh_palindromo("python")                 # False`,
   exercise({
     title: 'Iniciais do nome',
     minutes: 7,
-    practices: ['py.fatiamento', 'py.lacos'],
+    practices: ['py.slicing', 'py.loops'],
     content: [
       p(
-        'Complete `iniciais` para devolver as iniciais de um nome completo: a primeira letra de **cada palavra**, em maiúscula e seguida de ponto.',
+        'Complete `initials` para devolver as iniciais de um nome completo: a primeira letra de **cada palavra**, em maiúscula e seguida de ponto.',
       ),
       code(
         'python',
-        `iniciais("ana silva")            # "A.S."
-iniciais("Carlos Eduardo Lima")  # "C.E.L."`,
+        `initials("ada lovelace")        # "A.L."
+initials("Martin Luther King")  # "M.L.K."`,
       ),
       p(
         'O nome pode chegar com espaços sobrando no começo, no fim ou entre as palavras. Para um texto vazio, devolva um texto vazio.',
@@ -1071,33 +1071,33 @@ iniciais("Carlos Eduardo Lima")  # "C.E.L."`,
     ],
     exercise: {
       language: 'python',
-      entryFunction: 'iniciais',
-      starterCode: `def iniciais(nome_completo):
+      entryFunction: 'initials',
+      starterCode: `def initials(full_name):
     # devolva a primeira letra de cada palavra, em maiúscula e com ponto
     pass
 `,
-      solutionCode: `def iniciais(nome_completo):
-    resultado = ""
-    for palavra in nome_completo.split():
-        resultado += palavra[0].upper() + "."
-    return resultado
+      solutionCode: `def initials(full_name):
+    result = ""
+    for word in full_name.split():
+        result += word[0].upper() + "."
+    return result
 `,
-      wrongCode: `def iniciais(nome_completo):
-    resultado = ""
-    for palavra in nome_completo.split(" "):
-        resultado += palavra[0].upper() + "."
-    return resultado
+      wrongCode: `def initials(full_name):
+    result = ""
+    for word in full_name.split(" "):
+        result += word[0].upper() + "."
+    return result
 `,
       visibleTests: [
-        test('nome e sobrenome', ['ana silva'], 'A.S.'),
-        test('três nomes', ['Carlos Eduardo Lima'], 'C.E.L.'),
+        test('nome e sobrenome', ['ada lovelace'], 'A.L.'),
+        test('três nomes', ['Martin Luther King'], 'M.L.K.'),
       ],
       hiddenTests: [
         test('espaços sobrando', ['  joão   pedro '], 'J.P.'),
-        test('um nome só', ['Anitta'], 'A.'),
+        test('um nome só', ['Madonna'], 'M.'),
         test('texto vazio', [''], ''),
         test('iniciais com acento', ['érica ávila'], 'É.Á.'),
-        test('toda palavra conta', ['maria de souza'], 'M.D.S.'),
+        test('toda palavra conta', ['vincent van gogh'], 'V.V.G.'),
       ],
     },
   }),
@@ -1112,8 +1112,8 @@ const colecoes = module(
   reading({
     title: 'Listas',
     minutes: 6,
-    teaches: ['py.listas'],
-    requires: ['py.fatiamento', 'js.arrays'],
+    teaches: ['py.lists'],
+    requires: ['py.slicing', 'js.arrays'],
     content: [
       h2('O array do Python'),
       code(
@@ -1214,15 +1214,15 @@ print(precos[0])`,
   exercise({
     title: 'Lista de presença sem repetição',
     minutes: 7,
-    practices: ['py.listas', 'py.lacos'],
+    practices: ['py.lists', 'py.loops'],
     content: [
       p(
-        'Na lista de presença de um evento, algumas pessoas assinaram mais de uma vez. Complete `sem_repetidos` para devolver uma **nova lista** com cada item uma vez só, na ordem em que apareceu pela **primeira** vez.',
+        'Na lista de presença de um evento, algumas pessoas assinaram mais de uma vez. Complete `unique_items` para devolver uma **nova lista** com cada item uma vez só, na ordem em que apareceu pela **primeira** vez.',
       ),
       code(
         'python',
-        `sem_repetidos(["Ana", "Bia", "Ana", "Caio", "Bia"])
-# ["Ana", "Bia", "Caio"]`,
+        `unique_items(["Ana", "Ben", "Ana", "Cal", "Ben"])
+# ["Ana", "Ben", "Cal"]`,
       ),
       tip(
         'Comece com uma lista vazia e vá passando os itens para ela, um a um. Antes de incluir, pergunte se o item já está lá.',
@@ -1230,30 +1230,30 @@ print(precos[0])`,
     ],
     exercise: {
       language: 'python',
-      entryFunction: 'sem_repetidos',
-      starterCode: `def sem_repetidos(itens):
+      entryFunction: 'unique_items',
+      starterCode: `def unique_items(items):
     # devolva uma nova lista sem itens repetidos, mantendo a ordem
     pass
 `,
-      solutionCode: `def sem_repetidos(itens):
-    resultado = []
-    for item in itens:
-        if item not in resultado:
-            resultado.append(item)
-    return resultado
+      solutionCode: `def unique_items(items):
+    result = []
+    for item in items:
+        if item not in result:
+            result.append(item)
+    return result
 `,
-      wrongCode: `def sem_repetidos(itens):
-    resultado = []
-    for item in itens:
-        if len(resultado) == 0 or item != resultado[-1]:
-            resultado.append(item)
-    return resultado
+      wrongCode: `def unique_items(items):
+    result = []
+    for item in items:
+        if len(result) == 0 or item != result[-1]:
+            result.append(item)
+    return result
 `,
       visibleTests: [
         test(
           'nomes repetidos',
-          [['Ana', 'Bia', 'Ana', 'Caio', 'Bia']],
-          ['Ana', 'Bia', 'Caio'],
+          [['Ana', 'Ben', 'Ana', 'Cal', 'Ben']],
+          ['Ana', 'Ben', 'Cal'],
         ),
         test('números repetidos em sequência', [[1, 1, 2, 2, 3]], [1, 2, 3]),
       ],
@@ -1278,8 +1278,8 @@ print(precos[0])`,
   reading({
     title: 'Tuplas e desempacotamento',
     minutes: 6,
-    teaches: ['py.tuplas'],
-    requires: ['py.listas'],
+    teaches: ['py.tuples'],
+    requires: ['py.lists'],
     content: [
       h2('Uma sequência que não muda'),
       code(
@@ -1378,14 +1378,14 @@ print(maior - menor)`,
   exercise({
     title: 'Quem tirou a maior nota',
     minutes: 7,
-    practices: ['py.tuplas', 'py.listas'],
+    practices: ['py.tuples', 'py.lists'],
     content: [
       p(
-        'Uma professora tem duas listas do mesmo tamanho: os nomes dos alunos e, na mesma ordem, a nota de cada um. Complete `melhor_nota` para devolver uma **tupla** com o nome e a nota de quem foi melhor.',
+        'Uma professora tem duas listas do mesmo tamanho: os nomes dos alunos e, na mesma ordem, a nota de cada um. Complete `top_score` para devolver uma **tupla** com o nome e a nota de quem foi melhor.',
       ),
       code(
         'python',
-        `melhor_nota(["Ana", "Bia", "Caio"], [7, 9, 8])  # ("Bia", 9)`,
+        `top_score(["Ana", "Ben", "Cal"], [7, 9, 8])  # ("Ben", 9)`,
       ),
       ul(
         'Em caso de empate, vale quem aparece **primeiro** na lista.',
@@ -1397,44 +1397,44 @@ print(maior - menor)`,
     ],
     exercise: {
       language: 'python',
-      entryFunction: 'melhor_nota',
-      starterCode: `def melhor_nota(nomes, notas):
+      entryFunction: 'top_score',
+      starterCode: `def top_score(names, scores):
     # devolva a tupla (nome, nota) de quem tem a maior nota
     pass
 `,
-      solutionCode: `def melhor_nota(nomes, notas):
-    melhor_nome, maior = nomes[0], notas[0]
-    for nome, nota in zip(nomes, notas):
-        if nota > maior:
-            melhor_nome, maior = nome, nota
-    return melhor_nome, maior
+      solutionCode: `def top_score(names, scores):
+    best_name, highest = names[0], scores[0]
+    for name, score in zip(names, scores):
+        if score > highest:
+            best_name, highest = name, score
+    return best_name, highest
 `,
-      wrongCode: `def melhor_nota(nomes, notas):
-    melhor_nome, maior = nomes[0], notas[0]
-    for nome, nota in zip(nomes, notas):
-        if nota >= maior:
-            melhor_nome, maior = nome, nota
-    return melhor_nome, maior
+      wrongCode: `def top_score(names, scores):
+    best_name, highest = names[0], scores[0]
+    for name, score in zip(names, scores):
+        if score >= highest:
+            best_name, highest = name, score
+    return best_name, highest
 `,
       visibleTests: [
         test(
           'a maior nota está no meio da lista',
           [
-            ['Ana', 'Bia', 'Caio'],
+            ['Ana', 'Ben', 'Cal'],
             [7, 9, 8],
           ],
-          ['Bia', 9],
+          ['Ben', 9],
         ),
-        test('turma de uma pessoa só', [['Duda'], [6]], ['Duda', 6]),
+        test('turma de uma pessoa só', [['Dee'], [6]], ['Dee', 6]),
       ],
       hiddenTests: [
         test(
           'a maior nota é a última',
           [
-            ['Ana', 'Bia', 'Caio'],
+            ['Ana', 'Ben', 'Cal'],
             [5, 6, 10],
           ],
-          ['Caio', 10],
+          ['Cal', 10],
         ),
         test(
           'a maior nota é a primeira',
@@ -1447,15 +1447,15 @@ print(maior - menor)`,
         test(
           'empate fica com quem aparece primeiro',
           [
-            ['Ana', 'Bia', 'Caio'],
+            ['Ana', 'Ben', 'Cal'],
             [8, 9, 9],
           ],
-          ['Bia', 9],
+          ['Ben', 9],
         ),
         test(
           'todas as notas são zero',
           [
-            ['Edu', 'Fabi'],
+            ['Edu', 'Fay'],
             [0, 0],
           ],
           ['Edu', 0],
@@ -1467,8 +1467,8 @@ print(maior - menor)`,
   reading({
     title: 'Dicionários',
     minutes: 6,
-    teaches: ['py.dicionarios'],
-    requires: ['py.tuplas', 'js.objetos'],
+    teaches: ['py.dictionaries'],
+    requires: ['py.tuples', 'js.objects'],
     content: [
       h2('Pares de chave e valor'),
       code(
@@ -1554,15 +1554,15 @@ print(total)`,
   exercise({
     title: 'Contador de palavras',
     minutes: 8,
-    practices: ['py.dicionarios', 'py.lacos'],
+    practices: ['py.dictionaries', 'py.loops'],
     content: [
       p(
-        'Complete `contar_palavras` para devolver um dicionário em que cada chave é uma palavra da frase e o valor é quantas vezes ela aparece.',
+        'Complete `count_words` para devolver um dicionário em que cada chave é uma palavra da frase e o valor é quantas vezes ela aparece.',
       ),
       code(
         'python',
-        `contar_palavras("bom dia bom trabalho")
-# {"bom": 2, "dia": 1, "trabalho": 1}`,
+        `count_words("the cat and the hat")
+# {"the": 2, "cat": 1, "and": 1, "hat": 1}`,
       ),
       ul(
         'Maiúsculas e minúsculas contam juntas: as chaves ficam em **minúsculas**.',
@@ -1575,49 +1575,51 @@ print(total)`,
     ],
     exercise: {
       language: 'python',
-      entryFunction: 'contar_palavras',
-      starterCode: `def contar_palavras(frase):
+      entryFunction: 'count_words',
+      starterCode: `def count_words(sentence):
     # devolva um dicionário {palavra: quantidade}
     pass
 `,
-      solutionCode: `def contar_palavras(frase):
-    contagem = {}
-    for palavra in frase.lower().split():
-        contagem[palavra] = contagem.get(palavra, 0) + 1
-    return contagem
+      solutionCode: `def count_words(sentence):
+    counts = {}
+    for word in sentence.lower().split():
+        counts[word] = counts.get(word, 0) + 1
+    return counts
 `,
-      wrongCode: `def contar_palavras(frase):
-    contagem = {}
-    for palavra in frase.split():
-        contagem[palavra] = contagem.get(palavra, 0) + 1
-    return contagem
+      wrongCode: `def count_words(sentence):
+    counts = {}
+    for word in sentence.split():
+        counts[word] = counts.get(word, 0) + 1
+    return counts
 `,
       visibleTests: [
-        test('palavra repetida', ['bom dia bom trabalho'], {
-          bom: 2,
-          dia: 1,
-          trabalho: 1,
+        test('palavra repetida', ['the cat and the hat'], {
+          the: 2,
+          cat: 1,
+          and: 1,
+          hat: 1,
         }),
-        test('maiúsculas e minúsculas contam juntas', ['Sim sim SIM'], {
-          sim: 3,
+        test('maiúsculas e minúsculas contam juntas', ['Yes yes YES'], {
+          yes: 3,
         }),
       ],
       hiddenTests: [
         test('frase vazia', [''], {}),
-        test('espaços sobrando', ['  gol   gol  '], { gol: 2 }),
-        test('palavras com acento', ['Pão pão água'], { pão: 2, água: 1 }),
-        test('nenhuma repetição', ['um dois três'], {
-          um: 1,
-          dois: 1,
-          três: 1,
-        }),
-        test('frase com inicial maiúscula', ['Café com leite e café puro'], {
+        test('espaços sobrando', ['  goal   goal  '], { goal: 2 }),
+        test('palavras com acento', ['Café café jalapeño'], {
           café: 2,
-          com: 1,
-          leite: 1,
-          e: 1,
-          puro: 1,
+          jalapeño: 1,
         }),
+        test('nenhuma repetição', ['one two three'], {
+          one: 1,
+          two: 1,
+          three: 1,
+        }),
+        test(
+          'frase com inicial maiúscula',
+          ['Coffee with milk and coffee black'],
+          { coffee: 2, with: 1, milk: 1, and: 1, black: 1 },
+        ),
       ],
     },
   }),
@@ -1625,8 +1627,8 @@ print(total)`,
   reading({
     title: 'Conjuntos',
     minutes: 5,
-    teaches: ['py.conjuntos'],
-    requires: ['py.listas', 'py.dicionarios'],
+    teaches: ['py.sets'],
+    requires: ['py.lists', 'py.dictionaries'],
     content: [
       h2('Uma coleção sem repetição'),
       code(
@@ -1707,10 +1709,10 @@ print(len(a | b), len(a & b), len(a - b))`,
   exercise({
     title: 'Gostos em comum',
     minutes: 6,
-    practices: ['py.conjuntos', 'py.listas'],
+    practices: ['py.sets', 'py.lists'],
     content: [
       p(
-        'Dois amigos querem escolher um filme e cada um listou os gêneros de que gosta. Complete `itens_em_comum` para devolver uma **lista** com os itens que aparecem nas duas listas:',
+        'Dois amigos querem escolher um filme e cada um listou os gêneros de que gosta. Complete `common_items` para devolver uma **lista** com os itens que aparecem nas duas listas:',
       ),
       ul(
         'sem repetições, mesmo que as listas de entrada tenham itens repetidos;',
@@ -1718,8 +1720,8 @@ print(len(a | b), len(a & b), len(a - b))`,
       ),
       code(
         'python',
-        `itens_em_comum(["terror", "comédia", "drama"], ["drama", "ação", "comédia"])
-# ["comédia", "drama"]`,
+        `common_items(["horror", "comedy", "drama"], ["drama", "action", "comedy"])
+# ["comedy", "drama"]`,
       ),
       warn(
         'Devolva uma lista, não um conjunto: o corretor compara o resultado em ordem.',
@@ -1727,29 +1729,29 @@ print(len(a | b), len(a & b), len(a - b))`,
     ],
     exercise: {
       language: 'python',
-      entryFunction: 'itens_em_comum',
-      starterCode: `def itens_em_comum(a, b):
+      entryFunction: 'common_items',
+      starterCode: `def common_items(a, b):
     # devolva a lista ordenada dos itens que estão em a e em b
     pass
 `,
-      solutionCode: `def itens_em_comum(a, b):
+      solutionCode: `def common_items(a, b):
     return sorted(set(a) & set(b))
 `,
-      wrongCode: `def itens_em_comum(a, b):
-    comuns = []
+      wrongCode: `def common_items(a, b):
+    common = []
     for item in a:
         if item in b:
-            comuns.append(item)
-    return comuns
+            common.append(item)
+    return common
 `,
       visibleTests: [
         test(
           'gêneros em comum, em ordem alfabética',
           [
-            ['terror', 'comédia', 'drama'],
-            ['drama', 'ação', 'comédia'],
+            ['horror', 'comedy', 'drama'],
+            ['drama', 'action', 'comedy'],
           ],
-          ['comédia', 'drama'],
+          ['comedy', 'drama'],
         ),
         test(
           'números em comum, em ordem crescente',
@@ -1762,7 +1764,7 @@ print(len(a | b), len(a & b), len(a - b))`,
       ],
       hiddenTests: [
         test(
-          'nada em comum',
+          'nothing in common',
           [
             [1, 2],
             [3, 4],
@@ -1770,22 +1772,30 @@ print(len(a | b), len(a & b), len(a - b))`,
           [],
         ),
         test(
-          'repetições na entrada não se repetem na saída',
+          'repeats in the input are not repeated in the output',
           [
             [2, 2, 3, 3],
             [3, 2, 2],
           ],
           [2, 3],
         ),
-        test('primeira lista vazia', [[], [1, 2]], []),
-        test('as duas listas vazias', [[], []], []),
+        test('first list empty', [[], [1, 2]], []),
+        test('both lists empty', [[], []], []),
         test(
-          'listas iguais fora de ordem',
+          'equal lists in a different order',
           [
             ['c', 'a', 'b'],
             ['b', 'c', 'a'],
           ],
           ['a', 'b', 'c'],
+        ),
+        test(
+          'accented words',
+          [
+            ['chá', 'café', 'açaí'],
+            ['mate', 'chá', 'café'],
+          ],
+          ['café', 'chá'],
         ),
       ],
     },
@@ -1802,7 +1812,7 @@ const codigoIdiomatico = module(
     title: 'Compreensões de lista',
     minutes: 6,
     teaches: ['py.comprehensions'],
-    requires: ['py.listas', 'js.map-filter'],
+    requires: ['py.lists', 'js.map-filter'],
     content: [
       h2('Uma lista a partir de outra, em uma linha'),
       code(
@@ -1889,12 +1899,12 @@ print([n.upper() for n in nomes if len(n) <= 3])`,
     practices: ['py.comprehensions'],
     content: [
       p(
-        'Complete `quadrados_dos_pares` para devolver uma lista com o **quadrado** de cada número **par** da lista recebida, na mesma ordem. Os ímpares ficam de fora.',
+        'Complete `even_squares` para devolver uma lista com o **quadrado** de cada número **par** da lista recebida, na mesma ordem. Os ímpares ficam de fora.',
       ),
       code(
         'python',
-        `quadrados_dos_pares([1, 2, 3, 4])  # [4, 16]
-quadrados_dos_pares([1, 3, 5])     # []`,
+        `even_squares([1, 2, 3, 4])  # [4, 16]
+even_squares([1, 3, 5])     # []`,
       ),
       tip(
         'Zero e os negativos pares também são pares. Tente resolver com uma compreensão de lista.',
@@ -1902,16 +1912,16 @@ quadrados_dos_pares([1, 3, 5])     # []`,
     ],
     exercise: {
       language: 'python',
-      entryFunction: 'quadrados_dos_pares',
-      starterCode: `def quadrados_dos_pares(numeros):
+      entryFunction: 'even_squares',
+      starterCode: `def even_squares(numbers):
     # devolva a lista com o quadrado de cada número par
     pass
 `,
-      solutionCode: `def quadrados_dos_pares(numeros):
-    return [n**2 for n in numeros if n % 2 == 0]
+      solutionCode: `def even_squares(numbers):
+    return [n**2 for n in numbers if n % 2 == 0]
 `,
-      wrongCode: `def quadrados_dos_pares(numeros):
-    return [n * 2 for n in numeros if n % 2 == 0]
+      wrongCode: `def even_squares(numbers):
+    return [n * 2 for n in numbers if n % 2 == 0]
 `,
       visibleTests: [
         test('pares entre 1 e 4', [[1, 2, 3, 4]], [4, 16]),
@@ -1930,8 +1940,8 @@ quadrados_dos_pares([1, 3, 5])     # []`,
   reading({
     title: 'Erros e exceções',
     minutes: 7,
-    teaches: ['py.excecoes'],
-    requires: ['py.dicionarios', 'prog.leitura-de-erros'],
+    teaches: ['py.exceptions'],
+    requires: ['py.dictionaries', 'prog.reading-errors'],
     content: [
       h2('Lendo um traceback'),
       code(
@@ -2045,16 +2055,16 @@ except ValueError:
   exercise({
     title: 'Conversão à prova de erro',
     minutes: 6,
-    practices: ['py.excecoes', 'py.funcoes'],
+    practices: ['py.exceptions', 'py.functions'],
     content: [
       p(
-        'Formulários entregam tudo como texto. Complete `para_inteiro` para converter `texto` em um número inteiro. Quando a conversão não for possível, devolva `padrao` em vez de deixar o programa parar. Se `padrao` não for informado, ele vale 0.',
+        'Formulários entregam tudo como texto. Complete `to_int` para converter `texto` em um número inteiro. Quando a conversão não for possível, devolva `default` em vez de deixar o programa parar. Se `default` não for informado, ele vale 0.',
       ),
       code(
         'python',
-        `para_inteiro("42")        # 42
-para_inteiro("doze")      # 0
-para_inteiro("doze", -1)  # -1`,
+        `to_int("42")          # 42
+to_int("twelve")      # 0
+to_int("twelve", -1)  # -1`,
       ),
       tip(
         'Deixe o próprio `int()` decidir o que é um número válido: ele já aceita sinal de menos e espaços nas pontas. O seu trabalho é tratar a exceção.',
@@ -2062,25 +2072,25 @@ para_inteiro("doze", -1)  # -1`,
     ],
     exercise: {
       language: 'python',
-      entryFunction: 'para_inteiro',
-      starterCode: `def para_inteiro(texto, padrao=0):
-    # devolva o texto convertido em inteiro, ou padrao se não der
+      entryFunction: 'to_int',
+      starterCode: `def to_int(text, default=0):
+    # devolva o texto convertido em inteiro, ou default se não der
     pass
 `,
-      solutionCode: `def para_inteiro(texto, padrao=0):
+      solutionCode: `def to_int(text, default=0):
     try:
-        return int(texto)
+        return int(text)
     except ValueError:
-        return padrao
+        return default
 `,
-      wrongCode: `def para_inteiro(texto, padrao=0):
-    if texto.isdigit():
-        return int(texto)
-    return padrao
+      wrongCode: `def to_int(text, default=0):
+    if text.isdigit():
+        return int(text)
+    return default
 `,
       visibleTests: [
         test('texto com um número', ['42'], 42),
-        test('texto sem número devolve o padrão informado', ['doze', -1], -1),
+        test('texto sem número devolve o padrão informado', ['twelve', -1], -1),
       ],
       hiddenTests: [
         test('sem padrão informado devolve zero', ['abc'], 0),
@@ -2096,8 +2106,8 @@ para_inteiro("doze", -1)  # -1`,
   reading({
     title: 'Módulos e a biblioteca padrão',
     minutes: 6,
-    teaches: ['py.modulos'],
-    requires: ['py.funcoes', 'py.tuplas', 'py.dicionarios'],
+    teaches: ['py.modules'],
+    requires: ['py.functions', 'py.tuples', 'py.dictionaries'],
     content: [
       h2('Baterias inclusas'),
       p(
@@ -2187,14 +2197,14 @@ print(letras.most_common(1))`,
   exercise({
     title: 'O pedido mais popular',
     minutes: 7,
-    practices: ['py.modulos', 'py.tuplas'],
+    practices: ['py.modules', 'py.tuples'],
     content: [
       p(
-        'Uma lanchonete quer saber qual item mais sai. Complete `mais_comum` para devolver o item que mais aparece na lista de pedidos.',
+        'Uma lanchonete quer saber qual item mais sai. Complete `most_popular` para devolver o item que mais aparece na lista de pedidos.',
       ),
       code(
         'python',
-        `mais_comum(["coxinha", "pastel", "coxinha", "suco"])  # "coxinha"`,
+        `most_popular(["pizza", "taco", "pizza", "juice"])  # "pizza"`,
       ),
       ul(
         'Em caso de empate, vale o item que apareceu **primeiro** na lista.',
@@ -2206,36 +2216,36 @@ print(letras.most_common(1))`,
     ],
     exercise: {
       language: 'python',
-      entryFunction: 'mais_comum',
+      entryFunction: 'most_popular',
       starterCode: `from collections import Counter
 
 
-def mais_comum(itens):
+def most_popular(items):
     # devolva o item mais frequente (ou None para uma lista vazia)
     pass
 `,
       solutionCode: `from collections import Counter
 
 
-def mais_comum(itens):
-    if not itens:
+def most_popular(items):
+    if not items:
         return None
-    item, quantidade = Counter(itens).most_common(1)[0]
+    item, count = Counter(items).most_common(1)[0]
     return item
 `,
       wrongCode: `from collections import Counter
 
 
-def mais_comum(itens):
-    if not itens:
+def most_popular(items):
+    if not items:
         return None
-    return Counter(itens).most_common(1)[0]
+    return Counter(items).most_common(1)[0]
 `,
       visibleTests: [
         test(
           'o item mais pedido',
-          [['coxinha', 'pastel', 'coxinha', 'suco']],
-          'coxinha',
+          [['pizza', 'taco', 'pizza', 'juice']],
+          'pizza',
         ),
         test('lista vazia devolve None', [[]], null),
       ],
@@ -2244,8 +2254,8 @@ def mais_comum(itens):
         test('um único pedido', [['açaí']], 'açaí'),
         test(
           'empate fica com quem apareceu primeiro',
-          [['suco', 'café', 'café', 'suco']],
-          'suco',
+          [['juice', 'café', 'café', 'juice']],
+          'juice',
         ),
         test('o mais comum aparece no fim', [['a', 'b', 'b', 'b']], 'b'),
         test('todos aparecem uma vez', [['x', 'y', 'z']], 'x'),
@@ -2257,14 +2267,14 @@ def mais_comum(itens):
     title: 'Revisão final',
     minutes: 8,
     practices: [
-      'py.fatiamento',
-      'py.lacos',
-      'py.listas',
-      'py.tuplas',
-      'py.dicionarios',
-      'py.conjuntos',
+      'py.slicing',
+      'py.loops',
+      'py.lists',
+      'py.tuples',
+      'py.dictionaries',
+      'py.sets',
       'py.comprehensions',
-      'py.excecoes',
+      'py.exceptions',
     ],
     content: [
       p(
@@ -2382,10 +2392,10 @@ print(a + b + c)`,
     baseXp: 60,
     baseCoins: 30,
     practices: [
-      'py.dicionarios',
+      'py.dictionaries',
       'py.comprehensions',
-      'py.listas',
-      'prog.decomposicao',
+      'py.lists',
+      'prog.decomposition',
     ],
     content: [
       p(
@@ -2393,83 +2403,83 @@ print(a + b + c)`,
       ),
       code(
         'python',
-        `alunos = [
-    {"nome": "Bia", "notas": [8, 6, 10]},
-    {"nome": "Ana", "notas": [9, 9, 9]},
-    {"nome": "Caio", "notas": [5, 4, 6]},
+        `students = [
+    {"name": "Bia", "scores": [8, 6, 10]},
+    {"name": "Ana", "scores": [9, 9, 9]},
+    {"name": "Caio", "scores": [5, 4, 6]},
 ]`,
       ),
       p(
-        'Complete `resumo_da_turma` para devolver um dicionário com três chaves:',
+        'Complete `class_summary` para devolver um dicionário com três chaves:',
       ),
       ul(
-        '`"aprovados"`: lista com os nomes de quem tem **média 6 ou mais**, em ordem alfabética.',
-        '`"reprovados"`: lista com os nomes dos demais, em ordem alfabética.',
-        '`"melhor"`: o nome de quem tem a maior média. Em caso de empate, vale quem aparece primeiro na lista de alunos. Para uma turma vazia, `None`.',
+        '`"passed"` (aprovados): lista com os nomes de quem tem **média 6 ou mais**, em ordem alfabética.',
+        '`"failed"` (reprovados): lista com os nomes dos demais, em ordem alfabética.',
+        '`"best"` (melhor): o nome de quem tem a maior média. Em caso de empate, vale quem aparece primeiro na lista de alunos. Para uma turma vazia, `None`.',
       ),
       code(
         'python',
-        `resumo_da_turma(alunos)
-# {"aprovados": ["Ana", "Bia"], "reprovados": ["Caio"], "melhor": "Ana"}`,
+        `class_summary(students)
+# {"passed": ["Ana", "Bia"], "failed": ["Caio"], "best": "Ana"}`,
       ),
       p(
         'Todo aluno tem pelo menos uma nota, e as notas vão de 0 a 10. A média é a soma das notas dividida pela quantidade.',
       ),
       tip(
-        'Decomponha antes de escrever. Uma função auxiliar `media(notas)`, declarada acima da principal, resolve a conta que se repete; depois, cada chave do resultado vira um problema pequeno.',
+        'Decomponha antes de escrever. Uma função auxiliar `average(scores)`, declarada acima da principal, resolve a conta que se repete; depois, cada chave do resultado vira um problema pequeno.',
       ),
     ],
     exercise: {
       language: 'python',
-      entryFunction: 'resumo_da_turma',
-      starterCode: `def resumo_da_turma(alunos):
+      entryFunction: 'class_summary',
+      starterCode: `def class_summary(students):
     # 1. calcule a média de cada aluno
     # 2. separe aprovados e reprovados, em ordem alfabética
     # 3. descubra quem tem a maior média
     pass
 `,
-      solutionCode: `def media(notas):
-    return sum(notas) / len(notas)
+      solutionCode: `def average(scores):
+    return sum(scores) / len(scores)
 
 
-def resumo_da_turma(alunos):
-    aprovados = [a["nome"] for a in alunos if media(a["notas"]) >= 6]
-    reprovados = [a["nome"] for a in alunos if media(a["notas"]) < 6]
+def class_summary(students):
+    passed = [s["name"] for s in students if average(s["scores"]) >= 6]
+    failed = [s["name"] for s in students if average(s["scores"]) < 6]
 
-    melhor = None
-    maior_media = -1
-    for aluno in alunos:
-        media_do_aluno = media(aluno["notas"])
-        if media_do_aluno > maior_media:
-            melhor = aluno["nome"]
-            maior_media = media_do_aluno
+    best = None
+    best_average = -1
+    for student in students:
+        student_average = average(student["scores"])
+        if student_average > best_average:
+            best = student["name"]
+            best_average = student_average
 
     return {
-        "aprovados": sorted(aprovados),
-        "reprovados": sorted(reprovados),
-        "melhor": melhor,
+        "passed": sorted(passed),
+        "failed": sorted(failed),
+        "best": best,
     }
 `,
-      wrongCode: `def media(notas):
-    return sum(notas) / len(notas)
+      wrongCode: `def average(scores):
+    return sum(scores) / len(scores)
 
 
-def resumo_da_turma(alunos):
-    aprovados = [a["nome"] for a in alunos if media(a["notas"]) > 6]
-    reprovados = [a["nome"] for a in alunos if media(a["notas"]) <= 6]
+def class_summary(students):
+    passed = [s["name"] for s in students if average(s["scores"]) > 6]
+    failed = [s["name"] for s in students if average(s["scores"]) <= 6]
 
-    melhor = None
-    maior_media = -1
-    for aluno in alunos:
-        media_do_aluno = media(aluno["notas"])
-        if media_do_aluno > maior_media:
-            melhor = aluno["nome"]
-            maior_media = media_do_aluno
+    best = None
+    best_average = -1
+    for student in students:
+        student_average = average(student["scores"])
+        if student_average > best_average:
+            best = student["name"]
+            best_average = student_average
 
     return {
-        "aprovados": sorted(aprovados),
-        "reprovados": sorted(reprovados),
-        "melhor": melhor,
+        "passed": sorted(passed),
+        "failed": sorted(failed),
+        "best": best,
     }
 `,
       visibleTests: [
@@ -2477,80 +2487,72 @@ def resumo_da_turma(alunos):
           'turma com aprovados e reprovados',
           [
             [
-              { nome: 'Bia', notas: [8, 6, 10] },
-              { nome: 'Ana', notas: [9, 9, 9] },
-              { nome: 'Caio', notas: [5, 4, 6] },
+              { name: 'Bia', scores: [8, 6, 10] },
+              { name: 'Ana', scores: [9, 9, 9] },
+              { name: 'Caio', scores: [5, 4, 6] },
             ],
           ],
-          { aprovados: ['Ana', 'Bia'], reprovados: ['Caio'], melhor: 'Ana' },
+          { passed: ['Ana', 'Bia'], failed: ['Caio'], best: 'Ana' },
         ),
-        test('turma vazia', [[]], {
-          aprovados: [],
-          reprovados: [],
-          melhor: null,
-        }),
+        test('turma vazia', [[]], { passed: [], failed: [], best: null }),
       ],
       hiddenTests: [
         test(
           'média exatamente 6 aprova',
           [
             [
-              { nome: 'Davi', notas: [5, 7] },
-              { nome: 'Eva', notas: [6, 5] },
+              { name: 'Davi', scores: [5, 7] },
+              { name: 'Eva', scores: [6, 5] },
             ],
           ],
-          { aprovados: ['Davi'], reprovados: ['Eva'], melhor: 'Davi' },
+          { passed: ['Davi'], failed: ['Eva'], best: 'Davi' },
         ),
         test(
           'empate na maior média fica com quem aparece primeiro',
           [
             [
-              { nome: 'Lia', notas: [7, 7] },
-              { nome: 'Gabi', notas: [8, 6] },
-              { nome: 'Hugo', notas: [6, 8] },
+              { name: 'Lia', scores: [7, 7] },
+              { name: 'Gabi', scores: [8, 6] },
+              { name: 'Hugo', scores: [6, 8] },
             ],
           ],
-          { aprovados: ['Gabi', 'Hugo', 'Lia'], reprovados: [], melhor: 'Lia' },
+          { passed: ['Gabi', 'Hugo', 'Lia'], failed: [], best: 'Lia' },
         ),
         test(
           'todos reprovados ainda têm um melhor',
           [
             [
-              { nome: 'Rui', notas: [2, 3] },
-              { nome: 'Nina', notas: [5] },
+              { name: 'Rui', scores: [2, 3] },
+              { name: 'Nina', scores: [5] },
             ],
           ],
-          { aprovados: [], reprovados: ['Nina', 'Rui'], melhor: 'Nina' },
+          { passed: [], failed: ['Nina', 'Rui'], best: 'Nina' },
         ),
-        test('um aluno com uma nota só', [[{ nome: 'Zeca', notas: [10] }]], {
-          aprovados: ['Zeca'],
-          reprovados: [],
-          melhor: 'Zeca',
+        test('um aluno com uma nota só', [[{ name: 'Zeca', scores: [10] }]], {
+          passed: ['Zeca'],
+          failed: [],
+          best: 'Zeca',
         }),
         test(
           'todas as notas são zero',
           [
             [
-              { nome: 'Tom', notas: [0, 0] },
-              { nome: 'Bel', notas: [0] },
+              { name: 'Tom', scores: [0, 0] },
+              { name: 'Bel', scores: [0] },
             ],
           ],
-          { aprovados: [], reprovados: ['Bel', 'Tom'], melhor: 'Tom' },
+          { passed: [], failed: ['Bel', 'Tom'], best: 'Tom' },
         ),
         test(
           'alunos com quantidades diferentes de notas',
           [
             [
-              { nome: 'Iva', notas: [10, 2] },
-              { nome: 'Otto', notas: [7, 7, 7, 7] },
-              { nome: 'Caco', notas: [9] },
+              { name: 'Iva', scores: [10, 2] },
+              { name: 'Otto', scores: [7, 7, 7, 7] },
+              { name: 'Caco', scores: [9] },
             ],
           ],
-          {
-            aprovados: ['Caco', 'Iva', 'Otto'],
-            reprovados: [],
-            melhor: 'Caco',
-          },
+          { passed: ['Caco', 'Iva', 'Otto'], failed: [], best: 'Caco' },
         ),
       ],
     },
@@ -2558,13 +2560,13 @@ def resumo_da_turma(alunos):
 );
 
 export default course({
-  slug: 'python-fundamentos',
+  slug: 'python-fundamentals',
   title: 'Python: Fundamentos',
   description:
     'Você já sabe o que são variáveis, condições, laços e funções. Agora aprenda a escrevê-los em Python e domine o que a linguagem tem de próprio: indentação, f-strings, fatiamento, tuplas, dicionários, conjuntos, compreensões de lista, exceções e a biblioteca padrão. Lições curtas, com exercícios corrigidos na hora.',
   difficulty: 2,
-  categories: ['programacao'],
-  prerequisites: ['logica-de-programacao-com-javascript'],
+  categories: ['programming'],
+  prerequisites: ['programming-logic-with-javascript'],
   audience:
     'Quem concluiu Lógica de Programação com JavaScript, ou já programa em outra linguagem, e quer escrever Python do jeito que a comunidade escreve.',
   outcomes: [

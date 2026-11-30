@@ -25,7 +25,7 @@ import {
   tip,
   ul,
   warn,
-} from '../lib/blocks.mjs';
+} from '../../lib/blocks.mjs';
 
 // ─── Módulo 1 — Como a IA escreve código ───────────────────────────────────
 
@@ -36,8 +36,8 @@ const comoAIaEscreve = module(
   reading({
     title: 'O que é um modelo de linguagem',
     minutes: 5,
-    teaches: ['ia.llm'],
-    requires: ['prog.algoritmo'],
+    teaches: ['ai.llm'],
+    requires: ['prog.algorithm'],
     content: [
       h2('Um autocompletar muito treinado'),
       p(
@@ -98,8 +98,8 @@ const comoAIaEscreve = module(
   reading({
     title: 'Contexto: o que o modelo enxerga',
     minutes: 5,
-    teaches: ['ia.contexto'],
-    requires: ['ia.llm'],
+    teaches: ['ai.context'],
+    requires: ['ai.llm'],
     content: [
       h2('Mesmo modelo, respostas opostas'),
       p(
@@ -162,8 +162,8 @@ const comoAIaEscreve = module(
   reading({
     title: 'Onde a IA erra',
     minutes: 5,
-    teaches: ['ia.limites'],
-    requires: ['ia.llm'],
+    teaches: ['ai.limits'],
+    requires: ['ai.llm'],
     content: [
       h2('O método que nunca existiu'),
       p(
@@ -224,8 +224,8 @@ const comoAIaEscreve = module(
   reading({
     title: 'Quando usar e quando não usar',
     minutes: 5,
-    teaches: ['ia.casos-de-uso'],
-    requires: ['ia.limites'],
+    teaches: ['ai.use-cases'],
+    requires: ['ai.limits'],
     content: [
       h2('A mesma ferramenta, duas tardes'),
       p(
@@ -302,7 +302,7 @@ const comoAIaEscreve = module(
   quizLesson({
     title: 'Revisão: como a IA funciona',
     minutes: 6,
-    practices: ['ia.llm', 'ia.contexto', 'ia.limites', 'ia.casos-de-uso'],
+    practices: ['ai.llm', 'ai.context', 'ai.limits', 'ai.use-cases'],
     content: [
       p(
         'Seis situações do dia a dia. Em cada uma, pense no que o modelo tem na frente dele e no que você consegue conferir.',
@@ -399,8 +399,8 @@ const prompts = module(
   reading({
     title: 'Anatomia de um bom prompt',
     minutes: 6,
-    teaches: ['ia.prompt-estrutura'],
-    requires: ['ia.contexto'],
+    teaches: ['ai.prompt-structure'],
+    requires: ['ai.context'],
     content: [
       h2('Dois pedidos, a mesma necessidade'),
       p(
@@ -482,7 +482,7 @@ const prompts = module(
   aiPrompt({
     title: 'Escreva um prompt para gerar uma função',
     minutes: 8,
-    practices: ['ia.prompt-estrutura'],
+    practices: ['ai.prompt-structure'],
     content: [
       p(
         'Agora quem escreve o prompt é você. Você **não** vai escrever a função: vai escrever o pedido que enviaria a um assistente de IA.',
@@ -545,8 +545,8 @@ const prompts = module(
   reading({
     title: 'Exemplos valem mais que adjetivos',
     minutes: 5,
-    teaches: ['ia.few-shot'],
-    requires: ['ia.prompt-estrutura'],
+    teaches: ['ai.few-shot'],
+    requires: ['ai.prompt-structure'],
     content: [
       h2('Três tentativas'),
       p(
@@ -605,8 +605,8 @@ const prompts = module(
   reading({
     title: 'Conversar é iterar',
     minutes: 5,
-    teaches: ['ia.iteracao'],
-    requires: ['ia.prompt-estrutura', 'prog.decomposicao'],
+    teaches: ['ai.iteration'],
+    requires: ['ai.prompt-structure', 'prog.decomposition'],
     content: [
       h2('Cinco versões, nenhuma boa'),
       p(
@@ -671,7 +671,7 @@ const prompts = module(
   aiPrompt({
     title: 'Melhore um prompt ruim',
     minutes: 8,
-    practices: ['ia.prompt-estrutura', 'ia.few-shot'],
+    practices: ['ai.prompt-structure', 'ai.few-shot'],
     content: [
       p(
         'Um colega enviou este pedido a um assistente e reclamou que "a IA só devolve bobagem":',
@@ -738,8 +738,8 @@ const prompts = module(
   reading({
     title: 'Peça explicações, não só respostas',
     minutes: 5,
-    teaches: ['ia.explicar-codigo'],
-    requires: ['ia.iteracao', 'js.map-filter', 'prog.teste-de-mesa'],
+    teaches: ['ai.explain-code'],
+    requires: ['ai.iteration', 'js.map-filter', 'prog.tracing'],
     content: [
       h2('Uma linha que ninguém explicou'),
       p('A Paula encontrou esta linha em um projeto que acabou de assumir:'),
@@ -804,8 +804,8 @@ const programando = module(
   reading({
     title: 'Código gerado é código não revisado',
     minutes: 6,
-    teaches: ['ia.revisao-de-codigo-gerado'],
-    requires: ['ia.limites', 'prog.teste-de-mesa', 'js.for-of'],
+    teaches: ['ai.reviewing-generated-code'],
+    requires: ['ai.limits', 'prog.tracing', 'js.for-of'],
     content: [
       h2('Roda, não dá erro e está errado'),
       p(
@@ -868,28 +868,56 @@ const programando = module(
   exercise({
     title: 'Revise o código da IA: média',
     minutes: 7,
-    practices: ['ia.revisao-de-codigo-gerado', 'js.arrays', 'js.for'],
+    practices: ['ai.reviewing-generated-code', 'js.arrays', 'js.for'],
     content: [
       p(
-        'Você pediu a um assistente: "crie uma função `media(notas)` que devolve a média de uma lista de notas; **se a lista estiver vazia, devolve 0**". O código que ele gerou está no editor.',
+        'Você pediu a um assistente: "crie uma função `average(grades)` que devolve a média de uma lista de notas; **se a lista estiver vazia, devolve 0**". O código que ele gerou está no editor.',
       ),
       p(
         'Revise com o checklist da lição anterior, encontre o caso em que o código não cumpre o pedido e corrija.',
       ),
-      code('javascript', 'media([6, 8, 10]);  // 8\nmedia([]);          // 0'),
+      code(
+        'javascript',
+        'average([6, 8, 10]);  // 8\naverage([]);          // 0',
+      ),
       tip(
-        'Faça o teste de mesa com a lista vazia: quanto valem `soma` e `notas.length` quando a função chega à última linha?',
+        'Faça o teste de mesa com a lista vazia: quanto valem `sum` e `grades.length` quando a função chega à última linha?',
       ),
     ],
     exercise: {
       language: 'javascript',
-      entryFunction: 'media',
-      starterCode:
-        '// Código gerado pela IA. Ele passa em alguns testes, mas não em todos.\nfunction media(notas) {\n  let soma = 0;\n  for (let i = 0; i < notas.length; i++) {\n    soma = soma + notas[i];\n  }\n  return soma / notas.length;\n}\n',
-      solutionCode:
-        'function media(notas) {\n  if (notas.length === 0) {\n    return 0;\n  }\n  let soma = 0;\n  for (let i = 0; i < notas.length; i++) {\n    soma = soma + notas[i];\n  }\n  return soma / notas.length;\n}\n',
-      wrongCode:
-        'function media(notas) {\n  if (notas.length <= 1) {\n    return 0;\n  }\n  let soma = 0;\n  for (let i = 0; i < notas.length; i++) {\n    soma = soma + notas[i];\n  }\n  return soma / notas.length;\n}\n',
+      entryFunction: 'average',
+      starterCode: `// Código gerado pela IA. Ele passa em alguns testes, mas não em todos.
+function average(grades) {
+  let sum = 0;
+  for (let i = 0; i < grades.length; i++) {
+    sum = sum + grades[i];
+  }
+  return sum / grades.length;
+}
+`,
+      solutionCode: `function average(grades) {
+  if (grades.length === 0) {
+    return 0;
+  }
+  let sum = 0;
+  for (let i = 0; i < grades.length; i++) {
+    sum = sum + grades[i];
+  }
+  return sum / grades.length;
+}
+`,
+      wrongCode: `function average(grades) {
+  if (grades.length <= 1) {
+    return 0;
+  }
+  let sum = 0;
+  for (let i = 0; i < grades.length; i++) {
+    sum = sum + grades[i];
+  }
+  return sum / grades.length;
+}
+`,
       visibleTests: [
         test('média de três notas', [[6, 8, 10]], 8),
         test('lista vazia devolve 0', [[]], 0),
@@ -907,21 +935,21 @@ const programando = module(
     title: 'Revise o código da IA: desconto',
     minutes: 8,
     practices: [
-      'ia.revisao-de-codigo-gerado',
-      'js.condicionais',
-      'js.operadores-logicos',
+      'ai.reviewing-generated-code',
+      'js.conditionals',
+      'js.logical-operators',
     ],
     content: [
       p('Esta é a especificação que foi enviada ao assistente:'),
       ul(
-        '`aplicarDesconto(total, cupom)` recebe o total da compra em reais (um número inteiro) e o código do cupom (uma string), e devolve o total a pagar.',
-        'Cupom `"VALE10"`: desconta 10 reais em compras **a partir de 50 reais** (50 também vale).',
-        'Cupom `"VALE30"`: desconta 30 reais em compras **a partir de 100 reais** (100 também vale).',
+        '`applyDiscount(total, cupom)` recebe o total da compra em reais (um número inteiro) e o código do cupom (uma string), e devolve o total a pagar.',
+        'Cupom `"SAVE10"`: desconta 10 reais em compras **a partir de 50 reais** (50 também vale).',
+        'Cupom `"SAVE30"`: desconta 30 reais em compras **a partir de 100 reais** (100 também vale).',
         'Qualquer outro cupom, ou compra abaixo do mínimo: devolve o total sem alteração.',
       ),
       code(
         'javascript',
-        'aplicarDesconto(80, "VALE10");  // 70\naplicarDesconto(40, "VALE10");  // 40',
+        'applyDiscount(80, "SAVE10");  // 70\napplyDiscount(40, "SAVE10");  // 40',
       ),
       p(
         'O código gerado está no editor e passa nos testes visíveis. Mesmo assim, descumpre a especificação em um caso. Compare o código com cada regra, encontre a diferença e corrija.',
@@ -932,24 +960,49 @@ const programando = module(
     ],
     exercise: {
       language: 'javascript',
-      entryFunction: 'aplicarDesconto',
-      starterCode:
-        "// Código gerado pela IA. Ele passa nos testes visíveis, mas não cumpre toda a especificação.\nfunction aplicarDesconto(total, cupom) {\n  if (cupom === 'VALE10' && total > 50) {\n    return total - 10;\n  }\n  if (cupom === 'VALE30' && total >= 100) {\n    return total - 30;\n  }\n  return total;\n}\n",
-      solutionCode:
-        "function aplicarDesconto(total, cupom) {\n  if (cupom === 'VALE10' && total >= 50) {\n    return total - 10;\n  }\n  if (cupom === 'VALE30' && total >= 100) {\n    return total - 30;\n  }\n  return total;\n}\n",
-      wrongCode:
-        "function aplicarDesconto(total, cupom) {\n  if (cupom === 'VALE10') {\n    return total - 10;\n  }\n  if (cupom === 'VALE30' && total >= 100) {\n    return total - 30;\n  }\n  return total;\n}\n",
+      entryFunction: 'applyDiscount',
+      starterCode: `// Código gerado pela IA. Ele passa nos testes visíveis, mas não cumpre toda a especificação.
+function applyDiscount(total, coupon) {
+  if (coupon === 'SAVE10' && total > 50) {
+    return total - 10;
+  }
+  if (coupon === 'SAVE30' && total >= 100) {
+    return total - 30;
+  }
+  return total;
+}
+`,
+      solutionCode: `function applyDiscount(total, coupon) {
+  if (coupon === 'SAVE10' && total >= 50) {
+    return total - 10;
+  }
+  if (coupon === 'SAVE30' && total >= 100) {
+    return total - 30;
+  }
+  return total;
+}
+`,
+      wrongCode: `function applyDiscount(total, coupon) {
+  if (coupon === 'SAVE10') {
+    return total - 10;
+  }
+  if (coupon === 'SAVE30' && total >= 100) {
+    return total - 30;
+  }
+  return total;
+}
+`,
       visibleTests: [
-        test('VALE10 em compra de 80', [80, 'VALE10'], 70),
-        test('VALE10 em compra de 40 não desconta', [40, 'VALE10'], 40),
-        test('VALE30 em compra de 200', [200, 'VALE30'], 170),
+        test('SAVE10 em compra de 80', [80, 'SAVE10'], 70),
+        test('SAVE10 em compra de 40 não desconta', [40, 'SAVE10'], 40),
+        test('SAVE30 em compra de 200', [200, 'SAVE30'], 170),
       ],
       hiddenTests: [
-        test('VALE10 em compra de exatamente 50', [50, 'VALE10'], 40),
-        test('VALE10 em compra de 49 não desconta', [49, 'VALE10'], 49),
-        test('VALE30 em compra de exatamente 100', [100, 'VALE30'], 70),
-        test('VALE30 em compra de 99 não desconta', [99, 'VALE30'], 99),
-        test('cupom desconhecido não desconta', [120, 'VALE50'], 120),
+        test('SAVE10 em compra de exatamente 50', [50, 'SAVE10'], 40),
+        test('SAVE10 em compra de 49 não desconta', [49, 'SAVE10'], 49),
+        test('SAVE30 em compra de exatamente 100', [100, 'SAVE30'], 70),
+        test('SAVE30 em compra de 99 não desconta', [99, 'SAVE30'], 99),
+        test('cupom desconhecido não desconta', [120, 'SAVE50'], 120),
         test('cupom vazio não desconta', [60, ''], 60),
       ],
     },
@@ -958,8 +1011,8 @@ const programando = module(
   reading({
     title: 'Testes como especificação',
     minutes: 6,
-    teaches: ['ia.testes'],
-    requires: ['ia.revisao-de-codigo-gerado'],
+    teaches: ['ai.tests'],
+    requires: ['ai.reviewing-generated-code'],
     content: [
       h2('Cinco testes, todos verdes'),
       p(
@@ -1026,20 +1079,20 @@ const programando = module(
   exercise({
     title: 'Implemente a partir dos testes',
     minutes: 9,
-    practices: ['ia.testes', 'js.strings', 'js.condicionais'],
+    practices: ['ai.tests', 'js.strings', 'js.conditionals'],
     content: [
       p(
-        'Desta vez a especificação chega como uma tabela de casos, do jeito que você prepararia antes de pedir o código a um assistente. Implemente `formatarTelefone(digitos)` para que todos os casos passem.',
+        'Desta vez a especificação chega como uma tabela de casos, do jeito que você prepararia antes de pedir o código a um assistente. Implemente `formatPhone(digits)` para que todos os casos passem.',
       ),
       table(
         ['Chamada', 'Resultado esperado'],
-        ['`formatarTelefone("11912345678")`', '`"(11) 91234-5678"`'],
-        ['`formatarTelefone("1112345678")`', '`"(11) 1234-5678"`'],
-        ['`formatarTelefone("123")`', '`""`'],
-        ['`formatarTelefone("")`', '`""`'],
+        ['`formatPhone("5551234567")`', '`"(555) 123-4567"`'],
+        ['`formatPhone("1234567")`', '`"123-4567"`'],
+        ['`formatPhone("123")`', '`""`'],
+        ['`formatPhone("")`', '`""`'],
       ),
       p(
-        'Em palavras: com **11 dígitos**, o formato é o DDD entre parênteses, um espaço, cinco dígitos, hífen e quatro dígitos. Com **10 dígitos**, é o DDD, um espaço, quatro dígitos, hífen e quatro dígitos. Com qualquer outra quantidade, a função devolve uma string vazia. A entrada contém apenas dígitos.',
+        'Em palavras: com **10 dígitos**, o formato é o código de área (os três primeiros dígitos) entre parênteses, um espaço, três dígitos, hífen e quatro dígitos. Com **7 dígitos** (um número local, sem código de área), são três dígitos, hífen e quatro dígitos. Com qualquer outra quantidade, a função devolve uma string vazia. A entrada contém apenas dígitos. O formato segue o padrão de telefones dos Estados Unidos; a lógica é a mesma de formatar um número com DDD.',
       ),
       tip(
         'Lembrete: `texto.slice(inicio, fim)` devolve o trecho que vai da posição `inicio` até a posição anterior a `fim`. `"abcdef".slice(0, 2)` devolve `"ab"`.',
@@ -1047,24 +1100,49 @@ const programando = module(
     ],
     exercise: {
       language: 'javascript',
-      entryFunction: 'formatarTelefone',
-      starterCode:
-        'function formatarTelefone(digitos) {\n  // 11 dígitos: "(DD) NNNNN-NNNN"\n  // 10 dígitos: "(DD) NNNN-NNNN"\n  // qualquer outra quantidade: ""\n}\n',
-      solutionCode:
-        "function formatarTelefone(digitos) {\n  const ddd = digitos.slice(0, 2);\n  if (digitos.length === 11) {\n    return '(' + ddd + ') ' + digitos.slice(2, 7) + '-' + digitos.slice(7, 11);\n  }\n  if (digitos.length === 10) {\n    return '(' + ddd + ') ' + digitos.slice(2, 6) + '-' + digitos.slice(6, 10);\n  }\n  return '';\n}\n",
-      wrongCode:
-        "function formatarTelefone(digitos) {\n  const ddd = digitos.slice(0, 2);\n  if (digitos.length === 11) {\n    return '(' + ddd + ') ' + digitos.slice(2, 7) + '-' + digitos.slice(7, 11);\n  }\n  return '(' + ddd + ') ' + digitos.slice(2, 6) + '-' + digitos.slice(6, 10);\n}\n",
+      entryFunction: 'formatPhone',
+      starterCode: `function formatPhone(digits) {
+  // 10 dígitos: "(AAA) NNN-NNNN"
+  // 7 dígitos: "NNN-NNNN"
+  // qualquer outra quantidade: ""
+}
+`,
+      solutionCode: `function formatPhone(digits) {
+  if (digits.length === 10) {
+    return '(' + digits.slice(0, 3) + ') ' + digits.slice(3, 6) + '-' + digits.slice(6, 10);
+  }
+  if (digits.length === 7) {
+    return digits.slice(0, 3) + '-' + digits.slice(3, 7);
+  }
+  return '';
+}
+`,
+      wrongCode: `function formatPhone(digits) {
+  if (digits.length === 10) {
+    return '(' + digits.slice(0, 3) + ') ' + digits.slice(3, 6) + '-' + digits.slice(6, 10);
+  }
+  return digits.slice(0, 3) + '-' + digits.slice(3, 7);
+}
+`,
       visibleTests: [
-        test('celular com 11 dígitos', ['11912345678'], '(11) 91234-5678'),
-        test('fixo com 10 dígitos', ['1112345678'], '(11) 1234-5678'),
+        test(
+          '10 dígitos, com código de área',
+          ['5551234567'],
+          '(555) 123-4567',
+        ),
+        test('7 dígitos, número local', ['1234567'], '123-4567'),
         test('poucos dígitos devolve vazio', ['123'], ''),
       ],
       hiddenTests: [
         test('string vazia devolve vazio', [''], ''),
-        test('outro celular, com DDD 85', ['85987654321'], '(85) 98765-4321'),
-        test('outro fixo, com DDD 21', ['2133334444'], '(21) 3333-4444'),
-        test('9 dígitos devolve vazio', ['912345678'], ''),
-        test('12 dígitos devolve vazio', ['551191234567'], ''),
+        test(
+          'outro número de 10 dígitos, código de área 212',
+          ['2125550199'],
+          '(212) 555-0199',
+        ),
+        test('outro número de 7 dígitos', ['5550142'], '555-0142'),
+        test('9 dígitos devolve vazio', ['555123456'], ''),
+        test('11 dígitos devolve vazio', ['15551234567'], ''),
       ],
     },
   }),
@@ -1072,8 +1150,8 @@ const programando = module(
   reading({
     title: 'Depurando com a IA',
     minutes: 6,
-    teaches: ['ia.depuracao'],
-    requires: ['ia.contexto', 'prog.leitura-de-erros'],
+    teaches: ['ai.debugging'],
+    requires: ['ai.context', 'prog.reading-errors'],
     content: [
       h2('Dois pedidos de ajuda'),
       p('Duas pessoas pedem ajuda a um assistente com o mesmo problema.'),
@@ -1133,7 +1211,7 @@ const programando = module(
   aiPrompt({
     title: 'Peça ajuda para depurar',
     minutes: 8,
-    practices: ['ia.depuracao', 'ia.prompt-estrutura'],
+    practices: ['ai.debugging', 'ai.prompt-structure'],
     content: [
       p(
         'Você está montando um relatório de pedidos. Este código deveria devolver os nomes dos clientes:',
@@ -1206,8 +1284,8 @@ const responsabilidade = module(
   reading({
     title: 'Segredos, dados e segurança',
     minutes: 6,
-    teaches: ['ia.seguranca'],
-    requires: ['ia.casos-de-uso'],
+    teaches: ['ai.security'],
+    requires: ['ai.use-cases'],
     content: [
       h2('Resolvido em um minuto'),
       p(
@@ -1270,8 +1348,8 @@ const responsabilidade = module(
   reading({
     title: 'De quem é esse código?',
     minutes: 6,
-    teaches: ['ia.licencas'],
-    requires: ['ia.limites'],
+    teaches: ['ai.licenses'],
+    requires: ['ai.limits'],
     content: [
       h2('Uma letra a mais'),
       p(
@@ -1333,8 +1411,8 @@ const responsabilidade = module(
   reading({
     title: 'Use IA sem parar de aprender',
     minutes: 5,
-    teaches: ['ia.aprendizado'],
-    requires: ['ia.explicar-codigo'],
+    teaches: ['ai.learning'],
+    requires: ['ai.explain-code'],
     content: [
       h2('Notas ótimas, quadro em branco'),
       p(
@@ -1392,7 +1470,7 @@ const responsabilidade = module(
   scenarioLesson({
     title: 'O atalho arriscado',
     minutes: 7,
-    practices: ['ia.seguranca'],
+    practices: ['ai.security'],
     content: [
       p(
         'Quinta-feira, 17h40. Um relatório que roda toda noite começou a falhar em produção, e a correção precisa sair hoje. Rafa, seu colega de time, chama você até a mesa dele.',
@@ -1401,104 +1479,104 @@ const responsabilidade = module(
     ],
     scenario: scenario(
       node(
-        'inicio',
+        'start',
         'Rafa, colega de time',
         'Achei um jeito rápido de resolver. Exportei a tabela de clientes da produção, com nome, CPF e e-mail, e vou colar no chat de IA que eu uso em casa, junto com o script. A chave da API está dentro do script, mas depois eu apago a conversa. Em dois minutos ele acha o defeito. Beleza?',
         end(
           'Beleza. O prazo é hoje, depois a gente pensa nisso.',
           'Dados de clientes expostos',
-          'fimVazou',
+          'endLeaked',
           'bad',
         ),
         go(
           'Espera um pouco. O que exatamente o assistente precisa ver para achar esse defeito?',
-          'entender',
+          'understand',
         ),
         go(
           'Isso é vazamento de dados. Vou avisar a gestora agora.',
-          'confronto',
+          'confront',
         ),
       ),
       node(
-        'confronto',
+        'confront',
         'Rafa, colega de time',
         'Sério? Eu ainda não colei nada. Estou tentando resolver um problema que é do time inteiro e você quer me denunciar? Tá bom. Então resolve você.',
         end(
           'Manter a posição e ir falar com a gestora',
           'Risco evitado, parceria perdida',
-          'fimDenuncia',
+          'endReported',
           'ok',
         ),
         go(
           'Você tem razão, comecei mal. O risco é real, mas deixa eu ajudar a achar um caminho seguro.',
-          'entender',
+          'understand',
         ),
       ),
       node(
-        'entender',
+        'understand',
         'Rafa, colega de time',
         'O script quebra em algumas linhas do arquivo, e eu não sei em quais. A IA só precisa ver o formato dos dados e o código. Mas montar um exemplo na mão leva tempo, e tempo é o que eu não tenho.',
         go(
           'Montar juntos três linhas inventadas no mesmo formato e trocar a chave por um texto qualquer',
-          'confissao',
+          'confession',
         ),
         end(
           'Trocar só os nomes por "Cliente 1", "Cliente 2" e mandar o resto como está',
           'Anonimização pela metade',
-          'fimMetade',
+          'endHalf',
           'bad',
         ),
         end(
           'Sugerir que ele mande de casa, pela conta pessoal, fora da rede da empresa',
           'Mesmo vazamento, mais escondido',
-          'fimEscondido',
+          'endHidden',
           'bad',
         ),
       ),
       node(
-        'confissao',
+        'confession',
         'Rafa, colega de time',
         'Deu certo. Com o exemplo falso, o assistente apontou na hora: o script quebra quando o e-mail vem vazio. Já corrigi. Só que preciso contar uma coisa. Hoje cedo, antes de falar com você, eu colei o script em outra conversa. Com a chave da API dentro.',
         end(
           'Apagar aquela conversa e não tocar mais no assunto',
           'Chave continua exposta',
-          'fimApagou',
+          'endDeleted',
           'bad',
         ),
         end(
           'Avisar quem cuida da API, revogar a chave, gerar outra e ver o que a política da empresa pede',
           'Incidente contido',
-          'fimBom',
+          'endGood',
           'good',
         ),
       ),
       closing(
-        'fimVazou',
+        'endLeaked',
         'Narrador',
         'O defeito foi corrigido antes das 18h. Mas os dados pessoais de milhares de clientes e uma chave de API ativa agora estão em um serviço externo, em uma conta pessoal, sem contrato com a empresa. Apagar a conversa não garante que o conteúdo saiu dos servidores. A empresa pode ter de comunicar o incidente, e você sabia e concordou. O prazo era de hoje; a exposição não tem data para acabar. E o assistente nem precisava dos dados reais para achar o defeito.',
       ),
       closing(
-        'fimDenuncia',
+        'endReported',
         'Narrador',
         'Os dados não saíram da empresa, e isso importa. Mas Rafa ainda não tinha feito nada, e a pergunta que evitaria o problema levava dez segundos. O defeito continua sem solução, ele trabalha sozinho até tarde e, da próxima vez, dificilmente vai contar a você o que pretende fazer. Avisar a gestão é o caminho quando alguém insiste no risco ou quando o dado já saiu. Antes disso, uma pergunta costuma resolver mais do que uma acusação.',
       ),
       closing(
-        'fimMetade',
+        'endHalf',
         'Narrador',
         'Os nomes sumiram, mas CPF e e-mail identificam uma pessoa tão bem quanto o nome, e a chave da API foi junto. Anonimizar não é trocar uma coluna: é garantir que nenhum campo aponte para alguém de verdade. Para achar o defeito, três linhas inventadas no mesmo formato teriam bastado, sem expor ninguém.',
       ),
       closing(
-        'fimEscondido',
+        'endHidden',
         'Narrador',
         'O dado é o mesmo e o destino é o mesmo; só mudou quem consegue ver o que aconteceu. Fora da rede da empresa, ninguém pode ajudar a conter o problema, e vocês dois passam a ter algo a esconder. Uma regra de segurança que atrapalha se discute com o time. Contorná-la às escondidas transforma um erro em algo bem mais difícil de explicar.',
       ),
       closing(
-        'fimApagou',
+        'endDeleted',
         'Narrador',
         'O defeito está resolvido e o dia terminou bem, por enquanto. Mas uma chave que saiu do controle da empresa deve ser tratada como comprometida: apagar a conversa na tela não garante que o texto sumiu dos servidores do serviço. Enquanto a chave valer, quem a obtiver pode usar a API em nome da empresa. Trocar a chave levaria minutos; descobrir um uso indevido pode levar meses.',
       ),
       closing(
-        'fimBom',
+        'endGood',
         'Narrador',
         'Rafa avisou a pessoa responsável pela API, a chave antiga foi revogada e uma nova entrou no lugar em poucos minutos. A política interna pedia um registro do ocorrido, e vocês fizeram. O defeito foi corrigido com um exemplo de três linhas falsas, nenhum dado de cliente saiu da empresa, e Rafa aprendeu o caminho sem ser humilhado. Repare no que funcionou: descobrir o que o assistente realmente precisava ver, dar a ele só isso, e tratar o segredo exposto como exposto, sem esperar para ver o que acontece.',
       ),
@@ -1509,17 +1587,17 @@ const responsabilidade = module(
     title: 'Revisão final',
     minutes: 8,
     practices: [
-      'ia.limites',
-      'ia.contexto',
-      'ia.casos-de-uso',
-      'ia.few-shot',
-      'ia.iteracao',
-      'ia.explicar-codigo',
-      'ia.testes',
-      'ia.depuracao',
-      'ia.seguranca',
-      'ia.licencas',
-      'ia.aprendizado',
+      'ai.limits',
+      'ai.context',
+      'ai.use-cases',
+      'ai.few-shot',
+      'ai.iteration',
+      'ai.explain-code',
+      'ai.tests',
+      'ai.debugging',
+      'ai.security',
+      'ai.licenses',
+      'ai.learning',
     ],
     content: [
       p(
@@ -1647,10 +1725,10 @@ const responsabilidade = module(
     title: 'Projeto final: seu plano de trabalho com IA',
     minutes: 15,
     practices: [
-      'ia.prompt-estrutura',
-      'ia.testes',
-      'ia.revisao-de-codigo-gerado',
-      'ia.seguranca',
+      'ai.prompt-structure',
+      'ai.tests',
+      'ai.reviewing-generated-code',
+      'ai.security',
     ],
     content: [
       p('Hora de juntar tudo. Você recebeu esta tarefa no trabalho:'),
@@ -1722,13 +1800,13 @@ const responsabilidade = module(
 );
 
 export default course({
-  slug: 'ia-para-desenvolvedores',
+  slug: 'ai-for-developers',
   title: 'IA para Desenvolvedores',
   description:
     'Programe com assistentes de IA sem abrir mão do senso crítico. Você entende como um modelo de linguagem gera código e onde ele erra, escreve prompts que funcionam, revisa e testa o que recebe, depura fornecendo contexto e protege dados e segredos. Com exercícios de código e respostas avaliadas na hora.',
   difficulty: 2,
-  categories: ['inteligencia-artificial'],
-  prerequisites: ['logica-de-programacao-com-javascript'],
+  categories: ['artificial-intelligence'],
+  prerequisites: ['programming-logic-with-javascript'],
   audience:
     'Quem já lê e escreve JavaScript básico (funções, condicionais, laços, arrays e objetos) e quer usar assistentes de IA, no chat ou no editor, para programar melhor e com critério.',
   outcomes: [

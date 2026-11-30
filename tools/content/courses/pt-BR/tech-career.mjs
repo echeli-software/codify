@@ -22,7 +22,7 @@ import {
   tip,
   ul,
   warn,
-} from '../lib/blocks.mjs';
+} from '../../lib/blocks.mjs';
 
 // ─── Módulo 1 — O mapa da área ─────────────────────────────────────────────
 

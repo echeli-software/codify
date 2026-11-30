@@ -1725,11 +1725,7 @@ git branch -d fix/total-com-cupom`,
   capstone({
     title: 'Projeto final: do bug ao merge',
     minutes: 15,
-    practices: [
-      'git.workflow',
-      'git.commit-messages',
-      'git.pull-request',
-    ],
+    practices: ['git.workflow', 'git.commit-messages', 'git.pull-request'],
     content: [
       h2('A situação'),
       p(
