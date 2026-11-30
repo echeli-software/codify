@@ -1,6 +1,7 @@
 # Launch course content
 
-The first courses of the catalog as code: one file per course in `courses/`,
+The first courses of the catalog as code: one file per course in `courses/`
+(English) plus its translations,
 written with the helpers in `lib/blocks.mjs`. The plan they add up to is
 [docs/20-launch-courses.md](../../docs/20-launch-courses.md), generated from
 these files.
@@ -12,8 +13,17 @@ node tools/scripts/seed-launch-courses.mjs --plan               # regenerate doc
 node tools/scripts/seed-launch-courses.mjs                      # create / update in the database
 ```
 
-`courses/logica-de-programacao-com-javascript.mjs` is the reference for
+`courses/programming-logic-with-javascript.mjs` is the reference for
 structure, tone and depth.
+
+## English first
+
+A course is written in English (`courses/<slug>.mjs`, the source) and then
+translated (`courses/pt-BR/<slug>.mjs`). The translation is the same course
+in another language: same modules, lessons, blocks, quiz keys, exercise
+functions and test data, rubric shape and scenario graph. Only the words
+change, and it may localise examples. Change the English file first, then
+mirror the change in every translation; the check fails when they drift.
 
 ## Rules the check enforces
 

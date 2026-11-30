@@ -4,8 +4,13 @@
  * schema, scenario graph, rubric rules, exercise verification on the code
  * runner).
  *
+ * Each course is created in its source language (English) and every
+ * translation is stored through the Translations API: course, module and
+ * lesson text, starter code and test names, AI prompts with their rubric,
+ * and scenario dialogue.
+ *
  * Idempotent and resumable. A course is found by its slug, modules and
- * lessons by their title: missing pieces are created, existing ones are
+ * lessons by their (source-language) title: missing pieces are created, existing ones are
  * brought back to the spec, the curriculum order and the free lessons are
  * set, every reference solution is verified, and the course is published
  * last. Modules or lessons that exist in the database but not in the spec
@@ -17,11 +22,13 @@ import { minutesOf } from './validate.mjs';
 
 export class SeedError extends Error {}
 
-export function createClient({ apiUrl, token }) {
+export function createClient({ apiUrl, token, locale }) {
   const base = apiUrl.replace(/\/+$/, '');
   const headers = {
     'content-type': 'application/json',
     authorization: `Bearer ${token}`,
+    // Titles are read back in the source locale: lessons are matched by title.
+    ...(locale ? { 'accept-language': locale } : {}),
   };
   async function call(method, path, body) {
     const r = await fetch(base + path, {
@@ -66,6 +73,28 @@ export function createClient({ apiUrl, token }) {
   };
 }
 
+/** Queue of translation rows, sent in batches (the API takes 200 per call). */
+export function createTranslationQueue(api) {
+  const items = [];
+  return {
+    add(entityType, entityId, locale, field, value) {
+      if (value === undefined || value === null || value === '') return;
+      items.push({
+        entityType,
+        entityId,
+        locale,
+        field,
+        value: typeof value === 'string' ? value : JSON.stringify(value),
+      });
+    },
+    async flush() {
+      // Lesson bodies are large: keep the batches small.
+      while (items.length)
+        await api.put('/admin/translations', { items: items.splice(0, 20) });
+    },
+  };
+}
+
 const lessonDoc = (course, lesson) => ({
   type: 'doc',
   version: 1,
@@ -105,6 +134,7 @@ const cleanGraph = (graph) => ({
 export async function ensureCategories(api, categories, log) {
   const { items } = await api.get('/categories?take=200');
   const ids = new Map();
+  const translations = createTranslationQueue(api);
   for (const [i, spec] of categories.entries()) {
     const body = {
       slug: spec.slug,
@@ -123,7 +153,13 @@ export async function ensureCategories(api, categories, log) {
       ids.set(spec.slug, created.id);
       log(`• category "${spec.name}" created`);
     }
+    for (const [locale, tr] of Object.entries(spec.translations ?? {})) {
+      const id = ids.get(spec.slug);
+      translations.add('CATEGORY', id, locale, 'name', tr.name);
+      translations.add('CATEGORY', id, locale, 'description', tr.description);
+    }
   }
+  await translations.flush();
   return ids;
 }
 
@@ -152,11 +188,50 @@ async function seedExercise(api, lesson, spec, opts) {
       );
     throw err;
   }
+  for (const [locale, tr] of translationsOf(spec)) {
+    const t = tr.exercise;
+    opts.translations.add(
+      'EXERCISE',
+      exercise.id,
+      locale,
+      'starterCode',
+      t.starterCode,
+    );
+    opts.translations.add('EXERCISE', exercise.id, locale, 'testNames', {
+      ...Object.fromEntries(
+        t.visibleTests.map((x, i) => [`v${i + 1}`, x.name]),
+      ),
+      ...Object.fromEntries(t.hiddenTests.map((x, i) => [`h${i + 1}`, x.name])),
+    });
+  }
   if (opts.verify === false) return;
   const check = await api.post(`/exercises/${exercise.id}/verify`);
   if (!check.ok)
     throw new SeedError(
       `Reference solution of "${spec.title}" did not pass on the code runner (${check.verdict}): ${JSON.stringify((check.results ?? []).filter((r) => !r.passed))}${check.message ? `\n${check.message}` : ''}`,
+    );
+}
+
+const rubricWithIds = (rubric) =>
+  rubric.map((c, i) => ({ id: `r${i + 1}`, ...c }));
+
+/** Grade the two sample answers; `locale` picks a translated rubric. */
+async function checkSamples(api, id, title, samples, locale) {
+  const tag = locale ? ` [${locale}]` : '';
+  const preview = (response) =>
+    api.post(`/ai-prompts/${id}/preview`, {
+      response,
+      ...(locale ? { locale } : {}),
+    });
+  const good = await preview(samples.good);
+  if (!good.passed)
+    throw new SeedError(
+      `The good sample answer of "${title}"${tag} was not accepted (${good.scorePct}%, ${good.gradedBy}): ${JSON.stringify(good.results.filter((r) => !r.passed))}`,
+    );
+  const weak = await preview(samples.weak);
+  if (weak.passed)
+    throw new SeedError(
+      `The weak sample answer of "${title}"${tag} was accepted (${weak.scorePct}%, ${weak.gradedBy}); tighten the rubric.`,
     );
 }
 
@@ -167,39 +242,68 @@ async function seedAiPrompt(api, lesson, spec, opts) {
     promptText: plain(a.promptText),
     contextText: plain(a.contextText ?? ''),
     passThreshold: a.passThreshold,
-    rubric: a.rubric.map((c, i) => ({ id: `r${i + 1}`, ...c })),
+    rubric: rubricWithIds(a.rubric),
     ...(a.maxAttempts ? { maxAttempts: a.maxAttempts } : {}),
   };
   const existing = await api.find(`/lessons/${lesson.id}/ai-prompt/admin`);
   const prompt = existing
     ? await api.patch(`/ai-prompts/${existing.id}`, body)
     : await api.post(`/lessons/${lesson.id}/ai-prompt`, body);
-  if (opts.verify === false) return;
-  // Grade the two sample answers with the API's own grader (the model when
-  // ANTHROPIC_API_KEY is set, the offline heuristic otherwise).
   const id = prompt?.id ?? existing?.id;
-  const good = await api.post(`/ai-prompts/${id}/preview`, {
-    response: a.samples.good,
-  });
-  if (!good.passed)
-    throw new SeedError(
-      `The good sample answer of "${spec.title}" was not accepted (${good.scorePct}%, ${good.gradedBy}): ${JSON.stringify(good.results.filter((r) => !r.passed))}`,
+  for (const [locale, tr] of translationsOf(spec)) {
+    const t = tr.aiPrompt;
+    opts.translations.add(
+      'AI_PROMPT',
+      id,
+      locale,
+      'promptText',
+      plain(t.promptText),
     );
-  const weak = await api.post(`/ai-prompts/${id}/preview`, {
-    response: a.samples.weak,
-  });
-  if (weak.passed)
-    throw new SeedError(
-      `The weak sample answer of "${spec.title}" was accepted (${weak.scorePct}%, ${weak.gradedBy}); tighten the rubric.`,
+    opts.translations.add(
+      'AI_PROMPT',
+      id,
+      locale,
+      'contextText',
+      plain(t.contextText ?? ''),
+    );
+    opts.translations.add(
+      'AI_PROMPT',
+      id,
+      locale,
+      'rubric',
+      rubricWithIds(t.rubric),
+    );
+  }
+  if (opts.verify === false) return;
+  // Grade the sample answers with the API's own grader (the model when
+  // ANTHROPIC_API_KEY is set, the offline heuristic otherwise). Translated
+  // samples are graded after the translations are stored.
+  await checkSamples(api, id, spec.title, a.samples);
+  for (const [locale, tr] of translationsOf(spec))
+    opts.afterTranslations.push(() =>
+      checkSamples(api, id, tr.title, tr.aiPrompt.samples, locale),
     );
 }
 
-async function seedScenario(api, lesson, spec) {
+async function seedScenario(api, lesson, spec, opts) {
   const body = { graph: cleanGraph(spec.scenario) };
   const existing = await api.find(`/lessons/${lesson.id}/scenario/admin`);
-  if (existing) await api.patch(`/scenarios/${existing.id}`, body);
-  else await api.post(`/lessons/${lesson.id}/scenario`, body);
+  const saved = existing
+    ? await api.patch(`/scenarios/${existing.id}`, body)
+    : await api.post(`/lessons/${lesson.id}/scenario`, body);
+  const id = saved?.id ?? existing?.id;
+  for (const [locale, tr] of translationsOf(spec))
+    opts.translations.add(
+      'SCENARIO',
+      id,
+      locale,
+      'graph',
+      cleanGraph(tr.scenario),
+    );
 }
+
+/** `[locale, translatedLesson]` pairs of a lesson spec. */
+const translationsOf = (spec) => Object.entries(spec.translated ?? {});
 
 /**
  * Create or update one course. `opts`: `{ publish = true, verify = true }`.
@@ -232,6 +336,14 @@ export async function seedCourse(api, course, categoryIds, opts, log) {
     log(`• course exists (${found.status}); bringing it up to the spec`);
   }
   const courseId = found.id;
+  const translations = createTranslationQueue(api);
+  const afterTranslations = [];
+  opts = { ...opts, translations, afterTranslations };
+  const locales = Object.entries(course.translations ?? {});
+  for (const [locale, tr] of locales) {
+    translations.add('COURSE', courseId, locale, 'title', tr.title);
+    translations.add('COURSE', courseId, locale, 'description', tr.description);
+  }
 
   const extras = [];
   const moduleByTitle = new Map(
@@ -252,10 +364,19 @@ export async function seedCourse(api, course, categoryIds, opts, log) {
       moduleByTitle.get(m.title) ??
       (await api.post(`/courses/${courseId}/modules`, { title: m.title }));
     moduleByTitle.delete(m.title);
+    for (const [locale, tr] of locales)
+      translations.add('MODULE', mod.id, locale, 'title', tr.modules[mi].title);
     const existing = lessonsByModule.get(mod.id) ?? new Map();
     const lessonIds = [];
 
-    for (const spec of m.lessons) {
+    for (const [li, source] of m.lessons.entries()) {
+      // The same lesson in each translation, by position.
+      const spec = {
+        ...source,
+        translated: Object.fromEntries(
+          locales.map(([locale, tr]) => [locale, tr.modules[mi].lessons[li]]),
+        ),
+      };
       const fields = {
         type: spec.type,
         isFree: mi < course.freeModules,
@@ -274,9 +395,20 @@ export async function seedCourse(api, course, categoryIds, opts, log) {
         ...fields,
         contentJson: lessonDoc(course, spec),
       });
+      for (const [locale, tr] of locales) {
+        const t = spec.translated[locale];
+        translations.add('LESSON', lesson.id, locale, 'title', t.title);
+        translations.add(
+          'LESSON',
+          lesson.id,
+          locale,
+          'contentJson',
+          lessonDoc(tr, t),
+        );
+      }
       if (spec.exercise) await seedExercise(api, lesson, spec, opts);
       if (spec.aiPrompt) await seedAiPrompt(api, lesson, spec, opts);
-      if (spec.scenario) await seedScenario(api, lesson, spec);
+      if (spec.scenario) await seedScenario(api, lesson, spec, opts);
       lessonIds.push(lesson.id);
       if (fields.isFree) freeLessonIds.push(lesson.id);
       count += 1;
@@ -297,6 +429,9 @@ export async function seedCourse(api, course, categoryIds, opts, log) {
       ),
     });
   }
+
+  await translations.flush();
+  for (const check of afterTranslations) await check();
 
   await api.put(`/courses/${courseId}/curriculum/order`, { modules: order });
   await api.put(`/courses/${courseId}/free-lessons`, {

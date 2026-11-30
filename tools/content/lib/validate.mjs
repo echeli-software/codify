@@ -496,3 +496,168 @@ function anyTeaches(courses, concept) {
     lessonsOf(c).some((l) => l.teaches.includes(concept)),
   );
 }
+
+// ─── Translations ──────────────────────────────────────────────────────────
+
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+
+/**
+ * A translation must be the same course in another language: same modules,
+ * lessons, block sequence, quiz keys, tests, rubric shape and scenario
+ * graph. Only the words (and the comments in starter code) may differ.
+ * Returns a list of `"where: problem"` strings.
+ */
+export function validateTranslation(source, translated, locale) {
+  const errors = [];
+  const at = (where) =>
+    `${source.slug} [${locale}]${where ? ` › ${where}` : ''}`;
+  const err = (where, msg) => errors.push(`${at(where)}: ${msg}`);
+
+  for (const key of [
+    'slug',
+    'difficulty',
+    'categories',
+    'prerequisites',
+    'freeModules',
+  ])
+    if (!same(source[key], translated[key]))
+      err('', `${key} differs from the source`);
+  if (
+    translated.title === source.title &&
+    translated.description === source.description
+  )
+    err('', 'title and description are not translated');
+  if (source.modules.length !== translated.modules.length)
+    return [
+      ...errors,
+      `${at('')}: ${translated.modules.length} modules, the source has ${source.modules.length}`,
+    ];
+
+  source.modules.forEach((m, mi) => {
+    const tm = translated.modules[mi];
+    if (m.lessons.length !== tm.lessons.length)
+      return err(
+        m.title,
+        `${tm.lessons.length} lessons, the source has ${m.lessons.length}`,
+      );
+    m.lessons.forEach((l, li) => {
+      const t = tm.lessons[li];
+      const where = `${m.title} › ${l.title}`;
+      const e = (msg) => err(where, msg);
+      for (const key of [
+        'type',
+        'minutes',
+        'baseXp',
+        'baseCoins',
+        'teaches',
+        'practices',
+        'requires',
+      ])
+        if (!same(l[key], t[key])) e(`${key} differs from the source`);
+
+      const kinds = (c) => c.map((b) => b.type).join(' ');
+      if (kinds(l.content) !== kinds(t.content))
+        return e(
+          `block sequence differs from the source (${kinds(t.content)} vs ${kinds(l.content)})`,
+        );
+      l.content.forEach((b, bi) => {
+        const tb = t.content[bi];
+        if (b.type === 'codeBlock' && b.attrs.language !== tb.attrs.language)
+          e(`code block ${bi + 1} has another language`);
+        if (b.type !== 'quiz') return;
+        const q = `quiz ${b.attrs.id}`;
+        if (b.attrs.kind !== tb.attrs.kind) e(`${q}: kind differs`);
+        if (b.attrs.options.length !== tb.attrs.options.length)
+          e(`${q}: number of options differs`);
+        if ((b.attrs.targets ?? []).length !== (tb.attrs.targets ?? []).length)
+          e(`${q}: number of answers on the right differs`);
+        if (!same(b.attrs.correctOptionIds, tb.attrs.correctOptionIds))
+          e(`${q}: the answer key differs`);
+      });
+
+      if (Boolean(l.exercise) !== Boolean(t.exercise))
+        return e('exercise missing on one side');
+      if (l.exercise) {
+        const a = l.exercise;
+        const b = t.exercise;
+        for (const key of ['language', 'entryFunction', 'solutionCode'])
+          if (a[key] !== b[key])
+            e(`exercise ${key} must be identical to the source`);
+        for (const group of ['visibleTests', 'hiddenTests']) {
+          if (a[group].length !== b[group].length) e(`${group}: count differs`);
+          else
+            a[group].forEach((test, i) => {
+              if (
+                !same(
+                  [test.args, test.expected],
+                  [b[group][i].args, b[group][i].expected],
+                )
+              )
+                e(
+                  `${group} #${i + 1}: args / expected must be identical to the source`,
+                );
+            });
+        }
+      }
+
+      if (Boolean(l.aiPrompt) !== Boolean(t.aiPrompt))
+        return e('aiPrompt missing on one side');
+      if (l.aiPrompt) {
+        const a = l.aiPrompt;
+        const b = t.aiPrompt;
+        if (a.passThreshold !== b.passThreshold) e('passThreshold differs');
+        if ((a.maxAttempts ?? null) !== (b.maxAttempts ?? null))
+          e('maxAttempts differs');
+        if (a.rubric.length !== b.rubric.length)
+          e('rubric: number of criteria differs');
+        else
+          a.rubric.forEach((c, i) => {
+            if (c.kind !== b.rubric[i].kind || c.weight !== b.rubric[i].weight)
+              e(
+                `rubric criterion ${i + 1}: kind and weight must match the source`,
+              );
+          });
+      }
+
+      if (Boolean(l.scenario) !== Boolean(t.scenario))
+        return e('scenario missing on one side');
+      if (l.scenario) {
+        const a = l.scenario;
+        const b = t.scenario;
+        if (
+          a.startId !== b.startId ||
+          !same(Object.keys(a.nodes), Object.keys(b.nodes))
+        )
+          return e('scenario: node ids differ from the source');
+        for (const [id, n] of Object.entries(a.nodes)) {
+          const shape = (node) =>
+            node.choices.map((c) => [
+              c.id,
+              c.to ?? null,
+              Boolean(c.ending),
+              c.quality ?? null,
+            ]);
+          if (!same(shape(n), shape(b.nodes[id])))
+            e(
+              `scenario node "${id}": choices (target, ending, quality) differ from the source`,
+            );
+        }
+      }
+    });
+  });
+  return errors;
+}
+
+/**
+ * The catalog as a learner of `locale` sees it: every course replaced by
+ * its translation, so the same course-level checks run on the translated
+ * text (reading length, quiz explanations, sample answers, …).
+ */
+export function translatedCatalog(catalog, locale) {
+  return {
+    ...catalog,
+    courses: catalog.courses
+      .filter((c) => c.translations?.[locale])
+      .map((c) => c.translations[locale]),
+  };
+}

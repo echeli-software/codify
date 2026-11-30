@@ -7,12 +7,12 @@
 import { lessonsOf, minutesOf } from './validate.mjs';
 
 const TYPE = {
-  READING: 'Leitura',
+  READING: 'Reading',
   QUIZ: 'Quiz',
-  EXERCISE: 'Exercício',
-  AI_PROMPT: 'Resposta avaliada por IA',
-  SCENARIO: 'Cenário',
-  CAPSTONE: 'Projeto final',
+  EXERCISE: 'Exercise',
+  AI_PROMPT: 'AI-graded answer',
+  SCENARIO: 'Scenario',
+  CAPSTONE: 'Final project',
 };
 
 const hours = (minutes) => {
@@ -37,7 +37,7 @@ export function renderPlan(catalog) {
   );
   line();
   line(
-    'The first courses of the catalog, authored in pt-BR (the primary locale, docs/00). They are created through the admin API by `tools/scripts/seed-launch-courses.mjs`; see [How it is checked](#how-it-is-checked) and [Running the seed](#running-the-seed).',
+    `The first courses of the catalog. They are written in English (${catalog.sourceLocale}, the source) and translated to ${catalog.translationLocales.join(', ')}; this plan shows the English source. They are created through the admin API by \`tools/scripts/seed-launch-courses.mjs\`; see [How it is checked](#how-it-is-checked) and [Running the seed](#running-the-seed).`,
   );
   line();
   line('## Catalog');
@@ -145,6 +145,9 @@ export function renderPlan(catalog) {
   line(
     '- **Shape:** anything the API would reject (lengths, ids, block nesting), and this document being out of date.',
   );
+  line(
+    '- **Translation drift:** a translation that is not the same course as its English source: a different number of modules, lessons, blocks, quiz options or tests, another answer key, test data, rubric shape or scenario graph. Every check above also runs on the translated text.',
+  );
   line();
   line(
     'Concepts that are taught but never used again are listed as warnings. The seed then repeats the authoritative checks through the API: lesson schema, scenario graph, rubric rules, every reference solution on the code runner, and the two sample answers through the grader.',
@@ -165,7 +168,7 @@ export function renderPlan(catalog) {
   );
   line();
   line('# one course, or leave everything as a draft for review');
-  line('node tools/scripts/seed-launch-courses.mjs --only python-fundamentos');
+  line('node tools/scripts/seed-launch-courses.mjs --only python-fundamentals');
   line('node tools/scripts/seed-launch-courses.mjs --draft');
   line('```');
   line();

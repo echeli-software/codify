@@ -31,7 +31,12 @@ import {
   ensureCategories,
   seedCourse,
 } from '../content/lib/seed.mjs';
-import { lessonsOf, validateCatalog } from '../content/lib/validate.mjs';
+import {
+  lessonsOf,
+  translatedCatalog,
+  validateCatalog,
+  validateTranslation,
+} from '../content/lib/validate.mjs';
 
 const PLAN_PATH = fileURLToPath(
   new URL('../../docs/20-launch-courses.md', import.meta.url),
@@ -55,6 +60,19 @@ async function planText(catalog) {
 /** Static checks + local exercise runs. Returns the number of errors. */
 async function check(catalog, selected) {
   const { errors, warnings } = validateCatalog(catalog);
+  // Each translation: same course as the source, and sound on its own.
+  for (const locale of catalog.translationLocales) {
+    const translated = validateCatalog(translatedCatalog(catalog, locale));
+    errors.push(
+      ...translated.errors.map((e) => e.replace(/^([^ :]+)/, `$1 [${locale}]`)),
+    );
+    for (const course of catalog.courses) {
+      const tr = course.translations[locale];
+      if (!tr)
+        errors.push(`${course.slug} [${locale}]: translation is missing`);
+      else errors.push(...validateTranslation(course, tr, locale));
+    }
+  }
   const mine = (line) =>
     !only ||
     selected.some((c) => line.startsWith(c.slug)) ||
@@ -62,13 +80,21 @@ async function check(catalog, selected) {
 
   const skipped = new Set();
   for (const course of selected) {
-    for (const l of lessonsOf(course)) {
-      if (!l.exercise) continue;
-      const problems = checkExercise(l.exercise);
-      if (problems === null) skipped.add(l.exercise.language);
-      else
-        for (const p of problems)
-          errors.push(`${course.slug} › ${l.module.title} › ${l.title}: ${p}`);
+    const versions = [
+      ['', course],
+      ...Object.entries(course.translations).map(([l, c]) => [` [${l}]`, c]),
+    ];
+    for (const [tag, version] of versions) {
+      for (const l of lessonsOf(version)) {
+        if (!l.exercise) continue;
+        const problems = checkExercise(l.exercise);
+        if (problems === null) skipped.add(l.exercise.language);
+        else
+          for (const p of problems)
+            errors.push(
+              `${course.slug}${tag} › ${l.module.title} › ${l.title}: ${p}`,
+            );
+      }
     }
   }
 
@@ -137,6 +163,7 @@ async function main() {
   const api = createClient({
     apiUrl,
     token: process.env.SEED_TOKEN || 'dev-token-admin',
+    locale: catalog.sourceLocale,
   });
   const opts = { publish: !flag('--draft'), verify: !flag('--no-verify') };
   console.log(`\nSeeding ${selected.length} course(s) into ${apiUrl}`);
