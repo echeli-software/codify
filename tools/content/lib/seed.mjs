@@ -1,0 +1,309 @@
+/**
+ * Writes the launch courses through the admin API, so every lesson goes
+ * through the same validation as content authored in the admin app (lesson
+ * schema, scenario graph, rubric rules, exercise verification on the code
+ * runner).
+ *
+ * Idempotent and resumable. A course is found by its slug, modules and
+ * lessons by their title: missing pieces are created, existing ones are
+ * brought back to the spec, the curriculum order and the free lessons are
+ * set, every reference solution is verified, and the course is published
+ * last. Modules or lessons that exist in the database but not in the spec
+ * are reported and left alone.
+ */
+
+import { minutesOf } from './validate.mjs';
+
+export class SeedError extends Error {}
+
+export function createClient({ apiUrl, token }) {
+  const base = apiUrl.replace(/\/+$/, '');
+  const headers = {
+    'content-type': 'application/json',
+    authorization: `Bearer ${token}`,
+  };
+  async function call(method, path, body) {
+    const r = await fetch(base + path, {
+      method,
+      headers:
+        method === 'GET'
+          ? headers
+          : { ...headers, 'idempotency-key': crypto.randomUUID() },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+    const text = await r.text();
+    let json = null;
+    try {
+      json = text ? JSON.parse(text) : null;
+    } catch {
+      json = text;
+    }
+    if (!r.ok) {
+      const err = new SeedError(
+        `${method} ${path} → ${r.status}: ${typeof json === 'string' ? json : JSON.stringify(json)}`,
+      );
+      err.status = r.status;
+      err.body = json;
+      throw err;
+    }
+    return json;
+  }
+  return {
+    get: (p) => call('GET', p),
+    post: (p, b = {}) => call('POST', p, b),
+    patch: (p, b) => call('PATCH', p, b),
+    put: (p, b) => call('PUT', p, b),
+    /** GET that answers `null` on 404. */
+    find: async (p) => {
+      try {
+        return await call('GET', p);
+      } catch (err) {
+        if (err.status === 404) return null;
+        throw err;
+      }
+    },
+  };
+}
+
+const lessonDoc = (course, lesson) => ({
+  type: 'doc',
+  version: 1,
+  attrs: { sourceLocale: course.locale },
+  content: lesson.content,
+});
+
+const withIds = (tests, prefix) =>
+  tests.map((t, i) => ({
+    id: `${prefix}${i + 1}`,
+    name: t.name,
+    args: t.args,
+    expected: t.expected,
+  }));
+
+/** Authoring-only fields (`quality`) never reach the stored graph. */
+const cleanGraph = (graph) => ({
+  startId: graph.startId,
+  nodes: Object.fromEntries(
+    Object.entries(graph.nodes).map(([id, n]) => [
+      id,
+      {
+        id: n.id,
+        speaker: n.speaker,
+        text: n.text,
+        choices: n.choices.map((c) => ({
+          id: c.id,
+          label: c.label,
+          ...(c.to ? { to: c.to } : {}),
+          ...(c.ending ? { ending: true, outcome: c.outcome } : {}),
+        })),
+      },
+    ]),
+  ),
+});
+
+export async function ensureCategories(api, categories, log) {
+  const { items } = await api.get('/categories?take=200');
+  const ids = new Map();
+  for (const [i, spec] of categories.entries()) {
+    const body = {
+      slug: spec.slug,
+      name: spec.name,
+      description: spec.description,
+      iconName: spec.iconName,
+      colorToken: spec.colorToken,
+      sortOrder: (i + 1) * 10,
+    };
+    const found = items.find((c) => c.slug === spec.slug);
+    if (found) {
+      await api.patch(`/categories/${found.id}`, body);
+      ids.set(spec.slug, found.id);
+    } else {
+      const created = await api.post('/categories', body);
+      ids.set(spec.slug, created.id);
+      log(`• category "${spec.name}" created`);
+    }
+  }
+  return ids;
+}
+
+async function seedExercise(api, lesson, spec, opts) {
+  const e = spec.exercise;
+  const body = {
+    language: e.language,
+    entryFunction: e.entryFunction,
+    starterCode: e.starterCode,
+    solutionCode: e.solutionCode,
+    visibleTests: withIds(e.visibleTests, 'v'),
+    hiddenTests: withIds(e.hiddenTests, 'h'),
+    timeLimitMs: e.timeLimitMs ?? 2000,
+    memoryLimitKb: e.memoryLimitKb ?? 128000,
+  };
+  const existing = await api.find(`/lessons/${lesson.id}/exercise/admin`);
+  let exercise;
+  try {
+    exercise = existing
+      ? await api.patch(`/exercises/${existing.id}`, body)
+      : await api.post(`/lessons/${lesson.id}/exercise`, body);
+  } catch (err) {
+    if (err.body?.code === 'LANGUAGE_NOT_SUPPORTED')
+      throw new SeedError(
+        `The API cannot run ${e.language}. Start it with JUDGE0_URL (and JUDGE0_AUTH_TOKEN) pointing at a Judge0 instance, or seed the other courses with --only.`,
+      );
+    throw err;
+  }
+  if (opts.verify === false) return;
+  const check = await api.post(`/exercises/${exercise.id}/verify`);
+  if (!check.ok)
+    throw new SeedError(
+      `Reference solution of "${spec.title}" did not pass on the code runner (${check.verdict}): ${JSON.stringify((check.results ?? []).filter((r) => !r.passed))}${check.message ? `\n${check.message}` : ''}`,
+    );
+}
+
+async function seedAiPrompt(api, lesson, spec, opts) {
+  const a = spec.aiPrompt;
+  const body = {
+    promptText: a.promptText,
+    contextText: a.contextText ?? '',
+    passThreshold: a.passThreshold,
+    rubric: a.rubric.map((c, i) => ({ id: `r${i + 1}`, ...c })),
+    ...(a.maxAttempts ? { maxAttempts: a.maxAttempts } : {}),
+  };
+  const existing = await api.find(`/lessons/${lesson.id}/ai-prompt/admin`);
+  const prompt = existing
+    ? await api.patch(`/ai-prompts/${existing.id}`, body)
+    : await api.post(`/lessons/${lesson.id}/ai-prompt`, body);
+  if (opts.verify === false) return;
+  // Grade the two sample answers with the API's own grader (the model when
+  // ANTHROPIC_API_KEY is set, the offline heuristic otherwise).
+  const id = prompt?.id ?? existing?.id;
+  const good = await api.post(`/ai-prompts/${id}/preview`, {
+    response: a.samples.good,
+  });
+  if (!good.passed)
+    throw new SeedError(
+      `The good sample answer of "${spec.title}" was not accepted (${good.scorePct}%, ${good.gradedBy}): ${JSON.stringify(good.results.filter((r) => !r.passed))}`,
+    );
+  const weak = await api.post(`/ai-prompts/${id}/preview`, {
+    response: a.samples.weak,
+  });
+  if (weak.passed)
+    throw new SeedError(
+      `The weak sample answer of "${spec.title}" was accepted (${weak.scorePct}%, ${weak.gradedBy}); tighten the rubric.`,
+    );
+}
+
+async function seedScenario(api, lesson, spec) {
+  const body = { graph: cleanGraph(spec.scenario) };
+  const existing = await api.find(`/lessons/${lesson.id}/scenario/admin`);
+  if (existing) await api.patch(`/scenarios/${existing.id}`, body);
+  else await api.post(`/lessons/${lesson.id}/scenario`, body);
+}
+
+/**
+ * Create or update one course. `opts`: `{ publish = true, verify = true }`.
+ * Returns `{ created, lessons, extras }`.
+ */
+export async function seedCourse(api, course, categoryIds, opts, log) {
+  const meta = {
+    title: course.title,
+    description: course.description,
+    difficulty: course.difficulty,
+    estimatedMinutes: minutesOf(course),
+    categoryIds: course.categories.map((slug) => categoryIds.get(slug)),
+  };
+  let found = await api.find(`/courses/${course.slug}`);
+  const created = !found;
+  if (!found) {
+    await api.post('/courses', {
+      slug: course.slug,
+      sourceLocale: course.locale,
+      ...meta,
+    });
+    found = await api.get(`/courses/${course.slug}`);
+    log(`• course created`);
+  } else {
+    if (found.sourceLocale !== course.locale)
+      throw new SeedError(
+        `Course ${course.slug} exists with source locale ${found.sourceLocale}, not ${course.locale}. Fix it in the admin before seeding.`,
+      );
+    await api.patch(`/courses/${found.id}`, meta);
+    log(`• course exists (${found.status}); bringing it up to the spec`);
+  }
+  const courseId = found.id;
+
+  const extras = [];
+  const moduleByTitle = new Map(
+    (await api.get(`/courses/${courseId}/modules`)).map((m) => [m.title, m]),
+  );
+  const lessonsByModule = new Map(
+    (found.modules ?? []).map((m) => [
+      m.id,
+      new Map(m.lessons.map((l) => [l.title, l])),
+    ]),
+  );
+
+  const order = [];
+  const freeLessonIds = [];
+  let count = 0;
+  for (const [mi, m] of course.modules.entries()) {
+    const mod =
+      moduleByTitle.get(m.title) ??
+      (await api.post(`/courses/${courseId}/modules`, { title: m.title }));
+    moduleByTitle.delete(m.title);
+    const existing = lessonsByModule.get(mod.id) ?? new Map();
+    const lessonIds = [];
+
+    for (const spec of m.lessons) {
+      const fields = {
+        type: spec.type,
+        isFree: mi < course.freeModules,
+        estimatedMinutes: spec.minutes,
+        baseXp: spec.baseXp,
+        baseCoins: spec.baseCoins,
+      };
+      let lesson = existing.get(spec.title);
+      existing.delete(spec.title);
+      if (!lesson)
+        lesson = await api.post(`/modules/${mod.id}/lessons`, {
+          title: spec.title,
+          ...fields,
+        });
+      await api.patch(`/lessons/${lesson.id}`, {
+        ...fields,
+        contentJson: lessonDoc(course, spec),
+      });
+      if (spec.exercise) await seedExercise(api, lesson, spec, opts);
+      if (spec.aiPrompt) await seedAiPrompt(api, lesson, spec, opts);
+      if (spec.scenario) await seedScenario(api, lesson, spec);
+      lessonIds.push(lesson.id);
+      if (fields.isFree) freeLessonIds.push(lesson.id);
+      count += 1;
+    }
+    for (const [title, l] of existing) {
+      extras.push(`lesson "${title}" (module "${m.title}")`);
+      lessonIds.push(l.id);
+    }
+    order.push({ id: mod.id, lessonIds });
+    log(`  ✓ ${m.title} (${m.lessons.length} lessons)`);
+  }
+  for (const [title, mod] of moduleByTitle) {
+    extras.push(`module "${title}"`);
+    order.push({
+      id: mod.id,
+      lessonIds: [...(lessonsByModule.get(mod.id)?.values() ?? [])].map(
+        (l) => l.id,
+      ),
+    });
+  }
+
+  await api.put(`/courses/${courseId}/curriculum/order`, { modules: order });
+  await api.put(`/courses/${courseId}/free-lessons`, {
+    lessonIds: freeLessonIds,
+  });
+
+  if (opts.publish !== false && found.status !== 'PUBLISHED') {
+    await api.post(`/courses/${courseId}/publish`);
+    log('• published');
+  }
+  return { created, lessons: count, extras };
+}
