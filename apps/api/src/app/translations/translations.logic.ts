@@ -13,6 +13,13 @@ export const SUPPORTED_LOCALES = ['pt-BR', 'en-US'] as const;
 export type SupportedLocale = (typeof SUPPORTED_LOCALES)[number];
 export const DEFAULT_LOCALE: SupportedLocale = 'pt-BR';
 
+/**
+ * Locale new courses are written in. Content is authored in English first
+ * and translated afterwards (docs/11 §3), whatever the author's UI
+ * language; a caller may still pass another `sourceLocale` explicitly.
+ */
+export const CONTENT_SOURCE_LOCALE: SupportedLocale = 'en-US';
+
 export function isSupportedLocale(v: unknown): v is SupportedLocale {
   return (
     typeof v === 'string' &&

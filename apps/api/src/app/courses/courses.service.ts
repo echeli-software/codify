@@ -18,6 +18,7 @@ import {
   noteTranslationFallback,
   requestAllowsFallback,
 } from '../translations/translation-context.js';
+import { CONTENT_SOURCE_LOCALE } from '../translations/translations.logic.js';
 import type { ApiUser } from '../auth/auth.types.js';
 import {
   discoveryFilters,
@@ -360,7 +361,8 @@ export class CoursesService {
     if (existing) throw new ConflictException('Slug already in use');
     if (input.coverAssetId) await this.assertCoverAsset(input.coverAssetId);
 
-    const sourceLocale = input.sourceLocale ?? 'pt-BR';
+    // English first: the source language unless the caller names another.
+    const sourceLocale = input.sourceLocale ?? CONTENT_SOURCE_LOCALE;
     const created = await this.prisma.$transaction(async (tx) => {
       const course = await tx.course.create({
         data: {

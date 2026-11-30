@@ -66,6 +66,9 @@ interface WizardForm {
 
 type CourseRow = CourseListItem;
 
+/** Courses are written in English first; other languages are translations. */
+const CONTENT_SOURCE_LOCALE = 'en-US';
+
 const PAGE_SIZE = 25;
 const emptyWizard = (): WizardForm => ({
   title: '',
@@ -156,6 +159,7 @@ const emptyWizard = (): WizardForm => ({
                   controlId="course-title"
                   [required]="true"
                   [error]="errors()['title'] ?? null"
+                  [help]="'admin.courses.fields.sourceLanguageHelp' | translate"
                 >
                   <cdf-input
                     inputId="course-title"
@@ -957,7 +961,9 @@ export class CoursesPage implements HasUnsavedChanges {
           Math.max(1, Math.round(Number(this.form.difficulty) || 1)),
         ),
         categoryIds: this.form.categoryIds,
-        sourceLocale: this.auth.user()?.locale ?? this.i18n.currentLocale(),
+        // English first (docs/11 §3): courses are written in English and
+        // translated afterwards, whatever the author's UI language.
+        sourceLocale: CONTENT_SOURCE_LOCALE,
       });
       const moduleTitle = this.form.moduleTitle.trim();
       if (moduleTitle) {

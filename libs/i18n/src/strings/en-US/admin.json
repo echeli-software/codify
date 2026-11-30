@@ -258,7 +258,8 @@
       "new": "New course",
       "fields": {
         "title": "Title",
-        "slugHelp": "Kebab-case identifier used in URLs."
+        "slugHelp": "Kebab-case identifier used in URLs.",
+        "sourceLanguageHelp": "Write it in English. English is the source language; add other languages in Translations."
       },
       "createDraft": "Create draft",
       "allStatuses": "All statuses",

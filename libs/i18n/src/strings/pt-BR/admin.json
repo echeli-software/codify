@@ -258,7 +258,8 @@
       "new": "Novo curso",
       "fields": {
         "title": "Título",
-        "slugHelp": "Identificador kebab-case usado nas URLs."
+        "slugHelp": "Identificador kebab-case usado nas URLs.",
+        "sourceLanguageHelp": "Escreva em inglês. O inglês é o idioma de origem; os outros idiomas entram em Traduções."
       },
       "createDraft": "Criar rascunho",
       "allStatuses": "Todos os status",
