@@ -9,9 +9,13 @@
 -- left as it is (its column text is then treated as English until someone
 -- edits it). Idempotent: a second run finds no en-US rows to swap.
 
--- 1. Keep the current column text as the pt-BR translation.
+-- 1. Keep the current column text as the pt-BR translation. When the
+--    en-US row was outdated (the pt-BR column was edited after it was
+--    translated), the English that becomes the source is stale: the new
+--    pt-BR row is marked outdated so the pair shows up for review in the
+--    translations workspace instead of silently swapping.
 INSERT INTO "ContentTranslation" ("id", "entityType", "entityId", "locale", "field", "value", "outdated", "createdAt", "updatedAt")
-SELECT 'swap-' || md5(s.entity_type || ':' || s.entity_id || ':' || s.field), s.entity_type::"TranslatableEntity", s.entity_id, 'pt-BR', s.field, s.value, false, NOW(), NOW()
+SELECT 'swap-' || md5(s.entity_type || ':' || s.entity_id || ':' || s.field), s.entity_type::"TranslatableEntity", s.entity_id, 'pt-BR', s.field, s.value, en."outdated", NOW(), NOW()
 FROM (
   SELECT 'CATEGORY' AS entity_type, "id" AS entity_id, 'name' AS field, "name" AS value FROM "Category"
   UNION ALL SELECT 'CATEGORY', "id", 'description', "description" FROM "Category"
