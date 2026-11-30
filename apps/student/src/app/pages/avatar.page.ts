@@ -1,5 +1,12 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import {
   IonHeader,
   IonToolbar,
@@ -7,238 +14,730 @@ import {
   IonContent,
 } from '@ionic/angular/standalone';
 import {
-  AppBadge,
   AppButton,
   AppCard,
   AppSkeleton,
+  AvatarBuilder,
   AvatarRenderer,
-  type AvatarSlot,
-  type AvatarSprite,
-  EmptyState,
   Icon,
+  Inventory,
+  type AvatarSlot,
+  type EquippedMap,
+  type ShopItem as UiShopItem,
 } from '@codify/ui-ionic';
+import {
+  BASE_BODIES,
+  EYE_COLORS,
+  HAIR_COLORS,
+  HAIR_STYLES,
+  SKIN_TONES,
+  SKIN_TONE_HEX,
+  normalizeAvatarConfig,
+  type AvatarConfig,
+  type AvatarPose,
+} from '@codify/ui-core';
 import {
   ItemsClient,
   type AvatarResponse,
-  type InventoryItem,
   type ItemSlot,
+  type InventoryItem,
+  type PetNameResponse,
+  type ShopItem,
 } from '@codify/api-client';
+import { MotionAndSoundService } from '@codify/gamification-engine';
+import { TranslatePipe } from '@codify/i18n';
 import { DownloadService } from '../offline/download.service.js';
 import { NetworkStatusService } from '../offline/network-status.service.js';
+import { AppToastService } from '../platform/app-toast.service.js';
+import { TelemetryService } from '../telemetry/telemetry.service.js';
+import {
+  changedSlots,
+  equippedMap,
+  equippedSprites,
+  toUiItem,
+} from './shared/avatar.js';
+import { OfflineSyncService } from '../offline/offline-sync.service.js';
+import { PetNames } from '../components/pet-names.component.js';
 
-const SKIN_TONES: { value: string; emoji: string }[] = [
-  { value: 'porcelain', emoji: '🧑🏻' },
-  { value: 'light', emoji: '🧑🏼' },
-  { value: 'tan', emoji: '🧑🏽' },
-  { value: 'brown', emoji: '🧑🏾' },
-  { value: 'deep', emoji: '🧑🏿' },
-];
-
-const SLOTS: { value: ItemSlot; label: string }[] = [
-  { value: 'HAT', label: 'Hat' },
-  { value: 'GLASSES', label: 'Glasses' },
-  { value: 'TOP', label: 'Top' },
-  { value: 'BOTTOM', label: 'Bottom' },
-  { value: 'SHOES', label: 'Shoes' },
-  { value: 'ACCESSORY', label: 'Accessory' },
-  { value: 'PET', label: 'Pet' },
-  { value: 'BACKGROUND', label: 'Background' },
-  { value: 'FRAME', label: 'Frame' },
-];
+/** Look changes are saved 3 s after the last tap (docs/08 §9). */
+const LOOK_AUTOSAVE_MS = 3000;
 
 /**
- * Dressing room — live-rendered avatar + per-slot equip from the user's
- * inventory. Tap a slot to see owned items for it; tap an item to equip
- * (or "None" to unequip). "Surprise me" shuffles a random owned look.
+ * Dressing room (docs/08 §9–10): `AvatarBuilder` (every slot browsable,
+ * live preview, 3 s auto-save + Save, Random, pose picker, "Browse shop for
+ * [slot]"), the free base look (8 skin tones, base body, hair style +
+ * colour, eye colour — also auto-saved), pet naming, the grouped
+ * `Inventory` with rarity filter / search / bulk equip, and try-on of a
+ * shop item (`?tryOn=<itemId>`). Renders from the offline asset cache when
+ * there's no connection (editing needs one).
  */
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, IonHeader, IonToolbar, IonTitle, IonContent, AppBadge, AppButton, AppCard, AppSkeleton, AvatarRenderer, EmptyState, Icon],
+  imports: [
+    RouterLink,
+    IonHeader,
+    IonToolbar,
+    IonTitle,
+    IonContent,
+    AppButton,
+    AppCard,
+    AppSkeleton,
+    AvatarBuilder,
+    AvatarRenderer,
+    Icon,
+    Inventory,
+    PetNames,
+    TranslatePipe,
+  ],
   template: `
     <ion-header>
       <ion-toolbar>
-        <ion-title>Dressing room</ion-title>
+        <ion-title>{{ 'student.avatar.title' | translate }}</ion-title>
       </ion-toolbar>
     </ion-header>
     <ion-content class="ion-padding">
-      @if (loading()) {
-      <cdf-app-skeleton shape="rect" />
-      } @else {
-      <div class="stage">
-        <cdf-avatar-renderer [config]="avatar()?.config ?? null" [equipped]="equippedSprites()" [size]="180" [showLevelRing]="true" [level]="null" data-testid="dressing-avatar" />
-        <div class="stage__actions">
-          <cdf-app-button kind="secondary" size="sm" (buttonClick)="surprise()" data-testid="surprise-btn">
-            <cdf-icon name="sparkles" size="sm" /> Surprise me
-          </cdf-app-button>
-          <cdf-app-button kind="ghost" size="sm" [routerLink]="['/shop']">Browse shop</cdf-app-button>
-        </div>
-      </div>
+      <div class="av">
+        @if (loading()) {
+          <cdf-app-skeleton shape="rect" [height]="280" />
+        } @else {
+          @if (!online()) {
+            <p class="av__muted" role="status">
+              <cdf-icon name="cloud-offline" size="xs" />
+              {{ 'student.avatar.offline' | translate }}
+            </p>
+          }
 
-      <!-- Free customization: skin tone -->
-      <h3 class="muted">Skin tone</h3>
-      <div class="tones" data-testid="skin-tones">
-        @for (t of skinTones; track t.value) {
-        <button
-          class="tone"
-          [class.tone--active]="currentTone() === t.value"
-          [attr.data-tone]="t.value"
-          (click)="setSkinTone(t.value)"
-        >{{ t.emoji }}</button>
-        }
-      </div>
+          @if (tryOn(); as t) {
+            <cdf-app-card
+              padding="normal"
+              class="av__tryon"
+              data-testid="try-on-panel"
+            >
+              <div class="av__tryon-row">
+                <cdf-avatar-renderer
+                  [config]="look()"
+                  [equipped]="tryOnSprites()"
+                  [size]="140"
+                />
+                <div>
+                  <h2>
+                    {{
+                      'student.avatar.tryingOn' | translate: { name: t.name }
+                    }}
+                  </h2>
+                  <p class="av__muted">
+                    {{ 'student.avatar.tryOnHint' | translate }}
+                  </p>
+                  <div class="av__actions">
+                    <cdf-app-button
+                      kind="primary"
+                      size="sm"
+                      [routerLink]="['/shop']"
+                      data-testid="try-on-shop"
+                    >
+                      {{ 'student.avatar.backToShop' | translate }}
+                    </cdf-app-button>
+                    <cdf-app-button
+                      kind="ghost"
+                      size="sm"
+                      (buttonClick)="clearTryOn()"
+                    >
+                      {{ 'student.avatar.stopTryOn' | translate }}
+                    </cdf-app-button>
+                  </div>
+                </div>
+              </div>
+            </cdf-app-card>
+          }
 
-      <!-- Slot picker -->
-      <div class="filters" data-testid="slot-picker">
-        @for (s of slots; track s.value) {
-        <button class="chip" [class.chip--active]="slot() === s.value" (click)="slot.set(s.value)">{{ s.label }}</button>
-        }
-      </div>
+          <section aria-labelledby="av-builder">
+            <h2 id="av-builder" class="av__sr">
+              {{ 'student.avatar.builderTitle' | translate }}
+            </h2>
+            <cdf-avatar-builder
+              data-testid="avatar-builder"
+              [items]="owned()"
+              [equipped]="equipped()"
+              [config]="look()"
+              [saving]="saving()"
+              [randomizing]="randomizing()"
+              [animate]="!reducedMotion()"
+              [autosaveMs]="3000"
+              (save)="save($event)"
+              (randomize)="randomize()"
+              (poseChange)="setLook({ pose: $event })"
+              (browseShop)="browseShop($event)"
+            />
+          </section>
 
-      <h3 class="muted">{{ slotLabel() }} — owned</h3>
-      <div class="grid" data-testid="owned-grid">
-        <cdf-app-card padding="normal" class="item" (click)="equip(null)">
-          <div class="item__sprite">∅</div>
-          <span>None</span>
-        </cdf-app-card>
-        @for (it of ownedForSlot(); track it.item.id) {
-        <cdf-app-card padding="normal" class="item" [class.item--on]="it.equipped" [attr.data-item-id]="it.item.id" (click)="equip(it.item.id)">
-          <div class="item__sprite" [style.background]="swatch(it.item.spriteAssetId)">{{ glyph(it.item.spriteAssetId) }}</div>
-          <span>{{ it.item.name }}</span>
-          @if (it.equipped) { <cdf-app-badge variant="success" [subtle]="true">On</cdf-app-badge> }
-        </cdf-app-card>
-        }
-        @if (ownedForSlot().length === 0) {
-        <cdf-empty-state icon="cart" title="Nothing in this slot" description="Buy items in the shop to fill it." />
+          <section
+            aria-labelledby="av-look"
+            class="av__section"
+            data-testid="look-editor"
+          >
+            <div class="av__head">
+              <h2 id="av-look">{{ 'student.avatar.look' | translate }}</h2>
+              <span class="av__muted" role="status" aria-live="polite">
+                @if (lookSaving()) {
+                  {{ 'student.avatar.lookSaving' | translate }}
+                } @else if (lookDirty()) {
+                  {{ 'student.avatar.lookPending' | translate }}
+                }
+              </span>
+            </div>
+
+            <h3 id="av-tone">{{ 'student.avatar.skinTone' | translate }}</h3>
+            <div
+              class="av__swatches"
+              role="radiogroup"
+              aria-labelledby="av-tone"
+              data-testid="skin-tones"
+            >
+              @for (tone of skinTones; track tone) {
+                <button
+                  type="button"
+                  role="radio"
+                  class="av__swatch"
+                  [style.background]="skinHex[tone]"
+                  [attr.aria-checked]="look().skinTone === tone"
+                  [attr.aria-label]="'student.avatar.tones.' + tone | translate"
+                  [attr.data-tone]="tone"
+                  (click)="setLook({ skinTone: tone })"
+                ></button>
+              }
+            </div>
+
+            <h3 id="av-body">{{ 'student.avatar.body' | translate }}</h3>
+            <div
+              class="av__chips"
+              role="radiogroup"
+              aria-labelledby="av-body"
+              data-testid="body-picker"
+            >
+              @for (b of bodies; track b) {
+                <button
+                  type="button"
+                  role="radio"
+                  class="av__chip"
+                  [attr.aria-checked]="look().baseBodyId === b"
+                  (click)="setLook({ baseBodyId: b })"
+                >
+                  {{ 'student.avatar.bodies.' + b | translate }}
+                </button>
+              }
+            </div>
+
+            <h3 id="av-hair">{{ 'student.avatar.hairStyle' | translate }}</h3>
+            <div
+              class="av__chips"
+              role="radiogroup"
+              aria-labelledby="av-hair"
+              data-testid="hair-picker"
+            >
+              @for (h of hairStyles; track h) {
+                <button
+                  type="button"
+                  role="radio"
+                  class="av__chip"
+                  [attr.aria-checked]="look().baseHairStyle === h"
+                  [attr.data-hair]="h"
+                  (click)="setLook({ baseHairStyle: h })"
+                >
+                  {{ 'student.avatar.hair.' + h | translate }}
+                </button>
+              }
+            </div>
+
+            <h3 id="av-hair-color">
+              {{ 'student.avatar.hairColor' | translate }}
+            </h3>
+            <div
+              class="av__swatches"
+              role="radiogroup"
+              aria-labelledby="av-hair-color"
+              data-testid="hair-colors"
+            >
+              @for (c of hairColors; track c; let i = $index) {
+                <button
+                  type="button"
+                  role="radio"
+                  class="av__swatch"
+                  [style.background]="c"
+                  [attr.aria-checked]="look().baseHairColor === c"
+                  [attr.aria-label]="
+                    'student.avatar.hairColors.c' + i | translate
+                  "
+                  (click)="setLook({ baseHairColor: c })"
+                ></button>
+              }
+            </div>
+
+            <h3 id="av-eyes">{{ 'student.avatar.eyeColor' | translate }}</h3>
+            <div
+              class="av__swatches"
+              role="radiogroup"
+              aria-labelledby="av-eyes"
+              data-testid="eye-colors"
+            >
+              @for (c of eyeColors; track c; let i = $index) {
+                <button
+                  type="button"
+                  role="radio"
+                  class="av__swatch"
+                  [style.background]="c"
+                  [attr.aria-checked]="look().eyeColor === c"
+                  [attr.aria-label]="
+                    'student.avatar.eyeColors.c' + i | translate
+                  "
+                  (click)="setLook({ eyeColor: c })"
+                ></button>
+              }
+            </div>
+          </section>
+
+          <cdf-pet-names
+            class="av__section"
+            [inventory]="inventory()"
+            [disabled]="!online()"
+            (renamed)="onPetRenamed($event)"
+          />
+
+          <section aria-labelledby="av-inventory" class="av__section">
+            <div class="av__head">
+              <h2 id="av-inventory">
+                {{ 'student.avatar.inventory' | translate }}
+              </h2>
+              <a routerLink="/shop" class="av__link">{{
+                'student.avatar.browseShop' | translate
+              }}</a>
+            </div>
+            <cdf-inventory
+              data-testid="inventory"
+              [items]="owned()"
+              [busyId]="busyId()"
+              [bulk]="true"
+              (equip)="equipOne($event, true)"
+              (unequip)="equipOne($event, false)"
+              (bulkEquip)="bulkEquip($event)"
+            />
+          </section>
         }
       </div>
-      }
     </ion-content>
   `,
   styles: [
     `
-      .stage { display: flex; flex-direction: column; align-items: center; gap: var(--cdf-space-2); margin-bottom: var(--cdf-space-3); }
-      .stage__actions { display: flex; gap: var(--cdf-space-2); }
-      .muted { color: var(--cdf-color-text-muted); }
-      .tones { display: flex; gap: 6px; margin-bottom: var(--cdf-space-2); }
-      .tone { font-size: 26px; line-height: 1; border: 2px solid transparent; border-radius: 50%; background: var(--cdf-color-surface-2, #eef1f6); width: 44px; height: 44px; }
-      .tone--active { border-color: var(--cdf-color-primary, #5b8def); }
-      .filters { display: flex; gap: 6px; overflow-x: auto; padding-bottom: var(--cdf-space-2); }
-      .chip { flex: 0 0 auto; border: 1px solid var(--cdf-color-border, #ccc); background: transparent; border-radius: 16px; padding: 4px 12px; font-size: 13px; }
-      .chip--active { background: var(--cdf-color-primary, #5b8def); color: #fff; border-color: transparent; }
-      .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: var(--cdf-space-2); }
-      .item { text-align: center; display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: pointer; }
-      .item--on { outline: 2px solid var(--cdf-color-primary, #5b8def); }
-      .item__sprite { width: 48px; height: 48px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 28px; background: var(--cdf-color-surface-2, #eef1f6); }
+      .av {
+        max-width: 1024px;
+        margin: 0 auto;
+        display: flex;
+        flex-direction: column;
+        gap: var(--cdf-space-4);
+      }
+      h2 {
+        margin: 0 0 var(--cdf-space-2);
+        font-size: var(--cdf-font-size-md);
+      }
+      h3 {
+        margin: var(--cdf-space-3) 0 var(--cdf-space-1);
+        font-size: var(--cdf-font-size-sm);
+        color: var(--cdf-color-text-muted);
+      }
+      .av__sr {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+      }
+      .av__muted {
+        color: var(--cdf-color-text-muted);
+        font-size: var(--cdf-font-size-sm);
+        display: inline-flex;
+        gap: 4px;
+        align-items: center;
+      }
+      .av__tryon-row {
+        display: flex;
+        gap: var(--cdf-space-3);
+        align-items: center;
+        flex-wrap: wrap;
+      }
+      .av__actions {
+        display: flex;
+        gap: var(--cdf-space-2);
+        flex-wrap: wrap;
+      }
+      .av__head {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: var(--cdf-space-2);
+        flex-wrap: wrap;
+      }
+      .av__link {
+        color: var(--cdf-color-primary);
+        font-weight: 600;
+        font-size: var(--cdf-font-size-sm);
+      }
+      .av__swatches,
+      .av__chips {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+      .av__swatch {
+        width: 44px;
+        height: 44px;
+        border-radius: 50%;
+        border: 3px solid var(--cdf-color-surface);
+        box-shadow: 0 0 0 1px var(--cdf-color-border);
+        cursor: pointer;
+      }
+      .av__swatch[aria-checked='true'] {
+        box-shadow: 0 0 0 3px var(--cdf-color-primary);
+      }
+      .av__chip {
+        min-height: 40px;
+        padding: 6px 14px;
+        border-radius: 999px;
+        border: 1px solid var(--cdf-color-border);
+        background: var(--cdf-color-surface);
+        color: var(--cdf-color-text);
+        font: inherit;
+        font-size: var(--cdf-font-size-sm);
+        cursor: pointer;
+      }
+      .av__chip[aria-checked='true'] {
+        background: var(--cdf-color-primary);
+        border-color: transparent;
+        color: var(--cdf-color-on-primary, #fff);
+      }
+      .av__swatch:focus-visible,
+      .av__chip:focus-visible {
+        outline: 2px solid var(--cdf-color-primary);
+        outline-offset: 3px;
+      }
+      .av__swatch:disabled,
+      .av__chip:disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
+      }
     `,
   ],
 })
 export class AvatarPage {
   private readonly items = inject(ItemsClient);
+  /** Offline edits queue here and sync last-write-wins (docs/16 §3, §8). */
+  private readonly offline = inject(OfflineSyncService);
   private readonly downloads = inject(DownloadService);
   private readonly network = inject(NetworkStatusService);
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  private readonly toast = inject(AppToastService);
+  private readonly telemetry = inject(TelemetryService);
+  protected readonly reducedMotion = inject(MotionAndSoundService)
+    .reducedMotion;
 
-  protected readonly slots = SLOTS;
   protected readonly skinTones = SKIN_TONES;
+  protected readonly skinHex = SKIN_TONE_HEX;
+  protected readonly bodies = BASE_BODIES;
+  protected readonly hairStyles = HAIR_STYLES;
+  protected readonly hairColors = HAIR_COLORS;
+  protected readonly eyeColors = EYE_COLORS;
+  protected readonly online = this.network.online;
   protected readonly loading = signal(true);
+  protected readonly saving = signal(false);
+  protected readonly randomizing = signal(false);
+  protected readonly busyId = signal<string | null>(null);
   protected readonly avatar = signal<AvatarResponse | null>(null);
   protected readonly inventory = signal<InventoryItem[]>([]);
-  protected readonly slot = signal<ItemSlot>('HAT');
+  protected readonly tryOn = signal<ShopItem | null>(null);
+  /** Unsaved look edits (auto-saved after 3 s). */
+  private readonly lookDraft = signal<Partial<AvatarConfig>>({});
+  protected readonly lookSaving = signal(false);
+  private lookTimer: ReturnType<typeof setTimeout> | null = null;
 
-  protected readonly currentTone = computed(() => (this.avatar()?.config?.['skinTone'] as string | undefined) ?? null);
-
-  protected readonly equippedSprites = computed<Partial<Record<AvatarSlot, AvatarSprite>>>(() => {
-    const out: Partial<Record<AvatarSlot, AvatarSprite>> = {};
-    const eq = this.avatar()?.equipped ?? {};
-    for (const [s, ref] of Object.entries(eq)) {
-      if (ref) out[s as AvatarSlot] = { spriteAssetId: ref.spriteAssetId, name: ref.name, rarity: ref.rarity };
-    }
-    return out;
-  });
-
-  protected readonly ownedForSlot = computed(() => this.inventory().filter((i) => i.item.slot === this.slot()));
-  protected readonly slotLabel = computed(() => SLOTS.find((s) => s.value === this.slot())?.label ?? '');
+  protected readonly owned = computed<UiShopItem[]>(() =>
+    this.inventory().map((i) =>
+      toUiItem(i.item, { owned: true, equipped: i.equipped }),
+    ),
+  );
+  protected readonly equipped = computed<EquippedMap>(() =>
+    equippedMap(this.avatar()),
+  );
+  protected readonly look = computed<AvatarConfig>(() => ({
+    ...normalizeAvatarConfig(this.avatar()?.config ?? null),
+    ...this.lookDraft(),
+  }));
+  protected readonly lookDirty = computed(
+    () => Object.keys(this.lookDraft()).length > 0,
+  );
+  protected readonly tryOnSprites = computed(() =>
+    equippedSprites(this.avatar(), this.tryOn()),
+  );
 
   constructor() {
+    inject(DestroyRef).onDestroy(() => {
+      if (this.lookTimer) {
+        clearTimeout(this.lookTimer);
+        void this.flushLook();
+      }
+    });
     void this.load();
+  }
+
+  /**
+   * Offline equip: queue the slot changes and apply them to the local
+   * avatar from the owned inventory, so the dressing room shows them now.
+   */
+  private async queueEquips(
+    changes: { slot: ItemSlot; itemId: string | null }[],
+  ): Promise<void> {
+    if (changes.length === 0) return;
+    try {
+      await this.offline.queueAvatarEquip(changes);
+    } catch (err) {
+      this.toast.error(err);
+      return;
+    }
+    const owned = new Map(this.inventory().map((i) => [i.item.id, i.item]));
+    this.avatar.update((a) => {
+      if (!a) return a;
+      const equipped = { ...a.equipped };
+      for (const c of changes) {
+        const item = c.itemId ? owned.get(c.itemId) : undefined;
+        if (!item) {
+          delete equipped[c.slot];
+          continue;
+        }
+        equipped[c.slot] = {
+          itemId: item.id,
+          slug: item.slug,
+          name: item.name,
+          slot: item.slot,
+          rarity: item.rarity,
+          spriteAssetId: item.spriteAssetId,
+          spriteUrl: item.spriteUrl ?? null,
+        };
+      }
+      return { ...a, equipped };
+    });
+    this.inventory.update((list) =>
+      list.map((i) => {
+        const c = changes.find((ch) => ch.slot === i.item.slot);
+        return c ? { ...i, equipped: c.itemId === i.item.id } : i;
+      }),
+    );
+    this.toast.show({ message: 'student.avatar.savedOffline', kind: 'info' });
+  }
+
+  private setAvatar(av: AvatarResponse): void {
+    this.avatar.set(av);
   }
 
   private async load(): Promise<void> {
     this.loading.set(true);
-    // Offline: render avatar + inventory from the prefetched cache.
     if (!this.network.online()) {
       await this.loadFromCache();
       this.loading.set(false);
       return;
     }
     try {
-      const [av, inv] = await Promise.all([this.items.avatar(), this.items.inventory()]);
-      this.avatar.set(av);
+      const [av, inv] = await Promise.all([
+        this.items.avatar(),
+        this.items.inventory(),
+      ]);
+      this.setAvatar(av);
       this.inventory.set(inv);
-      // Cache so the dressing room renders offline next time.
       void this.downloads.prefetchAssets({ avatar: av, inventory: inv });
-    } catch {
-      await this.loadFromCache();
+      await this.loadTryOn();
+    } catch (err) {
+      if (!(await this.loadFromCache())) this.toast.error(err);
     } finally {
       this.loading.set(false);
     }
   }
 
-  private async loadFromCache(): Promise<void> {
-    const cached = await this.downloads.getCachedAssets();
-    if (cached) {
-      this.avatar.set(cached.avatar as AvatarResponse);
-      this.inventory.set((cached.inventory as InventoryItem[]) ?? []);
+  private async loadFromCache(): Promise<boolean> {
+    const cached = await this.downloads.getCachedAssets().catch(() => null);
+    if (!cached) return false;
+    this.setAvatar(cached.avatar as AvatarResponse);
+    this.inventory.set((cached.inventory as InventoryItem[]) ?? []);
+    return true;
+  }
+
+  /** `?tryOn=<itemId>` from the shop: preview without buying. */
+  private async loadTryOn(): Promise<void> {
+    const id = this.route.snapshot.queryParamMap.get('tryOn');
+    if (!id) return;
+    try {
+      const shop = await this.items.shop();
+      this.tryOn.set(shop.find((i) => i.id === id) ?? null);
+    } catch (err) {
+      this.toast.error(err);
     }
   }
 
-  /** Free customization — persists AvatarConfig and live-updates the renderer. */
-  protected async setSkinTone(tone: string): Promise<void> {
-    const config = { ...(this.avatar()?.config ?? {}), skinTone: tone };
-    // Optimistic local update so the avatar changes instantly.
-    this.avatar.update((a) => (a ? { ...a, config } : a));
-    try {
-      const av = await this.items.saveConfig(config);
-      this.avatar.set(av);
-    } catch {
-      /* surfaced by interceptor; optimistic value stays */
-    }
+  protected clearTryOn(): void {
+    this.tryOn.set(null);
+    void this.router.navigate([], { queryParams: {}, replaceUrl: true });
   }
 
-  protected async equip(itemId: string | null): Promise<void> {
+  protected browseShop(slot: AvatarSlot): void {
+    void this.router.navigate(['/shop'], { queryParams: { slot } });
+  }
+
+  /** AvatarBuilder save / auto-save: apply every changed slot. */
+  protected async save(next: EquippedMap): Promise<void> {
+    const changes = changedSlots(this.equipped(), next);
+    if (changes.length === 0 || this.saving()) return;
+    if (!this.online()) {
+      await this.queueEquips(changes);
+      return;
+    }
+    this.saving.set(true);
     try {
-      const av = await this.items.equip(this.slot(), itemId);
-      this.avatar.set(av);
+      for (const c of changes) {
+        this.setAvatar(await this.items.equip(c.slot, c.itemId));
+        if (c.itemId) this.telemetry.track('item_equip', { itemId: c.itemId });
+      }
       await this.refreshInventory();
-    } catch {
-      /* surfaced by interceptor */
+      this.toast.show({ message: 'student.avatar.saved', kind: 'success' });
+    } catch (err) {
+      this.toast.error(err);
+      await this.refreshInventory();
+    } finally {
+      this.saving.set(false);
     }
   }
 
-  /** Shuffle a random owned item (or none) into each slot. */
-  protected async surprise(): Promise<void> {
-    const bySlot = new Map<ItemSlot, InventoryItem[]>();
-    for (const i of this.inventory()) {
-      const arr = bySlot.get(i.item.slot) ?? [];
-      arr.push(i);
-      bySlot.set(i.item.slot, arr);
+  /** "Random": the server shuffles equipment from the owned set. */
+  protected async randomize(): Promise<void> {
+    if (!this.online() || this.randomizing()) return;
+    this.randomizing.set(true);
+    try {
+      this.setAvatar(await this.items.randomize());
+      this.telemetry.track('avatar_randomize');
+      await this.refreshInventory();
+    } catch (err) {
+      this.toast.error(err);
+    } finally {
+      this.randomizing.set(false);
     }
-    for (const [slot, arr] of bySlot) {
-      // +1 so "none" is also a possible roll.
-      const pick = arr[Math.floor(Math.random() * (arr.length + 1))];
-      const av = await this.items.equip(slot, pick ? pick.item.id : null);
-      this.avatar.set(av);
+  }
+
+  protected async equipOne(item: UiShopItem, on: boolean): Promise<void> {
+    if (!this.online()) {
+      await this.queueEquips([
+        { slot: item.slot as ItemSlot, itemId: on ? item.id : null },
+      ]);
+      return;
     }
-    await this.refreshInventory();
+    this.busyId.set(item.id);
+    try {
+      this.setAvatar(await this.items.equip(item.slot, on ? item.id : null));
+      if (on) this.telemetry.track('item_equip', { itemId: item.id });
+      await this.refreshInventory();
+    } catch (err) {
+      this.toast.error(err);
+    } finally {
+      this.busyId.set(null);
+    }
+  }
+
+  /** Inventory multi-select: one item per slot, applied in turn. */
+  protected async bulkEquip(chosen: UiShopItem[]): Promise<void> {
+    if (!this.online()) {
+      await this.queueEquips(
+        chosen.map((it) => ({ slot: it.slot as ItemSlot, itemId: it.id })),
+      );
+      return;
+    }
+    this.saving.set(true);
+    try {
+      for (const it of chosen) {
+        this.setAvatar(await this.items.equip(it.slot, it.id));
+        this.telemetry.track('item_equip', { itemId: it.id });
+      }
+      await this.refreshInventory();
+      this.toast.show({
+        message: 'student.avatar.bulkEquipped',
+        kind: 'success',
+        params: { count: chosen.length },
+      });
+    } catch (err) {
+      this.toast.error(err);
+      await this.refreshInventory();
+    } finally {
+      this.saving.set(false);
+    }
+  }
+
+  /** Base-look edit: preview now, save 3 s after the last change. */
+  protected setLook(patch: Partial<AvatarConfig> | { pose: AvatarPose }): void {
+    this.lookDraft.update((d) => ({ ...d, ...patch }));
+    if (this.lookTimer) clearTimeout(this.lookTimer);
+    this.lookTimer = setTimeout(() => {
+      this.lookTimer = null;
+      void this.flushLook();
+    }, LOOK_AUTOSAVE_MS);
+  }
+
+  private async flushLook(): Promise<void> {
+    const patch = this.lookDraft();
+    if (Object.keys(patch).length === 0) return;
+    if (!this.online()) {
+      // Queue the patch (merged with earlier offline edits) and show it now.
+      try {
+        await this.offline.queueAvatarConfig(patch);
+        this.avatar.update((a) =>
+          a ? { ...a, config: { ...(a.config ?? {}), ...patch } } : a,
+        );
+        this.lookDraft.set({});
+        this.toast.show({
+          message: 'student.avatar.savedOffline',
+          kind: 'info',
+        });
+      } catch (err) {
+        this.toast.error(err);
+      }
+      return;
+    }
+    this.lookSaving.set(true);
+    try {
+      this.setAvatar(await this.items.saveConfig(patch));
+      // Keep edits made while the save was in flight.
+      this.lookDraft.update((d) => {
+        const rest = { ...d };
+        for (const [k, v] of Object.entries(patch))
+          if (rest[k as keyof AvatarConfig] === v)
+            delete rest[k as keyof AvatarConfig];
+        return rest;
+      });
+    } catch (err) {
+      this.lookDraft.set({});
+      this.toast.error(err);
+    } finally {
+      this.lookSaving.set(false);
+    }
+  }
+
+  /** A pet was (re)named: keep the avatar and the inventory row in step. */
+  protected onPetRenamed(res: PetNameResponse): void {
+    this.setAvatar(res.avatar);
+    this.inventory.update((list) =>
+      list.map((i) =>
+        i.item.id === res.itemId ? { ...i, nickname: res.nickname } : i,
+      ),
+    );
   }
 
   private async refreshInventory(): Promise<void> {
-    this.inventory.set(await this.items.inventory());
-  }
-
-  protected glyph(token: string): string {
-    return token.startsWith('emoji:') ? token.slice(6) : '';
-  }
-  protected swatch(token: string): string {
-    return token.startsWith('color:') ? token.slice(6) : '';
+    try {
+      this.inventory.set(await this.items.inventory());
+    } catch (err) {
+      this.toast.error(err);
+    }
   }
 }

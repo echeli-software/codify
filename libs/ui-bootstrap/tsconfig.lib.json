@@ -1,7 +1,8 @@
 {
   "extends": "./tsconfig.json",
   "compilerOptions": {
-    "outDir": "../../dist/out-tsc",
+    "outDir": "dist",
+    "tsBuildInfoFile": "dist/tsconfig.lib.tsbuildinfo",
     "declaration": true,
     "declarationMap": true,
     "sourceMap": true,
@@ -24,6 +25,9 @@
     },
     {
       "path": "../ui-core/tsconfig.lib.json"
+    },
+    {
+      "path": "../ui-ionic/tsconfig.lib.json"
     },
     {
       "path": "../i18n/tsconfig.lib.json"

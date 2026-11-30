@@ -28,6 +28,8 @@ Bottom of stack
 
 `emote` is a special slot — equipping it just plays a one-shot animation (used as profile flair, in chat reactions later).
 
+**As built:** `ItemSlot` has a single `ACCESSORY` (no front/back split): `PET, BACKGROUND, TOP, BOTTOM, SHOES, HAT, HAIR, GLASSES, ACCESSORY, FRAME, EMOTE`. `cdf-avatar-renderer` draws it in the front-accessory position (above `TOP`, below `HAIR`, anchored on the chest), so back items such as backpacks or wings have no slot of their own.
+
 ## 3. Asset format
 
 - **SVG** preferred. Single-file per item, with named groups so we can recolor/restyle.
@@ -37,22 +39,39 @@ Bottom of stack
 
 Fallback: PNG sprite sheets supported but discouraged (no scaling, no recoloring).
 
+**As built:** SVG uploads are rejected (docs/14 §3 wins), so uploaded sprites are PNG or WebP (≤ 1 MB). Vector art exists only where the client draws it: the base body, inline `color:` tokens and the rarity glow `<filter>` in `cdf-avatar-renderer`.
+
+**Sprite references (as built).** `Item.spriteAssetId` is either an inline
+token rendered by the client (`emoji:🧢`, `color:#ffd700`), the id of an
+uploaded `Asset` (create/update reject an id that isn't a confirmed asset —
+400 `item.sprite_asset_unknown`) or an uploaded asset's URL. Every API response that carries a sprite — `GET /shop`,
+`GET /inventory`, `GET /avatar` (+ `PUT /avatar/equip|config`),
+`POST /shop/:id/purchase`, the admin `/items` endpoints, `GET /league/current`
+members' avatars and `GET /users/:id/profile`
+— also returns a resolved **`spriteUrl`**: `Asset.url` for an uploaded sprite
+(resolved in one query per response), the value itself for an `http(s)://` or
+`/path` reference, and `null` for inline tokens or an unknown asset id. The
+student renderers (`cdf-item-sprite`, `cdf-avatar-renderer`) draw the image
+and fall back to the token rendering when there is no URL or it fails to
+load. Equipped + owned sprite URLs are cached in the persistent
+`codify-assets-v1` cache on sign-in so the avatar renders offline (docs/16 §6).
+
 ## 4. AvatarRenderer component
 
 Lives in shared visuals (framework-agnostic Angular standalone) — used by admin (item preview, user inspector) and student (everywhere).
 
 ```ts
 interface AvatarRendererProps {
-  config: AvatarConfig;            // base body, skin tone, base hair color
+  config: AvatarConfig; // base body, skin tone, base hair color
   equipped?: { [slot in ItemSlot]?: ItemRef };
-  size?: number;                    // pixel size; default 256
+  size?: number; // pixel size; default 256
   pose?: 'idle' | 'wave' | 'cheer' | 'study';
-  frame?: ItemRef;                  // shortcut; same as equipped[FRAME]
-  showLevelRing?: boolean;          // ring with level number; uses tier color
+  frame?: ItemRef; // shortcut; same as equipped[FRAME]
+  showLevelRing?: boolean; // ring with level number; uses tier color
   level?: number;
   background?: ItemRef;
   pet?: ItemRef;
-  animatePose?: boolean;            // tiny idle breathing animation
+  animatePose?: boolean; // tiny idle breathing animation
 }
 ```
 
@@ -63,13 +82,28 @@ interface AvatarRendererProps {
 ## 5. AvatarConfig (schema fragment)
 
 ```ts
-type SkinTone = 'porcelain' | 'fair' | 'light' | 'tan' | 'olive' | 'brown' | 'dark' | 'deep';
-type BaseHairStyle = 'short' | 'medium' | 'long' | 'curly' | 'coily' | 'bald' | 'covered';
-type BaseHairColor = string;       // hex from a curated palette
-type EyeColor = string;            // hex from a curated palette
+type SkinTone =
+  | 'porcelain'
+  | 'fair'
+  | 'light'
+  | 'tan'
+  | 'olive'
+  | 'brown'
+  | 'dark'
+  | 'deep';
+type BaseHairStyle =
+  | 'short'
+  | 'medium'
+  | 'long'
+  | 'curly'
+  | 'coily'
+  | 'bald'
+  | 'covered';
+type BaseHairColor = string; // hex from a curated palette
+type EyeColor = string; // hex from a curated palette
 
 type AvatarConfig = {
-  baseBodyId: string;               // base body SVG asset
+  baseBodyId: string; // base body SVG asset
   skinTone: SkinTone;
   baseHairStyle: BaseHairStyle;
   baseHairColor: BaseHairColor;
@@ -79,6 +113,23 @@ type AvatarConfig = {
 ```
 
 Stored as JSON on `User.avatarConfig`. Customizable in the dressing room without unlocking anything (free).
+
+**As built (AvatarConfig + renderer).** The palettes live in
+`@codify/ui-core` (`SKIN_TONES` — all 8 —, `HAIR_STYLES`, `HAIR_COLORS`,
+`EYE_COLORS`, `BASE_BODIES` = `classic | broad | slim`, `AVATAR_POSES` =
+`idle | wave | cheer | study`). `PUT /avatar/config { config }` takes a
+_partial_ patch (`baseBodyId`, `skinTone`, `baseHairStyle`,
+`baseHairColor`, `eyeColor`, `pose`); unknown keys or off-palette values →
+400 `avatar.config_invalid` with one problem per field; the patch is merged
+over the stored config. `GET /avatar` always returns the full normalized
+config (defaults for missing fields) plus `petName` (the equipped pet's
+name, §10). `cdf-avatar-renderer`
+draws one `<svg viewBox="0 0 256 256">`: a vector base body (no external
+art), uploaded sprites as `<image>`, `emoji:` tokens as glyphs and `color:`
+tokens tinting the vector part of their slot (shirt, trousers, shoes, cap,
+glasses frames, necklace); a per-rarity glow `<filter>` (UNCOMMON+);
+`pose`, `animate` (breathing / cheer bounce, off under
+`prefers-reduced-motion`) and `interactive` (`avatarClick`) inputs.
 
 ## 6. Item taxonomy
 
@@ -96,17 +147,20 @@ Stored as JSON on `User.avatarConfig`. Customizable in the dressing room without
 Prices are tunable in admin; shop balance is reviewed weekly (see [07-gamification.md §13](./07-gamification.md)).
 
 ### Premium-only items
+
 - Flagged via `Item.isPremiumOnly`. Cannot be purchased without an active subscription, even with sufficient coins.
 - Visible to free users with a "premium" badge — drives FOMO without being predatory.
-- Roughly 20% of new releases should be premium-only; the rest available to everyone with enough coins. The premium *advantage* is mostly the coin multiplier, not exclusive content.
+- Roughly 20% of new releases should be premium-only; the rest available to everyone with enough coins. The premium _advantage_ is mostly the coin multiplier, not exclusive content.
 
 ### Limited drops
+
 - `isLimitedDrop = true` with a `dropStartsAt` / `dropEndsAt` window.
 - Pinned at top of shop during the window.
 - Push notification on drop start (opt-out per-kind).
 - After window closes, item leaves shop. May return in a future "throwback" event.
 
 ### Required level
+
 - `Item.requiredLevel` — visible to all users; shows lock until reached. Reasonable progression incentive without paywalling.
 
 ## 7. Shop UX
@@ -127,6 +181,12 @@ See [05-student-app.md §3 → Shop](./05-student-app.md). Highlights:
 - Equip / unequip per item.
 - "Save outfit" creates a named preset (later) — equip-all in one tap.
 
+**As built.** The shop page filters by slot (incl. EMOTE; `?slot=` preselects
+it from the dressing room), category, rarity, "can afford" and premium-only
+through `GET /shop` params, and "limited drops" client-side. `cdf-inventory`
+has a rarity filter, name search and (with `bulk`) a multi-select mode that
+equips one chosen item per slot.
+
 ## 9. Dressing room
 
 - Live-rendered avatar, can drag to rotate (later). Pose picker (subtle).
@@ -135,11 +195,39 @@ See [05-student-app.md §3 → Shop](./05-student-app.md). Highlights:
 - "Random" button — shuffles equipped items from owned set; surprisingly fun.
 - "Save" persists `EquippedItem`. Auto-saves after 3s of no changes; explicit save button always present.
 
+**As built.** Every slot is a tab (empty slots link to the shop); picks
+auto-save 3 s after the last change (`autosaveMs`), the free base look
+(skin tone, body, hair style + colour, eye colour, pose) is auto-saved the
+same way. "Random" = `POST /avatar/random { slots?, look? }`: a random owned
+item per slot (EMOTE skipped unless listed); `look: true` also randomizes
+the base look but keeps the skin tone.
+
 ## 10. Pets
 
 - Pets sit beside the avatar (rendered to the side, not stacked).
 - Can be named (per pet, by user). Name appears in profile + pet sticker reactions.
 - Future: pets gain XP alongside owner, evolve into new forms (Pokemon-style). Out of scope for v1; data model accommodates by versioning the pet sprite.
+
+**As built.** Every owned pet has its own name (`UserItem.nickname`):
+`PUT /avatar/pets/:itemId/name { name }` (STUDENT; max 30 chars after
+collapsing whitespace, null/blank clears; 404 `pet.not_owned`, 400
+`pet.not_a_pet`) → `{ itemId, nickname, avatar }`. `GET /inventory` returns
+each item's `nickname`; `GET /avatar` and the public profile return it on
+`equipped.PET`. `petName` stays in `GET /avatar`, `GET|PATCH /me` and the
+profile as an alias for the **equipped** pet's name; the legacy
+`User.petName` is its fallback when no pet is out or the starter pet has no
+nickname, and is still written for the starter pet. `PATCH /me { petName }`
+(older clients) names the equipped pet. The dressing room lists a name field
+per owned pet; the own and public profiles show the equipped pet's name; the
+Day-2 push uses the starter pet's name. The onboarding starter pet
+(`starter-pet-kitten`, PET, COMMON, `emoji:🐱`, `isActive: false` so it is
+never sold) is seeded on first use and given once with
+`ItemAcquisitionSource.ONBOARDING`: `GET /avatar/starter-pet` →
+`{ claimed, eligible, item, petName }` (eligible = not claimed and ≥ 1
+completed lesson); `POST /avatar/starter-pet { petName? }` is idempotent
+(`alreadyClaimed`), 409 `starter_pet.locked` before the first lesson, 404
+`starter_pet.unavailable` when an admin deleted the item; it equips the pet
+when the PET slot is empty.
 
 ## 11. Backgrounds & frames
 
@@ -148,17 +236,17 @@ See [05-student-app.md §3 → Shop](./05-student-app.md). Highlights:
 
 ## 12. Earning rules summary
 
-| Action | Coins source |
-|---|---|
-| Daily learning | `LESSON_COMPLETE`, `EXERCISE_PASS`, `QUIZ_PERFECT` |
-| Daily quests | `DAILY_QUEST` |
-| Streak milestones | `STREAK_MILESTONE` |
-| League promotion | `WEEKLY_LEAGUE` |
-| Badges | `BADGE_UNLOCK` |
-| Mystery chests (rarely) | `CHEST_OPEN` |
-| Promo codes (campaigns) | `PROMO_CODE` |
-| Manual admin grant | `ADMIN_GRANT` |
-| Refund | `PURCHASE_REFUND` |
+| Action                  | Coins source                                       |
+| ----------------------- | -------------------------------------------------- |
+| Daily learning          | `LESSON_COMPLETE`, `EXERCISE_PASS`, `QUIZ_PERFECT` |
+| Daily quests            | `DAILY_QUEST`                                      |
+| Streak milestones       | `STREAK_MILESTONE`                                 |
+| League promotion        | `WEEKLY_LEAGUE`                                    |
+| Badges                  | `BADGE_UNLOCK`                                     |
+| Mystery chests (rarely) | `CHEST_OPEN`                                       |
+| Promo codes (campaigns) | `PROMO_CODE`                                       |
+| Manual admin grant      | `ADMIN_GRANT`                                      |
+| Refund                  | `PURCHASE_REFUND`                                  |
 
 Spending:
 | Action | Source |
@@ -182,6 +270,7 @@ Spending:
 
 - Designers deliver SVG following a per-slot template (256×256, anchor doc).
 - Admin uploads → API validates SVG (DOMPurify sanitize, canvas size, anchor presence) → stores in R2 → creates `Item`.
+  - As built: the admin sprite picker accepts `image/png,image/webp`; the API rejects SVG, checks the sniffed type and size, and records width/height without enforcing a canvas size or anchors.
 - Admin previews on the avatar via `ItemSpritePreview`.
 - Translations added per locale.
 - Schedule "go live" via `dropStartsAt`.

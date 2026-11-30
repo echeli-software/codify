@@ -22,13 +22,16 @@
       "label": "Tema",
       "light": "Claro",
       "dark": "Escuro",
-      "system": "Sistema"
+      "system": "Sistema",
+      "highContrast": "Alto contraste"
     },
     "error": {
       "unknown": "Algo deu errado. Tente de novo.",
       "network": "Você parece estar offline.",
       "notFound": "Não encontrado.",
       "forbidden": "Você não tem acesso a isso."
-    }
+    },
+    "continue": "Continuar",
+    "remove": "Remover"
   }
 }

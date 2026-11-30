@@ -12,6 +12,8 @@ export interface Category {
   description: string | null;
   iconName: string | null;
   colorToken: string | null;
+  /** Catalog order (ascending); drag-to-reorder in the admin. */
+  sortOrder?: number;
   createdAt: string;
   updatedAt: string;
 }
@@ -27,6 +29,7 @@ export interface CreateCategoryBody {
   description?: string;
   iconName?: string;
   colorToken?: string;
+  sortOrder?: number;
 }
 
 export type UpdateCategoryBody = Partial<CreateCategoryBody>;
@@ -42,10 +45,14 @@ export class CategoriesClient {
   private readonly http = inject(HttpClient);
   private readonly config = inject(API_CLIENT_CONFIG);
 
-  list(opts: { skip?: number; take?: number } = {}): Promise<CategoryListResponse> {
+  list(
+    opts: { skip?: number; take?: number } = {},
+  ): Promise<CategoryListResponse> {
     let params = new HttpParams();
-    if (typeof opts.skip === 'number') params = params.set('skip', String(opts.skip));
-    if (typeof opts.take === 'number') params = params.set('take', String(opts.take));
+    if (typeof opts.skip === 'number')
+      params = params.set('skip', String(opts.skip));
+    if (typeof opts.take === 'number')
+      params = params.set('take', String(opts.take));
     return firstValueFrom(
       this.http.get<CategoryListResponse>(`${this.config.baseUrl}/categories`, {
         params,
@@ -57,7 +64,10 @@ export class CategoriesClient {
   async featured(): Promise<CategoryTopic[]> {
     const params = new HttpParams().set('featured', 'true');
     const res = await firstValueFrom(
-      this.http.get<{ items: CategoryTopic[]; total: number }>(`${this.config.baseUrl}/categories`, { params }),
+      this.http.get<{ items: CategoryTopic[]; total: number }>(
+        `${this.config.baseUrl}/categories`,
+        { params },
+      ),
     );
     return res.items;
   }
@@ -92,6 +102,16 @@ export class CategoriesClient {
     return firstValueFrom(
       this.http.delete<void>(
         `${this.config.baseUrl}/categories/${encodeURIComponent(id)}`,
+      ),
+    );
+  }
+
+  /** PUT /categories/order — every live category id in the new order (ADMIN). */
+  reorder(ids: string[]): Promise<CategoryListResponse> {
+    return firstValueFrom(
+      this.http.put<CategoryListResponse>(
+        `${this.config.baseUrl}/categories/order`,
+        { ids },
       ),
     );
   }

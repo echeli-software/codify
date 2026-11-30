@@ -6,7 +6,9 @@ PostgreSQL 16 via Prisma 5. Single tenant. UUID primary keys (v7 for time-orderi
 
 - **IDs**: `String @id @default(dbgenerated("uuid_generate_v7()"))`. Enable extension `uuid-ossp` and a `uuidv7()` SQL function (we ship a small migration).
 - **Timestamps**: every table has `createdAt` (DEFAULT now()) and, where mutable, `updatedAt` (managed by Prisma).
-- **Soft delete**: only on `User`, `Course`, `Lesson`, `Item`. Use `deletedAt: DateTime?` and a Prisma middleware to filter. Everything else hard-deletes.
+- **Soft delete**: only on `User`, `Course`, `Module`, `Lesson`, `Item`, `Category`, `Plan`. Use `deletedAt: DateTime?`, filtered manually. Everything else hard-deletes.
+  - Implemented as explicit `deletedAt: null` filters in each read path (no Prisma middleware or client extension); a new query on these models must add the filter itself. Deleting a module sets `deletedAt` on the module and its live lessons and parks the module at a negative `order` so its `(courseId, order)` slot frees up; progress, XP history and translations are kept.
+  - `ContentTranslation` has no FK (polymorphic), so translations are only removed where a translatable entity is genuinely hard-deleted. Today that is only item categories (`DELETE /admin/item-categories/:slug`, same transaction). Badges and quest templates are deactivated (`isActive=false`), never deleted. Any new hard-delete path for a `TranslatableEntity` must delete its `ContentTranslation` rows in the same transaction.
 - **Money**: `Int` cents, never `Float`. Currency code stored separately (`String` ISO-4217).
 - **Locale**: BCP-47 strings (`pt-BR`, `en-US`).
 - **Enums**: Prisma enums for closed sets; `String` for open sets that admins extend (e.g. `Badge.slug`).
@@ -297,46 +299,45 @@ model Subscription {
   @@index([stripeCustomerId])
 }
 
+// As built: subscription access is computed from Subscription (docs/09 §3),
+// and free lessons/courses from Lesson.isFree, so neither is an enrollment
+// source. Only PROMO / ADMIN_GRANT enrollments grant paid access.
 enum EnrollmentSource {
-  PLAN          /// Granted by an active subscription
-  FREE          /// Course flagged free entirely
-  GIFT          /// Manually granted
+  SELF          /// Student enrolled themselves (tracking only, never grants paid access)
   PROMO         /// Granted by a promotional code
+  ADMIN_GRANT   /// Granted by staff
 }
 
 model Enrollment {
-  id        String           @id @default(dbgenerated("uuid_generate_v7()"))
-  userId    String
-  user      User             @relation(fields: [userId], references: [id])
-  courseId  String
-  course    Course           @relation(fields: [courseId], references: [id])
-  source    EnrollmentSource
-  startedAt DateTime         @default(now())
+  id          String           @id @default(dbgenerated("uuid_generate_v7()"))
+  userId      String
+  user        User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  courseId    String
+  course      Course           @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  source      EnrollmentSource @default(SELF)
+  accessUntil DateTime?        /// PROMO / ADMIN_GRANT paid access ends here (null = no expiry)
+  createdAt   DateTime         @default(now())
 
   @@unique([userId, courseId])
   @@index([courseId])
 }
 
-enum ProgressStatus {
-  NOT_STARTED
-  IN_PROGRESS
-  COMPLETED
-}
-
+// As built: Progress is a completion record. A row exists only once the
+// lesson is complete, and the (userId, lessonId) unique constraint is the
+// double-award guard. Scores and attempts live in QuizAttempt / Submission /
+// ScenarioRun, not here.
 model Progress {
-  id           String         @id @default(dbgenerated("uuid_generate_v7()"))
+  id           String   @id @default(dbgenerated("uuid_generate_v7()"))
   userId       String
-  user         User           @relation(fields: [userId], references: [id])
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   lessonId     String
-  lesson       Lesson         @relation(fields: [lessonId], references: [id])
-  status       ProgressStatus @default(IN_PROGRESS)
-  scorePct     Int?           /// 0-100 for quiz/exercise lessons
-  attemptCount Int            @default(0)
-  lastSeenAt   DateTime       @default(now())
-  completedAt  DateTime?
+  lesson       Lesson   @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  completedAt  DateTime @default(now())
+  xpAwarded    Int
+  coinsAwarded Int
 
   @@unique([userId, lessonId])
-  @@index([userId, completedAt])
+  @@index([userId, completedAt(sort: Desc)])
 }
 
 // ─────────────────────────────────────────────────────────────────────
@@ -419,6 +420,7 @@ model Streak {
 
 enum MultiplierKind {
   PREMIUM_DEFAULT     /// Global default for paid users
+  SURPRISE_BOOST      /// Per-user, short-lived ("next 15 minutes 2x XP", docs/10 §6)
   COURSE_PROMO        /// Bound to a Course
   LESSON_PROMO        /// Bound to a Lesson
   STREAK_TIER         /// Auto-applied at streak thresholds
@@ -703,8 +705,17 @@ enum NotificationKind {
   PROMO
   BILLING
   SYSTEM
+  WELCOME
+  WEEKLY_RECAP
+  REACTIVATION
 }
 
+/// One row per notification per channel (docs/10 §3 "Implementation").
+/// IN_APP rows are the inbox: payload { title, body, deepLink, action?: { type, ref? }, data? },
+/// sentAt = created, readAt set by the student. PUSH rows are the push delivery log:
+/// payload { title, body, deepLink, inAppId }, scheduledFor while deferred past quiet hours,
+/// sentAt once delivered (the "fewer like this" and 14/week caps count these). EMAIL rows:
+/// payload { subject, body, deepLink, provider, providerId }, sentAt once accepted by the provider.
 model Notification {
   id        String              @id @default(dbgenerated("uuid_generate_v7()"))
   userId    String
@@ -717,8 +728,22 @@ model Notification {
   readAt    DateTime?
   createdAt DateTime            @default(now())
 
+  @@index([userId, channel, createdAt])
   @@index([userId, readAt])
   @@index([scheduledFor])
+}
+
+/// Per-kind delivery settings. No row = defaults (push + email on, PROMO push off).
+/// SYSTEM / BILLING are always on. fewerLevel: 0 normal, 1 ≤ 1 push / 2 days, 2 ≤ 1 push / 7 days.
+model NotificationPreference {
+  userId       String
+  kind         NotificationKind
+  pushEnabled  Boolean  @default(true)
+  emailEnabled Boolean  @default(true)
+  fewerLevel   Int      @default(0)
+  updatedAt    DateTime @updatedAt
+
+  @@id([userId, kind])
 }
 
 // ─────────────────────────────────────────────────────────────────────
@@ -832,7 +857,7 @@ model ContentTranslation {
 /// Server-side feature flags. Read-mostly; changes audited.
 model FeatureFlag {
   key       String   @id /// e.g. "leagues.enabled", "shop.enabled"
-  value     Json     /// { enabled: bool, rolloutPct?: int, variants?: any }
+  value     Json     /// { enabled: bool, rolloutPct?: 0-100, holdoutPct?: 0-100, variants?: { key: weight }, surface?: string } — evaluation: docs/10 §9
   isActive  Boolean  @default(true)
   updatedAt DateTime @updatedAt
   createdAt DateTime @default(now())
@@ -869,7 +894,8 @@ model AuditLog {
 
 // ─────────────────────────────────────────────────────────────────────
 // Idempotency keys (Redis-backed primarily; this is for long-term audit
-// of billing/gamification critical paths)
+// of billing/gamification critical paths). As built: Postgres only, no
+// Redis layer; see "IdempotencyRecord table vs Redis-only" below.
 // ─────────────────────────────────────────────────────────────────────
 
 model IdempotencyRecord {
@@ -886,32 +912,55 @@ model IdempotencyRecord {
 ## Notes on contentious decisions
 
 ### `ContentTranslation` polymorphism
+
 Prisma doesn't model polymorphic associations natively. We accept the awkward "many nullable FKs" approach because we want cascade deletes when an entity disappears. Day-to-day reads use `(entityType, entityId, locale)` queries that bypass the relations entirely. We could go to a fully unstructured `(entityType, entityId)` with no FK, but cascade cleanup would then need a periodic job — worse trade-off.
 
 ### Denormalized `CoinTransaction.balanceAfter`
+
 The ledger is the source of truth. `balanceAfter` is a write-side denormalization so reading the current balance is `SELECT balanceAfter FROM CoinTransaction WHERE userId = ? ORDER BY createdAt DESC LIMIT 1` instead of `SUM(delta)`. Recompute jobs verify drift nightly and emit an alert if mismatched.
 
 ### Why not store XP balance similarly?
+
 We do — implicitly. The student's current XP is `SUM(amount) FROM XpEvent`. If this becomes hot, we add `User.xpTotal` and update transactionally. Premature for now.
 
 ### `Streak.lastActivityDate` is in the user's local TZ
+
 Streaks reset based on the user's perceived "day". Storing in UTC means a São Paulo user who learns at 23:30 BRT and 00:30 BRT the next day would lose their streak across UTC-day boundaries. We normalize to the user's TZ at write time.
 
 ### `Multiplier` table
+
 Configurable multipliers live as rows. The multiplier resolver (see [07-gamification.md](./07-gamification.md)) is the single place that combines them for any reward event. This is what enables "4x coins on this specific lesson" without code changes.
 
 ### `IdempotencyRecord` table vs Redis-only
+
+As built: there is no Redis idempotency cache; Postgres unique constraints do all of it. Lesson completion relies on `Progress (userId, lessonId)`, ledger rows on the unique `XpEvent` / `CoinTransaction.idempotencyKey`, exercise submissions on `Submission.idempotencyKey`, and quiz / scenario replays, webhooks and once-only jobs on `IdempotencyRecord` rows. The original design follows.
+
 Postgres is authoritative; Redis is a hot-path cache. On a write: Postgres unique constraint on `key` is the source of truth — duplicate keys fail there. Redis is populated optimistically for fast lookups but a Redis miss falls back to Postgres. If Redis-write succeeds and Postgres-write fails, the request fails (caller retries with same key); if Postgres succeeds and Redis fails, a background tickle re-populates Redis. The unique constraint guarantees no double-execution regardless of cache state.
 
 ### `Asset` model
+
 Every catalog entity (`Course.coverAssetId`, lesson images via `LessonDoc`, `Item.spriteAssetId`/`thumbnailAssetId`, `Badge.iconAssetId`) references asset IDs. Centralizing them in `Asset` lets us enforce existence on save, dedupe by `sha256`, run R2 cleanup on delete, and store SVG-sanitization metadata in one place.
+
+### Launch-decision columns (Phase 14, migration `20261108170000_launch_decisions`)
+
+- `User.birthDate` (date only) — minimum age 12; 12–17 get the minor
+  defaults (docs/15 Phase 14). Set once by the user; staff can correct it.
+  Under-12 accounts are deleted at once, so no such row is kept.
+- `User.country` + `countryUpdatedAt` — ISO 3166-1 alpha-2 from Cloudflare's
+  `CF-IPCountry`, refreshed at most daily; indexed for the admin filter.
+- `User.promoPromptedAt` — the one-time promotional-alerts prompt was shown.
+- `WebPushSubscription` — browser push endpoint + keys (VAPID), one row per
+  browser; native devices stay in `DeviceToken`.
+- `GuardianConsent` — a parent / guardian's confirmation before a minor's
+  web checkout (name, email, purpose, plan price, IP, user agent).
 
 ## Indexing strategy
 
 Beyond the indexes declared inline:
+
 - `XpEvent (userId, createdAt DESC)` — feed query for "your recent activity".
 - `CoinTransaction (userId, createdAt DESC)` — same.
-- `Progress (userId, completedAt DESC) WHERE completedAt IS NOT NULL` — partial index, used for streak calculation and "today's lessons".
+- `Progress (userId, completedAt DESC)` — used for streak calculation and "today's lessons" (as built a plain index: every Progress row is a completion).
 - `LeagueMembership (leagueId, weeklyXp DESC)` — leaderboard ranking.
 - `Notification (userId, scheduledFor) WHERE sentAt IS NULL` — partial, used by the scheduler.
 

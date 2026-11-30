@@ -1,0 +1,1336 @@
+{
+  "student": {
+    "public": {
+      "skipToContent": "Pular para o conteúdo",
+      "navLabel": "Principal",
+      "nav": {
+        "features": "Recursos",
+        "pricing": "Preços",
+        "verify": "Verificar certificado",
+        "login": "Entrar",
+        "signup": "Criar conta grátis",
+        "openApp": "Abrir o app"
+      },
+      "footer": {
+        "tagline": "Codify — aprenda, construa, publique.",
+        "label": "Rodapé",
+        "privacy": "Política de Privacidade",
+        "terms": "Termos de Uso"
+      }
+    },
+    "welcome": {
+      "metaTitle": "Codify — aprenda a programar e termine de verdade",
+      "metaDescription": "Lições curtas, exercícios de código reais, prática corrigida por IA e ofensivas que fazem você voltar — em português e inglês.",
+      "heroTitle": "Aprenda a programar.",
+      "heroAccent": "E termine de verdade.",
+      "heroBody": "Lições curtas, exercícios de código reais, prática corrigida por IA e uma ofensiva que faz você voltar — em português e inglês.",
+      "ctaStart": "Comece grátis",
+      "ctaPricing": "Ver preços",
+      "ctaFeatures": "Conheça os recursos",
+      "ctaVerify": "Verificar certificado",
+      "featuresTitle": "Por que o Codify",
+      "highlights": {
+        "exercises": {
+          "title": "Exercícios reais",
+          "body": "Escreva código no navegador e seja avaliado por testes ocultos — na hora."
+        },
+        "ai": {
+          "title": "Prática corrigida por IA",
+          "body": "Respostas abertas avaliadas por uma rubrica, com dicas do que melhorar."
+        },
+        "scenarios": {
+          "title": "Cenários ramificados",
+          "body": "Pratique habilidades interpessoais em diálogos interativos e repetíveis."
+        },
+        "streaks": {
+          "title": "Ofensivas e ligas",
+          "body": "XP, moedas, ofensivas e ligas semanais mantêm o ritmo."
+        }
+      },
+      "proofTitle": "Certificados comprováveis",
+      "proofBody": "Conclua um curso e receba um certificado com um link público de verificação."
+    },
+    "features": {
+      "metaTitle": "Recursos — Codify",
+      "metaDescription": "Lições, exercícios de código, prompts corrigidos por IA, cenários, ofensivas, ligas, estudo offline e certificados verificáveis.",
+      "title": "Tudo para você continuar aprendendo",
+      "subtitle": "Lições curtas, prática de verdade e recompensas que criam o hábito.",
+      "sections": {
+        "lessons": {
+          "title": "Lições curtas",
+          "body": "Leituras e quizzes pensados para poucos minutos por dia.",
+          "points": [
+            "Feedback imediato em cada quiz",
+            "Lições gratuitas de prévia em todo curso",
+            "Conteúdo em português e inglês"
+          ]
+        },
+        "practice": {
+          "title": "Prática na mão",
+          "body": "Aprenda fazendo, não só lendo.",
+          "points": [
+            "Exercícios de código avaliados por testes visíveis e ocultos",
+            "Prompts corrigidos por IA com rubrica que acende",
+            "Cenários ramificados para habilidades interpessoais"
+          ]
+        },
+        "motivation": {
+          "title": "Motivação embutida",
+          "body": "Pequenas vitórias diárias somam.",
+          "points": [
+            "XP, moedas, níveis e missões diárias",
+            "Ofensivas com congelamentos para dias corridos",
+            "Ligas semanais com amigos"
+          ]
+        },
+        "offline": {
+          "title": "Estude offline",
+          "body": "Baixe um curso e continue no ônibus ou no avião.",
+          "points": [
+            "Leituras, quizzes e cenários funcionam offline",
+            "O progresso sincroniza assim que você voltar a ficar online"
+          ]
+        },
+        "certificates": {
+          "title": "Certificados verificáveis",
+          "body": "Mostre o que você concluiu.",
+          "points": [
+            "Um certificado para cada curso concluído",
+            "Um link público que qualquer pessoa pode verificar"
+          ]
+        }
+      }
+    },
+    "pricing": {
+      "metaTitle": "Preços — Codify",
+      "metaDescription": "Comece grátis. Assine um plano para liberar todas as lições dos cursos incluídos — pague com cartão, PIX ou Boleto.",
+      "title": "Preços simples",
+      "subtitle": "Comece grátis. Assine quando quiser — cancele quando quiser.",
+      "free": {
+        "name": "Grátis",
+        "price": "R$ 0",
+        "perk1": "Lições de prévia gratuitas em todo curso",
+        "perk2": "Ofensiva diária, missões e ligas",
+        "perk3": "Certificados dos cursos gratuitos"
+      },
+      "choose": "Escolher plano",
+      "signInForPrices": "Crie uma conta grátis para ver os preços atuais dos planos.",
+      "loadError": "Não foi possível carregar os planos agora. Tente novamente mais tarde.",
+      "empty": "Nenhum plano pago disponível no momento.",
+      "fineprint": "Preços na sua moeda. No cartão é possível parcelar; PIX e Boleto estão disponíveis para planos anuais no Brasil."
+    },
+    "plans": {
+      "allCourses": "Todos os cursos do catálogo",
+      "someCourses": "{count, plural, one {Cursos de # categoria} other {Cursos de # categorias}}",
+      "xpBoost": "Bônus de XP em todas as lições",
+      "trialDays": "{count, plural, one {# dia grátis} other {# dias grátis}}",
+      "save": "Economize {pct}%"
+    },
+    "growth": {
+      "title": "Convite",
+      "working": "Aplicando seu convite…",
+      "heading": "Boas-vindas ao Codify!",
+      "continue": "Começar a estudar",
+      "seeFriends": "Ver amigos",
+      "nothing": "Este link já foi usado.",
+      "referral": {
+        "claimed": "A indicação do seu amigo foi aplicada — ele ganha uma recompensa quando você concluir sua primeira lição.",
+        "invalid": "Este código de convite não existe.",
+        "ineligible": "Códigos de indicação valem só para contas novas (até 14 dias após o cadastro) e não para o seu próprio código.",
+        "conflict": "Sua conta já usou outro link de indicação.",
+        "error": "Não foi possível aplicar a indicação agora — tentaremos de novo na próxima vez que você abrir o app."
+      },
+      "invite": {
+        "accepted": "Você e {name} agora são amigos.",
+        "already": "Você e {name} já eram amigos.",
+        "self": "Este é o seu próprio link de convite — compartilhe com um amigo!",
+        "invalid": "Este link de convite de amizade não é válido.",
+        "error": "Não foi possível aceitar o convite agora — tentaremos de novo mais tarde."
+      }
+    },
+    "catalog": {
+      "title": "Catálogo",
+      "searchPlaceholder": "Buscar cursos",
+      "searchLabel": "Buscar cursos",
+      "categoriesLabel": "Categorias",
+      "all": "Todos",
+      "loadError": "Não foi possível carregar os cursos",
+      "empty": "Nenhum curso publicado ainda",
+      "emptyFiltered": "Nenhum curso corresponde a este filtro",
+      "emptyHint": "Volte em breve ou escolha outra categoria.",
+      "count": "{count, plural, one {# curso} other {# cursos}}",
+      "level": "Nível {level}",
+      "filtersLabel": "Filtros",
+      "filterFree": "Prévia grátis",
+      "filterPremium": "Só premium",
+      "language": "Idioma",
+      "anyLanguage": "Todos",
+      "languageName": {
+        "pt-BR": "Português",
+        "en-US": "English"
+      },
+      "sort": "Ordenar",
+      "sortBy": {
+        "recommended": "Recomendados",
+        "newest": "Mais novos",
+        "popular": "Mais populares",
+        "shortest": "Mais curtos"
+      },
+      "clearFilters": "Limpar filtros"
+    },
+    "myCourses": {
+      "title": "Meus cursos",
+      "subtitle": "Cursos em que você se inscreveu, com seu progresso.",
+      "empty": "Você ainda não se inscreveu em nenhum curso",
+      "emptyHint": "Explore o catálogo e toque em \"Inscrever-se\" em um curso para mantê-lo aqui.",
+      "browse": "Explorar catálogo",
+      "loadError": "Não foi possível carregar seus cursos",
+      "progress": "{done} de {total} lições",
+      "progressLabel": "Progresso em {title}",
+      "complete": "Concluído",
+      "capstone": "Projeto final",
+      "accessUntil": "Acesso até {date}",
+      "continue": "Continuar",
+      "source": {
+        "SELF": "Inscrito",
+        "PROMO": "Acesso promocional",
+        "ADMIN_GRANT": "Acesso concedido"
+      }
+    },
+    "time": {
+      "daysHours": "{d}d {h}h",
+      "hoursMinutes": "{h}h {m}min",
+      "minutesSeconds": "{m}min {s}s",
+      "minutes": "{m}min",
+      "seconds": "{s}s"
+    },
+    "league": {
+      "title": "Liga",
+      "loadError": "Não foi possível carregar sua liga",
+      "tierLeague": "Liga {tier}",
+      "resetsIn": "Reinicia em {time}",
+      "rank": "#{rank}",
+      "promoteLegend": "{count, plural, one {O 1º sobe} other {Os # primeiros sobem}}",
+      "demoteLegend": "{count, plural, one {O último desce} other {Os # últimos descem}}",
+      "standings": "Classificação da semana",
+      "viewProfile": "Ver o perfil de {name}",
+      "lastWeekButton": "Resultado da semana passada",
+      "emptyTitle": "Você ainda não está em uma liga",
+      "emptyBody": "Ganhe XP nesta semana para entrar em uma liga com pessoas como você.",
+      "emptyCta": "Encontrar uma lição",
+      "lastWeek": {
+        "title": "Resultado da semana passada",
+        "promoted": "Você subiu para a liga {tier}!",
+        "demoted": "Você desceu para a liga {tier}",
+        "held": "Você continua na liga {tier}",
+        "finished": "Você terminou em #{rank} de {size} na liga {tier}.",
+        "week": "Semana de {date}",
+        "freeze": "+1 congelamento de ofensiva",
+        "cta": "Bora"
+      },
+      "history": {
+        "title": "Semanas anteriores",
+        "week": "Semana de {date}",
+        "line": "{tier} · #{rank} de {size} · {xp} XP",
+        "promoted": "Promovido",
+        "demoted": "Rebaixado",
+        "stayed": "Manteve"
+      }
+    },
+    "friends": {
+      "title": "Amigos",
+      "inviteTitle": "Convide amigos",
+      "inviteBody": "Compartilhe seu link — quando um amigo se cadastrar por ele vocês viram amigos, e você ganha uma recompensa após a primeira lição dele.",
+      "share": "Compartilhar link",
+      "shareTitle": "Estude comigo no Codify",
+      "shareText": "Venha estudar comigo no Codify — lições curtas de programação, ofensivas e ligas.",
+      "copied": "Link copiado para a área de transferência.",
+      "shareFailed": "Não foi possível compartilhar — copie o link da caixa.",
+      "addTitle": "Adicionar por e-mail",
+      "emailLabel": "E-mail do amigo",
+      "emailPlaceholder": "amigo@email.com",
+      "send": "Enviar pedido",
+      "invalidEmail": "Digite um e-mail válido.",
+      "requestSent": "Se {email} tiver uma conta no Codify, receberá seu pedido de amizade.",
+      "cannotAddSelf": "Você não pode adicionar a si mesmo.",
+      "requests": "Pedidos de amizade",
+      "accept": "Aceitar",
+      "acceptNamed": "Aceitar o pedido de {name}",
+      "decline": "Recusar",
+      "declineNamed": "Recusar o pedido de {name}",
+      "accepted": "Você e {name} agora são amigos.",
+      "yourFriends": "{count, plural, =0 {Seus amigos} one {Seus amigos (#)} other {Seus amigos (#)}}",
+      "emptyTitle": "Nenhum amigo ainda",
+      "emptyBody": "Compartilhe seu link de convite ou adicione alguém por e-mail para competir e se incentivar.",
+      "nudge": "Cutucar",
+      "nudged": "Cutucado",
+      "nudgeNamed": "Cutucar {name}",
+      "nudgeSent": "Cutucada enviada para {name}!",
+      "nudgeQueued": "Cutucada salva — {name} vai ver na próxima vez que abrir o Codify.",
+      "nudgeTooSoon": "Você já cutucou {name} hoje. Tente de novo amanhã.",
+      "activity": {
+        "title": "Atividade dos amigos",
+        "seeFriends": "Amigos",
+        "badge": "{name} conquistou “{badge}”",
+        "lesson": "{name} concluiu “{lesson}”",
+        "lessonUntitled": "{name} concluiu uma lição",
+        "optIn": "Compartilhar minha atividade com amigos",
+        "optInHint": "Amigos que também compartilham veem quando você conclui lições ou ganha conquistas. Nada fica público."
+      },
+      "compare": "Comparar",
+      "compareNamed": "Comparar com {name}",
+      "compareTitle": "Você vs {name}",
+      "compareCaption": "Suas estatísticas ao lado das de {name}",
+      "compareStat": "Estatística",
+      "compareYou": "Você",
+      "stats": {
+        "level": "Nível",
+        "totalXp": "XP total",
+        "weeklyXp": "XP na semana",
+        "streakDays": "Sequência atual",
+        "longestStreak": "Maior sequência",
+        "lessonsCompleted": "Lições",
+        "coursesCompleted": "Cursos concluídos",
+        "badges": "Conquistas"
+      }
+    },
+    "reward": {
+      "multipliers": "Bônus: {parts}",
+      "levelUp": "Nível {level}!",
+      "badge": "Conquista desbloqueada: {name}"
+    },
+    "today": {
+      "title": "Hoje",
+      "greeting": "Oi, {name}!",
+      "greetingAnon": "Que bom te ver!",
+      "editAvatar": "Editar seu avatar",
+      "openShop": "Abrir loja",
+      "continueTitle": "Continue estudando",
+      "resume": "Retomar lição",
+      "openCourse": "Abrir curso",
+      "allCaughtUp": "Todas as lições concluídas — pegue seu certificado!",
+      "noCourseTitle": "Escolha seu primeiro curso",
+      "noCourseBody": "Inscreva-se em um curso e ele aparece aqui para você continuar de onde parou.",
+      "questsTitle": "Missões diárias",
+      "questsEmpty": "Nenhuma missão hoje — volte amanhã.",
+      "questsError": "Não foi possível carregar as missões de hoje.",
+      "leagueLine": "#{rank} de {size} · reinicia em {time}",
+      "recommendedTitle": "Recomendados para você",
+      "seeCatalog": "Ver catálogo",
+      "noRecommendations": "Você já está inscrito em todos os cursos — novos cursos estão a caminho.",
+      "estimated": "Pendente: cerca de +{coins} moedas e +{xp} XP — estimativa; as moedas finais entram ao sincronizar."
+    },
+    "onboarding": {
+      "label": "Comece no Codify",
+      "slides": {
+        "learn": {
+          "title": "Aprenda fazendo",
+          "body": "Lições curtas, quizzes e exercícios de código — feitos para praticar todo dia."
+        },
+        "streak": {
+          "title": "Crie uma ofensiva",
+          "body": "Conclua pelo menos uma lição por dia para aumentar sua ofensiva e subir na liga semanal."
+        },
+        "rewards": {
+          "title": "Ganhe recompensas",
+          "body": "XP, moedas e níveis recompensam seu progresso — use as moedas no seu avatar."
+        }
+      },
+      "goalTitle": "O que te trouxe aqui?",
+      "goals": {
+        "career": "Mudar de carreira",
+        "newTech": "Aprender uma tecnologia nova",
+        "ai": "Usar melhor ferramentas de IA",
+        "softSkills": "Desenvolver habilidades interpessoais"
+      },
+      "trackTitle": "Escolha um curso para começar",
+      "trackBody": "Separamos estes para o seu objetivo. Você pode mudar quando quiser.",
+      "noCourses": "Nenhum curso publicado ainda — explore o catálogo mais tarde.",
+      "lessons": "{count, plural, one {# lição} other {# lições}}",
+      "scheduleTitle": "Quando devemos te lembrar?",
+      "scheduleBody": "Escolha um horário para a lição do dia. Poucos minutos por dia criam o hábito.",
+      "reminderLabel": "Lembrete diário",
+      "scheduleConfirm": "Me lembre"
+    },
+    "lesson": {
+      "title": "Lição",
+      "position": "Lição {index} de {total}",
+      "readingOffline": "Lendo offline",
+      "markComplete": "Marcar como concluída",
+      "completed": "Concluída",
+      "savedOffline": "Salvo offline",
+      "willSync": "Vai sincronizar quando você voltar a ficar online.",
+      "next": "Próxima lição",
+      "backToCourse": "Voltar ao curso",
+      "finishRunner": "Conclua a atividade acima para finalizar esta lição.",
+      "runnerLabel": {
+        "exercise": "Exercício de código",
+        "aiPrompt": "Prática de prompt",
+        "scenario": "Cenário"
+      },
+      "quiz": {
+        "submit": "Verificar respostas",
+        "answerAll": "Responda todas as perguntas para verificar.",
+        "passed": "Você acertou {score}% — aprovado!",
+        "failed": "Você acertou {score}%. Veja o feedback e tente de novo.",
+        "retry": "Tentar de novo",
+        "queued": "Respostas salvas offline — serão corrigidas quando você voltar a ficar online."
+      },
+      "paywall": {
+        "title": "Esta lição faz parte de um plano",
+        "body": "Assine um destes planos para liberá-la — e todas as outras lições do curso.",
+        "cta": "Ver planos",
+        "sheetTitle": "Libere esta lição",
+        "sheetSubtitle": "Qualquer um destes planos inclui esta lição.",
+        "perk1": "Todas as lições dos cursos incluídos no plano",
+        "perk2": "Bônus de XP em todas as lições",
+        "perk3": "Downloads offline e certificados",
+        "footnote": "Cancele quando quiser nas configurações da assinatura."
+      },
+      "notFound": {
+        "title": "Lição indisponível",
+        "body": "Ela pode ter sido despublicada ou movida."
+      },
+      "offline": {
+        "title": "Esta lição não foi baixada",
+        "body": "Conecte-se à internet para abri-la ou baixe o curso na próxima vez que estiver online."
+      },
+      "error": {
+        "title": "Não foi possível abrir esta lição"
+      },
+      "outline": "Roteiro do módulo",
+      "outlineDone": "Concluída",
+      "outlineTodo": "Não concluída",
+      "willSyncEstimated": "Estimativa — as moedas finais entram ao sincronizar.",
+      "settings": {
+        "title": "Configurações de leitura",
+        "textSize": "Tamanho do texto",
+        "size": {
+          "sm": "Pequeno",
+          "md": "Padrão",
+          "lg": "Grande",
+          "xl": "Muito grande"
+        },
+        "sound": "Efeitos sonoros"
+      },
+      "exit": {
+        "title": "Sair desta aula?",
+        "body": "Suas respostas ainda não foram salvas. Se sair agora, vai precisar responder de novo.",
+        "stay": "Continuar",
+        "leave": "Sair"
+      }
+    },
+    "exercise": {
+      "hiddenTest": "Teste oculto {n}",
+      "hiddenFailed": "Falhou — os detalhes ficam ocultos até você passar.",
+      "grading": "Sua submissão está na fila — corrigindo…",
+      "gradingTimeout": "A correção está demorando mais que o normal. Tente enviar de novo em instantes.",
+      "workerLost": "O corretor parou inesperadamente. Envie de novo.",
+      "diagnostics": "{message}",
+      "preview": "Pré-visualização",
+      "browserGraded": "Roda no seu navegador: os testes verificam a página da pré-visualização.",
+      "browserTimeout": "A página não respondeu a tempo — verifique se há um laço infinito.",
+      "notDownloaded": "Baixe este curso para ver o exercício offline."
+    },
+    "capstone": {
+      "intro": "Projeto final — sua resposta é avaliada pela rubrica abaixo."
+    },
+    "runner": {
+      "errors": {
+        "cooldown": "{seconds, plural, =0 {Calma — espere um instante e tente de novo.} one {Calma — tente de novo em # segundo.} other {Calma — tente de novo em # segundos.}}",
+        "minuteLimit": "{seconds, plural, =0 {Você atingiu o limite por minuto. Tente de novo em instantes.} other {Você atingiu o limite por minuto. Tente de novo em # segundos.}}",
+        "dailyLimit": "Você atingiu o limite de hoje. Volte amanhã.",
+        "noAttempts": "Você usou todas as tentativas desta atividade.",
+        "runnerUnavailable": "O executor de código está indisponível agora. Tente mais tarde.",
+        "invalidPath": "Não foi possível registrar essa jogada. Jogue o cenário de novo.",
+        "duplicate": "Isso já foi enviado.",
+        "graderUnavailable": "{seconds, plural, =0 {O corretor de IA está ocupado. Nada foi registrado — tente de novo em instantes.} one {O corretor de IA está ocupado. Nada foi registrado — tente de novo em # segundo.} other {O corretor de IA está ocupado. Nada foi registrado — tente de novo em # segundos.}}",
+        "queueBusy": "{seconds, plural, =0 {Muita gente executando código agora. Tente de novo em instantes.} one {Muita gente executando código agora. Tente de novo em # segundo.} other {Muita gente executando código agora. Tente de novo em # segundos.}}"
+      },
+      "scenarioQueued": "Jogado offline — será pontuado e sincronizado quando você voltar a ficar online.",
+      "scenarioOffline": "Baixe este curso para jogar o cenário offline."
+    },
+    "course": {
+      "title": "Curso",
+      "notFound": "Curso não encontrado",
+      "notFoundBody": "Ele pode ter sido despublicado. Volte ao catálogo.",
+      "loadError": "Não foi possível carregar este curso",
+      "cached": "Você está offline — mostrando a última cópia salva deste curso.",
+      "freeLessons": "{count, plural, one {# lição grátis} other {# lições grátis}}",
+      "continue": "Continuar",
+      "start": "Começar curso",
+      "startPreview": "Começar prévia grátis",
+      "seePlans": "Ver planos",
+      "enroll": "Inscrever-se",
+      "unenroll": "Sair do curso",
+      "enrolled": "Adicionado a Meus cursos.",
+      "unenrolled": "Removido de Meus cursos.",
+      "plansTitle": "Planos que incluem este curso",
+      "included": "Incluído no seu plano",
+      "certEarned": "Certificado conquistado!",
+      "viewCert": "Ver certificado",
+      "finished": "Você concluiu este curso.",
+      "claimCert": "Pegar seu certificado",
+      "certClaimed": "Seu certificado está pronto.",
+      "noModules": "Conteúdo em breve",
+      "noModulesBody": "O instrutor ainda não publicou módulos.",
+      "curriculum": "Conteúdo",
+      "module": "Módulo {n} · {title}",
+      "premiumLesson": "Premium",
+      "paywall": {
+        "title": "Libere o curso completo",
+        "subtitle": "{count, plural, one {# lição é premium} other {# lições são premium}} — qualquer um destes planos libera."
+      },
+      "download": {
+        "title": "Acesso offline",
+        "none": "Baixe as lições para ler sem conexão.",
+        "downloading": "Baixando {current} de {total} lições…",
+        "paused": "Pausado em {current} de {total} lições.",
+        "waitingWifi": "Aguardando Wi-Fi para continuar.",
+        "needsSpace": "Sem espaço suficiente — libere espaço em Downloads.",
+        "error": "O download falhou. Tente de novo.",
+        "partial": "{count} de {total} lições salvas para offline.",
+        "done": "{count, plural, one {# lição salva para offline} other {# lições salvas para offline}}",
+        "updateAvailable": "Há uma versão mais nova deste curso.",
+        "progressLabel": "Progresso do download",
+        "all": "Baixar curso",
+        "complete": "Baixar o restante",
+        "pause": "Pausar",
+        "resume": "Retomar",
+        "manage": "Gerenciar downloads",
+        "update": "{count, plural, =0 {Atualizar} one {Atualizar # lição} other {Atualizar # lições}}",
+        "updated": "As lições baixadas estão atualizadas.",
+        "module": "Baixar",
+        "moduleNamed": "Baixar o módulo {title}",
+        "saved": "Salvo",
+        "lessonNamed": "Baixar a lição {title}",
+        "lessonSaved": "Salva para offline",
+        "offer": "Quer ler este curso offline? Baixe agora.",
+        "offerCourse": "Baixar curso",
+        "offerNext": "{count, plural, one {Baixar a próxima aula} other {Baixar as próximas # aulas}}",
+        "offerLater": "Agora não"
+      },
+      "pendingSync": "Vai sincronizar quando você estiver online"
+    },
+    "billing": {
+      "title": "Assinatura",
+      "currentPlan": "Plano atual",
+      "status": {
+        "TRIALING": "Teste",
+        "ACTIVE": "Ativa",
+        "PAST_DUE": "Pagamento falhou",
+        "CANCELED": "Cancelada",
+        "INCOMPLETE": "Incompleta",
+        "INCOMPLETE_EXPIRED": "Expirada",
+        "UNPAID": "Não paga",
+        "PAUSED": "Pausada"
+      },
+      "source": {
+        "STRIPE_WEB": "Web (cartão, PIX ou Boleto)",
+        "APPLE_IAP": "App Store",
+        "GOOGLE_PLAY": "Google Play",
+        "ADMIN_GRANT": "Concedida pelo Codify"
+      },
+      "fact": {
+        "access": "Acesso premium",
+        "source": "Comprada via",
+        "renews": "Renova em",
+        "ends": "Acesso até"
+      },
+      "accessYes": "Ativo",
+      "accessNo": "Inativo",
+      "pastDue": {
+        "title": "Seu último pagamento não foi aprovado",
+        "body": "Atualize sua forma de pagamento para manter o acesso. Vamos tentar a cobrança de novo automaticamente."
+      },
+      "updatePayment": "Atualizar forma de pagamento",
+      "managePayment": "Gerenciar pagamento e faturas",
+      "cancelPending": "Sua assinatura foi cancelada e não será renovada. Você mantém o acesso até {date}.",
+      "prepaidNote": "Pagamento único — o acesso vai até {date}. Compre o plano de novo para estender.",
+      "grantNote": "Este acesso foi concedido pelo Codify — não há nada para gerenciar ou pagar.",
+      "manageApple": "Comprada na App Store — gerencie ou cancele nas assinaturas do seu ID Apple.",
+      "manageGoogle": "Comprada no Google Play — gerencie ou cancele nas assinaturas da Play Store.",
+      "resume": "Retomar assinatura",
+      "resumed": "Sua assinatura será renovada normalmente.",
+      "cancel": "Cancelar assinatura",
+      "canceled": "Assinatura cancelada. Você mantém o acesso até {date}.",
+      "freeTitle": "Você está no plano gratuito",
+      "freeBody": "As lições de prévia gratuitas estão sempre abertas. Escolha um plano para liberar todas as lições dos cursos incluídos.",
+      "choosePlan": "Escolha um plano",
+      "otherPlans": "Planos",
+      "periodLabel": "Período de cobrança",
+      "noPlans": "Nenhum plano disponível",
+      "noPlansBody": "Volte em breve.",
+      "select": "Escolher",
+      "checkoutTitle": "Assinar {plan}",
+      "methodLabel": "Forma de pagamento",
+      "method": {
+        "card": {
+          "title": "Cartão de crédito",
+          "body": "Renova automaticamente. Planos anuais podem ser parcelados."
+        },
+        "pix": {
+          "title": "PIX",
+          "body": "Pagamento único por um ano — pague o QR code e o acesso é liberado quando confirmar."
+        },
+        "boleto": {
+          "title": "Boleto",
+          "body": "Pagamento único por um ano — a confirmação pode levar até 3 dias úteis."
+        },
+        "annualOnly": "Disponível para o plano anual em reais."
+      },
+      "storeCheckout": "Você vai confirmar a compra com sua conta da loja de apps.",
+      "continueCheckout": "Continuar para o pagamento",
+      "checkoutCanceled": "Pagamento cancelado — nada foi cobrado.",
+      "purchased": "Compra concluída — aproveite!",
+      "storeMissing": "Este plano ainda não está disponível na loja de apps.",
+      "restore": "Restaurar compras",
+      "restored": "Compras restauradas.",
+      "nothingToRestore": "Nenhuma compra anterior encontrada.",
+      "confirm": {
+        "title": "Cancelar sua assinatura?",
+        "keepAccess": "Você mantém acesso completo até {date}.",
+        "noCharge": "Você não será cobrado de novo.",
+        "resumeAnytime": "Você pode retomar a qualquer momento antes dessa data.",
+        "reasonLabel": "Conte o motivo (opcional)",
+        "reasonSkip": "Prefiro não dizer",
+        "reasons": {
+          "tooExpensive": "Está caro demais",
+          "notUsing": "Não estou usando o suficiente",
+          "missingContent": "Falta o conteúdo de que preciso",
+          "technical": "Problemas técnicos",
+          "other": "Outro motivo"
+        },
+        "keep": "Manter assinatura",
+        "cancel": "Cancelar assinatura"
+      },
+      "success": {
+        "confirming": "Confirmando sua assinatura…",
+        "checking": "Verificando seu pagamento…",
+        "checkAgain": "Verificar de novo",
+        "keepLearning": "Continue estudando enquanto isso",
+        "pendingTitle": "Pagamento pendente",
+        "pending": {
+          "card": "Seu pagamento no cartão está sendo confirmado. Isso costuma levar alguns segundos.",
+          "pix": "Pague o QR code PIX do checkout. Seu plano é liberado assim que o pagamento confirmar — geralmente em até um minuto.",
+          "boleto": "Pague o boleto no banco ou no app. A confirmação pode levar até 3 dias úteis; liberamos seu plano automaticamente."
+        },
+        "doneTitle": "Tudo certo!",
+        "active": "{plan} está ativo até {date}.",
+        "trialActive": "Seu teste do {plan} está ativo até {date}.",
+        "start": "Começar a estudar",
+        "view": "Ver assinatura",
+        "errorTitle": "Não deu certo",
+        "errorBody": "Não conseguimos confirmar uma assinatura a partir deste link.",
+        "back": "Voltar aos planos"
+      },
+      "refund": {
+        "action": "Pedir reembolso",
+        "title": "Reembolsar seu primeiro pagamento?",
+        "amount": "Devolvemos {amount} para a forma de pagamento que você usou.",
+        "accessEnds": "Sua assinatura termina na hora e você perde o acesso às aulas pagas.",
+        "once": "O reembolso pelo app só pode ser usado uma vez por conta.",
+        "deadline": "Disponível até {date}.",
+        "typeToConfirm": "Digite {word} para confirmar",
+        "keep": "Manter minha assinatura",
+        "confirm": "Reembolsar e cancelar",
+        "done": "Reembolso de {amount} solicitado. Pode levar alguns dias para aparecer na sua fatura.",
+        "notEligible": "Este pagamento não pode mais ser reembolsado por aqui. Fale com o suporte se precisar de ajuda.",
+        "storeApple": "Reembolsos de compras na App Store são feitos pela Apple (reportaproblem.apple.com).",
+        "storeGoogle": "Reembolsos de compras no Google Play são feitos pelo Google na Play Store.",
+        "storeGeneric": "Compras na App Store e no Google Play são reembolsadas pela Apple ou pelo Google."
+      },
+      "winback": {
+        "title": "Que bom te ver de volta: {pct}% de desconto no plano anual",
+        "body": "Uma oferta única para você continuar de onde parou: {pct}% de desconto em qualquer plano anual.",
+        "bodyUntil": "Uma oferta única para você continuar de onde parou: {pct}% de desconto em qualquer plano anual, até {date}.",
+        "cta": "Ver planos anuais",
+        "badge": "{pct}% off",
+        "applied": "Oferta de boas-vindas aplicada: {pct}% de desconto.",
+        "unavailable": "Esta oferta não está mais disponível na sua conta."
+      }
+    },
+    "shop": {
+      "title": "Loja",
+      "balance": "Suas moedas",
+      "dressingRoom": "Provador",
+      "filterSlot": "Filtrar por espaço",
+      "canAfford": "Posso comprar",
+      "emptyTitle": "Nada aqui ainda",
+      "emptyBody": "Volte quando chegarem itens novos.",
+      "limitedTitle": "Edição limitada",
+      "endsIn": "termina em {time}",
+      "allItems": "Todos os itens",
+      "tryingOn": "Prévia no seu avatar",
+      "tryInRoom": "Provar no provador",
+      "buy": "Comprar por {cost}",
+      "buyAndWear": "Comprar e usar agora",
+      "wear": "Usar",
+      "bought": "Você comprou {name}!",
+      "boughtAndWearing": "Você comprou {name} e já está usando!",
+      "wearing": "Agora você está usando {name}.",
+      "alreadyOwned": "Você já tem {name}.",
+      "reason": {
+        "coins": "Moedas insuficientes — conclua mais algumas lições.",
+        "level": "Libera no nível {level}.",
+        "unavailable": "Indisponível no momento."
+      },
+      "filterCategory": "Filtrar por categoria",
+      "filterMore": "Mais filtros",
+      "rarity": "Raridade",
+      "anyRarity": "Qualquer raridade",
+      "premiumOnly": "Só premium",
+      "limitedOnly": "Edições limitadas"
+    },
+    "avatar": {
+      "title": "Provador",
+      "offline": "Você está offline — as alterações ficam salvas neste aparelho e sincronizam quando você se reconectar.",
+      "tryingOn": "Provando {name}",
+      "tryOnHint": "Isto é uma prévia — compre na loja para ficar com o item.",
+      "backToShop": "Voltar à loja",
+      "stopTryOn": "Parar prévia",
+      "builderTitle": "Personalize seu avatar",
+      "skinTone": "Tom de pele",
+      "tones": {
+        "porcelain": "Porcelana",
+        "light": "Claro",
+        "tan": "Moreno claro",
+        "brown": "Moreno",
+        "deep": "Escuro",
+        "fair": "Muito claro",
+        "olive": "Oliva",
+        "dark": "Moreno escuro"
+      },
+      "inventory": "Inventário",
+      "browseShop": "Ver loja",
+      "saved": "Visual salvo.",
+      "look": "Visual básico (grátis)",
+      "lookSaving": "Salvando…",
+      "lookPending": "Salvando em instantes…",
+      "body": "Corpo",
+      "bodies": {
+        "classic": "Clássico",
+        "broad": "Largo",
+        "slim": "Esguio"
+      },
+      "hairStyle": "Cabelo",
+      "hair": {
+        "short": "Curto",
+        "medium": "Médio",
+        "long": "Longo",
+        "curly": "Cacheado",
+        "coily": "Crespo",
+        "bald": "Careca",
+        "covered": "Cabeça coberta"
+      },
+      "hairColor": "Cor do cabelo",
+      "hairColors": {
+        "c0": "Preto",
+        "c1": "Castanho-escuro",
+        "c2": "Castanho",
+        "c3": "Castanho-claro",
+        "c4": "Loiro",
+        "c5": "Grisalho",
+        "c6": "Ruivo",
+        "c7": "Roxo"
+      },
+      "eyeColor": "Cor dos olhos",
+      "eyeColors": {
+        "c0": "Castanho-escuro",
+        "c1": "Castanho",
+        "c2": "Verde",
+        "c3": "Azul",
+        "c4": "Cinza",
+        "c5": "Mel"
+      },
+      "petTitle": "Seu pet",
+      "petName": "Nome do pet",
+      "petSaved": "Salvo — diga oi para {name}!",
+      "petsTitle": "Seus pets",
+      "petsHint": "Cada pet pode ter o próprio nome.",
+      "petNameFor": "Nome para {item}",
+      "petOut": "Com você agora",
+      "petCleared": "Nome removido.",
+      "bulkEquipped": "{count, plural, one {# item equipado.} other {# itens equipados.}}",
+      "savedOffline": "Salvo neste aparelho — sincroniza quando você voltar a ficar online."
+    },
+    "profile": {
+      "title": "Perfil",
+      "viewPublic": "Ver seu perfil público",
+      "navLabel": "Conta",
+      "links": {
+        "myCourses": {
+          "title": "Meus cursos",
+          "body": "Cursos em que você está inscrito"
+        },
+        "subscription": {
+          "title": "Assinatura",
+          "body": "Seu plano, cobrança e cancelamento"
+        },
+        "friends": {
+          "title": "Amigos",
+          "body": "Convide, adicione e cutuque amigos"
+        },
+        "league": {
+          "title": "Liga",
+          "body": "Classificação da semana"
+        },
+        "downloads": {
+          "title": "Downloads",
+          "body": "Cursos offline e armazenamento"
+        },
+        "privacy": {
+          "title": "Dados e privacidade",
+          "body": "Baixe seus dados ou exclua sua conta"
+        },
+        "notifications": {
+          "title": "Notificações",
+          "body": "Push, email, lembretes e horário de silêncio"
+        },
+        "terms": {
+          "title": "Termos de Uso",
+          "body": "As regras para usar a Codify"
+        },
+        "privacyPolicy": {
+          "title": "Política de Privacidade",
+          "body": "Como tratamos seus dados pessoais"
+        },
+        "skills": {
+          "title": "Árvore de habilidades",
+          "body": "Seu domínio por tema"
+        }
+      },
+      "account": "Conta",
+      "displayName": "Nome de exibição",
+      "nameSaved": "Nome de exibição salvo.",
+      "manageAccount": "Gerenciar login e segurança",
+      "preferences": "Preferências",
+      "sound": "Efeitos sonoros",
+      "reduceMotion": "Reduzir animações",
+      "reduceMotionHint": "Dispensa confetes e moedas voando; as recompensas aparecem como uma mensagem curta.",
+      "dailyGoal": "Meta diária",
+      "dailyGoalSaved": "Meta diária atualizada",
+      "session": "Sessão",
+      "signedInAs": "Conectado como {email}",
+      "certificates": {
+        "title": "Certificados",
+        "empty": "Conclua um curso para ganhar um certificado compartilhável.",
+        "issued": "Emitido em {date}",
+        "shareNamed": "Compartilhar o certificado de {title}",
+        "shareTitle": "Meu certificado Codify",
+        "shareText": "Concluí {title} no Codify — verifique aqui:"
+      },
+      "referral": {
+        "title": "Convide amigos e ganhe recompensas",
+        "body": "Quando alguém entra pelo seu link e conclui a primeira lição, você ganha XP e moedas.",
+        "invited": "Entraram",
+        "converted": "Concluíram uma lição",
+        "rewards": "Você ganhou"
+      },
+      "stats": {
+        "title": "Suas estatísticas",
+        "totalXp": "XP total",
+        "level": "Nível",
+        "longestStreak": "Maior sequência",
+        "coursesCompleted": "Cursos concluídos",
+        "itemsOwned": "Itens",
+        "badges": "Conquistas"
+      },
+      "help": {
+        "title": "Ajuda e sobre",
+        "howItWorks": "Como o Codify funciona",
+        "support": "Falar com o suporte ({email})",
+        "about": "Sobre o Codify",
+        "version": "Versão do app {version}"
+      }
+    },
+    "publicProfile": {
+      "tierLevel": "{tier} · Nível {level}",
+      "lessons": "Lições",
+      "streak": "Ofensiva",
+      "best": "Melhor ofensiva",
+      "friends": "Amigos",
+      "badges": "{count, plural, =0 {Conquistas} other {Conquistas (#)}}",
+      "noBadges": "Nenhuma conquista ainda.",
+      "loadError": "Não foi possível carregar este perfil",
+      "notFound": "Perfil não encontrado",
+      "notFoundBody": "Esta pessoa pode não existir mais.",
+      "pet": "com {name} 🐾",
+      "courses": "Cursos",
+      "items": "Itens"
+    },
+    "forbidden": {
+      "title": "Sem acesso",
+      "heading": "Você não pode acessar esta página",
+      "body": "Sua conta não tem a função necessária para ver esta seção.",
+      "back": "Voltar para Hoje"
+    },
+    "verify": {
+      "metaTitle": "Verificar certificado — Codify",
+      "metaDescription": "Confira se um certificado de conclusão do Codify é autêntico pelo número de série.",
+      "title": "Verificar certificado",
+      "subtitle": "Digite o número de série impresso no certificado para confirmar que é autêntico.",
+      "serialLabel": "Número de série do certificado",
+      "placeholder": "CDFY-XXXX-XXXX-XXXX-XXXX",
+      "submit": "Verificar",
+      "checking": "Verificando…",
+      "error": "Não foi possível verificar este certificado agora. Tente de novo em instantes.",
+      "valid": "✓ Certificado verificado",
+      "imageAlt": "Certificado concedido a {name} por {course}",
+      "recipient": "Destinatário",
+      "course": "Curso",
+      "type": "Tipo",
+      "capstone": "Certificado de projeto final",
+      "issued": "Emitido em",
+      "serial": "Número de série",
+      "invalid": "Nenhum certificado corresponde a esse número de série."
+    },
+    "privacy": {
+      "title": "Dados e privacidade",
+      "export": {
+        "title": "Baixar seus dados",
+        "body": "Receba uma cópia de tudo o que guardamos sobre você — perfil, cursos e progresso, respostas de quizzes e exercícios, histórico de XP e moedas, itens, conquistas, ligas, amigos, assinaturas, pagamentos, notificações e certificados — em um arquivo JSON.",
+        "cta": "Baixar meus dados",
+        "done": "A exportação dos seus dados foi baixada.",
+        "rateLimited": "Você acabou de baixar seus dados. Tente de novo em {minutes, plural, one {# minuto} other {# minutos}}."
+      },
+      "delete": {
+        "title": "Excluir conta",
+        "body": "Exclua sua conta Codify e seus dados pessoais. Você pode mudar de ideia por 14 dias.",
+        "cta": "Excluir minha conta"
+      },
+      "confirm": {
+        "title": "Excluir sua conta?",
+        "restore": "Você pode restaurar sua conta entrando nela em até 14 dias. Até lá, não é possível usar o Codify com ela.",
+        "purge": "Após 30 dias, seu perfil, detalhes de progresso, amigos, notificações e certificados são excluídos permanentemente. Os registros de pagamento são mantidos anonimizados, como exige a lei.",
+        "webSubscription": "Sua assinatura deixa de ser renovada. Você mantém o acesso até o fim do período já pago — não haverá nova cobrança.",
+        "noWebSubscription": "Você não tem nenhuma assinatura com renovação pelo Codify.",
+        "storeSubscription": "Você tem uma assinatura pela App Store ou Google Play. Não conseguimos cancelá-la por você — cancele nas configurações da sua conta da loja, senão ela continuará sendo renovada.",
+        "exportFirst": "Quer uma cópia dos seus dados? Baixe antes — ela não estará disponível após a exclusão.",
+        "acknowledge": "Entendo o que acontece com minha conta e meus dados",
+        "cta": "Excluir conta"
+      }
+    },
+    "account": {
+      "restore": {
+        "title": "Conta com exclusão agendada",
+        "heading": "Sua conta está com exclusão agendada",
+        "body": "Você ainda pode restaurá-la até {date}. Tudo estará como você deixou.",
+        "purge": "Em {date}, seus dados pessoais serão excluídos permanentemente.",
+        "storeReminder": "Lembre-se de cancelar sua assinatura da App Store ou Google Play na loja — excluir a conta não a interrompe.",
+        "cta": "Restaurar minha conta",
+        "done": "Que bom ter você de volta! Sua conta foi restaurada."
+      },
+      "deleted": {
+        "heading": "Esta conta foi excluída",
+        "body": "O prazo de 14 dias para restauração terminou, então esta conta não pode mais ser restaurada. Você pode sair e criar uma nova conta quando quiser."
+      },
+      "suspended": {
+        "title": "Conta suspensa",
+        "heading": "Sua conta foi suspensa",
+        "body": "No momento você não pode usar o Codify com esta conta. Se achar que é um engano, fale com nosso suporte.",
+        "contact": "Falar com o suporte ({email})",
+        "check": "Verificar novamente"
+      }
+    },
+    "billingHistory": {
+      "title": "Histórico de cobranças",
+      "empty": "Nenhum pagamento ainda.",
+      "error": "Não foi possível carregar seu histórico de cobranças.",
+      "more": "Mostrar mais",
+      "receipt": "Recibo",
+      "receiptFor": "Recibo do pagamento de {date} (abre em nova aba)",
+      "refunded": "{amount} reembolsado",
+      "status": {
+        "PAID": "Pago",
+        "FAILED": "Falhou",
+        "REFUNDED": "Reembolsado",
+        "PARTIALLY_REFUNDED": "Reembolso parcial"
+      },
+      "method": {
+        "card": "Cartão",
+        "pix": "PIX",
+        "boleto": "Boleto",
+        "store": "Loja de apps",
+        "unknown": "Outro"
+      }
+    },
+    "notifications": {
+      "bell": "Notificações",
+      "bellUnread": "Notificações, {count, plural, one {# não lida} other {# não lidas}}",
+      "title": "Notificações",
+      "settings": "Preferências de notificação",
+      "markAllRead": "Marcar todas como lidas",
+      "unreadCount": "{count, plural, one {# notificação não lida} other {# notificações não lidas}}",
+      "allRead": "Você está em dia.",
+      "unreadLabel": "Não lida:",
+      "today": "Hoje",
+      "yesterday": "Ontem",
+      "loadMore": "Carregar notificações anteriores",
+      "emptyTitle": "Nenhuma notificação ainda",
+      "emptyBody": "Lembretes, cutucadas de amigos e resultados da liga aparecem aqui.",
+      "error": "Não foi possível carregar suas notificações.",
+      "offlineCached": "Você está offline — mostrando as notificações salvas neste aparelho.",
+      "offlineTitle": "Você está offline",
+      "offlineBody": "Suas notificações vão carregar quando você voltar a ficar online.",
+      "fewer": "Menos como esta",
+      "fewerNamed": "Mostrar menos notificações como “{title}”",
+      "fewerDone": "Combinado — vamos enviar menos notificações como esta.",
+      "nudgeSent": "Cutucada enviada!",
+      "nudgeAlready": "Você já cutucou este amigo recentemente.",
+      "actions": {
+        "open_today": "Abrir Hoje",
+        "open_daily_quest": "Abrir missões do dia",
+        "nudge_back": "Cutucar de volta",
+        "open_league": "Abrir liga",
+        "open_shop": "Abrir loja",
+        "open_subscription": "Ver planos",
+        "open_notification_settings": "Abrir preferências"
+      },
+      "kinds": {
+        "STREAK_REMINDER": "Lembretes de sequência",
+        "DAILY_QUEST": "Lembretes de missões diárias",
+        "FRIEND_NUDGE": "Cutucadas de amigos",
+        "LEAGUE_RESULT": "Resultados da liga",
+        "ITEM_DROP": "Itens limitados",
+        "PROMO": "Promoções",
+        "BILLING": "Cobrança",
+        "SYSTEM": "Avisos da conta",
+        "WELCOME": "Boas-vindas",
+        "WEEKLY_RECAP": "Resumo semanal",
+        "REACTIVATION": "Lembretes de retorno"
+      },
+      "promoPrompt": {
+        "title": "Quer receber avisos de eventos bônus?",
+        "body": "Avisamos quando começar um evento de XP em dobro ou de moedas extras. Você pode mudar isso quando quiser nas preferências de notificação.",
+        "email": "Enviar também para o meu email",
+        "accept": "Sim, quero receber",
+        "decline": "Agora não",
+        "close": "Fechar",
+        "saved": "Pronto — avisaremos quando começar um evento bônus.",
+        "declined": "Entendido — sem avisos de eventos bônus."
+      },
+      "webPush": {
+        "promptTitle": "Ativar notificações do navegador?",
+        "promptBody": "Receba o lembrete da sua sequência e outros avisos neste navegador, mesmo com o Codify fechado. O navegador vai pedir sua permissão.",
+        "turnOn": "Ativar",
+        "notNow": "Agora não",
+        "enabled": "Notificações do navegador ativadas.",
+        "disabled": "Notificações do navegador desativadas.",
+        "denied": "As notificações do Codify estão bloqueadas no seu navegador. Você pode liberá-las nas configurações do site.",
+        "error": "Não foi possível ativar as notificações do navegador. Tente novamente mais tarde.",
+        "settingsTitle": "Notificações do navegador",
+        "settingsToggle": "Notificações neste navegador",
+        "settingsHint": "As notificações push chegam a este navegador mesmo com o Codify fechado. O horário de silêncio e seus limites continuam valendo.",
+        "blocked": "As notificações do Codify estão bloqueadas neste navegador. Libere-as nas configurações do site do navegador e volte aqui.",
+        "iosInstall": "No iPhone e no iPad, as notificações do navegador funcionam depois que você adiciona o Codify à Tela de Início: toque em Compartilhar, depois em “Adicionar à Tela de Início”, e abra o Codify por lá.",
+        "unsupported": "Este navegador não é compatível com notificações push."
+      },
+      "kindHints": {
+        "STREAK_REMINDER": "À noite, quando sua sequência estiver em risco.",
+        "DAILY_QUEST": "No horário em que você costuma começar, se ainda não estudou.",
+        "FRIEND_NUDGE": "Quando um amigo te cutuca.",
+        "LEAGUE_RESULT": "Seu resultado da liga na segunda-feira.",
+        "ITEM_DROP": "Quando um item limitado chega à loja.",
+        "PROMO": "Ofertas e campanhas. Desativado, a menos que você ative.",
+        "BILLING": "Pagamentos, renovações e cobranças recusadas.",
+        "SYSTEM": "Avisos importantes sobre sua conta.",
+        "WELCOME": "Sua mensagem de boas-vindas.",
+        "WEEKLY_RECAP": "Um email na segunda com o progresso da semana anterior.",
+        "REACTIVATION": "Um único lembrete gentil se você ficar um tempo sem aparecer."
+      },
+      "prefs": {
+        "title": "Preferências de notificação",
+        "kindsTitle": "O que enviamos",
+        "kindsIntro": "Escolha como cada tipo de notificação chega até você. Tudo sempre aparece na sua caixa de notificações do app.",
+        "push": "Push",
+        "email": "Email",
+        "locked": "Obrigatório — avisos de cobrança e da conta não podem ser desativados.",
+        "fewer1": "Você pediu menos destas (no máximo uma a cada 2 dias).",
+        "fewer2": "Você pediu bem menos destas (no máximo uma por semana).",
+        "resetFewer": "Voltar ao normal",
+        "reminderTitle": "Lembrete das missões diárias",
+        "reminderLegend": "Quando devemos te lembrar?",
+        "reminderAuto": "Automaticamente — cerca de 30 minutos depois do horário em que você costuma começar (20h até aprendermos sua rotina)",
+        "reminderCustom": "Em um horário que eu escolher",
+        "reminderTime": "Horário do lembrete",
+        "limitsTitle": "Limites de push",
+        "capLabel": "Notificações push por dia",
+        "capDefault": "Padrão (2 por dia)",
+        "capNone": "Nenhuma (só avisos críticos)",
+        "capN": "{count, plural, one {# por dia} other {# por dia}}",
+        "weeklyOptIn": "Permitir mais de 14 notificações push por semana",
+        "weeklyHint": "Por padrão nunca enviamos mais de 14 por semana, nem duas em menos de 30 minutos.",
+        "quietTitle": "Horário de silêncio",
+        "quietHint": "Nenhuma notificação push neste intervalo, exceto avisos críticos da conta. O resto espera ele terminar.",
+        "quietStart": "Das",
+        "quietEnd": "Até",
+        "invalid": "Informe um horário válido.",
+        "save": "Salvar alterações",
+        "saved": "Preferências de notificação salvas.",
+        "loadError": "Não foi possível carregar suas preferências de notificação.",
+        "offline": "Conecte-se à internet para alterar suas preferências de notificação."
+      }
+    },
+    "translationFallback": {
+      "toast": "Este conteúdo ainda não foi traduzido para {locale, select, en-US {inglês} pt-BR {português} other {o seu idioma}}."
+    },
+    "legal": {
+      "contents": "Conteúdo",
+      "updated": "Última atualização: [data da aprovação jurídica]",
+      "draftNotice": "Rascunho em revisão jurídica — este texto ainda não está em vigor. Os itens entre colchetes serão preenchidos antes do lançamento.",
+      "privacy": {
+        "title": "Política de Privacidade",
+        "metaDescription": "Como a Codify coleta, usa e protege seus dados pessoais nos termos da LGPD.",
+        "intro": "Esta política explica quais dados pessoais a Codify coleta quando você usa o site e os apps, por quê, com quem os compartilhamos e os direitos que você tem pela Lei Geral de Proteção de Dados (LGPD, Lei 13.709/2018).",
+        "sections": [
+          {
+            "title": "Quem somos",
+            "body": "A Codify é operada por [razão social], CNPJ [número], [endereço] (\"Codify\", \"nós\"). Somos a controladora dos dados pessoais descritos aqui. Nosso Encarregado de Proteção de Dados (DPO) pode ser contatado em [e-mail do DPO]."
+          },
+          {
+            "title": "Dados que coletamos",
+            "body": "Dados de conta (nome, e-mail, data de nascimento, idioma, fuso horário) do cadastro; dados de aprendizado (matrículas, progresso nas aulas, respostas de quizzes, código enviado em exercícios, respostas a prompts corrigidos por IA, escolhas em cenários, certificados); dados de gamificação (XP, moedas, sequências, medalhas, missões, ligas, itens da loja, avatar); dados sociais (amigos, convites, cutucadas, códigos de indicação); dados de cobrança (plano, situação da assinatura e histórico de pagamentos — os dados do cartão são tratados pelo provedor de pagamento e nunca armazenados por nós); dados do dispositivo (tokens de notificação, plataforma e versão do app); preferências e histórico de notificações; e eventos de uso do produto. Não coletamos localização precisa; registramos apenas o país indicado pelo seu endereço IP (informado pelo nosso provedor de rede, a Cloudflare, e atualizado no máximo uma vez por dia), para entender onde estão nossos alunos e planejar preços e idiomas."
+          },
+          {
+            "title": "Como usamos seus dados",
+            "body": "Para criar e proteger sua conta; oferecer os cursos, corrigir exercícios e prompts de IA, acompanhar seu progresso e emitir certificados; manter sequências, missões, ligas e a loja; processar assinaturas e pagamentos; enviar as notificações e e-mails que você não desativou (lembretes, avisos de cobrança, resumos semanais); manter o serviço estável e evitar abusos; e melhorar o produto com análises agregadas e experimentos."
+          },
+          {
+            "title": "Bases legais",
+            "body": "Tratamos dados para executar o contrato com você (art. 7º, V, da LGPD), cumprir obrigações legais e fiscais (art. 7º, II), com base no nosso legítimo interesse em manter o serviço seguro e melhorá-lo (art. 7º, IX) e com o seu consentimento quando exigido, como em e-mails de marketing (art. 7º, I). Você pode revogar o consentimento a qualquer momento."
+          },
+          {
+            "title": "Com quem compartilhamos",
+            "body": "Somente com prestadores de serviço que tratam dados em nosso nome: Clerk (login), Stripe (pagamentos por cartão, PIX e Boleto), Apple e Google por meio da RevenueCat (compras no app), Anthropic (correção de respostas a prompts de IA), Resend (envio de e-mails), Google Firebase (notificações push), DigitalOcean e Cloudflare (hospedagem, armazenamento e entrega de conteúdo) e Sentry (monitoramento de erros). O código que você envia é executado em servidores nossos. Não vendemos dados pessoais nem os compartilhamos para publicidade."
+          },
+          {
+            "title": "Transferências internacionais",
+            "body": "Alguns dos prestadores acima tratam dados fora do Brasil. Nesses casos usamos as salvaguardas previstas no art. 33 da LGPD, como cláusulas contratuais padrão, e escolhemos prestadores com compromissos de segurança adequados. [Jurídico deve confirmar o mecanismo de cada prestador.]"
+          },
+          {
+            "title": "Por quanto tempo guardamos",
+            "body": "Guardamos seus dados enquanto sua conta estiver ativa. Se você excluir a conta, pode restaurá-la em até 14 dias; após 30 dias ela é anonimizada e seus registros pessoais são apagados. Registros contábeis (pagamentos, extratos de moedas e XP) são mantidos de forma anonimizada pelo prazo exigido em lei. Logs de servidor são mantidos por [prazo]."
+          },
+          {
+            "title": "Seus direitos",
+            "body": "Pelo art. 18 da LGPD você pode confirmar a existência e acessar seus dados, corrigi-los, pedir anonimização, bloqueio ou eliminação, solicitar a portabilidade, saber com quem os compartilhamos e revogar o consentimento. Você mesmo pode baixar todos os seus dados e excluir sua conta em Configurações → Dados e privacidade, ou falar com nosso DPO. Você também pode reclamar à ANPD (Autoridade Nacional de Proteção de Dados)."
+          },
+          {
+            "title": "Crianças e adolescentes",
+            "body": "A Codify é destinada a pessoas com 12 anos ou mais. No cadastro pedimos sua data de nascimento; você a informa uma única vez, e só nossa equipe de suporte pode corrigi-la. Se a data indicar menos de 12 anos, a conta não pode ser usada: ela e seus dados são excluídos na hora, sem período de restauração, mantendo apenas os registros anonimizados descritos em \"Por quanto tempo guardamos\". Usuários de 12 a 17 anos têm configurações mais seguras: o perfil fica visível só para os amigos; eles não aparecem na busca de usuários nem nas sugestões de amizade (nas ligas aparece só o nome); não podem compartilhar a atividade de estudo com amigos; e não recebem notificações promocionais nem e-mails de marketing, nem podem ativá-los. Antes que um usuário de 12 a 17 anos assine um plano pago pelo site, um pai, mãe ou responsável confirma a compra com nome e e-mail e declara ter 18 anos ou mais e ser o responsável pelo usuário. Guardamos essa confirmação, com data, endereço IP e navegador, como registro do consentimento (art. 14 da LGPD) enquanto a conta existir, e enviamos ao responsável um e-mail curto avisando. Compras na App Store ou no Google Play seguem os controles parentais da Apple e do Google. [Jurídico deve confirmar a idade mínima, o processo de consentimento e por quanto tempo guardar as confirmações dos responsáveis.]"
+          },
+          {
+            "title": "Cookies e armazenamento local",
+            "body": "Usamos o armazenamento local do navegador e do dispositivo para manter você conectado, lembrar suas preferências e deixar aulas baixadas disponíveis offline. Não usamos cookies de publicidade de terceiros."
+          },
+          {
+            "title": "Segurança",
+            "body": "Os dados são criptografados em trânsito, o acesso é restrito a quem precisa e toda ação administrativa fica registrada em um log de auditoria. Nenhum sistema é totalmente seguro; se um incidente colocar seus dados em risco, avisaremos você e a ANPD conforme a lei."
+          },
+          {
+            "title": "Alterações e contato",
+            "body": "Se mudarmos esta política, atualizaremos a data acima e, em mudanças relevantes, avisaremos no app ou por e-mail. Dúvidas ou solicitações: [e-mail do DPO]."
+          }
+        ]
+      },
+      "terms": {
+        "title": "Termos de Uso",
+        "metaDescription": "Os termos que se aplicam ao uso do site e dos apps da Codify.",
+        "intro": "Estes termos regem o uso do site e dos apps da Codify. Ao criar uma conta ou usar a Codify, você concorda com eles.",
+        "sections": [
+          {
+            "title": "Acordo",
+            "body": "Estes Termos de Uso são um acordo entre você e [razão social], CNPJ [número] (\"Codify\"). Nossa Política de Privacidade explica como tratamos dados pessoais e faz parte destes termos."
+          },
+          {
+            "title": "Sua conta",
+            "body": "Você deve informar dados verdadeiros, incluindo sua data de nascimento, manter seu acesso seguro e ter pelo menos 12 anos. Se você tem de 12 a 17 anos, alguns recursos funcionam de outro jeito e um pai, mãe ou responsável precisa confirmar qualquer plano pago assinado pelo site (veja \"Crianças e adolescentes\" na Política de Privacidade). Você é responsável pela atividade na sua conta. Uma conta por pessoa."
+          },
+          {
+            "title": "Planos gratuitos e pagos",
+            "body": "Parte do conteúdo é gratuita. Os planos pagos liberam cursos e recursos adicionais conforme descrito na página de preços no momento da compra. Os preços são em reais (BRL) e incluem os tributos aplicáveis, salvo indicação em contrário."
+          },
+          {
+            "title": "Pagamentos e renovação",
+            "body": "Assinaturas pela web são cobradas pela Stripe por cartão (inclusive parcelado, quando oferecido), PIX ou Boleto. Assinaturas no cartão renovam automaticamente ao fim de cada período até serem canceladas; planos por PIX e Boleto são pré-pagos pelo período e não renovam automaticamente. Compras feitas na App Store ou no Google Play são cobradas e gerenciadas pela Apple ou pelo Google, conforme os termos deles."
+          },
+          {
+            "title": "Cancelamento e reembolso",
+            "body": "Você pode cancelar uma assinatura web a qualquer momento pelo app e mantém o acesso até o fim do período pago. Você pode desistir de uma compra em até 7 dias e receber o reembolso integral, conforme o art. 49 do Código de Defesa do Consumidor. Reembolsos de compras na App Store e no Google Play são tratados pela Apple ou pelo Google. [Jurídico deve confirmar políticas adicionais de reembolso.]"
+          },
+          {
+            "title": "Moedas, XP e itens virtuais",
+            "body": "Moedas, XP, medalhas, itens de avatar e prêmios de liga fazem parte da experiência de aprendizado. Não têm valor monetário, não podem ser trocados por dinheiro e não podem ser transferidos nem vendidos. Podemos ajustar saldos para corrigir erros ou abusos."
+          },
+          {
+            "title": "Uso aceitável",
+            "body": "Não tente quebrar, sobrecarregar ou acessar o serviço sem autorização; não envie código malicioso nos exercícios nem use o executor de código para outra finalidade; não tente manipular a correção por IA, as ligas, as indicações ou as recompensas; não assedie outros usuários; e não compartilhe conteúdo pago fora da sua conta."
+          },
+          {
+            "title": "Seu conteúdo",
+            "body": "Você continua dono do código e das respostas que envia. Você concede à Codify licença para armazená-los, executá-los e corrigi-los, mostrá-los de volta a você e usá-los de forma anonimizada e agregada para melhorar o serviço."
+          },
+          {
+            "title": "Nosso conteúdo",
+            "body": "Cursos, aulas, exercícios, ilustrações e o software da Codify pertencem à Codify ou a seus licenciadores e são licenciados a você apenas para aprendizado pessoal e não comercial."
+          },
+          {
+            "title": "Certificados",
+            "body": "Os certificados de conclusão confirmam que uma conta concluiu um curso na Codify. Eles podem ser verificados publicamente pelo número de série. Não são diplomas acadêmicos formais, salvo indicação expressa."
+          },
+          {
+            "title": "Suspensão e encerramento",
+            "body": "Podemos suspender ou encerrar contas que violem estes termos, com aviso prévio quando razoável. Você pode excluir sua conta a qualquer momento em Configurações → Dados e privacidade."
+          },
+          {
+            "title": "Disponibilidade e responsabilidade",
+            "body": "Trabalhamos para manter a Codify disponível e correta, mas não garantimos serviço ininterrupto. Na medida permitida por lei, a Codify não responde por danos indiretos. Nada nestes termos limita seus direitos como consumidor pela legislação brasileira."
+          },
+          {
+            "title": "Alterações destes termos",
+            "body": "Podemos atualizar estes termos. Em mudanças relevantes avisaremos com antecedência no app ou por e-mail; continuar usando a Codify após a mudança significa aceitar os novos termos."
+          },
+          {
+            "title": "Lei aplicável e contato",
+            "body": "Estes termos são regidos pelas leis do Brasil. Disputas serão resolvidas no foro de [cidade/UF], sem prejuízo do seu direito, como consumidor, de propor ação no seu domicílio. Contato: [e-mail de suporte]."
+          }
+        ]
+      }
+    },
+    "starterPet": {
+      "title": "Você ganhou seu primeiro pet!",
+      "body": "{pet} quer estudar com você. Que tal dar um nome?",
+      "nameLabel": "Nome do pet",
+      "nameHint": "Dá para mudar quando quiser no provador.",
+      "later": "Agora não",
+      "claim": "Ficar com o pet",
+      "claimed": "{pet} chegou!"
+    },
+    "native": {
+      "reminderTitle": "Hora da lição de hoje",
+      "reminderBody": "Poucos minutos mantêm sua sequência."
+    },
+    "skills": {
+      "title": "Árvore de habilidades",
+      "intro": "Os temas acendem conforme você conclui lições. O domínio cresce com a conclusão, suas notas em quizzes e exercícios e as revisões espaçadas do que você aprendeu.",
+      "emptyTitle": "Nenhum tema ainda",
+      "emptyBody": "Comece um curso para sua árvore crescer.",
+      "totals": "Resumo do domínio",
+      "levelCount": "{level}: {count}",
+      "level": {
+        "NONE": "Não iniciado",
+        "BRONZE": "Bronze",
+        "SILVER": "Prata",
+        "GOLD": "Ouro"
+      },
+      "other": "Outros cursos",
+      "topicLine": "{level} · {done}/{total} lições",
+      "score": "nota média {pct}%",
+      "progressLabel": "Progresso em {name}",
+      "pathLabel": "Módulos de {name}",
+      "module": "Módulo {n}",
+      "state": {
+        "COMPLETED": "Concluído · {done}/{total} lições",
+        "IN_PROGRESS": "Em andamento · {done}/{total} lições",
+        "AVAILABLE": "Próximo · {total} lições",
+        "LOCKED": "Bloqueado — conclua {prereq} antes"
+      },
+      "legend": "Bronze: uma lição concluída. Prata: metade das lições com nota média de 70%+. Ouro: todas as lições com 90%+, e cada lição com quiz aprovada nas revisões espaçadas até chegar à caixa 3 de 5.",
+      "reviewsLine": "{mastered}/{cards} revisões firmes",
+      "review": {
+        "title": "Revisão",
+        "due": "{count, plural, =0 {Nada para revisar agora.} one {# revisão pendente} other {# revisões pendentes}}",
+        "hint": "Quizzes rápidos das lições que você concluiu, espaçados ao longo dos dias. Eles levam ao domínio Ouro.",
+        "start": "Começar revisão"
+      }
+    },
+    "review": {
+      "title": "Revisão",
+      "progress": "{n} de {total}",
+      "lesson": "Lição",
+      "box": "Caixa {box} de 5",
+      "check": "Conferir respostas",
+      "answerAll": "Responda todas as perguntas para conferir.",
+      "next": "Próxima",
+      "finish": "Concluir",
+      "passed": "{days, plural, one {Boa! Subiu para a caixa {box} — até amanhã.} other {Boa! Subiu para a caixa {box} — até daqui a # dias.}}",
+      "missed": "Quase ({pct}%). Esta volta para a caixa 1 e aparece amanhã.",
+      "mastery": "{topic}: {level}",
+      "doneTitle": "Revisão concluída",
+      "doneBody": "{passed} de {total} aprovadas.",
+      "noneTitle": "Tudo em dia",
+      "noneBody": "Nenhuma revisão pendente agora.",
+      "nextDue": "Próxima revisão {when}.",
+      "more": "Continuar",
+      "backToSkills": "Voltar à árvore de habilidades"
+    },
+    "consent": {
+      "title": "Cookies e análises",
+      "body": "Usamos armazenamento necessário para manter você conectado e fazer o aprendizado offline funcionar. Com sua permissão, também medimos o uso do app e enviamos relatórios de erro para melhorar o Codify.",
+      "policy": "Política de Privacidade",
+      "categories": "Escolha o que permitir",
+      "necessary": "Necessários",
+      "necessaryHint": "Login, downloads offline e suas configurações. Sempre ativos.",
+      "analytics": "Análises de uso",
+      "analyticsHint": "Quais telas e recursos são usados — sem nomes, e-mails ou respostas.",
+      "errors": "Relatórios de erro",
+      "errorsHint": "Relatórios de falha para corrigirmos bugs (vale a partir da próxima abertura).",
+      "save": "Salvar escolhas",
+      "acceptAll": "Aceitar tudo",
+      "necessaryOnly": "Só os necessários",
+      "customize": "Personalizar",
+      "saved": "Suas escolhas foram salvas neste dispositivo."
+    },
+    "age": {
+      "title": "Quando você nasceu?",
+      "body": "Usamos sua data de nascimento para aplicar as configurações de privacidade certas para a sua idade. Você informa uma única vez; se estiver errada, fale com o suporte.",
+      "legend": "Data de nascimento",
+      "day": "Dia",
+      "month": "Mês",
+      "year": "Ano",
+      "chooseMonth": "Escolha…",
+      "submit": "Continuar",
+      "gateLabel": "Sua data de nascimento",
+      "errors": {
+        "incomplete": "Informe o dia, o mês e o ano.",
+        "invalid": "Essa data não existe. Confira o dia e o mês.",
+        "future": "A data não pode estar no futuro.",
+        "too_old": "Confira o ano.",
+        "failed": "Não conseguimos salvar sua data de nascimento. Tente de novo."
+      },
+      "tooYoung": {
+        "title": "A Codify é para maiores de 12 anos",
+        "body": "É preciso ter pelo menos 12 anos para usar a Codify, então esta conta não pode ser usada. Nós a excluímos, junto com as informações que você nos deu.",
+        "later": "Vamos adorar ver você de novo quando fizer 12 anos.",
+        "signedOut": "Você saiu da sua conta.",
+        "home": "Voltar para a página inicial"
+      },
+      "minorFeed": "Compartilhar sua atividade com amigos não está disponível para menores de 18 anos.",
+      "guardian": {
+        "title": "Um pai, mãe ou responsável precisa confirmar",
+        "body": "Você tem menos de 18 anos, então um pai, mãe ou responsável precisa confirmar este plano antes do pagamento. Vamos enviar um e-mail curto para essa pessoa.",
+        "name": "Nome completo do responsável",
+        "email": "E-mail do responsável",
+        "confirm": "Tenho 18 anos ou mais e sou pai, mãe ou responsável por este usuário",
+        "submit": "Confirmar",
+        "done": "Confirmado por {name}. Você já pode seguir para o pagamento.",
+        "required": "Preencha o nome e o e-mail do responsável e marque a caixa.",
+        "ownEmail": "Use o e-mail do seu responsável, não o seu.",
+        "tooMany": "Muitas confirmações hoje. Tente de novo amanhã.",
+        "failed": "Não conseguimos salvar a confirmação. Tente de novo.",
+        "askParent": "Você tem menos de 18 anos: peça a um pai, mãe ou responsável antes de comprar. Valem os controles parentais da App Store e do Google Play."
+      }
+    },
+    "timeZone": {
+      "title": "Fuso horário",
+      "hint": "Seu dia de sequência e as missões diárias reiniciam à meia-noite neste fuso.",
+      "label": "Fuso horário",
+      "useDevice": "Atualizar",
+      "useDeviceNamed": "Usar o fuso deste dispositivo ({zone})",
+      "askUpdate": "Seu dispositivo está em {device}, mas sua conta usa {current}. Atualizar o fuso horário?",
+      "saved": "Fuso horário definido: {zone}.",
+      "savedOffline": "Fuso horário definido: {zone} — vai sincronizar quando você estiver online."
+    }
+  }
+}

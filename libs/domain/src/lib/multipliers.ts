@@ -10,6 +10,7 @@
  *   2. STREAK_TIER     (highest qualifying tier)
  *   3. COURSE_PROMO ⊕ LESSON_PROMO (more specific wins; never both)
  *   4. CAMPAIGN        (one active)
+ *   5. SURPRISE_BOOST  (the user's own short boost, docs/10 §6)
  * The effective multiplier is capped (default 30x) to avoid surprise payouts.
  */
 
@@ -18,7 +19,9 @@ export type MultiplierKind =
   | 'COURSE_PROMO'
   | 'LESSON_PROMO'
   | 'STREAK_TIER'
-  | 'CAMPAIGN';
+  | 'CAMPAIGN'
+  /** Per-user short boost ("next 15 minutes 2x XP", docs/10 §6). */
+  | 'SURPRISE_BOOST';
 
 export type MultiplierTarget = 'XP' | 'COINS' | 'BOTH';
 
@@ -34,6 +37,8 @@ export interface MultiplierRule {
   courseId?: string | null;
   lessonId?: string | null;
   streakDaysMin?: number | null;
+  /** Per-user rules (SURPRISE_BOOST) only apply to this user. */
+  userId?: string | null;
   description?: string | null;
 }
 
@@ -44,6 +49,8 @@ export interface ResolveMultiplierInput {
   courseId?: string | null;
   lessonId?: string | null;
   streakDays?: number;
+  /** The rewarded user — selects their SURPRISE_BOOST rows. */
+  userId?: string | null;
   now?: Date;
   cap?: number;
 }
@@ -59,6 +66,8 @@ export interface MultiplierBreakdown {
   components: MultiplierComponent[];
   /** True when the cap clipped the product. */
   capped: boolean;
+  /** The product before the cap was applied (equals `effective` unless capped). */
+  uncapped: number;
 }
 
 export interface ResolvedMultipliers {
@@ -72,7 +81,18 @@ function ms(d: Date | string | null | undefined): number | null {
   return Number.isNaN(t) ? null : t;
 }
 
-function isActive(rule: MultiplierRule, now: number): boolean {
+/** True when `rule`'s optional [startsAt, endsAt] window contains `now`. */
+export function isMultiplierActiveAt(
+  rule: Pick<MultiplierRule, 'startsAt' | 'endsAt'>,
+  now: Date = new Date(),
+): boolean {
+  return isActive(rule, now.getTime());
+}
+
+function isActive(
+  rule: Pick<MultiplierRule, 'startsAt' | 'endsAt'>,
+  now: number,
+): boolean {
   const s = ms(rule.startsAt);
   const e = ms(rule.endsAt);
   if (s != null && now < s) return false;
@@ -89,33 +109,52 @@ function appliesTo(target: MultiplierTarget, dim: 'XP' | 'COINS'): boolean {
  * reward event. Components with value 1.0 (e.g. free-user premium) are
  * omitted from the breakdown — only real boosts are listed.
  */
-export function resolveMultiplier(input: ResolveMultiplierInput): ResolvedMultipliers {
+export function resolveMultiplier(
+  input: ResolveMultiplierInput,
+): ResolvedMultipliers {
   const now = (input.now ?? new Date()).getTime();
   const cap = input.cap ?? DEFAULT_MULTIPLIER_CAP;
   const streakDays = input.streakDays ?? 0;
-  const active = input.multipliers.filter((m) => isActive(m, now));
+  // A per-user row never applies to anyone else, whatever its kind.
+  const active = input.multipliers.filter(
+    (m) =>
+      isActive(m, now) &&
+      (!m.userId || (!!input.userId && m.userId === input.userId)),
+  );
 
   // Each "category slot" picks at most one rule.
   const chosen: MultiplierRule[] = [];
 
   // 1. PREMIUM_DEFAULT — only for paid users.
   if (input.isPremium) {
-    const premium = pickMaxValue(active.filter((m) => m.kind === 'PREMIUM_DEFAULT'));
+    const premium = pickMaxValue(
+      active.filter((m) => m.kind === 'PREMIUM_DEFAULT'),
+    );
     if (premium) chosen.push(premium);
   }
 
   // 2. STREAK_TIER — highest qualifying tier (largest streakDaysMin ≤ streakDays).
   const streakTiers = active
-    .filter((m) => m.kind === 'STREAK_TIER' && (m.streakDaysMin ?? 0) <= streakDays)
+    .filter(
+      (m) => m.kind === 'STREAK_TIER' && (m.streakDaysMin ?? 0) <= streakDays,
+    )
     .sort((a, b) => (b.streakDaysMin ?? 0) - (a.streakDaysMin ?? 0));
   if (streakTiers[0]) chosen.push(streakTiers[0]);
 
   // 3. COURSE_PROMO ⊕ LESSON_PROMO — the more specific wins.
   const lessonPromo = input.lessonId
-    ? pickMaxValue(active.filter((m) => m.kind === 'LESSON_PROMO' && m.lessonId === input.lessonId))
+    ? pickMaxValue(
+        active.filter(
+          (m) => m.kind === 'LESSON_PROMO' && m.lessonId === input.lessonId,
+        ),
+      )
     : null;
   const coursePromo = input.courseId
-    ? pickMaxValue(active.filter((m) => m.kind === 'COURSE_PROMO' && m.courseId === input.courseId))
+    ? pickMaxValue(
+        active.filter(
+          (m) => m.kind === 'COURSE_PROMO' && m.courseId === input.courseId,
+        ),
+      )
     : null;
   const promo = lessonPromo ?? coursePromo;
   if (promo) chosen.push(promo);
@@ -123,6 +162,16 @@ export function resolveMultiplier(input: ResolveMultiplierInput): ResolvedMultip
   // 4. CAMPAIGN — one active (highest value).
   const campaign = pickMaxValue(active.filter((m) => m.kind === 'CAMPAIGN'));
   if (campaign) chosen.push(campaign);
+
+  // 5. SURPRISE_BOOST — the user's own boost (highest, if several overlap).
+  const boost = input.userId
+    ? pickMaxValue(
+        active.filter(
+          (m) => m.kind === 'SURPRISE_BOOST' && m.userId === input.userId,
+        ),
+      )
+    : null;
+  if (boost) chosen.push(boost);
 
   return {
     xp: build(chosen, 'XP', cap),
@@ -135,18 +184,26 @@ function pickMaxValue(rules: MultiplierRule[]): MultiplierRule | null {
   return rules.reduce((best, r) => (r.value > best.value ? r : best));
 }
 
-function build(chosen: MultiplierRule[], dim: 'XP' | 'COINS', cap: number): MultiplierBreakdown {
+function build(
+  chosen: MultiplierRule[],
+  dim: 'XP' | 'COINS',
+  cap: number,
+): MultiplierBreakdown {
   const components: MultiplierComponent[] = [];
   let product = 1;
   for (const rule of chosen) {
     if (!appliesTo(rule.target, dim)) continue;
     if (rule.value === 1) continue; // a 1.0 boost is a no-op; don't list it
     product *= rule.value;
-    components.push({ kind: rule.kind, value: rule.value, description: rule.description });
+    components.push({
+      kind: rule.kind,
+      value: rule.value,
+      description: rule.description,
+    });
   }
   const capped = product > cap;
   const effective = round2(capped ? cap : product);
-  return { effective, components, capped };
+  return { effective, components, capped, uncapped: round2(product) };
 }
 
 /** Round to 2 decimals to avoid FP noise like 24.000000001. */
@@ -160,4 +217,58 @@ function round2(n: number): number {
  */
 export function applyMultiplier(base: number, effective: number): number {
   return Math.round(base * effective);
+}
+
+/** Fields an admin can set on a multiplier (create, or a patch merged onto the row). */
+export interface MultiplierDraft {
+  kind: MultiplierKind;
+  target?: MultiplierTarget;
+  value: number;
+  startsAt?: Date | string | null;
+  endsAt?: Date | string | null;
+  courseId?: string | null;
+  lessonId?: string | null;
+  streakDaysMin?: number | null;
+}
+
+/** Hard ceiling on a single rule's value (the column is DECIMAL(5,2)). */
+export const MAX_MULTIPLIER_VALUE = 100;
+
+/**
+ * Validate a multiplier as it will be stored (after merging a patch onto the
+ * existing row). Returns human-readable problems; empty = valid.
+ *   - value must be a finite number > 0 and ≤ {@link MAX_MULTIPLIER_VALUE}
+ *   - dates must parse, and endsAt must be after startsAt when both are set
+ *   - COURSE_PROMO needs courseId, LESSON_PROMO needs lessonId,
+ *     STREAK_TIER needs streakDaysMin ≥ 1
+ */
+export function validateMultiplierDraft(d: MultiplierDraft): string[] {
+  const errors: string[] = [];
+  if (
+    typeof d.value !== 'number' ||
+    !Number.isFinite(d.value) ||
+    d.value <= 0
+  ) {
+    errors.push('value must be a number greater than 0');
+  } else if (d.value > MAX_MULTIPLIER_VALUE) {
+    errors.push(`value must be at most ${MAX_MULTIPLIER_VALUE}`);
+  }
+  const s = ms(d.startsAt);
+  const e = ms(d.endsAt);
+  if (d.startsAt != null && s == null)
+    errors.push('startsAt is not a valid date');
+  if (d.endsAt != null && e == null) errors.push('endsAt is not a valid date');
+  if (s != null && e != null && e <= s)
+    errors.push('endsAt must be after startsAt');
+  if (d.kind === 'COURSE_PROMO' && !d.courseId)
+    errors.push('COURSE_PROMO requires courseId');
+  if (d.kind === 'LESSON_PROMO' && !d.lessonId)
+    errors.push('LESSON_PROMO requires lessonId');
+  if (
+    d.kind === 'STREAK_TIER' &&
+    !(typeof d.streakDaysMin === 'number' && d.streakDaysMin >= 1)
+  ) {
+    errors.push('STREAK_TIER requires streakDaysMin ≥ 1');
+  }
+  return errors;
 }

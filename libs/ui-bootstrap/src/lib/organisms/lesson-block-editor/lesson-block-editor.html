@@ -1,173 +1,184 @@
-<div class="cdf-lesson-editor" [class.cdf-lesson-editor--readonly]="readonly()">
-  @if (!readonly()) {
-  <div class="cdf-lesson-editor__toolbar" role="toolbar" aria-label="Lesson editor">
-    <div class="cdf-lesson-editor__group">
-      <cdf-icon-button
-        icon="pencil"
-        kind="ghost"
-        size="sm"
-        ariaLabel="Heading 2"
-        cdfTooltip="Heading 2"
-        [pressed]="state().h2"
-        (click)="toggleHeading(2)"
+<div
+  class="cdf-lesson-editor"
+  [class.cdf-lesson-editor--readonly]="isReadonly()"
+>
+  @if (!isReadonly()) {
+  <div class="cdf-lesson-editor__chrome">
+    <div class="cdf-lesson-editor__toolbar-row">
+      <cdf-block-toolbar
+        class="cdf-lesson-editor__toolbar"
+        [state]="toolbarState()"
+        (toolbarCommand)="runCommand($event)"
+        (calloutKindChange)="setCalloutKind($event)"
       />
-      <cdf-icon-button
-        icon="pencil"
-        kind="ghost"
-        size="sm"
-        ariaLabel="Heading 3"
-        cdfTooltip="Heading 3"
-        [pressed]="state().h3"
-        (click)="toggleHeading(3)"
-      />
-      <cdf-icon-button
-        icon="menu"
-        kind="ghost"
-        size="sm"
-        ariaLabel="Paragraph"
-        cdfTooltip="Paragraph"
-        [pressed]="state().paragraph && !state().h2 && !state().h3"
-        (click)="toggleParagraph()"
-      />
+      <div
+        class="cdf-lesson-editor__views"
+        role="group"
+        [attr.aria-label]="'ui.lessonEditor.views.label' | translate"
+      >
+        <button
+          type="button"
+          class="cdf-lesson-editor__view-btn"
+          data-testid="toggle-outline"
+          [attr.aria-pressed]="outlineOpen()"
+          (click)="outlineOpen.set(!outlineOpen())"
+        >
+          <cdf-editor-icon name="TreeView" size="16" />
+          {{ 'ui.lessonEditor.views.outline' | translate }}
+        </button>
+        @if (showProperties()) {
+        <button
+          type="button"
+          class="cdf-lesson-editor__view-btn"
+          data-testid="toggle-properties"
+          [attr.aria-pressed]="propertiesOpen()"
+          (click)="propertiesOpen.set(!propertiesOpen())"
+        >
+          <cdf-editor-icon name="SidebarSimple" size="16" />
+          {{ 'ui.lessonEditor.views.properties' | translate }}
+        </button>
+        }
+      </div>
     </div>
-
-    <span class="cdf-lesson-editor__sep" aria-hidden="true"></span>
-
-    <div class="cdf-lesson-editor__group">
-      <button
-        type="button"
-        class="cdf-lesson-editor__btn"
-        [class.cdf-lesson-editor__btn--active]="state().bold"
-        (click)="toggleMark('bold')"
-        cdfTooltip="Bold"
-      >
-        <strong>B</strong>
-      </button>
-      <button
-        type="button"
-        class="cdf-lesson-editor__btn"
-        [class.cdf-lesson-editor__btn--active]="state().italic"
-        (click)="toggleMark('italic')"
-        cdfTooltip="Italic"
-      >
-        <em>I</em>
-      </button>
-      <button
-        type="button"
-        class="cdf-lesson-editor__btn cdf-lesson-editor__btn--mono"
-        [class.cdf-lesson-editor__btn--active]="state().code"
-        (click)="toggleMark('code')"
-        cdfTooltip="Inline code"
-      >
-        &lt;/&gt;
-      </button>
-      <cdf-icon-button
-        icon="pencil"
-        kind="ghost"
-        size="sm"
-        ariaLabel="Link"
-        cdfTooltip="Link"
-        [pressed]="state().link"
-        (click)="setLink()"
-      />
-    </div>
-
-    <span class="cdf-lesson-editor__sep" aria-hidden="true"></span>
-
-    <div class="cdf-lesson-editor__group">
-      <cdf-icon-button
-        icon="menu"
-        kind="ghost"
-        size="sm"
-        ariaLabel="Bulleted list"
-        cdfTooltip="Bulleted list"
-        [pressed]="state().bulletList"
-        (click)="toggleList('bulletList')"
-      />
-      <cdf-icon-button
-        icon="menu"
-        kind="ghost"
-        size="sm"
-        ariaLabel="Numbered list"
-        cdfTooltip="Numbered list"
-        [pressed]="state().orderedList"
-        (click)="toggleList('orderedList')"
-      />
-      <cdf-icon-button
-        icon="pencil"
-        kind="ghost"
-        size="sm"
-        ariaLabel="Quote"
-        cdfTooltip="Quote"
-        [pressed]="state().blockquote"
-        (click)="toggleBlockquote()"
-      />
-      <cdf-icon-button
-        icon="pencil"
-        kind="ghost"
-        size="sm"
-        ariaLabel="Code block"
-        cdfTooltip="Code block"
-        [pressed]="state().codeBlock"
-        (click)="toggleCodeBlock()"
-      />
-      <cdf-icon-button
-        icon="menu"
-        kind="ghost"
-        size="sm"
-        ariaLabel="Divider"
-        cdfTooltip="Insert divider"
-        (click)="insertDivider()"
-      />
-    </div>
-
-    <span class="cdf-lesson-editor__sep" aria-hidden="true"></span>
-
-    <div class="cdf-lesson-editor__group">
-      <button
-        type="button"
-        class="cdf-lesson-editor__callout cdf-lesson-editor__callout--info"
-        [class.cdf-lesson-editor__btn--active]="state().callout"
-        (click)="setCallout('info')"
-        cdfTooltip="Info callout"
-      >
-        <cdf-icon name="info" size="xs" /> Info
-      </button>
-      <button
-        type="button"
-        class="cdf-lesson-editor__callout cdf-lesson-editor__callout--tip"
-        (click)="setCallout('tip')"
-        cdfTooltip="Tip callout"
-      >
-        <cdf-icon name="check-circle" size="xs" /> Tip
-      </button>
-      <button
-        type="button"
-        class="cdf-lesson-editor__callout cdf-lesson-editor__callout--warn"
-        (click)="setCallout('warn')"
-        cdfTooltip="Warning callout"
-      >
-        <cdf-icon name="warning" size="xs" /> Warn
-      </button>
-      <button
-        type="button"
-        class="cdf-lesson-editor__callout cdf-lesson-editor__callout--danger"
-        (click)="setCallout('danger')"
-        cdfTooltip="Danger callout"
-      >
-        <cdf-icon name="x-circle" size="xs" /> Danger
-      </button>
-      <button
-        type="button"
-        class="cdf-lesson-editor__callout cdf-lesson-editor__callout--success"
-        (click)="setCallout('success')"
-        cdfTooltip="Success callout"
-      >
-        <cdf-icon name="check-circle" size="xs" /> Success
-      </button>
-    </div>
+    @switch (panel()) { @case ('link') {
+    <cdf-link-panel
+      [initialHref]="link().href"
+      [initialNewTab]="link().newTab"
+      [hasLink]="link().hasLink"
+      (apply)="applyLink($event)"
+      (unlink)="removeLink()"
+      (dismiss)="closePanel()"
+    />
+    } @case ('image') {
+    <cdf-image-panel (insert)="insertImage($event)" (dismiss)="closePanel()" />
+    } @case ('embed') {
+    <cdf-embed-panel (insert)="insertEmbed($event)" (dismiss)="closePanel()" />
+    } } @if (lockStructure()) {
+    <p class="cdf-lesson-editor__lock" role="note">
+      {{ 'ui.lessonEditor.lock.note' | translate }}
+    </p>
+    }
   </div>
   }
 
-  <div #editorHost class="cdf-lesson-editor__surface"></div>
+  <div
+    class="cdf-lesson-editor__layout"
+    [class.cdf-lesson-editor__layout--outline]="outlineOpen() && !isReadonly()"
+    [class.cdf-lesson-editor__layout--props]="
+      showProperties() && propertiesOpen() && !isReadonly()
+    "
+  >
+    @if (outlineOpen() && !isReadonly()) {
+    <nav
+      class="cdf-lesson-editor__outline"
+      [attr.aria-label]="'ui.lessonEditor.outline.title' | translate"
+      data-testid="editor-outline"
+    >
+      <h3 class="cdf-lesson-editor__side-title">
+        {{ 'ui.lessonEditor.outline.title' | translate }}
+      </h3>
+      @if (outline().length === 0) {
+      <p class="cdf-lesson-editor__muted">
+        {{ 'ui.lessonEditor.outline.empty' | translate }}
+      </p>
+      } @else {
+      <ol class="cdf-lesson-editor__outline-list">
+        @for (item of outline(); track item.pos) {
+        <li [attr.data-level]="item.level || null">
+          <button
+            type="button"
+            class="cdf-lesson-editor__outline-item"
+            [class.is-current]="selectedBlock()?.pos === item.pos"
+            (click)="goTo(item)"
+          >
+            @if (item.level === 0) {
+            <span class="cdf-lesson-editor__outline-kind"
+              >{{ outlineTypeKey(item) | translate }}</span
+            >
+            }
+            <span
+              >{{ item.label || ('ui.lessonEditor.outline.untitled' | translate)
+              }}</span
+            >
+          </button>
+        </li>
+        }
+      </ol>
+      }
+    </nav>
+    }
+
+    <div
+      #bodyEl
+      class="cdf-lesson-editor__body"
+      (mousemove)="trackPointer($event)"
+    >
+      @if (handle(); as h) { @if (!isReadonly() && !lockStructure()) {
+      <button
+        type="button"
+        class="cdf-lesson-editor__handle"
+        draggable="true"
+        data-testid="drag-handle"
+        [style.top.px]="h.top"
+        [attr.aria-label]="'ui.lessonEditor.handle.label' | translate"
+        [title]="'ui.lessonEditor.handle.label' | translate"
+        (dragstart)="startDrag($event)"
+        (click)="selectHandleBlock()"
+      >
+        <cdf-editor-icon name="DotsSixVertical" size="16" />
+      </button>
+      } }
+      <div #editorHost class="cdf-lesson-editor__surface"></div>
+      @if (bubble(); as b) {
+      <div
+        #bubbleEl
+        class="cdf-lesson-editor__bubble"
+        role="toolbar"
+        tabindex="-1"
+        data-testid="marks-toolbar"
+        [attr.aria-label]="'ui.lessonEditor.bubble.label' | translate"
+        [style.top.px]="b.top"
+        [style.left.px]="b.left"
+        (keydown)="bubbleKeydown($event)"
+        (mousedown)="$event.preventDefault()"
+      >
+        @for (m of bubbleMarks; track m.cmd) {
+        <button
+          type="button"
+          class="cdf-lesson-editor__bubble-btn"
+          [attr.data-mark]="m.cmd"
+          [attr.aria-pressed]="bubbleActive(m.cmd)"
+          [attr.aria-label]="'ui.lessonEditor.bubble.' + m.cmd | translate"
+          [title]="'ui.lessonEditor.bubble.' + m.cmd | translate"
+          (click)="applyBubble(m.cmd)"
+        >
+          <cdf-editor-icon [name]="m.icon" size="16" />
+        </button>
+        }
+      </div>
+      } @if (menu(); as m) {
+      <cdf-block-menu
+        class="cdf-lesson-editor__menu"
+        [style.top.px]="m.top"
+        [style.left.px]="m.left"
+        (pick)="insertBlock($event)"
+        (dismiss)="closeMenu()"
+      />
+      }
+    </div>
+
+    @if (showProperties() && propertiesOpen() && !isReadonly()) {
+    <aside class="cdf-lesson-editor__props" data-testid="block-properties">
+      <cdf-block-properties
+        [block]="selectedBlock()"
+        [locked]="lockStructure()"
+        (patch)="patchBlock($event)"
+        (move)="moveBlock($event)"
+        (remove)="deleteBlock()"
+      />
+    </aside>
+    }
+  </div>
+
+  <p class="cdf-lesson-editor__sr" aria-live="polite">{{ announcement() }}</p>
 </div>

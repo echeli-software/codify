@@ -1,6 +1,12 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, NotFoundException, Optional } from '@nestjs/common';
+import { effectiveStreak, isKnownAdult, localDateKey } from '@codify/domain';
 import { levelFromXp, tierForLevel } from '@codify/ui-core';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { loadSpriteUrls, spriteUrlFor } from '../items/sprite-urls.js';
+import { loadEquippedPet, petNameAlias } from '../items/pet-names.js';
+import { ContentLocalizer } from '../translations/content-localizer.service.js';
+import { coursesCompleted } from './learner-stats.js';
+import { toStreakState } from '../gamification/gamification.service.js';
 
 export interface PublicProfile {
   userId: string;
@@ -8,58 +14,186 @@ export interface PublicProfile {
   level: number;
   tier: string;
   totalXp: number;
+  /** The equipped pet's name (docs/08 §10; see `petNameAlias`). */
+  petName: string | null;
   avatar: {
     config: Record<string, unknown> | null;
-    equipped: Record<string, { slug: string; name: string; spriteAssetId: string }>;
+    equipped: Record<
+      string,
+      {
+        slug: string;
+        name: string;
+        spriteAssetId: string;
+        spriteUrl: string | null;
+        /** The pet's name (PET slot only). */
+        nickname?: string | null;
+      }
+    >;
   };
-  badges: { slug: string; name: string; iconName: string | null; awardedAt: string }[];
-  stats: { lessonsCompleted: number; streakDays: number; longestStreak: number; friends: number };
+  badges: {
+    slug: string;
+    name: string;
+    iconName: string | null;
+    awardedAt: string;
+  }[];
+  stats: {
+    lessonsCompleted: number;
+    streakDays: number;
+    longestStreak: number;
+    friends: number;
+    coursesCompleted: number;
+    itemsOwned: number;
+  };
 }
 
-/** Read-only public profile (docs/15 Phase 9) — avatar, badges, level, stats. */
+/**
+ * Read-only public profile (docs/15 Phase 9) — avatar, badges, level, stats.
+ * A minor's profile (or one with no date of birth yet) is visible only to
+ * the user and their friends; anyone else gets the same 404 as an unknown
+ * user (docs/14 "Minors").
+ */
 @Injectable()
 export class ProfileService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    @Optional() private readonly localizer?: ContentLocalizer,
+  ) {}
 
-  async get(userId: string): Promise<PublicProfile> {
+  async get(userId: string, viewerId: string): Promise<PublicProfile> {
     const user = await this.prisma.user.findFirst({
       where: { id: userId, deletedAt: null },
-      select: { id: true, displayName: true, totalXp: true, avatarConfig: true },
+      select: {
+        id: true,
+        displayName: true,
+        totalXp: true,
+        avatarConfig: true,
+        petName: true,
+        timezone: true,
+        birthDate: true,
+      },
     });
-    if (!user) throw new NotFoundException('User not found');
+    if (!user || !(await this.mayView(user, viewerId)))
+      throw new NotFoundException('User not found');
 
-    const [equipped, userBadges, lessonsCompleted, streak, friendsA, friendsB] = await Promise.all([
-      this.prisma.equippedItem.findMany({ where: { userId }, include: { item: true } }),
-      this.prisma.userBadge.findMany({ where: { userId }, include: { badge: true }, orderBy: { awardedAt: 'desc' } }),
+    const [
+      equipped,
+      userBadges,
+      lessonsCompleted,
+      streak,
+      friendsA,
+      friendsB,
+      courses,
+      itemsOwned,
+      pet,
+    ] = await Promise.all([
+      this.prisma.equippedItem.findMany({
+        where: { userId },
+        include: { item: true },
+      }),
+      this.prisma.userBadge.findMany({
+        where: { userId },
+        include: { badge: true },
+        orderBy: { awardedAt: 'desc' },
+      }),
       this.prisma.progress.count({ where: { userId } }),
       this.prisma.streak.findUnique({ where: { userId } }),
       this.prisma.friendship.count({ where: { userAId: userId } }),
       this.prisma.friendship.count({ where: { userBId: userId } }),
+      coursesCompleted(this.prisma, [userId]),
+      this.prisma.userItem.count({
+        where: { userId, item: { deletedAt: null } },
+      }),
+      loadEquippedPet(this.prisma, userId),
     ]);
 
+    const spriteUrls = await loadSpriteUrls(
+      this.prisma,
+      equipped.map((e) => e.item.spriteAssetId),
+    );
     const equippedMap: PublicProfile['avatar']['equipped'] = {};
     for (const e of equipped) {
       if (e.item.deletedAt) continue;
-      equippedMap[e.slot] = { slug: e.item.slug, name: e.item.name, spriteAssetId: e.item.spriteAssetId };
+      equippedMap[e.slot] = {
+        slug: e.item.slug,
+        name: e.item.name,
+        spriteAssetId: e.item.spriteAssetId,
+        spriteUrl: spriteUrlFor(e.item.spriteAssetId, spriteUrls),
+      };
     }
 
+    // Item + badge names in the viewer's locale (docs/11 §3), one query.
+    const shownBadges = userBadges.filter((ub) => ub.badge.isActive);
+    const tr = await this.localizer?.localize([
+      {
+        entityType: 'ITEM',
+        items: equipped
+          .filter((e) => !e.item.deletedAt)
+          .map((e) => ({ id: e.itemId, values: { name: e.item.name } })),
+      },
+      {
+        entityType: 'BADGE',
+        items: shownBadges.map((ub) => ({
+          id: ub.badgeId,
+          values: { name: ub.badge.name },
+        })),
+      },
+    ]);
+    for (const e of equipped) {
+      const ref = equippedMap[e.slot];
+      if (ref && tr) ref.name = tr.text('ITEM', e.itemId, 'name', ref.name);
+    }
+
+    const petName = petNameAlias(pet, user.petName);
+    if (equippedMap['PET']) equippedMap['PET'].nickname = petName;
+
     const level = levelFromXp(user.totalXp);
+    const liveStreak = effectiveStreak(
+      streak ? toStreakState(streak) : null,
+      localDateKey(new Date(), user.timezone),
+    );
     return {
       userId: user.id,
       displayName: user.displayName,
       level,
       tier: tierForLevel(level),
       totalXp: user.totalXp,
-      avatar: { config: (user.avatarConfig as Record<string, unknown> | null) ?? null, equipped: equippedMap },
-      badges: userBadges
-        .filter((ub) => ub.badge.isActive)
-        .map((ub) => ({ slug: ub.badge.slug, name: ub.badge.name, iconName: ub.badge.iconName, awardedAt: ub.awardedAt.toISOString() })),
+      petName,
+      avatar: {
+        config: (user.avatarConfig as Record<string, unknown> | null) ?? null,
+        equipped: equippedMap,
+      },
+      badges: shownBadges.map((ub) => ({
+        slug: ub.badge.slug,
+        name:
+          tr?.text('BADGE', ub.badgeId, 'name', ub.badge.name) ?? ub.badge.name,
+        iconName: ub.badge.iconName,
+        awardedAt: ub.awardedAt.toISOString(),
+      })),
       stats: {
         lessonsCompleted,
-        streakDays: streak?.currentDays ?? 0,
-        longestStreak: streak?.longestDays ?? 0,
+        // Settled for today, like the summary (a missed day shows 0, not the
+        // stale count the hourly settlement job hasn't written yet).
+        streakDays: liveStreak.currentDays,
+        longestStreak: liveStreak.longestDays,
         friends: friendsA + friendsB,
+        coursesCompleted: courses.get(userId) ?? 0,
+        itemsOwned,
       },
     };
+  }
+
+  /** Adults' profiles are public; everyone else's only to self + friends. */
+  private async mayView(
+    user: { id: string; birthDate: Date | null; timezone: string },
+    viewerId: string,
+  ): Promise<boolean> {
+    if (user.id === viewerId || isKnownAdult(user)) return true;
+    const [a, b] =
+      user.id < viewerId ? [user.id, viewerId] : [viewerId, user.id];
+    const friendship = await this.prisma.friendship.findUnique({
+      where: { userAId_userBId: { userAId: a, userBId: b } },
+      select: { userAId: true },
+    });
+    return !!friendship;
   }
 }

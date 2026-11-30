@@ -1,17 +1,22 @@
 import { Component, ChangeDetectionStrategy, inject } from '@angular/core';
+import { TranslatePipe } from '@codify/i18n';
 import { Icon } from '../../atoms/icon/icon.js';
 import { ThemeService, type ThemeMode } from './theme.service.js';
 
 /**
- * Three-state segmented control: light / dark / system. Reads + writes
+ * Segmented control: light / dark / system / high contrast. Reads + writes
  * `ThemeService` so multiple instances stay in sync.
  */
 @Component({
   selector: 'cdf-theme-toggle',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Icon],
+  imports: [Icon, TranslatePipe],
   template: `
-    <fieldset class="cdf-theme-toggle" role="radiogroup" aria-label="Theme">
+    <fieldset
+      class="cdf-theme-toggle"
+      role="radiogroup"
+      [attr.aria-label]="'common.theme.label' | translate"
+    >
       <button
         type="button"
         role="radio"
@@ -20,7 +25,7 @@ import { ThemeService, type ThemeMode } from './theme.service.js';
         (click)="set('light')"
       >
         <cdf-icon name="sun" size="sm" />
-        Light
+        {{ 'common.theme.light' | translate }}
       </button>
       <button
         type="button"
@@ -30,7 +35,7 @@ import { ThemeService, type ThemeMode } from './theme.service.js';
         (click)="set('dark')"
       >
         <cdf-icon name="moon" size="sm" />
-        Dark
+        {{ 'common.theme.dark' | translate }}
       </button>
       <button
         type="button"
@@ -39,7 +44,18 @@ import { ThemeService, type ThemeMode } from './theme.service.js';
         [class.cdf-theme-toggle__active]="theme.mode() === 'system'"
         (click)="set('system')"
       >
-        System
+        {{ 'common.theme.system' | translate }}
+      </button>
+      <button
+        type="button"
+        role="radio"
+        [attr.aria-checked]="theme.mode() === 'high-contrast'"
+        [class.cdf-theme-toggle__active]="theme.mode() === 'high-contrast'"
+        [attr.aria-label]="'common.theme.highContrast' | translate"
+        [title]="'common.theme.highContrast' | translate"
+        (click)="set('high-contrast')"
+      >
+        <cdf-icon name="eye" size="sm" />
       </button>
     </fieldset>
   `,

@@ -1,0 +1,4 @@
+{
+  "$comment": "High/critical advisories accepted temporarily (docs/14 §16). Each entry needs a reason and an expiry <= 90 days; infra/ci/audit-check.mjs fails on anything new or expired. Emptied 2026-11-08 after the dependency upgrades and the pnpm.overrides in package.json; add an entry only when a fix is not yet published.",
+  "advisories": {}
+}

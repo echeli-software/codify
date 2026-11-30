@@ -1,7 +1,8 @@
 {
   "extends": "./tsconfig.json",
   "compilerOptions": {
-    "outDir": "../../dist/out-tsc",
+    "outDir": "dist",
+    "tsBuildInfoFile": "dist/tsconfig.app.tsbuildinfo",
     "types": []
   },
   "include": ["src/**/*.ts"],
@@ -14,7 +15,10 @@
   ],
   "references": [
     {
-      "path": "../../libs/billing/tsconfig.lib.json"
+      "path": "../../libs/ui-core/tsconfig.lib.json"
+    },
+    {
+      "path": "../../libs/domain/tsconfig.lib.json"
     },
     {
       "path": "../../libs/lesson-schema/tsconfig.lib.json"

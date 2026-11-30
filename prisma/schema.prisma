@@ -51,6 +51,50 @@ model User {
   updatedAt           DateTime       @updatedAt
   deletedAt           DateTime?
 
+  /// Account lifecycle (docs/14 §Privacy). Self-service deletion sets both
+  /// `deletionRequestedAt` and `deletedAt`; the user may restore within 14
+  /// days, and the row is anonymised (`purgedAt`) after 30. `deletedAt`
+  /// alone (no request) means the auth provider deleted the account.
+  deletionRequestedAt DateTime?
+  purgedAt            DateTime?
+  /// Admin suspension (docs/04 Users, docs/14 audit). Suspended accounts
+  /// are refused by the API with ACCOUNT_SUSPENDED.
+  suspendedAt         DateTime?
+  suspendedReason     String?
+
+  /// Notification settings (docs/10 §3). Null = defaults: 2 push/day,
+  /// reminders at the learned session time (fallback 20:00 user-local).
+  pushDailyCap      Int?
+  /// Explicit opt-in to more than 14 pushes per week (docs/10 §3).
+  pushWeeklyOptIn   Boolean   @default(false)
+  /// Daily-quest reminder time, user-local minutes from midnight.
+  reminderMinute    Int?
+  /// Reactivation (docs/10 §13): last lapsed stage handled (0 none, 7, 14,
+  /// 30) since the user was last active, and when they went dormant (90d).
+  reactivationStage Int       @default(0)
+  dormantAt         DateTime?
+
+  /// Staff UI preference (docs/04 §7): light | dark | system | high-contrast.
+  theme             String?
+  /// Name of the starter pet given during onboarding (docs/10 §2, docs/08).
+  petName           String?
+  /// Opt-in: friends may see this user's learning activity (docs/05 Today).
+  activityFeedOptIn Boolean   @default(false)
+  /// Last-write-wins clock for avatarConfig (docs/16 §8).
+  avatarUpdatedAt   DateTime?
+  /// Onboarding goal (docs/10 §2): career | newTech | ai | softSkills.
+  /// Drives "Recommended next" on every device.
+  onboardingGoal    String?
+  /// Date of birth (launch decision 2026-11: 12+). Set once by the user,
+  /// corrected only by staff. Drives the minor (12–17) defaults.
+  birthDate         DateTime? @db.Date
+  /// ISO 3166-1 alpha-2 country from Cloudflare's CF-IPCountry header,
+  /// refreshed at most daily on visits (launch decision 2026-11).
+  country           String?
+  countryUpdatedAt  DateTime?
+  /// When the one-time "bonus event alerts?" prompt was shown (docs/10 §3).
+  promoPromptedAt   DateTime?
+
   /// Running gamification totals — single-row updates from Progress
   /// completions inside the same transaction that writes Progress, so
   /// these two are always in sync. Source of truth: User row; Progress
@@ -61,36 +105,52 @@ model User {
   /// AvatarConfig JSON (base body, skin tone, hair). See 08-avatar-and-shop.md.
   avatarConfig Json?
 
-  auditedActions     AuditLog[]
-  authoredCourses    Course[]           @relation("CourseAuthor")
-  progress           Progress[]
-  subscriptions      Subscription[]
-  xpEvents           XpEvent[]
-  coinTransactions   CoinTransaction[]
-  streak             Streak?
-  deviceTokens       DeviceToken[]
-  userBadges         UserBadge[]
-  interests          UserInterest[]
-  questAssignments   QuestAssignment[]
-  items              UserItem[]
-  equipped           EquippedItem[]
-  leagueMemberships  LeagueMembership[]
-  sentFriendRequests FriendRequest[]    @relation("Sender")
-  recvFriendRequests FriendRequest[]    @relation("Receiver")
-  friendshipsA       Friendship[]       @relation("FriendA")
-  friendshipsB       Friendship[]       @relation("FriendB")
-  sentNudges         FriendNudge[]      @relation("NudgeSender")
-  recvNudges         FriendNudge[]      @relation("NudgeReceiver")
-  submissions        Submission[]
-  aiSubmissions      AiSubmission[]
-  scenarioRuns       ScenarioRun[]
-  certificates       Certificate[]
-  referredBy         User?              @relation("Referrals", fields: [referredById], references: [id])
-  referrals          User[]             @relation("Referrals")
+  auditedActions       AuditLog[]
+  authoredCourses      Course[]                 @relation("CourseAuthor")
+  progress             Progress[]
+  subscriptions        Subscription[]
+  xpEvents             XpEvent[]
+  coinTransactions     CoinTransaction[]
+  streak               Streak?
+  deviceTokens         DeviceToken[]
+  userBadges           UserBadge[]
+  interests            UserInterest[]
+  questAssignments     QuestAssignment[]
+  items                UserItem[]
+  avatarSlotTombstones AvatarSlotTombstone[]
+  webPushSubscriptions WebPushSubscription[]
+  guardianConsents     GuardianConsent[]
+  reviewCards          ReviewCard[]
+  equipped             EquippedItem[]
+  leagueMemberships    LeagueMembership[]
+  sentFriendRequests   FriendRequest[]          @relation("Sender")
+  recvFriendRequests   FriendRequest[]          @relation("Receiver")
+  friendshipsA         Friendship[]             @relation("FriendA")
+  friendshipsB         Friendship[]             @relation("FriendB")
+  sentNudges           FriendNudge[]            @relation("NudgeSender")
+  recvNudges           FriendNudge[]            @relation("NudgeReceiver")
+  submissions          Submission[]
+  aiSubmissions        AiSubmission[]
+  scenarioRuns         ScenarioRun[]
+  certificates         Certificate[]
+  enrollments          Enrollment[]
+  quizAttempts         QuizAttempt[]
+  uploadedAssets       Asset[]
+  analyticsEvents      AnalyticsEvent[]
+  referredBy           User?                    @relation("Referrals", fields: [referredById], references: [id])
+  referrals            User[]                   @relation("Referrals")
+  notifications        Notification[]
+  notificationPrefs    NotificationPreference[]
+  payments             Payment[]
+  promoRedemptions     PromoCodeRedemption[]
+  coinBonusPools       CoinBonusPool[]
+  multipliers          Multiplier[]
 
   @@index([role])
   @@index([lastSeenAt])
+  @@index([country])
   @@index([referredById])
+  @@index([deletedAt])
 }
 
 model AuditLog {
@@ -125,6 +185,8 @@ model Category {
   colorToken  String?
   /// Curated for the onboarding interest picker. See docs/superpowers/specs/2026-06-30-student-activation-onboarding-design.md.
   featured    Boolean   @default(false)
+  /// Catalog ordering (docs/04 Catalog → Categories, drag to reorder).
+  sortOrder   Int       @default(0)
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
   deletedAt   DateTime?
@@ -167,6 +229,7 @@ model Course {
   deletedAt        DateTime?
 
   modules      Module[]
+  enrollments  Enrollment[]
   categories   CourseCategory[]
   multipliers  Multiplier[]
   certificates Certificate[]
@@ -176,12 +239,14 @@ model Course {
 }
 
 model Module {
-  id        String   @id @default(dbgenerated("uuid_generate_v7()"))
+  id        String    @id @default(dbgenerated("uuid_generate_v7()"))
   courseId  String
-  course    Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  course    Course    @relation(fields: [courseId], references: [id], onDelete: Cascade)
   order     Int
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  /// Soft delete (docs/02 Conventions): lessons and student progress are kept.
+  deletedAt DateTime?
 
   lessons Lesson[]
 
@@ -194,6 +259,9 @@ enum LessonType {
   EXERCISE
   AI_PROMPT
   SCENARIO
+  /// Capstone project: a rubric-graded project submission (repo URL +
+  /// write-up). Reuses the AiPrompt rubric machinery. See docs/18-growth.
+  CAPSTONE
 }
 
 model Lesson {
@@ -224,8 +292,10 @@ model Lesson {
   scenarioId String?   @unique
   scenario   Scenario? @relation(fields: [scenarioId], references: [id])
 
-  progress    Progress[]
-  multipliers Multiplier[]
+  progress     Progress[]
+  multipliers  Multiplier[]
+  quizAttempts QuizAttempt[]
+  reviewCards  ReviewCard[]
 
   @@unique([moduleId, order])
   @@index([type])
@@ -247,7 +317,7 @@ model Progress {
   coinsAwarded Int
 
   @@unique([userId, lessonId])
-  @@index([userId, completedAt])
+  @@index([userId, completedAt(sort: Desc)])
 }
 
 model CourseCategory {
@@ -308,6 +378,9 @@ model PlanPrice {
   planId          String
   plan            Plan          @relation(fields: [planId], references: [id], onDelete: Cascade)
   stripePriceId   String?       @unique
+  /// App Store / Play product identifier this price is sold as through
+  /// RevenueCat (e.g. "codify_all_access_monthly"). See docs/17-mobile.
+  storeProductId  String?       @unique
   /// ISO-4217, e.g. "BRL".
   currency        String
   amountCents     Int
@@ -375,6 +448,14 @@ model Subscription {
   cancelAtPeriodEnd    Boolean            @default(false)
   canceledAt           DateTime?
   trialEndsAt          DateTime?
+  /// Set when status first becomes PAST_DUE, cleared when it recovers.
+  /// The access grace window is measured from here, not from
+  /// currentPeriodEnd (which Stripe advances before the charge fails).
+  pastDueSince         DateTime?
+  /// `created` time of the newest Stripe event applied to this row. Older
+  /// events arriving late (Stripe does not guarantee order) are ignored.
+  lastStripeEventAt    DateTime?
+  payments             Payment[]
   createdAt            DateTime           @default(now())
   updatedAt            DateTime           @updatedAt
 
@@ -399,6 +480,12 @@ enum XpSource {
   BADGE_UNLOCK
   LEAGUE_PROMOTION
   ADMIN_GRANT
+  CAPSTONE_PASS
+  REFERRAL
+  /// Exercise / AI-prompt re-pass, at most once per lesson per day (docs/07 §2).
+  RETAKE
+  /// A newly reached scenario ending (docs/07 §2).
+  SCENARIO_BRANCH
 }
 
 /// Immutable XP journal. The user's current XP is SUM(amount); we also keep
@@ -415,7 +502,7 @@ model XpEvent {
   idempotencyKey String?  @unique
   createdAt      DateTime @default(now())
 
-  @@index([userId, createdAt])
+  @@index([userId, createdAt(sort: Desc)])
 }
 
 enum CoinSource {
@@ -434,6 +521,12 @@ enum CoinSource {
   ADMIN_GRANT
   ITEM_PURCHASE
   CHEST_PURCHASE
+  CAPSTONE_PASS
+  REFERRAL
+  RETAKE
+  SCENARIO_BRANCH
+  /// Payout of coins held back by the daily per-source caps (docs/07 §5).
+  WEEKLY_BONUS
 }
 
 /// Coin ledger — source of truth for the balance. `balanceAfter` is a
@@ -452,7 +545,7 @@ model CoinTransaction {
   idempotencyKey String?    @unique
   createdAt      DateTime   @default(now())
 
-  @@index([userId, createdAt])
+  @@index([userId, createdAt(sort: Desc)])
 }
 
 enum DevicePlatform {
@@ -490,6 +583,8 @@ model Streak {
 
 enum MultiplierKind {
   PREMIUM_DEFAULT
+  /// Per-user, short-lived ("next 15 minutes 2x XP", docs/10 §6).
+  SURPRISE_BOOST
   COURSE_PROMO
   LESSON_PROMO
   STREAK_TIER
@@ -514,12 +609,16 @@ model Multiplier {
   lessonId      String?
   lesson        Lesson?          @relation(fields: [lessonId], references: [id], onDelete: Cascade)
   streakDaysMin Int?
+  /// Per-user multipliers (SURPRISE_BOOST, docs/10 §6).
+  userId        String?
+  user          User?            @relation(fields: [userId], references: [id], onDelete: Cascade)
   description   String?
   isActive      Boolean          @default(true)
   createdAt     DateTime         @default(now())
   updatedAt     DateTime         @updatedAt
 
   @@index([kind, startsAt, endsAt])
+  @@index([userId, endsAt])
 }
 
 model Badge {
@@ -528,6 +627,8 @@ model Badge {
   name        String
   description String?
   iconName    String?
+  /// Uploaded icon (docs/02); iconName stays the fallback.
+  iconAssetId String?
   /// BadgeRule DSL — see /docs/07-gamification.md §7.
   rule        Json
   xpReward    Int      @default(0)
@@ -578,6 +679,8 @@ model QuestTemplate {
   title      String
   /// Difficulty band for the weighted daily picker (one of each per day).
   difficulty Int       @default(1) /// 1=easy, 2=medium, 3=hard
+  /// Relative weight inside its difficulty band for the daily picker.
+  weight     Int       @default(1)
   target     Int
   paramsJson Json?
   coinReward Int       @default(0)
@@ -695,20 +798,35 @@ model UserItem {
   item       Item                  @relation(fields: [itemId], references: [id])
   source     ItemAcquisitionSource
   acquiredAt DateTime              @default(now())
+  /// The user's own name for this item — pets (docs/08 §10).
+  nickname   String?
 
   @@unique([userId, itemId])
   @@index([userId, acquiredAt])
 }
 
 model EquippedItem {
-  userId String
-  slot   ItemSlot
-  itemId String
-  user   User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  item   Item     @relation(fields: [itemId], references: [id])
+  userId    String
+  slot      ItemSlot
+  itemId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  item      Item     @relation(fields: [itemId], references: [id])
+  /// Last-write-wins clock for offline equips (docs/16 §8).
+  updatedAt DateTime @default(now()) @updatedAt
 
   @@id([userId, slot])
   @@index([userId])
+}
+
+/// An emptied avatar slot (docs/16 §8): an offline equip of this slot
+/// queued before `clearedAt` must not win over the unequip.
+model AvatarSlotTombstone {
+  userId    String
+  slot      ItemSlot
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  clearedAt DateTime
+
+  @@id([userId, slot])
 }
 
 // ─────────────────────────────────────────────────────────────────────
@@ -754,6 +872,7 @@ model LeagueMembership {
 
   @@id([leagueId, userId])
   @@index([userId])
+  @@index([leagueId, weeklyXp(sort: Desc)])
 }
 
 // ─────────────────────────────────────────────────────────────────────
@@ -863,6 +982,9 @@ model Submission {
   scorePct       Int?
   /// Whether this was a "submit" (scored, visible+hidden) vs a "run".
   scored         Boolean            @default(true)
+  /// Per-test results as returned to the client (hidden tests anonymised
+  /// until a pass), so a past submission can be shown again.
+  resultJson     Json?
   idempotencyKey String?            @unique
   createdAt      DateTime           @default(now())
   completedAt    DateTime?
@@ -998,11 +1120,17 @@ model IdempotencyRecord {
 // Translations (content-level) — see /docs/02-data-model.md §"Translations"
 // ─────────────────────────────────────────────────────────────────────
 
+/// docs/11 §Content: every entity with user-facing text.
 enum TranslatableEntity {
   COURSE
   MODULE
   LESSON
   CATEGORY
+  PLAN
+  BADGE
+  ITEM
+  ITEM_CATEGORY
+  QUEST
 }
 
 /// Polymorphic translations table. Tried Prisma named relations
@@ -1029,4 +1157,350 @@ model ContentTranslation {
 
   @@unique([entityType, entityId, locale, field])
   @@index([entityType, entityId])
+}
+
+// ─────────────────────────────────────────────────────────────────────
+// Enrollment — explicit course membership (docs/09-billing §3 step 3).
+// Drives "My courses", auto-download of enrolled courses (docs/16) and
+// PROMO / ADMIN_GRANT access that bypasses subscriptions.
+// ─────────────────────────────────────────────────────────────────────
+
+enum EnrollmentSource {
+  SELF
+  PROMO
+  ADMIN_GRANT
+}
+
+model Enrollment {
+  id          String           @id @default(dbgenerated("uuid_generate_v7()"))
+  userId      String
+  user        User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  courseId    String
+  course      Course           @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  source      EnrollmentSource @default(SELF)
+  /// PROMO / ADMIN_GRANT enrollments grant paid access until this time
+  /// (null = no expiry). SELF enrollments never grant paid access.
+  accessUntil DateTime?
+  createdAt   DateTime         @default(now())
+
+  @@unique([userId, courseId])
+  @@index([courseId])
+}
+
+// ─────────────────────────────────────────────────────────────────────
+// Quiz attempts — graded server-side from the lesson's quiz blocks.
+// ─────────────────────────────────────────────────────────────────────
+
+model QuizAttempt {
+  id          String   @id @default(dbgenerated("uuid_generate_v7()"))
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lessonId    String
+  lesson      Lesson   @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  /// { [quizBlockId]: selectedOptionIds[] }
+  answersJson Json
+  scorePct    Int
+  passed      Boolean
+  createdAt   DateTime @default(now())
+
+  @@index([userId, lessonId])
+}
+
+// ─────────────────────────────────────────────────────────────────────
+// Assets — uploaded media (R2 / S3-compatible). docs/06 §images, docs/08.
+// ─────────────────────────────────────────────────────────────────────
+
+enum AssetKind {
+  IMAGE
+  SPRITE
+  COVER
+  OTHER
+}
+
+model Asset {
+  id           String    @id @default(dbgenerated("uuid_generate_v7()"))
+  /// Object key in the bucket, e.g. "images/2026/10/<uuid>.png".
+  key          String    @unique
+  /// Public CDN URL the clients render.
+  url          String
+  mimeType     String
+  sizeBytes    Int
+  /// Content hash (dedupe + integrity, docs/02).
+  sha256       String?   @unique
+  width        Int?
+  height       Int?
+  kind         AssetKind @default(IMAGE)
+  /// False until the client confirms the PUT to the presigned URL landed.
+  confirmed    Boolean   @default(false)
+  uploadedById String?
+  uploadedBy   User?     @relation(fields: [uploadedById], references: [id], onDelete: SetNull)
+  createdAt    DateTime  @default(now())
+
+  @@index([kind, createdAt])
+}
+
+// ─────────────────────────────────────────────────────────────────────
+// AI grading cache — identical responses to the same prompt are graded
+// once, across users (docs/17-ai-grading §caching).
+// ─────────────────────────────────────────────────────────────────────
+
+model AiGradeCache {
+  id            String   @id @default(dbgenerated("uuid_generate_v7()"))
+  aiPromptId    String
+  /// sha256 of the normalised response text.
+  responseHash  String
+  scorePct      Int
+  passed        Boolean
+  breakdownJson Json
+  gradedBy      GradedBy
+  /// Invalidate when the prompt's rubric changes.
+  rubricHash    String
+  createdAt     DateTime @default(now())
+
+  @@unique([aiPromptId, responseHash, rubricHash])
+}
+
+// ─────────────────────────────────────────────────────────────────────
+// Product analytics — first-party event log (docs/10-engagement,
+// docs/14 §12 "we do our own analytics").
+// ─────────────────────────────────────────────────────────────────────
+
+model AnalyticsEvent {
+  id          String   @id @default(dbgenerated("uuid_generate_v7()"))
+  userId      String?
+  user        User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  /// Stable per-install id for pre-login events.
+  anonymousId String?
+  /// snake_case event name, e.g. "lesson_completed", "download_started".
+  name        String
+  props       Json?
+  platform    String?
+  appVersion  String?
+  /// Client clock time of the event; createdAt is server receipt.
+  occurredAt  DateTime
+  createdAt   DateTime @default(now())
+
+  @@index([name, occurredAt])
+  @@index([userId, occurredAt])
+}
+
+// ─────────────────────────────────────────────────────────────────────
+// Notifications — in-app inbox + delivery log — docs/10 §3, docs/05 §3
+// ─────────────────────────────────────────────────────────────────────
+
+enum NotificationChannel {
+  PUSH
+  EMAIL
+  IN_APP
+}
+
+enum NotificationKind {
+  STREAK_REMINDER
+  DAILY_QUEST
+  FRIEND_NUDGE
+  LEAGUE_RESULT
+  ITEM_DROP
+  PROMO
+  BILLING
+  SYSTEM
+  WELCOME
+  WEEKLY_RECAP
+  REACTIVATION
+}
+
+/// One row per notification per channel. IN_APP rows are the inbox (read via
+/// `readAt`); PUSH/EMAIL rows are the delivery log (`sentAt` once delivered,
+/// `scheduledFor` while deferred to the end of quiet hours).
+model Notification {
+  id           String              @id @default(dbgenerated("uuid_generate_v7()"))
+  userId       String
+  user         User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  channel      NotificationChannel
+  kind         NotificationKind
+  /// { title, body, deepLink?, action?: { type, label?, ref? }, data? }
+  payload      Json
+  scheduledFor DateTime?
+  sentAt       DateTime?
+  readAt       DateTime?
+  createdAt    DateTime            @default(now())
+
+  @@index([userId, channel, createdAt])
+  @@index([userId, readAt])
+  @@index([scheduledFor])
+  @@index([userId, scheduledFor])
+}
+
+/// Per-kind delivery settings. No row = defaults (push + email on, except
+/// PROMO push which is opt-in). `fewerLevel` is the "fewer like this"
+/// feedback: 0 normal, 1 fewer, 2 much fewer.
+model NotificationPreference {
+  userId       String
+  user         User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kind         NotificationKind
+  pushEnabled  Boolean          @default(true)
+  emailEnabled Boolean          @default(true)
+  fewerLevel   Int              @default(0)
+  updatedAt    DateTime         @updatedAt
+
+  @@id([userId, kind])
+}
+
+// ─────────────────────────────────────────────────────────────────────
+// Payments — billing history + refunds — docs/09 §6, docs/05 Subscription
+// ─────────────────────────────────────────────────────────────────────
+
+enum PaymentProvider {
+  STRIPE
+  APPLE
+  GOOGLE
+}
+
+enum PaymentStatus {
+  PAID
+  FAILED
+  REFUNDED
+  PARTIALLY_REFUNDED
+}
+
+model Payment {
+  id             String          @id @default(dbgenerated("uuid_generate_v7()"))
+  userId         String
+  user           User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  subscriptionId String?
+  subscription   Subscription?   @relation(fields: [subscriptionId], references: [id], onDelete: SetNull)
+  provider       PaymentProvider
+  /// Stripe invoice id / store transaction id — the idempotent upsert key.
+  externalId     String          @unique
+  amountCents    Int
+  currency       String
+  status         PaymentStatus
+  /// card | pix | boleto | store
+  method         String?
+  refundedCents  Int             @default(0)
+  /// Hosted invoice / receipt URL when the provider has one.
+  receiptUrl     String?
+  paidAt         DateTime?
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+
+  @@index([userId, createdAt])
+  @@index([subscriptionId])
+}
+
+// ─────────────────────────────────────────────────────────────────────
+// Feature flags + experiments — docs/10 §9, docs/04 Settings
+// ─────────────────────────────────────────────────────────────────────
+
+/// Server-side feature flags. Read-mostly; changes audited.
+/// `value`: { enabled: boolean, rolloutPct?: 0-100, variants?: { key: weight },
+/// holdoutPct?: 0-100, surface?: string }. Rollout and variant are chosen
+/// deterministically from hash(userId, key).
+model FeatureFlag {
+  key         String   @id /// e.g. "leagues.enabled", "shop.enabled"
+  value       Json
+  description String?
+  isActive    Boolean  @default(true)
+  updatedAt   DateTime @updatedAt
+  createdAt   DateTime @default(now())
+}
+
+// ─────────────────────────────────────────────────────────────────────
+// Coin promo codes + weekly bonus pool — docs/08 §12, docs/07 §5
+// ─────────────────────────────────────────────────────────────────────
+
+/// Campaign codes that grant coins once per user (CoinSource.PROMO_CODE).
+model PromoCode {
+  id             String                @id @default(dbgenerated("uuid_generate_v7()"))
+  /// Stored upper-case; redeemed case-insensitively.
+  code           String                @unique
+  coins          Int
+  maxRedemptions Int?
+  redemptions    Int                   @default(0)
+  startsAt       DateTime?
+  endsAt         DateTime?
+  isActive       Boolean               @default(true)
+  description    String?
+  createdAt      DateTime              @default(now())
+  updatedAt      DateTime              @updatedAt
+  redeemedBy     PromoCodeRedemption[]
+}
+
+model PromoCodeRedemption {
+  promoCodeId String
+  promoCode   PromoCode @relation(fields: [promoCodeId], references: [id], onDelete: Cascade)
+  userId      String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt   DateTime  @default(now())
+
+  @@id([promoCodeId, userId])
+  @@index([userId])
+}
+
+/// Coins over a daily per-source cap accrue here for the user's week
+/// (capped by config) and are paid as CoinSource.WEEKLY_BONUS when the week
+/// closes (docs/07 §5).
+model CoinBonusPool {
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  weekStart DateTime
+  coins     Int       @default(0)
+  paidAt    DateTime?
+  updatedAt DateTime  @updatedAt
+
+  @@id([userId, weekStart])
+  @@index([weekStart, paidAt])
+}
+
+/// Spaced-repetition review of a completed lesson (docs/10 §7): Leitner
+/// box 1–5; a pass moves it up a box and pushes `dueAt` out, a miss drops
+/// it to box 1. Mastery (GOLD) needs the topic's cards reviewed.
+model ReviewCard {
+  id             String    @id @default(dbgenerated("uuid_generate_v7()"))
+  userId         String
+  user           User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lessonId       String
+  lesson         Lesson    @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  box            Int       @default(1)
+  dueAt          DateTime
+  reviews        Int       @default(0)
+  lapses         Int       @default(0)
+  lastResult     Boolean?
+  lastReviewedAt DateTime?
+  createdAt      DateTime  @default(now())
+
+  @@unique([userId, lessonId])
+  @@index([userId, dueAt])
+}
+
+/// A browser Web Push subscription (VAPID) for the PWA (docs/10 §3). Native
+/// apps use DeviceToken (FCM/APNs) instead.
+model WebPushSubscription {
+  id         String   @id @default(dbgenerated("uuid_generate_v7()"))
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  endpoint   String   @unique
+  p256dh     String
+  auth       String
+  userAgent  String?
+  createdAt  DateTime @default(now())
+  lastSeenAt DateTime @default(now())
+
+  @@index([userId])
+}
+
+/// A parent / guardian's confirmation for a minor's (12–17) paid plan
+/// (launch decision 2026-11). Recorded before web checkout.
+model GuardianConsent {
+  id            String   @id @default(dbgenerated("uuid_generate_v7()"))
+  userId        String
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  guardianName  String
+  guardianEmail String
+  purpose       String
+  planPriceId   String?
+  ip            String?
+  userAgent     String?
+  confirmedAt   DateTime @default(now())
+
+  @@index([userId, confirmedAt])
 }

@@ -1,5 +1,5 @@
 import nx from '@nx/eslint-plugin';
-import baseConfig from '../../eslint.config.mjs';
+import baseConfig, { noRawTemplateTextOptions } from '../../eslint.config.mjs';
 
 export default [
   ...nx.configs['flat/angular'],
@@ -12,7 +12,7 @@ export default [
         'error',
         {
           type: 'attribute',
-          prefix: 'lib',
+          prefix: ['cdf'],
           style: 'camelCase',
         },
       ],
@@ -20,15 +20,48 @@ export default [
         'error',
         {
           type: 'element',
-          prefix: 'lib',
+          prefix: ['cdf'],
           style: 'kebab-case',
         },
       ],
     },
   },
   {
+    // Storybook-only demo components use an `sb-` prefix so they can't be
+    // mistaken for library components.
+    files: ['**/*.stories.ts'],
+    rules: {
+      '@angular-eslint/component-selector': [
+        'error',
+        {
+          type: 'element',
+          prefix: ['cdf', 'sb'],
+          style: 'kebab-case',
+        },
+      ],
+    },
+  },
+  {
+    // docs/11 §11 — library templates never ship raw user-visible text.
     files: ['**/*.html'],
-    // Override or add rules here
-    rules: {},
+    rules: {
+      'codify/no-raw-template-text': ['error', noRawTemplateTextOptions],
+    },
+  },
+  {
+    // Storybook demo hosts (`sb-*`) render sample content, not product UI.
+    // Test hosts in specs likewise render fixtures.
+    files: ['**/*.stories.ts/*.html', '**/*.spec.ts/*.html'],
+    rules: { 'codify/no-raw-template-text': 'off' },
+  },
+  {
+    // Lesson authoring organisms are owned by the Content stream and are
+    // translated there; keep them visible as warnings until then.
+    files: [
+      '**/organisms/{lesson-block-editor,lesson-block-renderer,block-toolbar,block-menu}/**/*.html',
+    ],
+    rules: {
+      'codify/no-raw-template-text': ['warn', noRawTemplateTextOptions],
+    },
   },
 ];
