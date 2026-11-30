@@ -18,6 +18,35 @@ export const purgedEmail = (userId: string) =>
 export interface PurgeSummary {
   purged: number;
   failed: number;
+  /** Guardian confirmations removed after their retention window. */
+  guardianConsentsDeleted: number;
+}
+
+/** Longest a guardian confirmation may outlive its account (10 years). */
+export const MAX_GUARDIAN_CONSENT_RETENTION_DAYS = 3650;
+
+/**
+ * How long a parent / guardian's checkout confirmation is kept after the
+ * account is purged (`GUARDIAN_CONSENT_RETENTION_DAYS`, docs/14 "Minors").
+ * 0 (the default) deletes it with the account. A positive value keeps the
+ * confirmation (name, email, plan, time) as a consent record for that many
+ * days after the purge, without the IP and user agent. Anything that is not
+ * a whole number in range counts as 0: the conservative choice.
+ */
+export function guardianConsentRetentionDays(
+  env: Record<string, string | undefined> = process.env,
+): number {
+  const raw = env['GUARDIAN_CONSENT_RETENTION_DAYS']?.trim();
+  if (!raw || !/^\d+$/.test(raw)) return 0;
+  return Math.min(Number(raw), MAX_GUARDIAN_CONSENT_RETENTION_DAYS);
+}
+
+export interface PurgeOptions {
+  /**
+   * Days to keep guardian confirmations after this purge. Defaults to
+   * `GUARDIAN_CONSENT_RETENTION_DAYS`; the under-12 removal passes 0.
+   */
+  guardianConsentRetentionDays?: number;
 }
 
 /**
@@ -34,7 +63,9 @@ export interface PurgeSummary {
  *   tokens, notifications + preferences, friendships / requests / nudges,
  *   analytics events, certificates (they carry the recipient's name),
  *   guardian confirmations (a parent's name + email). The date of birth
- *   is cleared.
+ *   is cleared. With `GUARDIAN_CONSENT_RETENTION_DAYS` > 0 the guardian
+ *   confirmations stay for that long as consent records, stripped of IP
+ *   and user agent, and the same daily job deletes them afterwards.
  * - User-authored content is blanked but the graded rows kept for course
  *   statistics: exercise code / output / per-test results, AI-prompt
  *   answers + rubric breakdowns.
@@ -53,9 +84,9 @@ export class AccountPurgeService {
     if (!jobsEnabled()) return;
     try {
       const res = await this.purgeDue();
-      if (res.purged || res.failed)
+      if (res.purged || res.failed || res.guardianConsentsDeleted)
         this.logger.log(
-          `Account purge: ${res.purged} anonymised, ${res.failed} failed`,
+          `Account purge: ${res.purged} anonymised, ${res.failed} failed, ${res.guardianConsentsDeleted} expired guardian confirmations deleted`,
         );
     } catch (err) {
       this.logger.error(`Account purge failed: ${(err as Error).message}`);
@@ -66,7 +97,11 @@ export class AccountPurgeService {
   /** Purge every account past the retention window. */
   async purgeDue(now = new Date()): Promise<PurgeSummary> {
     const cutoff = new Date(now.getTime() - PURGE_AFTER_DAYS * DAY_MS);
-    const summary: PurgeSummary = { purged: 0, failed: 0 };
+    const summary: PurgeSummary = {
+      purged: 0,
+      failed: 0,
+      guardianConsentsDeleted: 0,
+    };
     const failed = new Set<string>();
     for (;;) {
       const due = await this.prisma.user.findMany({
@@ -93,11 +128,35 @@ export class AccountPurgeService {
         }
       }
     }
+    summary.guardianConsentsDeleted =
+      await this.deleteExpiredGuardianConsents(now);
     return summary;
   }
 
+  /**
+   * Delete the guardian confirmations of purged accounts once the retention
+   * window has passed. Lowering the setting (or setting it back to 0) takes
+   * effect on the next run, for confirmations kept earlier too.
+   */
+  async deleteExpiredGuardianConsents(
+    now = new Date(),
+    retentionDays = guardianConsentRetentionDays(),
+  ): Promise<number> {
+    const cutoff = new Date(now.getTime() - retentionDays * DAY_MS);
+    const res = await this.prisma.guardianConsent.deleteMany({
+      where: { user: { purgedAt: { lte: cutoff } } },
+    });
+    return res.count;
+  }
+
   /** Anonymise one user. False when there was nothing to do (already purged / not deleted). */
-  async purgeUser(userId: string, now = new Date()): Promise<boolean> {
+  async purgeUser(
+    userId: string,
+    now = new Date(),
+    options: PurgeOptions = {},
+  ): Promise<boolean> {
+    const keepConsentDays =
+      options.guardianConsentRetentionDays ?? guardianConsentRetentionDays();
     return this.prisma.$transaction(async (tx) => {
       // Claim first: the guarded update makes concurrent runs no-ops.
       const claimed = await tx.user.updateMany({
@@ -138,8 +197,15 @@ export class AccountPurgeService {
       });
       await tx.analyticsEvent.deleteMany({ where: mine });
       await tx.certificate.deleteMany({ where: mine });
-      // Guardian confirmations carry a third party's name + email.
-      await tx.guardianConsent.deleteMany({ where: mine });
+      // Guardian confirmations carry a third party's name + email. They go
+      // with the account unless a retention window is configured; then the
+      // record stays without its network identifiers until the window ends.
+      if (keepConsentDays > 0)
+        await tx.guardianConsent.updateMany({
+          where: mine,
+          data: { ip: null, userAgent: null },
+        });
+      else await tx.guardianConsent.deleteMany({ where: mine });
       await tx.submission.updateMany({
         where: mine,
         data: { code: '', output: null, resultJson: Prisma.DbNull },
