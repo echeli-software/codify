@@ -8,7 +8,7 @@
 import type { AvatarPartDef, PartKit } from '../avatar-parts.registry.js';
 import { NECK_BASE_Y, NECK_HALF, TORSO_D, torsoFoldsSvg } from '../bust.js';
 import { ol } from './basics.js';
-import { tube } from './gamer.js';
+import { tube } from './helpers.js';
 
 const PINK = '#ff4fa3';
 const GOLD = '#f5b301';

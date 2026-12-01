@@ -238,8 +238,8 @@ function azulejoPin(k: PartKit): string {
 
 /**
  * USA: a classic baseball cap facing forward. Navy crown with white front
- * panels, a curved red brim with stitching, a red button and a small
- * baseball on the front (no team logo).
+ * panels joined by red stitching, side eyelets, a curved red brim with
+ * stitching and a red button. Plain front: no team logo, letter or number.
  */
 function baseballCap(k: PartKit): string {
   const x = FACE_X + 2;
@@ -253,9 +253,9 @@ function baseballCap(k: PartKit): string {
     // the two white front panels
     `<path d="M${x - 30} 70C${x - 34} 52 ${x - 26} 34 ${x} 23C${x + 26} 34 ${x + 34} 52 ${x + 30} 70C${x + 10} 68 ${x - 10} 68 ${x - 30} 70Z" fill="${white}" ${ol(k)}/>` +
     `<path d="M${x} 24V68" fill="none" stroke="${red}" stroke-width="1.8" stroke-dasharray="3 2"/>` +
-    // a small baseball on the front
-    `<circle cx="${x - 12}" cy="52" r="8" fill="#fff" ${ol(k, 1.6)}/>` +
-    `<path d="M${x - 17} 46q3 6 0 12M${x - 7} 46q-3 6 0 12" fill="none" stroke="${red}" stroke-width="1.4" stroke-linecap="round"/>` +
+    // a vent eyelet on each side panel
+    `<circle cx="${x - 40}" cy="46" r="2.6" fill="${white}" ${ol(k, 1.6)}/>` +
+    `<circle cx="${x + 41}" cy="44" r="2.6" fill="${white}" ${ol(k, 1.6)}/>` +
     // button
     `<circle cx="${x}" cy="22" r="4.4" fill="${red}" ${ol(k)}/>` +
     // curved brim facing forward: underside shade, top and stitching
