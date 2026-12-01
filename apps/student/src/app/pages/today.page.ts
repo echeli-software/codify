@@ -351,18 +351,21 @@ export class TodayPage {
       {
         id: 'learn',
         icon: 'school',
+        scene: 'welcome1',
         title: t('student.onboarding.slides.learn.title'),
         body: t('student.onboarding.slides.learn.body'),
       },
       {
         id: 'streak',
         icon: 'flame',
+        scene: 'welcome2',
         title: t('student.onboarding.slides.streak.title'),
         body: t('student.onboarding.slides.streak.body'),
       },
       {
         id: 'rewards',
         icon: 'gift',
+        scene: 'welcome3',
         title: t('student.onboarding.slides.rewards.title'),
         body: t('student.onboarding.slides.rewards.body'),
       },

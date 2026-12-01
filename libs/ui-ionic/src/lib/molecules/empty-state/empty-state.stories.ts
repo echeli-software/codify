@@ -27,3 +27,18 @@ export const Default: Story = {
     description: 'Try a different search term to find what you are looking for.',
   },
 };
+
+export const WithScene: Story = {
+  args: {
+    scene: 'empty',
+    title: 'No courses yet',
+    description: 'Pick a course from the catalog to get started.',
+  },
+  render: (args) => ({
+    props: args,
+    template: `
+      <cdf-empty-state [scene]="scene" [title]="title" [description]="description">
+      </cdf-empty-state>
+    `,
+  }),
+};

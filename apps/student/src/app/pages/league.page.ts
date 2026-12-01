@@ -128,6 +128,7 @@ export function hasAvatar(a: AvatarResponse | null | undefined): boolean {
             <cdf-app-skeleton shape="rect" [height]="320" />
           } @else if (errorKey(); as e) {
             <cdf-error-state
+              scene="error"
               [title]="'student.league.loadError' | translate"
               [description]="e | translate"
               (retry)="load()"
@@ -244,7 +245,7 @@ export function hasAvatar(a: AvatarResponse | null | undefined): boolean {
             </div>
           } @else {
             <cdf-empty-state
-              icon="podium"
+              scene="empty"
               [title]="'student.league.emptyTitle' | translate"
               [description]="'student.league.emptyBody' | translate"
             >

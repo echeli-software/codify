@@ -303,6 +303,7 @@ export function plansForCourse(
         >
           @if (errorKey(); as e) {
             <cdf-error-state
+              scene="error"
               [title]="'student.catalog.loadError' | translate"
               [description]="e | translate"
               [retrying]="loading()"
@@ -316,7 +317,7 @@ export function plansForCourse(
             </div>
           } @else if (cards().length === 0) {
             <cdf-empty-state
-              icon="school"
+              scene="search"
               [title]="
                 (filtered()
                   ? 'student.catalog.emptyFiltered'

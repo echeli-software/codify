@@ -72,6 +72,12 @@ export {
   type CourseCategoryRef,
 } from './lib/molecules/course-card/course-card.js';
 export { EmptyState } from './lib/molecules/empty-state/empty-state.js';
+export { SpotIllustration } from './lib/molecules/spot-illustration/spot-illustration.js';
+export {
+  SPOT_SCENES,
+  renderSpotSvg,
+  type SpotScene,
+} from './lib/molecules/spot-illustration/scenes.js';
 export { RewardToast } from './lib/molecules/reward-toast/reward-toast.js';
 export { AvatarWithFrame } from './lib/molecules/avatar-with-frame/avatar-with-frame.js';
 export {

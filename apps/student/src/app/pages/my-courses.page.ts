@@ -87,13 +87,14 @@ export function enrollmentProgress(e: Pick<MyEnrollment, 'progress'>): number {
           <cdf-app-skeleton shape="rect" [height]="96" />
         } @else if (errorKey(); as e) {
           <cdf-error-state
+            scene="error"
             [title]="'student.myCourses.loadError' | translate"
             [description]="e | translate"
             (retry)="load()"
           />
         } @else if (items().length === 0) {
           <cdf-empty-state
-            icon="school"
+            scene="empty"
             [title]="'student.myCourses.empty' | translate"
             [description]="'student.myCourses.emptyHint' | translate"
           >

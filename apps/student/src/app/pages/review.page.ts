@@ -88,7 +88,7 @@ import {
           @if (loading()) {
             <cdf-app-skeleton shape="rect" [height]="280" />
           } @else if (errorKey(); as e) {
-            <cdf-error-state [description]="e | translate" (retry)="load()" />
+            <cdf-error-state scene="error" [description]="e | translate" (retry)="load()" />
           } @else if (card(); as c) {
             <p class="rv__progress" data-testid="review-progress">
               {{
@@ -205,7 +205,7 @@ import {
             </cdf-app-card>
           } @else {
             <cdf-empty-state
-              icon="check-circle"
+              scene="allDone"
               data-testid="review-done"
               [title]="
                 (reviewed()

@@ -91,11 +91,11 @@ const NODE_ICON: Record<SkillNodeState, IconName> = {
           @if (loading()) {
             <cdf-app-skeleton shape="rect" [height]="240" />
           } @else if (errorKey(); as e) {
-            <cdf-error-state [description]="e | translate" (retry)="load()" />
+            <cdf-error-state scene="error" [description]="e | translate" (retry)="load()" />
           } @else if (view(); as v) {
             @if (v.topics.length === 0) {
               <cdf-empty-state
-                icon="school"
+                scene="empty"
                 [title]="'student.skills.emptyTitle' | translate"
                 [description]="'student.skills.emptyBody' | translate"
               />

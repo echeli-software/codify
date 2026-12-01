@@ -97,6 +97,7 @@ const HIDDEN_KINDS: ReadonlySet<NotificationKind> = new Set(['WELCOME']);
         } @else if (!form()) {
           @if (!online()) {
             <cdf-offline-state
+              scene="offline"
               data-testid="prefs-offline"
               [title]="'student.notifications.offlineTitle' | translate"
               [description]="'student.notifications.prefs.offline' | translate"
@@ -104,6 +105,7 @@ const HIDDEN_KINDS: ReadonlySet<NotificationKind> = new Set(['WELCOME']);
             />
           } @else {
             <cdf-error-state
+              scene="error"
               [title]="'student.notifications.prefs.loadError' | translate"
               (retry)="load()"
             />

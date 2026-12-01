@@ -299,7 +299,7 @@ interface Neighbour {
             }
             @case ('notFound') {
               <cdf-empty-state
-                icon="school"
+                scene="notFound"
                 data-testid="lesson-not-found"
                 [title]="'student.lesson.notFound.title' | translate"
                 [description]="'student.lesson.notFound.body' | translate"
@@ -311,6 +311,7 @@ interface Neighbour {
             }
             @case ('offlineMissing') {
               <cdf-offline-state
+                scene="offline"
                 data-testid="lesson-offline"
                 [title]="'student.lesson.offline.title' | translate"
                 [description]="'student.lesson.offline.body' | translate"
@@ -322,6 +323,7 @@ interface Neighbour {
             }
             @case ('error') {
               <cdf-error-state
+                scene="error"
                 data-testid="lesson-error"
                 [title]="'student.lesson.error.title' | translate"
                 [description]="

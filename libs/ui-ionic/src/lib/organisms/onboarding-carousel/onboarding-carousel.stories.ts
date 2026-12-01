@@ -7,18 +7,21 @@ const SLIDES: OnboardingSlide[] = [
     title: 'Learn by doing',
     body: 'Bite-sized lessons, quizzes, and code exercises — designed for daily practice.',
     icon: 'school',
+    scene: 'welcome1',
   },
   {
     id: 's2',
     title: 'Build a streak',
     body: 'Finish at least one lesson a day to grow your flame and unlock weekly badges.',
     icon: 'flame',
+    scene: 'welcome2',
   },
   {
     id: 's3',
     title: 'Earn rewards',
     body: 'XP, coins, levels, and Mystery Chests reward your progress.',
     icon: 'gift',
+    scene: 'welcome3',
   },
 ];
 

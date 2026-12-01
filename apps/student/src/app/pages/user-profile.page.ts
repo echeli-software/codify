@@ -163,13 +163,14 @@ import { TelemetryService } from '../telemetry/telemetry.service.js';
           }
         } @else if (errorKey(); as e) {
           <cdf-error-state
+            scene="error"
             [title]="'student.publicProfile.loadError' | translate"
             [description]="e | translate"
             (retry)="reload()"
           />
         } @else {
           <cdf-empty-state
-            icon="person"
+            scene="notFound"
             [title]="'student.publicProfile.notFound' | translate"
             [description]="'student.publicProfile.notFoundBody' | translate"
           />

@@ -31,6 +31,7 @@ import { CapabilityService, type Capability } from './capability.service.js';
       <ng-content />
     } @else {
       <cdf-offline-state
+        scene="offline"
         data-testid="offline-gate"
         [attr.data-capability]="capability()"
         [title]="caps.titleKey(capability()) | translate"

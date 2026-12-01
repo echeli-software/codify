@@ -6,6 +6,8 @@ import {
 } from '@angular/core';
 import { TranslatePipe } from '@codify/i18n';
 import { AppButton } from '../../atoms/app-button/app-button.js';
+import type { SpotScene } from '../spot-illustration/scenes.js';
+import { SpotIllustration } from '../spot-illustration/spot-illustration.js';
 import { Icon } from '../../atoms/icon/icon.js';
 
 /**
@@ -18,12 +20,16 @@ import { Icon } from '../../atoms/icon/icon.js';
 @Component({
   selector: 'cdf-offline-state',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [AppButton, Icon, TranslatePipe],
+  imports: [AppButton, Icon, SpotIllustration, TranslatePipe],
   template: `
     <div class="cdf-state cdf-state--offline" role="status">
-      <div class="cdf-state__icon">
-        <cdf-icon name="cloud-offline" size="xl" />
-      </div>
+      @if (scene(); as s) {
+        <cdf-spot-illustration [scene]="s" />
+      } @else {
+        <div class="cdf-state__icon">
+          <cdf-icon name="cloud-offline" size="xl" />
+        </div>
+      }
       <h2 class="cdf-state__title">
         {{ title() ?? ('ui.state.offlineTitle' | translate) }}
       </h2>
@@ -53,6 +59,8 @@ import { Icon } from '../../atoms/icon/icon.js';
 export class OfflineState {
   readonly title = input<string | null>(null);
   readonly description = input<string | null>(null);
+  /** Pet spot illustration; replaces the icon when set. */
+  readonly scene = input<SpotScene | null>(null);
   readonly hasDownloads = input(false);
   /** Completions waiting to sync (offline queue). */
   readonly queued = input(0);

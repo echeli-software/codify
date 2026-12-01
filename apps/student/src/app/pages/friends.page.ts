@@ -229,7 +229,7 @@ const COMPARE_ROWS: (keyof CompareStats)[] = [
             <cdf-app-skeleton shape="rect" [height]="64" />
           } @else if (friends().length === 0) {
             <cdf-empty-state
-              icon="person"
+              scene="empty"
               [title]="'student.friends.emptyTitle' | translate"
               [description]="'student.friends.emptyBody' | translate"
             />

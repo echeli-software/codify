@@ -1,5 +1,7 @@
 import { Component, ChangeDetectionStrategy, input } from '@angular/core';
 import { Icon, type IconName } from '../../atoms/icon/icon.js';
+import type { SpotScene } from '../spot-illustration/scenes.js';
+import { SpotIllustration } from '../spot-illustration/spot-illustration.js';
 
 /**
  * Placeholder shown when a list/grid has no rows. Should always include a
@@ -12,18 +14,21 @@ import { Icon, type IconName } from '../../atoms/icon/icon.js';
  *     description="Try a different search term."
  *   />
  *
- * Project a CTA via default content.
+ * Project a CTA via default content. Pass `scene` to show a pet spot
+ * illustration instead of the icon.
  */
 @Component({
   selector: 'cdf-empty-state',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Icon],
+  imports: [Icon, SpotIllustration],
   template: `
     <div class="cdf-empty">
-      @if (icon(); as i) {
-      <div class="cdf-empty__icon">
-        <cdf-icon [name]="i" size="xl" />
-      </div>
+      @if (scene(); as s) {
+        <cdf-spot-illustration class="cdf-empty__scene" [scene]="s" />
+      } @else if (icon(); as i) {
+        <div class="cdf-empty__icon">
+          <cdf-icon [name]="i" size="xl" />
+        </div>
       }
       @if (title(); as t) {
       <h2 class="cdf-empty__title">{{ t }}</h2>
@@ -40,6 +45,8 @@ import { Icon, type IconName } from '../../atoms/icon/icon.js';
 })
 export class EmptyState {
   readonly icon = input<IconName | null>(null);
+  /** Pet spot illustration; replaces the icon when set. */
+  readonly scene = input<SpotScene | null>(null);
   readonly title = input<string | null>(null);
   readonly description = input<string | null>(null);
 }

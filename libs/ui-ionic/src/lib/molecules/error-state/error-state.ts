@@ -6,6 +6,8 @@ import {
 } from '@angular/core';
 import { TranslatePipe } from '@codify/i18n';
 import { AppButton } from '../../atoms/app-button/app-button.js';
+import type { SpotScene } from '../spot-illustration/scenes.js';
+import { SpotIllustration } from '../spot-illustration/spot-illustration.js';
 import { Icon, type IconName } from '../../atoms/icon/icon.js';
 
 /**
@@ -18,10 +20,14 @@ import { Icon, type IconName } from '../../atoms/icon/icon.js';
 @Component({
   selector: 'cdf-error-state',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [AppButton, Icon, TranslatePipe],
+  imports: [AppButton, Icon, SpotIllustration, TranslatePipe],
   template: `
     <div class="cdf-state cdf-state--error" role="alert">
-      <div class="cdf-state__icon"><cdf-icon [name]="icon()" size="xl" /></div>
+      @if (scene(); as s) {
+        <cdf-spot-illustration [scene]="s" />
+      } @else {
+        <div class="cdf-state__icon"><cdf-icon [name]="icon()" size="xl" /></div>
+      }
       <h2 class="cdf-state__title">
         {{ title() ?? ('ui.state.errorTitle' | translate) }}
       </h2>
@@ -53,6 +59,8 @@ import { Icon, type IconName } from '../../atoms/icon/icon.js';
 export class ErrorState {
   readonly title = input<string | null>(null);
   readonly description = input<string | null>(null);
+  /** Pet spot illustration; replaces the icon when set. */
+  readonly scene = input<SpotScene | null>(null);
   readonly icon = input<IconName>('warning');
   /** Support reference (request id / status) shown in small print. */
   readonly code = input<string | null>(null);

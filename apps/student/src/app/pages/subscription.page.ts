@@ -393,7 +393,7 @@ const CANCEL_REASONS = [
               </div>
               @if (offers().length === 0) {
                 <cdf-empty-state
-                  icon="diamond"
+                  scene="locked"
                   [title]="'student.billing.noPlans' | translate"
                   [description]="'student.billing.noPlansBody' | translate"
                 />

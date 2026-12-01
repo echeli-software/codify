@@ -9,12 +9,16 @@ import {
 import { TranslatePipe } from '@codify/i18n';
 import { Icon, type IconName } from '../../atoms/icon/icon.js';
 import { AppButton } from '../../atoms/app-button/app-button.js';
+import type { SpotScene } from '../../molecules/spot-illustration/scenes.js';
+import { SpotIllustration } from '../../molecules/spot-illustration/spot-illustration.js';
 
 export interface OnboardingSlide {
   id: string;
   title: string;
   body: string;
   icon: IconName;
+  /** Pet spot illustration; replaces the icon when set. */
+  scene?: SpotScene;
 }
 
 /**
@@ -28,7 +32,7 @@ export interface OnboardingSlide {
 @Component({
   selector: 'cdf-onboarding-carousel',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Icon, AppButton, TranslatePipe],
+  imports: [Icon, AppButton, SpotIllustration, TranslatePipe],
   template: `
     <section
       class="cdf-onboarding"
@@ -55,9 +59,13 @@ export interface OnboardingSlide {
             [attr.aria-hidden]="i !== current()"
             [class.cdf-onboarding__slide--active]="i === current()"
           >
-            <div class="cdf-onboarding__art">
-              <cdf-icon [name]="slide.icon" size="xl" />
-            </div>
+            @if (slide.scene; as s) {
+              <cdf-spot-illustration [scene]="s" />
+            } @else {
+              <div class="cdf-onboarding__art">
+                <cdf-icon [name]="slide.icon" size="xl" />
+              </div>
+            }
             <h2 class="cdf-onboarding__title">{{ slide.title }}</h2>
             <p class="cdf-onboarding__body">{{ slide.body }}</p>
           </div>

@@ -231,7 +231,7 @@ const REASON_KEYS: Record<string, string> = {
             items().length === 0 || (limitedOnly() && limited().length === 0)
           ) {
             <cdf-empty-state
-              icon="cart"
+              scene="empty"
               [title]="'student.shop.emptyTitle' | translate"
               [description]="'student.shop.emptyBody' | translate"
             />

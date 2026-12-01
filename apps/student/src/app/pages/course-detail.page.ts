@@ -132,7 +132,7 @@ export function courseAccess(opts: {
           <cdf-app-skeleton shape="rect" [height]="240" />
         } @else if (notFound()) {
           <cdf-empty-state
-            icon="school"
+            scene="notFound"
             [title]="'student.course.notFound' | translate"
             [description]="'student.course.notFoundBody' | translate"
           >
@@ -142,6 +142,7 @@ export function courseAccess(opts: {
           </cdf-empty-state>
         } @else if (errorKey(); as e) {
           <cdf-error-state
+            scene="error"
             [title]="'student.course.loadError' | translate"
             [description]="e | translate"
             (retry)="reload()"
@@ -532,7 +533,7 @@ export function courseAccess(opts: {
           <!-- Curriculum -->
           @if (c.modules.length === 0) {
             <cdf-empty-state
-              icon="hourglass"
+              scene="empty"
               [title]="'student.course.noModules' | translate"
               [description]="'student.course.noModulesBody' | translate"
             />

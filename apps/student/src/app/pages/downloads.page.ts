@@ -213,7 +213,7 @@ type PrefKey = 'wifiOnly' | 'autoUpdate' | 'autoDownloadEnrolled';
 
         @if (downloads().length === 0) {
           <cdf-empty-state
-            icon="download"
+            scene="empty"
             [title]="'studentPlatform.downloads.emptyTitle' | translate"
             [description]="'studentPlatform.downloads.emptyBody' | translate"
           />

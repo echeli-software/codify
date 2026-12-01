@@ -129,11 +129,13 @@ import { NotificationsStore } from './notifications.store.js';
           <cdf-app-skeleton shape="rect" [height]="72" />
         } @else if (store.error()) {
           <cdf-error-state
+            scene="error"
             [title]="'student.notifications.error' | translate"
             (retry)="reload()"
           />
         } @else if (!store.loaded()) {
           <cdf-offline-state
+            scene="offline"
             data-testid="inbox-offline"
             [title]="'student.notifications.offlineTitle' | translate"
             [description]="'student.notifications.offlineBody' | translate"
@@ -141,7 +143,7 @@ import { NotificationsStore } from './notifications.store.js';
           />
         } @else if (store.items().length === 0) {
           <cdf-empty-state
-            icon="notifications"
+            scene="empty"
             [title]="'student.notifications.emptyTitle' | translate"
             [description]="'student.notifications.emptyBody' | translate"
           />

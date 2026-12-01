@@ -32,7 +32,7 @@ import { EmptyState, AppButton } from '@codify/ui-ionic';
     </ion-header>
     <ion-content class="ion-padding">
       <cdf-empty-state
-        icon="shield"
+        scene="locked"
         [title]="'student.forbidden.heading' | translate"
         [description]="'student.forbidden.body' | translate"
       >
