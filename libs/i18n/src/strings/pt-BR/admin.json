@@ -708,7 +708,8 @@
       "spriteModes": {
         "asset": "Imagem enviada",
         "emoji": "Emoji",
-        "color": "Cor"
+        "color": "Cor",
+        "part": "Arte do app"
       },
       "emoji": "Emoji",
       "color": "Cor",
@@ -770,6 +771,20 @@
           "ended": "Essa janela já terminou.",
           "copy": "Preencha o título e o texto do push nos dois idiomas."
         }
+      },
+      "part": "Arte do app",
+      "partPlaceholder": "Escolha uma arte…",
+      "collections": {
+        "basics": "Básicos",
+        "medieval": "Medieval",
+        "futuristic": "Futurista",
+        "gamer": "Gamer",
+        "music": "Música",
+        "world": "Ao redor do mundo",
+        "rewards": "Recompensas"
+      },
+      "errors": {
+        "spriteSlot": "Esta arte não serve para o slot escolhido"
       }
     },
     "gamification": {

@@ -35,6 +35,11 @@ import {
 } from '@codify/ui-bootstrap';
 import { AuthService } from '@codify/auth';
 import {
+  AVATAR_PARTS,
+  isValidSpriteForSlot,
+  type AvatarCollection,
+} from '@codify/domain';
+import {
   AdminCatalogClient,
   ItemsClient,
   type CreateItemBody,
@@ -79,7 +84,61 @@ const RARITY_VARIANT: Record<ItemRarity, BadgeVariant> = {
   LEGENDARY: 'premium',
 };
 
-type SpriteMode = 'asset' | 'emoji' | 'color';
+type SpriteMode = 'asset' | 'part' | 'emoji' | 'color';
+
+const COLLECTIONS: readonly AvatarCollection[] = [
+  'basics',
+  'medieval',
+  'futuristic',
+  'gamer',
+  'music',
+  'world',
+  'rewards',
+];
+
+/** `part:` keys that fit `slot`, grouped by collection (empty groups dropped). */
+export function partGroupsForSlot(
+  slot: ItemSlot,
+): { collection: AvatarCollection; keys: string[] }[] {
+  return COLLECTIONS.map((collection) => ({
+    collection,
+    keys: Object.keys(AVATAR_PARTS).filter(
+      (k) =>
+        AVATAR_PARTS[k].slot === slot &&
+        AVATAR_PARTS[k].collection === collection,
+    ),
+  })).filter((g) => g.keys.length > 0);
+}
+
+/** Sprite modes that can produce a valid sprite for `slot`. */
+export function spriteModesForSlot(slot: ItemSlot): SpriteMode[] {
+  const modes: SpriteMode[] = ['asset'];
+  if (partGroupsForSlot(slot).length) modes.push('part');
+  if (slot === 'PET' || slot === 'EMOTE') modes.push('emoji');
+  if (slot === 'BACKGROUND' || slot === 'FRAME') modes.push('color');
+  return modes;
+}
+
+/** i18n key of the sprite problem for `slot`, or null when it can be saved. */
+export function spriteErrorKey(sprite: string, slot: ItemSlot): string | null {
+  if (!sprite || ['emoji:', 'color:', 'part:'].includes(sprite))
+    return 'admin.items.spriteRequired';
+  return isValidSpriteForSlot(sprite, slot)
+    ? null
+    : 'admin.items.errors.spriteSlot';
+}
+
+/**
+ * After a slot change: drop a part key that no longer fits and move off a
+ * sprite mode the new slot cannot use.
+ */
+export function reconcileSpriteForSlot(
+  f: Pick<ItemForm, 'slot' | 'spriteMode' | 'part'>,
+): void {
+  if (f.part && AVATAR_PARTS[f.part]?.slot !== f.slot) f.part = '';
+  if (!spriteModesForSlot(f.slot).includes(f.spriteMode))
+    f.spriteMode = 'asset';
+}
 
 interface ItemForm {
   id: string | null;
@@ -99,6 +158,8 @@ interface ItemForm {
   sprite: AssetSummary | null;
   emoji: string;
   color: string;
+  /** `AVATAR_PARTS` key for `part` mode. */
+  part: string;
 }
 
 /** Split a stored `spriteAssetId` into the editor's sprite mode + value. */
@@ -106,19 +167,24 @@ export function parseSpriteRef(ref: string): {
   mode: SpriteMode;
   emoji: string;
   color: string;
+  part: string;
   url: string | null;
 } {
+  const base = { emoji: '🎁', color: '#88ccff', part: '', url: null };
+  if (ref.startsWith('part:'))
+    return { ...base, mode: 'part', part: ref.slice(5) };
   if (ref.startsWith('emoji:'))
-    return { mode: 'emoji', emoji: ref.slice(6), color: '#88ccff', url: null };
+    return { ...base, mode: 'emoji', emoji: ref.slice(6) };
   if (ref.startsWith('color:'))
-    return { mode: 'color', emoji: '🎁', color: ref.slice(6), url: null };
-  return { mode: 'asset', emoji: '🎁', color: '#88ccff', url: ref || null };
+    return { ...base, mode: 'color', color: ref.slice(6) };
+  return { ...base, mode: 'asset', url: ref || null };
 }
 
 /** Build the `spriteAssetId` the API stores from the editor state. */
 export function spriteRefOf(
-  f: Pick<ItemForm, 'spriteMode' | 'sprite' | 'emoji' | 'color'>,
+  f: Pick<ItemForm, 'spriteMode' | 'sprite' | 'emoji' | 'color' | 'part'>,
 ): string {
+  if (f.spriteMode === 'part') return f.part ? `part:${f.part}` : '';
   if (f.spriteMode === 'emoji') return `emoji:${f.emoji.trim()}`;
   if (f.spriteMode === 'color') return `color:${f.color.trim()}`;
   return f.sprite?.url ?? '';
@@ -281,6 +347,11 @@ export function spriteRefOf(
                           <span aria-hidden="true">{{
                             it.spriteAssetId.slice(6)
                           }}</span>
+                        }
+                        @case ('part') {
+                          <code class="small">{{
+                            it.spriteAssetId.slice(5)
+                          }}</code>
                         }
                         @case ('color') {
                           <span
@@ -449,7 +520,7 @@ export function spriteRefOf(
               inputId="item-slot"
               [options]="slotOptions()"
               [(ngModel)]="form.slot"
-              (ngModelChange)="bump()"
+              (ngModelChange)="onSlotChange()"
             />
           </cdf-form-field>
           <cdf-form-field
@@ -527,6 +598,35 @@ export function spriteRefOf(
               <p class="muted small">
                 {{ 'admin.items.spriteHelp' | translate }}
               </p>
+            }
+            @case ('part') {
+              <cdf-form-field
+                [label]="'admin.items.part' | translate"
+                controlId="item-part"
+              >
+                <select
+                  id="item-part"
+                  class="form-select"
+                  data-testid="item-part"
+                  [(ngModel)]="form.part"
+                  (ngModelChange)="bump()"
+                >
+                  <option value="" disabled>
+                    {{ 'admin.items.partPlaceholder' | translate }}
+                  </option>
+                  @for (g of partGroups(); track g.collection) {
+                    <optgroup
+                      [label]="
+                        'admin.items.collections.' + g.collection | translate
+                      "
+                    >
+                      @for (k of g.keys; track k) {
+                        <option [value]="k">{{ k }}</option>
+                      }
+                    </optgroup>
+                  }
+                </select>
+              </cdf-form-field>
             }
             @case ('emoji') {
               <cdf-form-field
@@ -723,12 +823,18 @@ export class ItemsPage implements HasUnsavedChanges {
   protected readonly spriteModeOptions = computed<RadioOption<SpriteMode>[]>(
     () => {
       this.i18n.currentLocale();
-      return (['asset', 'emoji', 'color'] as const).map((m) => ({
+      this.version();
+      return spriteModesForSlot(this.form.slot).map((m) => ({
         value: m,
         label: this.i18n.t(`admin.items.spriteModes.${m}`),
       }));
     },
   );
+
+  protected readonly partGroups = computed(() => {
+    this.version();
+    return partGroupsForSlot(this.form.slot);
+  });
 
   protected readonly preview = computed<PreviewItem>(() => {
     this.version();
@@ -763,10 +869,11 @@ export class ItemsPage implements HasUnsavedChanges {
       isLimitedDrop: false,
       drop: { start: null, end: null },
       isActive: true,
-      spriteMode: 'emoji',
+      spriteMode: 'part',
       sprite: null,
       emoji: '🎩',
       color: '#88ccff',
+      part: '',
     };
   }
 
@@ -822,10 +929,16 @@ export class ItemsPage implements HasUnsavedChanges {
     void this.refresh();
   }
 
-  protected spriteKind(ref: string): 'emoji' | 'color' | 'url' {
+  protected spriteKind(ref: string): 'emoji' | 'color' | 'part' | 'url' {
+    if (ref.startsWith('part:')) return 'part';
     if (ref.startsWith('emoji:')) return 'emoji';
     if (ref.startsWith('color:')) return 'color';
     return 'url';
+  }
+
+  protected onSlotChange(): void {
+    reconcileSpriteForSlot(this.form);
+    this.bump();
   }
 
   protected bump(): void {
@@ -872,6 +985,7 @@ export class ItemsPage implements HasUnsavedChanges {
         : null,
       emoji: s.emoji,
       color: s.color,
+      part: s.part,
     };
     this.errors.set({});
     this.formError.set(null);
@@ -889,8 +1003,8 @@ export class ItemsPage implements HasUnsavedChanges {
     if (!f.categorySlug)
       errs['categorySlug'] = this.i18n.t('admin.common.required');
     const sprite = spriteRefOf(f);
-    if (!sprite || sprite === 'emoji:' || sprite === 'color:')
-      errs['sprite'] = this.i18n.t('admin.items.spriteRequired');
+    const spriteErr = spriteErrorKey(sprite, f.slot);
+    if (spriteErr) errs['sprite'] = this.i18n.t(spriteErr);
     if (
       f.isLimitedDrop &&
       f.drop.start &&
