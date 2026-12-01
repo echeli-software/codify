@@ -22,6 +22,18 @@ import { minutesOf } from './validate.mjs';
 
 export class SeedError extends Error {}
 
+/** How many times one call waits out a 429 before giving up. */
+const MAX_RATE_LIMIT_RETRIES = 10;
+
+/** `Retry-After` (seconds or an HTTP date) → ms to wait, with 1 s slack. */
+export function retryAfterMs(header, now = Date.now()) {
+  const seconds = Number(header);
+  if (header && Number.isFinite(seconds)) return (seconds + 1) * 1000;
+  const date = header ? Date.parse(header) : NaN;
+  if (Number.isFinite(date)) return Math.max(0, date - now) + 1000;
+  return 30_000;
+}
+
 export function createClient({ apiUrl, token, locale }) {
   const base = apiUrl.replace(/\/+$/, '');
   const headers = {
@@ -31,14 +43,26 @@ export function createClient({ apiUrl, token, locale }) {
     ...(locale ? { 'accept-language': locale } : {}),
   };
   async function call(method, path, body) {
-    const r = await fetch(base + path, {
-      method,
-      headers:
-        method === 'GET'
-          ? headers
-          : { ...headers, 'idempotency-key': crypto.randomUUID() },
-      body: body === undefined ? undefined : JSON.stringify(body),
-    });
+    // One key per logical call, reused on retries so a write that landed
+    // before its 429 is not applied twice.
+    const key = method === 'GET' ? null : crypto.randomUUID();
+    let r;
+    for (let attempt = 1; ; attempt++) {
+      r = await fetch(base + path, {
+        method,
+        headers: key ? { ...headers, 'idempotency-key': key } : headers,
+        body: body === undefined ? undefined : JSON.stringify(body),
+      });
+      // The API rate-limits every user, staff included (60/min, docs/14
+      // §7) and throttling stays on in production: wait as told and retry.
+      if (r.status !== 429 || attempt >= MAX_RATE_LIMIT_RETRIES) break;
+      const wait = retryAfterMs(r.headers.get('retry-after'));
+      await r.body?.cancel();
+      process.stdout.write(
+        `  … rate limited, waiting ${Math.ceil(wait / 1000)}s\n`,
+      );
+      await new Promise((done) => setTimeout(done, wait));
+    }
     const text = await r.text();
     let json = null;
     try {
