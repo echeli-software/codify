@@ -1,11 +1,12 @@
-import { provideZonelessChangeDetection } from '@angular/core';
+import { provideZonelessChangeDetection, signal } from '@angular/core';
+import { DEFAULT_SCENE_PET } from '@codify/avatar-art';
 import { TestBed } from '@angular/core/testing';
 import { I18nService, provideI18n } from '@codify/i18n';
 import { EmptyState } from '../empty-state/empty-state.js';
 import { ErrorState } from '../error-state/error-state.js';
 import { OfflineState } from '../offline-state/offline-state.js';
 import { SPOT_SCENES, type SpotScene } from './scenes.js';
-import { SpotIllustration } from './spot-illustration.js';
+import { SPOT_SCENE_PET, SpotIllustration } from './spot-illustration.js';
 
 describe('SpotIllustration', () => {
   beforeEach(() => {
@@ -28,6 +29,43 @@ describe('SpotIllustration', () => {
       expect(root!.querySelector('svg.cdf-pet-art')).not.toBeNull();
       expect(root!.querySelector(`g[data-prop="${scene}"]`)).not.toBeNull();
     }
+  });
+
+  it('spot illustration uses SPOT_SCENE_PET when provided', () => {
+    const scenePet = signal({ ...DEFAULT_SCENE_PET, c1: '#abcdef' });
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      providers: [
+        provideZonelessChangeDetection(),
+        provideI18n(),
+        { provide: SPOT_SCENE_PET, useValue: scenePet },
+      ],
+    });
+    const f = TestBed.createComponent(SpotIllustration);
+    f.componentRef.setInput('scene', 'allDone' satisfies SpotScene);
+    f.detectChanges();
+    const html = () =>
+      (f.nativeElement as HTMLElement).querySelector('svg.cdf-pet-art')
+        ?.outerHTML;
+    expect(html()).toContain('#abcdef');
+    // Follows the active pet as it changes.
+    scenePet.set({ ...DEFAULT_SCENE_PET, c1: '#fedcba' });
+    f.detectChanges();
+    expect(html()).toContain('#fedcba');
+    // An explicit [pet] still wins.
+    f.componentRef.setInput('pet', { ...DEFAULT_SCENE_PET, c1: '#0a0b0c' });
+    f.detectChanges();
+    expect(html()).toContain('#0a0b0c');
+  });
+
+  it('without SPOT_SCENE_PET the scene draws the default capybara', () => {
+    const f = TestBed.createComponent(SpotIllustration);
+    f.componentRef.setInput('scene', 'allDone' satisfies SpotScene);
+    f.detectChanges();
+    expect(
+      (f.nativeElement as HTMLElement).querySelector('svg.cdf-pet-art')
+        ?.outerHTML,
+    ).toContain(DEFAULT_SCENE_PET.c1);
   });
 
   it('draws the empty scene with the sleepy pet', () => {

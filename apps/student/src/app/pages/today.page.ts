@@ -89,6 +89,7 @@ import { DownloadService } from '../offline/download.service.js';
 import { formatCountdown } from './shared/countdown.js';
 import { FeatureFlagsService } from '../platform/feature-flags.service.js';
 import { PromoBanner } from '../components/promotions/promo-banner.component.js';
+import { ActivePetService } from '../pets/active-pet.service.js';
 
 const KIND_MAP: Record<QuestView['kind'], DailyQuest['kind']> = {
   LESSON_COUNT: 'lesson-count',
@@ -268,6 +269,7 @@ export class TodayPage {
   private readonly leagues = inject(LeaguesClient);
   private readonly meClient = inject(MeClient);
   private readonly items = inject(ItemsClient);
+  protected readonly activePet = inject(ActivePetService);
   private readonly growth = inject(GrowthLinksService);
   private readonly downloads = inject(DownloadService);
   private readonly network = inject(NetworkStatusService);
@@ -452,6 +454,7 @@ export class TodayPage {
 
   private async loadAll(): Promise<void> {
     this.fromCache.set(null);
+    void this.activePet.refresh();
     const [totalXp, enrollments] = await Promise.all([
       this.loadSummary(),
       this.loadLearning(),

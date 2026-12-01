@@ -16,10 +16,13 @@ import {
 import { DomSanitizer, type SafeHtml } from '@angular/platform-browser';
 import { TranslatePipe } from '@codify/i18n';
 import {
+  PetComponent,
   RARITY_GLOW,
   renderAvatarSvg,
   safeImageUrl,
   type AvatarEquippedArt,
+  type PetArt,
+  type PetStage,
 } from '@codify/avatar-art';
 import { SPRITE_URL_RESOLVER } from '../../atoms/item-sprite/sprite-url-resolver.js';
 import {
@@ -73,6 +76,13 @@ export interface AvatarConfigLike {
   shirtColor?: string;
 }
 
+/** The pet beside the avatar (the API's `PublicPet`, plus the mood). */
+export interface AvatarPet {
+  art: PetArt;
+  stage?: PetStage;
+  mood?: 'happy' | 'sleepy';
+}
+
 /** Glow colours per rarity; lives in avatar-art, re-exported for old imports. */
 export { RARITY_GLOW };
 export type { AvatarReaction };
@@ -112,17 +122,19 @@ function prefersReducedMotion(): boolean {
  * `safeImageUrl`. The SVG is memoised on the config + equipped art, so
  * change detection never re-renders an unchanged avatar.
  *
- * (The Pets 2.0 pet beside the avatar comes with `cdf-pet`.) An item image
+ * `pet` draws the learner's `cdf-pet` at the bottom left (30% of the size),
+ * clear of the HELD item at the lower right of the bust. An item image
  * that fails to load is dropped (the composite re-renders without it).
  * `animate` adds a 2px idle bob; `reaction` (or, while it is `'none'`, the
- * app-wide `AvatarReactionService`) plays a cheer hop or a wave tilt. No
- * motion under reduced motion. With `interactive` the avatar is a button
+ * app-wide `AvatarReactionService`) plays a cheer hop or a wave tilt, and
+ * the pet hops along with every cheer (replays included). No motion under
+ * reduced motion. With `interactive` the avatar is a button
  * that emits `avatarClick` (tap-to-customize).
  */
 @Component({
   selector: 'cdf-avatar-renderer',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslatePipe],
+  imports: [TranslatePipe, PetComponent],
   template: `
     <div
       class="avatar"
@@ -149,6 +161,19 @@ function prefersReducedMotion(): boolean {
       (keydown.space)="onKeySpace($event)"
     >
       <div class="avatar__art" aria-hidden="true" [innerHTML]="svg()"></div>
+
+      @if (pet(); as p) {
+        <span class="avatar__pet" aria-hidden="true">
+          <cdf-pet
+            [art]="p.art"
+            [stage]="p.stage ?? 'adult'"
+            [mood]="p.mood"
+            [size]="petSize()"
+            [animate]="animate()"
+            [reaction]="petReaction()"
+          />
+        </span>
+      }
 
       @if (showLevelRing() && level() !== null) {
         <span class="avatar__level">{{ level() }}</span>
@@ -243,6 +268,14 @@ function prefersReducedMotion(): boolean {
       :host-context(.cdf-reduced-motion) .avatar {
         animation: none !important;
       }
+      /* Bottom-left: the HELD item sits at the lower right of the bust. */
+      .avatar__pet {
+        position: absolute;
+        left: 2%;
+        bottom: 2%;
+        line-height: 0;
+        pointer-events: none;
+      }
       .avatar__level {
         position: absolute;
         bottom: -8px;
@@ -281,6 +314,8 @@ export class AvatarRenderer {
    * user id so every screen draws the same face as GET /avatar.
    */
   readonly seed = input<string | undefined>(undefined);
+  /** The active pet, drawn beside the avatar; null draws none. */
+  readonly pet = input<AvatarPet | null>(null);
 
   readonly avatarClick = output<void>();
 
@@ -295,6 +330,17 @@ export class AvatarRenderer {
 
   /** The reaction currently playing (class on the root while it runs). */
   protected readonly playing = signal<AvatarReaction>('none');
+
+  protected readonly petSize = computed(() => Math.round(this.size() * 0.3));
+  /**
+   * The pet hops with every cheer the avatar plays (its own, the app-wide
+   * one and the recent-cheer replay; never under reduced motion, where no
+   * cheer plays). Back to `'none'` when the cheer ends, so the next one
+   * retriggers the hop.
+   */
+  protected readonly petReaction = computed(() =>
+    this.playing() === 'cheer' ? 'hop' : 'none',
+  );
 
   constructor() {
     const host = inject(ElementRef).nativeElement as HTMLElement;

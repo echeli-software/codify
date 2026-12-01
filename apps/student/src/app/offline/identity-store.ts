@@ -1,3 +1,4 @@
+import type { PetMood, PublicPet } from '@codify/api-client';
 import { idbAvailable, idbStores, tx } from './db.js';
 
 /** Owned item, trimmed to what the offline dressing room + header need. */
@@ -22,6 +23,11 @@ export interface CachedSubscription {
   grantsAccess: boolean;
 }
 
+/** The active pet (GET /avatar `activePet`, mood from GET /pets). */
+export interface CachedActivePet extends PublicPet {
+  mood?: PetMood;
+}
+
 export interface CachedBadge {
   slug: string;
   name: string;
@@ -31,7 +37,8 @@ export interface CachedBadge {
 /**
  * Identity bundle cached on sign-in so the app renders an authenticated
  * shell offline (docs/16 §4): user, locale, level, XP, coins, streak, owned
- * items, avatar config + equipped items, active subscription, badges.
+ * items, avatar config + equipped items, active pet, active subscription,
+ * badges.
  * Server is the source of truth; this is a read-through cache.
  */
 export interface CachedIdentity {
@@ -56,6 +63,8 @@ export interface CachedIdentity {
     equipped: Record<string, unknown>;
   } | null;
   ownedItems?: CachedOwnedItem[];
+  /** The pet beside the avatar and in the spot scenes; null when none. */
+  activePet?: CachedActivePet | null;
   subscription?: CachedSubscription | null;
   activePlanIds?: string[];
   badges?: CachedBadge[];

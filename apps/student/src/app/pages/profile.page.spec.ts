@@ -15,6 +15,7 @@ import { AppSessionService } from '../platform/app-session.service';
 import { ProfileCertificatesComponent } from '../components/profile-certificates.component';
 import { ReferralCardComponent } from '../components/referral-card.component';
 import { PromoCodeRedeem } from '../components/promotions/promo-code-redeem.component';
+import { ActivePetService } from '../pets/active-pet.service';
 import { ProfilePage } from './profile.page';
 
 describe('ProfilePage', () => {
@@ -34,6 +35,7 @@ describe('ProfilePage', () => {
         },
         { provide: MeClient, useValue: { me: reject } },
         { provide: ItemsClient, useValue: { avatar: reject } },
+        { provide: ActivePetService, useValue: { pet: signal(null) } },
         { provide: LeaguesClient, useValue: { profile: reject } },
         {
           provide: SoundService,

@@ -55,6 +55,7 @@ import {
   toUiItem,
 } from './shared/avatar.js';
 import { OfflineSyncService } from '../offline/offline-sync.service.js';
+import { ActivePetService } from '../pets/active-pet.service.js';
 
 /** Look changes are saved 3 s after the last tap (docs/08 §9). */
 const LOOK_AUTOSAVE_MS = 3000;
@@ -194,6 +195,7 @@ const LOOK_SECTIONS: readonly LookSection[] = [
                 <cdf-avatar-renderer
                   [config]="look()"
                   [equipped]="tryOnSprites()"
+                  [pet]="activePet.pet()"
                   [size]="140"
                 />
                 <div>
@@ -236,6 +238,7 @@ const LOOK_SECTIONS: readonly LookSection[] = [
               [items]="owned()"
               [equipped]="equipped()"
               [config]="look()"
+              [pet]="activePet.pet()"
               [saving]="saving()"
               [randomizing]="randomizing()"
               [animate]="!reducedMotion()"
@@ -399,6 +402,7 @@ const LOOK_SECTIONS: readonly LookSection[] = [
 })
 export class AvatarPage {
   private readonly items = inject(ItemsClient);
+  protected readonly activePet = inject(ActivePetService);
   /** Offline edits queue here and sync last-write-wins (docs/16 §3, §8). */
   private readonly offline = inject(OfflineSyncService);
   private readonly downloads = inject(DownloadService);

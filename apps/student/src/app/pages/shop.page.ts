@@ -40,6 +40,7 @@ import { I18nService, TranslatePipe } from '@codify/i18n';
 import { AppToastService } from '../platform/app-toast.service.js';
 import { OfflineGate } from '../platform/offline-gate.component.js';
 import { TelemetryService } from '../telemetry/telemetry.service.js';
+import { ActivePetService } from '../pets/active-pet.service.js';
 import { equippedSprites, toUiItem } from './shared/avatar.js';
 import { formatCountdown } from './shared/countdown.js';
 import { StaleGuard } from './shared/stale-guard.js';
@@ -298,6 +299,7 @@ const REASON_KEYS: Record<string, string> = {
             <cdf-avatar-renderer
               [config]="avatar()?.config ?? null"
               [equipped]="previewSprites()"
+              [pet]="activePet.pet()"
               [size]="160"
             />
             <p class="sh__muted">{{ 'student.shop.tryingOn' | translate }}</p>
@@ -477,6 +479,7 @@ const REASON_KEYS: Record<string, string> = {
 })
 export class ShopPage {
   private readonly itemsClient = inject(ItemsClient);
+  protected readonly activePet = inject(ActivePetService);
   private readonly gamification = inject(GamificationClient);
   private readonly billing = inject(BillingClient);
   private readonly orchestrator = inject(RewardOrchestrator);

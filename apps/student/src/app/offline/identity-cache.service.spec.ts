@@ -10,6 +10,7 @@ import { AuthService } from '@codify/auth';
 import { AssetCacheService } from './asset-cache.service';
 import { DownloadService } from './download.service';
 import { IdentityCacheService } from './identity-cache.service';
+import { IdentityStore } from './identity-store';
 import { NativeSpriteStore } from './native-image-store.service';
 import { NetworkStatusService } from './network-status.service';
 
@@ -141,7 +142,10 @@ describe('IdentityCacheService — native sprites', () => {
     return TestBed.inject(IdentityCacheService);
   }
 
-  afterEach(() => TestBed.resetTestingModule());
+  afterEach(() => {
+    jest.restoreAllMocks();
+    TestBed.resetTestingModule();
+  });
 
   it('stores equipped + owned uploaded sprites natively and prunes stale ones', async () => {
     const svc = setup(true);
@@ -158,6 +162,28 @@ describe('IdentityCacheService — native sprites', () => {
     await flush();
     expect(sprites.store).toHaveBeenCalledWith([HAT]);
     expect(sprites.retainOnly).not.toHaveBeenCalled();
+  });
+
+  it('caches the active pet from GET /avatar and keeps it when that fails', async () => {
+    const svc = setup(false);
+    const items = TestBed.inject(ItemsClient) as unknown as {
+      avatar: jest.Mock;
+    };
+    const activePet = {
+      art: { kind: 'species', species: 'capivara', c1: '#b5835a' },
+      stage: 'teen',
+      nickname: 'Bolota',
+      names: { 'en-US': 'Capybara', 'pt-BR': 'Capivara' },
+    };
+    items.avatar.mockResolvedValueOnce({ config: {}, equipped: {}, activePet });
+    await svc.prime();
+    expect(svc.identity()?.activePet).toEqual(activePet);
+    // GET /avatar fails next time: the stored bundle's pet stays.
+    const stored = svc.identity();
+    jest.spyOn(IdentityStore, 'get').mockResolvedValue(stored);
+    items.avatar.mockRejectedValueOnce(new Error('offline'));
+    await svc.prime();
+    expect(svc.identity()?.activePet).toEqual(activePet);
   });
 
   it('leaves the web path alone, and clears the native copy on sign-out', async () => {

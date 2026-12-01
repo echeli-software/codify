@@ -229,6 +229,15 @@ function buildBundle(
           equipped: avatar.equipped as Record<string, unknown>,
         }
       : (prev?.avatar ?? null),
+    activePet: avatar
+      ? avatar.activePet
+        ? {
+            ...avatar.activePet,
+            // GET /avatar has no mood: keep the last one GET /pets gave.
+            ...(prev?.activePet?.mood ? { mood: prev.activePet.mood } : {}),
+          }
+        : null
+      : (prev?.activePet ?? null),
     ownedItems: inventory
       ? inventory.map((i) => ({
           id: i.item.id,

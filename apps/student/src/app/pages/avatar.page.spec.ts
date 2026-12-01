@@ -15,6 +15,7 @@ import { NetworkStatusService } from '../offline/network-status.service';
 import { OfflineSyncService } from '../offline/offline-sync.service';
 import { AppToastService } from '../platform/app-toast.service';
 import { TelemetryService } from '../telemetry/telemetry.service';
+import { ActivePetService } from '../pets/active-pet.service';
 import { AvatarPage } from './avatar.page';
 
 const avatar = (over: Partial<AvatarResponse> = {}): AvatarResponse => ({
@@ -50,6 +51,7 @@ async function mount(online = true, current: AvatarResponse = avatar()) {
         useValue: { snapshot: { queryParamMap: convertToParamMap({}) } },
       },
       { provide: ItemsClient, useValue: items },
+      { provide: ActivePetService, useValue: { pet: signal(null) } },
       { provide: OfflineSyncService, useValue: offline },
       {
         provide: DownloadService,

@@ -25,6 +25,7 @@
         <cdf-avatar-renderer
           [config]="avatar()?.config ?? null"
           [equipped]="equipped()"
+          [pet]="activePet.pet()"
           [size]="72"
           [showLevelRing]="true"
           [level]="xpSvc.level()"
