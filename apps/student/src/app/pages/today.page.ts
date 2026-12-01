@@ -74,7 +74,6 @@ import {
   type OnboardingGoal,
 } from '../components/onboarding-flow.component.js';
 import { AgeGateService } from '../components/birth-date/birth-date.js';
-import { StarterPetGiftComponent } from '../components/starter-pet-gift.component.js';
 import { FriendsActivityComponent } from '../components/friends-activity.component.js';
 import { NetworkStatusService } from '../offline/network-status.service.js';
 import {
@@ -246,7 +245,6 @@ export function needsOnboarding(opts: {
     StreakChip,
     XpBar,
     OnboardingFlowComponent,
-    StarterPetGiftComponent,
     FriendsActivityComponent,
     NotificationBell,
     CachedDataChip,

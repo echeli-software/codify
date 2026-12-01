@@ -56,17 +56,6 @@ describe('UsersService.update', () => {
   });
 });
 
-describe('UsersService petName (legacy, Pets 2.0)', () => {
-  it('ignores petName and always returns null', async () => {
-    const { svc, prisma } = setup();
-    const me = await svc.update('u1', { petName: ' Rex ' });
-    expect(prisma.user.update).toHaveBeenCalledWith(
-      expect.objectContaining({ data: {} }),
-    );
-    expect(me.petName).toBeNull();
-  });
-});
-
 describe('UsersService.listForAdmin', () => {
   it('filters by role and searches email, name or exact id', async () => {
     const { svc, prisma } = setup();

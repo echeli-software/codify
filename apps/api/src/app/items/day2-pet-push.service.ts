@@ -1,5 +1,8 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { Cron } from '@nestjs/schedule';
+import { GamificationConfigService } from '../gamification/gamification-config.service.js';
+import { ACTIVE_PET_SELECT, toPublicPet } from '../pets/pet-views.js';
+import type { PublicPet } from '../pets/pets.dto.js';
 import { jobsEnabled } from '../gamification/jobs.js';
 import { NotificationService } from '../notifications/notification.service.js';
 import { HAS_PUSH_TARGET } from '../notifications/push.service.js';
@@ -30,15 +33,20 @@ export function nextDate(date: string): string {
 }
 
 /**
- * The Day-2 push copy (docs/10 §2: "[Pet name] is waiting."): the pet's
- * name, else "Your pet".
+ * The Day-2 push copy (docs/10 §2: "[Pet name] is waiting."): the active
+ * pet's nickname, else its species name in the user's locale, else "Your
+ * pet" when there is no active pet.
  */
-export function day2Copy(locale: string, petName: string | null) {
+export function day2Copy(
+  locale: string,
+  pet: Pick<PublicPet, 'nickname' | 'names'> | null,
+) {
   const pt = locale.startsWith('pt');
-  const pet = petName ?? (pt ? 'Seu pet' : 'Your pet');
+  const name = pet?.nickname ?? pet?.names[pt ? 'pt-BR' : 'en-US'] ?? undefined;
+  const label = name ?? (pt ? 'Seu pet' : 'Your pet');
   return {
     kind: 'STREAK_REMINDER' as const,
-    title: pt ? `🐾 ${pet} está te esperando!` : `🐾 ${pet} is waiting!`,
+    title: pt ? `🐾 ${label} está te esperando!` : `🐾 ${label} is waiting!`,
     body: pt
       ? 'Uma lição rápida hoje mantém o ritmo.'
       : 'A quick lesson today keeps you going.',
@@ -62,6 +70,7 @@ export class Day2PetPushService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly notifications: NotificationService,
+    private readonly config: GamificationConfigService,
   ) {}
 
   async run(now: Date = new Date()): Promise<Day2PushResult> {
@@ -87,8 +96,10 @@ export class Day2PetPushService {
         reminderMinute: true,
         quietHoursStart: true,
         quietHoursEnd: true,
+        activePet: { select: ACTIVE_PET_SELECT },
       },
     });
+    const stageXp = await this.config.get('pets.stageXp');
     let candidates = 0;
     let sent = 0;
     let skipped = 0;
@@ -118,8 +129,7 @@ export class Day2PetPushService {
       candidates += 1;
       const res = await this.notifications.notify(
         u.id,
-        // The legacy pet names are gone; Pets 2.0 names the active pet.
-        ({ locale }) => day2Copy(locale, null),
+        ({ locale }) => day2Copy(locale, toPublicPet(u.activePet, stageXp)),
         { now, respectQuietHours: true },
       );
       if (res.push.status === 'sent') sent += 1;

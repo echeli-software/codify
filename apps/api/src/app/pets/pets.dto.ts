@@ -68,6 +68,14 @@ export interface PetView {
   accessoryItemId: string | null;
 }
 
+/** The compact pet other screens show (avatar, public profile, push copy). */
+export interface PublicPet {
+  art: PetArtDef;
+  stage: PetStage;
+  nickname: string | null;
+  names: PetNames;
+}
+
 /** POST /pets/nests/current/adopt. */
 export interface AdoptPetResponse extends PetView {
   /** `pet-family-<family>` when this adoption completed the family. */

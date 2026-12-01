@@ -1,4 +1,4 @@
-import { BadRequestException, NotFoundException } from '@nestjs/common';
+import { BadRequestException } from '@nestjs/common';
 import { plainToInstance } from 'class-transformer';
 import { validateSync } from 'class-validator';
 import { Prisma } from '@prisma/client';
@@ -7,9 +7,9 @@ import {
   normalizeAvatarConfig,
   validateAvatarConfig,
 } from '@codify/ui-core';
+import { petEntry } from '@codify/domain';
 import { RandomizeAvatarDto } from './items.dto.js';
 import { ItemsService } from './items.service.js';
-import { StarterPetService } from './starter-pet.service.js';
 import {
   Day2PetPushService,
   day2Copy,
@@ -70,7 +70,22 @@ describe('ItemsService avatar config (docs/08 §5)', () => {
       mouth: normalizeAvatarConfig({ v: 2, seed: 'u1' }, 'u1').mouth,
     });
     expect(validateAvatarConfig(av.config).ok).toBe(true);
-    expect(av.petName).toBeNull();
+    expect(av.activePet).toBeNull();
+  });
+
+  it('GET /avatar includes activePet from PetInstance', async () => {
+    const { svc, prisma } = itemsSetup();
+    prisma.user.findUniqueOrThrow.mockResolvedValueOnce({
+      avatarConfig: null,
+      activePet: { entryKey: 'capivara.base', nickname: 'Cappy', xp: 600 },
+    } as never);
+    const av = await svc.getAvatar('u1');
+    expect(av.activePet).toEqual({
+      art: petEntry('capivara.base')?.art,
+      stage: 'teen',
+      nickname: 'Cappy',
+      names: petEntry('capivara.base')?.names,
+    });
   });
 
   it('merges a valid patch over the stored config', async () => {
@@ -120,7 +135,7 @@ describe('ItemsService.randomize (docs/08 §9)', () => {
     prisma.userItem.findMany.mockResolvedValueOnce([
       { itemId: 'h1', item: { slot: 'HAT' } },
       { itemId: 'h2', item: { slot: 'HAT' } },
-      { itemId: 'p1', item: { slot: 'PET' } },
+      { itemId: 'p1', item: { slot: 'GLASSES' } },
     ]);
     await svc.randomize('u1', { look: true }, () => 0.99);
     const upserts = prisma.equippedItem.upsert.mock.calls.map(
@@ -128,7 +143,7 @@ describe('ItemsService.randomize (docs/08 §9)', () => {
     );
     expect(upserts).toEqual([
       expect.objectContaining({ slot: 'HAT', itemId: 'h2' }),
-      expect.objectContaining({ slot: 'PET', itemId: 'p1' }),
+      expect.objectContaining({ slot: 'GLASSES', itemId: 'p1' }),
     ]);
     const look = (
       prisma.user.update.mock.calls[0][0] as {
@@ -182,19 +197,6 @@ describe('ItemsService.randomize (docs/08 §9)', () => {
   });
 });
 
-describe('StarterPetService (legacy, stubbed by Pets 2.0)', () => {
-  it('is never eligible and cannot be claimed', async () => {
-    const svc = new StarterPetService();
-    await expect(svc.status()).resolves.toEqual({
-      claimed: false,
-      eligible: false,
-      item: null,
-      petName: null,
-    });
-    await expect(svc.claim()).rejects.toBeInstanceOf(NotFoundException);
-  });
-});
-
 describe('Day2PetPushService (docs/10 §2 Day-2 push)', () => {
   // 2026-03-03 23:10 UTC = 20:10 in São Paulo (UTC-3).
   const now = new Date('2026-03-03T23:10:00Z');
@@ -217,7 +219,12 @@ describe('Day2PetPushService (docs/10 §2 Day-2 push)', () => {
     const notifications = {
       notify: jest.fn(async () => ({ push: { status: 'sent' } })),
     };
-    const svc = new Day2PetPushService(prisma as never, notifications as never);
+    const config = { get: jest.fn(async () => ({ teen: 500, adult: 2000 })) };
+    const svc = new Day2PetPushService(
+      prisma as never,
+      notifications as never,
+      config as never,
+    );
     return { svc, prisma, notifications };
   }
 
@@ -242,6 +249,31 @@ describe('Day2PetPushService (docs/10 §2 Day-2 push)', () => {
     await expect(svc.run(now)).resolves.toEqual(
       expect.objectContaining({ candidates: 0 }),
     );
+  });
+
+  it('day-2 push uses the active pet nickname, else the species name', async () => {
+    const titleFor = async (
+      activePet: unknown,
+      locale: string,
+    ): Promise<string> => {
+      const { svc, notifications } = setup([user({ activePet })]);
+      await svc.run(now);
+      const build = (
+        notifications.notify.mock.calls[0] as unknown[]
+      )[1] as (u: { locale: string }) => { title: string };
+      return build({ locale }).title;
+    };
+    const named = { entryKey: 'capivara.base', nickname: 'Cappy', xp: 0 };
+    const unnamed = { entryKey: 'capivara.base', nickname: null, xp: 0 };
+    const names = petEntry('capivara.base')?.names;
+    expect(await titleFor(named, 'en-US')).toBe('🐾 Cappy is waiting!');
+    expect(await titleFor(unnamed, 'en-US')).toBe(
+      `🐾 ${names?.['en-US']} is waiting!`,
+    );
+    expect(await titleFor(unnamed, 'pt-BR')).toBe(
+      `🐾 ${names?.['pt-BR']} está te esperando!`,
+    );
+    expect(await titleFor(null, 'en-US')).toBe('🐾 Your pet is waiting!');
   });
 
   it('skips other days, other hours and learners already back', async () => {

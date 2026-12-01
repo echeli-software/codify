@@ -17,8 +17,6 @@ import { CurrentUser } from '../auth/current-user.decorator.js';
 import { Roles } from '../auth/roles.decorator.js';
 import type { ApiUser } from '../auth/auth.types.js';
 import { ItemsService, itemAuditSnapshot } from './items.service.js';
-import { StarterPetService } from './starter-pet.service.js';
-import { PetNamesService } from './pet-names.service.js';
 import { validateClientTimestamp } from '../progress/progress.service.js';
 import {
   CreateItemCategoryDto,
@@ -30,11 +28,8 @@ import {
   ShopQueryDto,
   UpdateItemDto,
   type AvatarResponse,
-  type ClaimStarterPetResponse,
-  type StarterPetStatus,
   type InventoryItem,
   type ItemResponse,
-  type PetNameResponse,
   type PurchaseResponse,
   type ShopItem,
 } from './items.dto.js';
@@ -49,8 +44,6 @@ export class ItemsController {
   constructor(
     private readonly items: ItemsService,
     private readonly audit: AuditService,
-    private readonly starterPets: StarterPetService,
-    private readonly petNames: PetNamesService,
   ) {}
 
   // ─── Student ───────────────────────────────────────────────────────────
@@ -146,28 +139,6 @@ export class ItemsController {
       look: body?.look,
       lookOnly: body?.lookOnly,
     });
-  }
-
-  /** Legacy onboarding starter pet — never eligible since Pets 2.0. */
-  @Roles('STUDENT')
-  @Get('avatar/starter-pet')
-  starterPet(): Promise<StarterPetStatus> {
-    return this.starterPets.status();
-  }
-
-  /** Legacy starter-pet gift — 404 `starter_pet.unavailable` since Pets 2.0. */
-  @Roles('STUDENT')
-  @Post('avatar/starter-pet')
-  @HttpCode(200)
-  claimStarterPet(): Promise<ClaimStarterPetResponse> {
-    return this.starterPets.claim();
-  }
-
-  /** Legacy PET-item naming — 404 `pet.not_owned` since Pets 2.0. */
-  @Roles('STUDENT')
-  @Put('avatar/pets/:itemId/name')
-  namePet(): Promise<PetNameResponse> {
-    return this.petNames.rename();
   }
 
   // ─── Admin ─────────────────────────────────────────────────────────────

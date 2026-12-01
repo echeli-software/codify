@@ -360,11 +360,7 @@ export type {
   TranslationImportRowError,
   TranslationImportReport,
 } from './lib/translations.client.js';
-// Social (round 3): starter pet, league history, friends compare/activity, mastery.
-export type {
-  StarterPetStatus,
-  ClaimStarterPetResponse,
-} from './lib/items.client.js';
+// Social (round 3): league history, friends compare/activity, mastery.
 export type {
   LeagueHistoryEntry,
   CompareStats,
@@ -461,8 +457,6 @@ export {
   type SiteSettingsAdmin,
   type UpdateSiteSettingsBody,
 } from './lib/admin-catalog.client.js';
-// Round 4 (SOC-2): per-pet names.
-export type { PetNameResponse } from './lib/items.client.js';
 // Round 4 (SOC-8): spaced-repetition reviews.
 export type {
   ReviewSummary,
@@ -479,6 +473,7 @@ export {
   type NestKind,
   type PetNames,
   type PetView,
+  type PublicPet,
   type NestCandidate,
   type NestView,
   type PetWalletView,

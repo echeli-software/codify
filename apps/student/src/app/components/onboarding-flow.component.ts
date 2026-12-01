@@ -166,9 +166,8 @@ export function recommendForGoal(
  * goal picker → track picker → schedule (daily reminder time, pre-filled
  * 20:00; saved as `reminderMinute` and mirrored to the native local
  * reminder). Emits the chosen course (or null when skipped); the page
- * enrolls and launches its first lesson (`firstLessonRoute`). The first
- * reward — the starter pet + naming — follows the first completed lesson
- * (`StarterPetGiftComponent`). Every step can be skipped.
+ * enrolls and launches its first lesson (`firstLessonRoute`). Every step can be
+ * skipped.
  */
 @Component({
   selector: 'cdf-onboarding-flow',

@@ -4,6 +4,7 @@ import { firstValueFrom } from 'rxjs';
 import { API_CLIENT_CONFIG } from './api-config.js';
 import { withIdempotency } from './idempotency.js';
 import type { AvatarResponse } from './items.client.js';
+import type { PublicPet } from './pets.client.js';
 
 export interface LeagueMember {
   userId: string;
@@ -90,8 +91,8 @@ export interface PublicProfile {
   level: number;
   tier: string;
   totalXp: number;
-  /** The equipped pet's name (docs/08 §10). Optional for older APIs. */
-  petName?: string | null;
+  /** The active pet (Pets 2.0); null with none. Optional for older APIs. */
+  pet?: PublicPet | null;
   avatar: {
     config: Record<string, unknown> | null;
     equipped: Record<

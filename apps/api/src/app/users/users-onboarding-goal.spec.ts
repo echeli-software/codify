@@ -18,7 +18,6 @@ function setup(onboardingGoal: string | null) {
     createdAt: new Date('2026-01-01T00:00:00Z'),
     totalXp: 0,
     coins: 0,
-    petName: null,
     activityFeedOptIn: false,
     theme: null,
     onboardingGoal,

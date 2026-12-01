@@ -12,7 +12,7 @@ import { ItemsService } from './items.service.js';
  */
 
 const USER = 'u1';
-const OWNED: Record<string, ItemSlot> = { h1: 'HAT', h2: 'HAT', p1: 'PET' };
+const OWNED: Record<string, ItemSlot> = { h1: 'HAT', h2: 'HAT', p1: 'GLASSES' };
 
 interface Row {
   itemId: string;
@@ -114,6 +114,7 @@ function setup() {
   // The avatar read is not under test: report the slots' current items.
   jest.spyOn(svc, 'getAvatar').mockImplementation(async () => ({
     config: null,
+    activePet: null,
     equipped: Object.fromEntries(
       [...db.equipped].map(([slot, r]) => [slot, { itemId: r.itemId }]),
     ) as never,
@@ -219,8 +220,8 @@ describe('offline avatar equips: per-slot LWW with unequip tombstones', () => {
   it('a tombstone on one slot never blocks another slot', async () => {
     const t = setup();
     await t.equip('HAT', null, 5);
-    expect((await t.equip('PET', 'p1', 1)).stale).toBeUndefined();
-    expect(t.equipped.get('PET')?.itemId).toBe('p1');
+    expect((await t.equip('GLASSES', 'p1', 1)).stale).toBeUndefined();
+    expect(t.equipped.get('GLASSES')?.itemId).toBe('p1');
   });
 
   it('a live unequip always removes the item, whatever its time', async () => {

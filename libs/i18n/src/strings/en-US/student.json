@@ -756,14 +756,6 @@
         "c6": "Red",
         "c7": "Purple"
       },
-      "petTitle": "Your pet",
-      "petName": "Pet name",
-      "petSaved": "Saved — say hi to {name}!",
-      "petsTitle": "Your pets",
-      "petsHint": "Every pet can have its own name.",
-      "petNameFor": "Name for {item}",
-      "petOut": "With you now",
-      "petCleared": "Name removed.",
       "bulkEquipped": "{count, plural, one {# item equipped.} other {# items equipped.}}",
       "savedOffline": "Saved on this device — it syncs when you're back online."
     },
@@ -1223,15 +1215,6 @@
           }
         ]
       }
-    },
-    "starterPet": {
-      "title": "You unlocked your first pet!",
-      "body": "{pet} wants to study with you. Give your new buddy a name?",
-      "nameLabel": "Name your pet",
-      "nameHint": "You can change it any time in the dressing room.",
-      "later": "Not now",
-      "claim": "Keep my pet",
-      "claimed": "{pet} joined you!"
     },
     "native": {
       "reminderTitle": "Time for today’s lesson",

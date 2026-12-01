@@ -13,8 +13,8 @@ import {
   Matches,
   Max,
   Min,
-  ValidateIf,
 } from 'class-validator';
+import type { PublicPet } from '../pets/pets.dto.js';
 
 export const ITEM_SLOTS = [
   'PET_ACCESSORY',
@@ -231,23 +231,6 @@ export class RandomizeAvatarDto {
   lookOnly?: boolean;
 }
 
-/** `POST /avatar/starter-pet` — claim the onboarding gift (docs/10 §2). */
-export class ClaimStarterPetDto {
-  @IsOptional()
-  @IsString()
-  @Length(1, 30)
-  petName?: string;
-}
-
-/** `PUT /avatar/pets/:itemId/name` — name an owned pet (docs/08 §10). */
-export class NamePetDto {
-  /** Max 30 chars (whitespace collapsed); null or "" clears the name. */
-  @ValidateIf((_o, v) => v !== null)
-  @IsString()
-  @Length(0, 30)
-  name!: string | null;
-}
-
 export interface ItemResponse {
   id: string;
   slug: string;
@@ -282,8 +265,6 @@ export interface InventoryItem {
   equipped: boolean;
   acquiredAt: string;
   source: string;
-  /** The user's name for this item (pets, docs/08 §10); null when unnamed. */
-  nickname: string | null;
 }
 
 export interface EquippedRef {
@@ -301,32 +282,10 @@ export interface AvatarResponse {
   /** The full AvatarConfig (stored values, defaults for missing ones). */
   config: Record<string, unknown> | null;
   equipped: Partial<Record<(typeof ITEM_SLOTS)[number], EquippedRef>>;
-  /** Legacy, always null since Pets 2.0 (removed with the old pet UI). */
-  petName?: string | null;
+  /** The active `PetInstance` (Pets 2.0); null with no active pet. */
+  activePet: PublicPet | null;
   /** A `clientTimestamp` write lost to a newer change (LWW); nothing changed. */
   stale?: boolean;
-}
-
-export interface StarterPetStatus {
-  /** The ONBOARDING gift was already given. */
-  claimed: boolean;
-  /** Not claimed yet and the first lesson is done → the gift can be opened. */
-  eligible: boolean;
-  item: ItemResponse | null;
-  petName: string | null;
-}
-
-export interface ClaimStarterPetResponse extends StarterPetStatus {
-  /** True when this call did nothing new (already claimed earlier). */
-  alreadyClaimed: boolean;
-  avatar: AvatarResponse;
-}
-
-export interface PetNameResponse {
-  itemId: string;
-  /** The stored name; null when cleared. */
-  nickname: string | null;
-  avatar: AvatarResponse;
 }
 
 export interface PurchaseResponse {

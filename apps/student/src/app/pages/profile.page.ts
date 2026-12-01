@@ -178,7 +178,7 @@ const STAT_TILES: {
               <div class="pf__copy">
                 <h1>{{ u.displayName }}</h1>
                 <p class="pf__muted">{{ u.email }}</p>
-                @if (avatar()?.petName; as pet) {
+                @if (avatar()?.activePet?.nickname; as pet) {
                   <p class="pf__muted" data-testid="profile-pet">
                     {{ 'student.publicProfile.pet' | translate: { name: pet } }}
                   </p>

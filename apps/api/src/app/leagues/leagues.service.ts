@@ -47,7 +47,7 @@ export interface LeagueMemberView {
    */
   profileVisible: boolean;
   /** Avatar config + equipped items, so every row can render the avatar. */
-  avatar: AvatarResponse;
+  avatar: Omit<AvatarResponse, 'activePet'>;
 }
 
 export interface CurrentLeagueView {

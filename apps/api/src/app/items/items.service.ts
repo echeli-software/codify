@@ -25,6 +25,11 @@ import { PrismaService } from '../prisma/prisma.service.js';
 import { avatarWriteTime, isStaleWrite } from './avatar-lww.js';
 import { AccessService } from '../billing/access.service.js';
 import { isUniqueViolation } from '../prisma/prisma-errors.js';
+import {
+  GAMIFICATION_CONFIG_DEFAULTS,
+  GamificationConfigService,
+} from '../gamification/gamification-config.service.js';
+import { ACTIVE_PET_SELECT, toPublicPet } from '../pets/pet-views.js';
 import { GamificationService } from '../gamification/gamification.service.js';
 import { UserPushService } from '../gamification/user-push.service.js';
 import { HAS_PUSH_TARGET } from '../notifications/push.service.js';
@@ -92,6 +97,7 @@ export class ItemsService {
     private readonly access: AccessService,
     @Optional() private readonly localizer?: ContentLocalizer,
     @Optional() private readonly drops?: ItemDropsService,
+    @Optional() private readonly gamificationConfig?: GamificationConfigService,
   ) {}
 
   // ─── Categories (admin) ─────────────────────────────────────────────────
@@ -506,7 +512,6 @@ export class ItemsService {
         equipped: equippedIds.has(r.itemId),
         acquiredAt: r.acquiredAt.toISOString(),
         source: r.source,
-        nickname: r.nickname ?? null,
       }));
     await this.localizeItems(out.map((o) => o.item));
     return out;
@@ -516,7 +521,10 @@ export class ItemsService {
     const [user, equipped] = await Promise.all([
       this.prisma.user.findUniqueOrThrow({
         where: { id: userId },
-        select: { avatarConfig: true },
+        select: {
+          avatarConfig: true,
+          activePet: { select: ACTIVE_PET_SELECT },
+        },
       }),
       this.prisma.equippedItem.findMany({
         where: { userId },
@@ -542,7 +550,11 @@ export class ItemsService {
       // The full AvatarConfig: stored values, defaults for missing ones.
       config: { ...normalizeAvatarConfig(user.avatarConfig, userId) },
       equipped: map,
-      petName: null,
+      activePet: toPublicPet(
+        user.activePet,
+        await (this.gamificationConfig?.get('pets.stageXp') ??
+          GAMIFICATION_CONFIG_DEFAULTS['pets.stageXp']),
+      ),
     };
   }
 

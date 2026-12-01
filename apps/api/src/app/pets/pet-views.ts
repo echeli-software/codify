@@ -9,6 +9,7 @@ import type {
   PetSourceView,
   PetStage,
   PetView,
+  PublicPet,
 } from './pets.dto.js';
 
 /** The `PetInstance` columns a view needs. */
@@ -91,4 +92,35 @@ export function toCandidateView(key: string): NestCandidateView | null {
   return entry
     ? { key, rarity: entry.rarity, names: entry.names, art: entry.art }
     : null;
+}
+
+/** Prisma `select` for the `User.activePet` relation (what `toPublicPet` reads). */
+export const ACTIVE_PET_SELECT = {
+  entryKey: true,
+  nickname: true,
+  xp: true,
+  accessoryItemId: true,
+} as const;
+
+export interface ActivePetRow {
+  entryKey: string;
+  nickname: string | null;
+  xp: number;
+  accessoryItemId?: string | null;
+}
+
+/** The compact active-pet shape; null with no pet or a key gone from the catalog. */
+export function toPublicPet(
+  row: ActivePetRow | null | undefined,
+  stageXp: { teen: number; adult: number },
+): PublicPet | null {
+  if (!row) return null;
+  const entry = petEntry(row.entryKey);
+  if (!entry) return null;
+  return {
+    art: entry.art,
+    stage: petStage(row.xp, stageXp),
+    nickname: row.nickname,
+    names: entry.names,
+  };
 }

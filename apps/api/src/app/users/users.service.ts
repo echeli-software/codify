@@ -66,10 +66,7 @@ export class UsersService {
   }
 
   async update(userId: string, patch: UpdateMeDto): Promise<MeResponse> {
-    // `petName` is still accepted from old clients but ignored: pet names
-    // live on PetInstance since Pets 2.0.
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    const { onboarded, petName: _legacyPetName, ...fields } = patch;
+    const { onboarded, ...fields } = patch;
     // docs/14 "Minors": these opt-ins are for known adults only.
     if (fields.activityFeedOptIn || fields.marketingEmailOptIn) {
       const age = (await this.prisma.user.findUnique({
@@ -252,7 +249,6 @@ function toMeResponse(u: Pick<User, keyof typeof ME_FIELDS>): MeResponse {
     createdAt: u.createdAt.toISOString(),
     totalXp: u.totalXp,
     coins: u.coins,
-    petName: null,
     activityFeedOptIn: u.activityFeedOptIn,
     theme: (u.theme as MeResponse['theme']) ?? null,
     onboardingGoal: (u.onboardingGoal as MeResponse['onboardingGoal']) ?? null,

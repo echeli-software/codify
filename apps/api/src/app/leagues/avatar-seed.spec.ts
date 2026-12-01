@@ -1,3 +1,4 @@
+import { petEntry } from '@codify/domain';
 import { SKIN_COLORS } from '@codify/ui-core';
 import { ItemsService } from '../items/items.service.js';
 import { LeaguesService } from './leagues.service.js';
@@ -18,7 +19,7 @@ async function ownAvatar(userId: string, stored: unknown) {
     user: {
       findUniqueOrThrow: jest.fn(async () => ({
         avatarConfig: stored,
-        petName: null,
+        activePet: null,
       })),
     },
     equippedItem: { findMany: jest.fn(async () => [] as unknown[]) },
@@ -34,7 +35,11 @@ async function ownAvatar(userId: string, stored: unknown) {
   return (await svc.getAvatar(userId)).config;
 }
 
-async function profileAvatar(userId: string, stored: unknown) {
+async function profileOf(
+  userId: string,
+  stored: unknown,
+  activePet: unknown = null,
+) {
   const prisma = {
     user: {
       findFirst: jest.fn(async () => ({
@@ -42,7 +47,7 @@ async function profileAvatar(userId: string, stored: unknown) {
         displayName: 'Ana',
         totalXp: 0,
         avatarConfig: stored,
-        petName: null,
+        activePet,
         timezone: 'UTC',
         birthDate: ADULT,
       })),
@@ -62,8 +67,11 @@ async function profileAvatar(userId: string, stored: unknown) {
     asset: { findMany: jest.fn(async () => [] as unknown[]) },
     $queryRaw: jest.fn(async () => [] as unknown[]),
   };
-  const res = await new ProfileService(prisma as never).get(userId, 'viewer');
-  return res.avatar.config;
+  return new ProfileService(prisma as never).get(userId, 'viewer');
+}
+
+async function profileAvatar(userId: string, stored: unknown) {
+  return (await profileOf(userId, stored)).avatar.config;
 }
 
 async function leagueAvatar(userId: string, stored: unknown) {
@@ -121,5 +129,23 @@ describe('avatar config is seeded by user id on every surface', () => {
   it('keeps null when no look was ever saved (initials fallback)', async () => {
     expect(await leagueAvatar('ana', null)).toBeNull();
     expect(await profileAvatar('ana', null)).toBeNull();
+  });
+});
+
+describe('public profile pet', () => {
+  it('public profile pet is the active pet', async () => {
+    const entry = petEntry('capivara.base');
+    const p = await profileOf('ana', null, {
+      entryKey: 'capivara.base',
+      nickname: 'Cappy',
+      xp: 2500,
+    });
+    expect(p.pet).toEqual({
+      art: entry?.art,
+      stage: 'adult',
+      nickname: 'Cappy',
+      names: entry?.names,
+    });
+    expect((await profileOf('ana', null)).pet).toBeNull();
   });
 });

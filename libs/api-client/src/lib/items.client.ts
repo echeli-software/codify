@@ -3,6 +3,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
 import { API_CLIENT_CONFIG } from './api-config.js';
 import { withIdempotency } from './idempotency.js';
+import type { PublicPet } from './pets.client.js';
 
 export type ItemSlot =
   | 'PET_ACCESSORY'
@@ -71,8 +72,6 @@ export interface EquippedRef {
    * null for inline `emoji:` / `color:` tokens. Optional for older APIs.
    */
   spriteUrl?: string | null;
-  /** Legacy pet name; never set since Pets 2.0. Optional for older APIs. */
-  nickname?: string | null;
 }
 
 export interface AvatarResponse {
@@ -80,30 +79,8 @@ export interface AvatarResponse {
   equipped: Partial<Record<ItemSlot, EquippedRef>>;
   /** A queued (clientTimestamp) write lost to a newer change — nothing changed (docs/16 §8). */
   stale?: boolean;
-  /** Legacy, always null since Pets 2.0. Optional for older APIs. */
-  petName?: string | null;
-}
-
-/** `PUT /avatar/pets/:itemId/name` (docs/08 §10). */
-export interface PetNameResponse {
-  itemId: string;
-  /** The stored name; null when cleared. */
-  nickname: string | null;
-  avatar: AvatarResponse;
-}
-
-/** `GET /avatar/starter-pet` (docs/10 §2 first reward). */
-export interface StarterPetStatus {
-  claimed: boolean;
-  /** Not claimed and the first lesson is done → the gift can be opened. */
-  eligible: boolean;
-  item: Item | null;
-  petName: string | null;
-}
-
-export interface ClaimStarterPetResponse extends StarterPetStatus {
-  alreadyClaimed: boolean;
-  avatar: AvatarResponse;
+  /** The active pet (Pets 2.0); null with none. Optional for older APIs. */
+  activePet?: PublicPet | null;
 }
 
 /** Offline replay of an avatar edit: last-write-wins by device time. */
@@ -242,41 +219,6 @@ export class ItemsClient {
       this.http.post<AvatarResponse>(`${this.base}/avatar/random`, opts, {
         context: withIdempotency(),
       }),
-    );
-  }
-
-  /** Starter-pet gift state (claimed / eligible). */
-  starterPet(): Promise<StarterPetStatus> {
-    return firstValueFrom(
-      this.http.get<StarterPetStatus>(`${this.base}/avatar/starter-pet`),
-    );
-  }
-
-  /**
-   * Open the starter-pet gift (idempotent) and optionally name it. 409
-   * `starter_pet.locked` before the first lesson is completed.
-   */
-  claimStarterPet(petName?: string): Promise<ClaimStarterPetResponse> {
-    return firstValueFrom(
-      this.http.post<ClaimStarterPetResponse>(
-        `${this.base}/avatar/starter-pet`,
-        petName ? { petName } : {},
-        { context: withIdempotency() },
-      ),
-    );
-  }
-
-  /**
-   * Name an owned pet (max 30 chars; null or "" clears it). 404
-   * `pet.not_owned`, 400 `pet.not_a_pet`.
-   */
-  namePet(itemId: string, name: string | null): Promise<PetNameResponse> {
-    return firstValueFrom(
-      this.http.put<PetNameResponse>(
-        `${this.base}/avatar/pets/${encodeURIComponent(itemId)}/name`,
-        { name },
-        { context: withIdempotency() },
-      ),
     );
   }
 

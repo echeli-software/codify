@@ -8,6 +8,12 @@ import {
 import { PrismaService } from '../prisma/prisma.service.js';
 import { loadSpriteUrls, spriteUrlFor } from '../items/sprite-urls.js';
 import { ContentLocalizer } from '../translations/content-localizer.service.js';
+import {
+  GAMIFICATION_CONFIG_DEFAULTS,
+  GamificationConfigService,
+} from '../gamification/gamification-config.service.js';
+import { ACTIVE_PET_SELECT, toPublicPet } from '../pets/pet-views.js';
+import type { PublicPet } from '../pets/pets.dto.js';
 import { coursesCompleted } from './learner-stats.js';
 import { toStreakState } from '../gamification/gamification.service.js';
 
@@ -17,8 +23,8 @@ export interface PublicProfile {
   level: number;
   tier: string;
   totalXp: number;
-  /** Legacy, always null since Pets 2.0. */
-  petName: string | null;
+  /** The active pet (Pets 2.0); null with none. */
+  pet: PublicPet | null;
   avatar: {
     config: Record<string, unknown> | null;
     equipped: Record<
@@ -58,6 +64,7 @@ export class ProfileService {
   constructor(
     private readonly prisma: PrismaService,
     @Optional() private readonly localizer?: ContentLocalizer,
+    @Optional() private readonly config?: GamificationConfigService,
   ) {}
 
   async get(userId: string, viewerId: string): Promise<PublicProfile> {
@@ -70,6 +77,7 @@ export class ProfileService {
         avatarConfig: true,
         timezone: true,
         birthDate: true,
+        activePet: { select: ACTIVE_PET_SELECT },
       },
     });
     if (!user || !(await this.mayView(user, viewerId)))
@@ -152,7 +160,11 @@ export class ProfileService {
       level,
       tier: tierForLevel(level),
       totalXp: user.totalXp,
-      petName: null,
+      pet: toPublicPet(
+        user.activePet,
+        await (this.config?.get('pets.stageXp') ??
+          GAMIFICATION_CONFIG_DEFAULTS['pets.stageXp']),
+      ),
       avatar: {
         // Same user-id seed as GET /avatar; null keeps the initials fallback.
         config:

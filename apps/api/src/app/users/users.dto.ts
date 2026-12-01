@@ -104,13 +104,6 @@ export class UpdateMeDto {
   @IsBoolean()
   onboarded?: boolean;
 
-  /** Legacy, ignored since Pets 2.0 (pet names live on PetInstance). */
-  @IsOptional()
-  @ValidateIf((_o, v) => v !== null)
-  @IsString()
-  @Length(0, 30)
-  petName?: string | null;
-
   /** Opt in to sharing learning activity with friends (docs/10 §5). */
   @IsOptional()
   @IsBoolean()
@@ -149,8 +142,6 @@ export interface MeResponse {
   /** Running gamification totals; cached on the student client. */
   totalXp: number;
   coins: number;
-  /** Legacy, always null since Pets 2.0. */
-  petName: string | null;
   /** Friends may see this user's learning activity (docs/10 §5). */
   activityFeedOptIn: boolean;
   /** Staff UI theme preference (docs/04 §7), null = system. */
