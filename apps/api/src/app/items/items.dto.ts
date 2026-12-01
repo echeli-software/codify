@@ -120,7 +120,7 @@ export class CreateItemDto {
   @IsDateString()
   dropEndsAt?: string | null;
 
-  /** Placeholder token (emoji:/color:) or an uploaded Asset's URL. */
+  /** Sprite token (part:/emoji:/color:) or an uploaded Asset's URL. */
   @IsString()
   @Length(1, 500)
   @Matches(SPRITE_REF, { message: SPRITE_REF_MESSAGE })

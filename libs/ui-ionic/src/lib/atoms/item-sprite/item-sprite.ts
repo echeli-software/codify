@@ -101,7 +101,10 @@ import { SPRITE_URL_RESOLVER } from './sprite-url-resolver.js';
   ],
 })
 export class ItemSprite {
-  /** `Item.spriteAssetId`: `emoji:…`, `color:…` or an uploaded Asset id. */
+  /**
+   * `Item.spriteAssetId`: `part:<key>` (app-drawn art), `emoji:…`,
+   * `color:…` or an uploaded Asset id.
+   */
   readonly token = input.required<string>();
   /** API-resolved image URL (`spriteUrl`); null/absent for inline tokens. */
   readonly url = input<string | null | undefined>(null);

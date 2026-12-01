@@ -21,7 +21,11 @@ export interface PreviewItem {
   name: string;
   slot: AvatarSlot;
   rarity?: ItemRarity;
-  /** Placeholder token ("emoji:🎩" / "color:#hex") — docs/08 §3. */
+  /**
+   * `Item.spriteAssetId`: "part:<key>" (app-drawn art, docs/08 §3a),
+   * "emoji:🐱" (PET/EMOTE), "color:#hex" (BACKGROUND/FRAME) or an uploaded
+   * Asset id — docs/08 §3.
+   */
   spriteAssetId: string;
   costCoins?: number;
   requiredLevel?: number;
