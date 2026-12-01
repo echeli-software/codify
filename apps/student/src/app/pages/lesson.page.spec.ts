@@ -19,7 +19,13 @@ import {
   type Lesson,
   type QuizAttemptResult,
 } from '@codify/api-client';
-import { RewardOrchestrator } from '@codify/gamification-engine';
+import { webcrypto } from 'node:crypto';
+import {
+  HapticsService,
+  RewardOrchestrator,
+  SoundService,
+} from '@codify/gamification-engine';
+import { quizAnswerHash } from '../offline/quiz-hash';
 import { OfflineSyncService } from '../offline/offline-sync.service';
 import { DownloadService } from '../offline/download.service';
 import { NetworkStatusService } from '../offline/network-status.service';
@@ -420,6 +426,256 @@ describe('LessonPage state machine', () => {
     syncPaywall.set({ lessonId: LESSON_ID, at: Date.now() });
     await flush(fixture);
     expect(page.state()).toBe('paywall');
+  });
+
+  describe('instant quiz checks (app vivo)', () => {
+    const SALT = 'salt-1';
+    const IDS = ['q1', 'q2', 'q3', 'q4'];
+    let hashes: {
+      algorithm: 'sha256';
+      salt: string;
+      hashes: Record<string, string>;
+    };
+    let playCue: jest.SpyInstance;
+    let impact: jest.SpyInstance;
+
+    const checkedLesson = (): Lesson => ({
+      ...quizLesson,
+      contentJson: {
+        type: 'doc',
+        version: 1,
+        content: IDS.map((id) => ({
+          type: 'quiz',
+          attrs: {
+            id,
+            question: `Q ${id}`,
+            kind: 'single',
+            options: [
+              { id: 'a', text: 'A' },
+              { id: 'b', text: 'B' },
+            ],
+          },
+        })),
+      },
+      quizAnswerHashes: hashes,
+    });
+
+    beforeAll(async () => {
+      // jsdom has no SubtleCrypto.
+      Object.defineProperty(globalThis, 'crypto', {
+        value: webcrypto,
+        configurable: true,
+      });
+      const h: Record<string, string> = {};
+      for (const id of IDS) h[id] = await quizAnswerHash(SALT, id, ['b']);
+      hashes = { algorithm: 'sha256', salt: SALT, hashes: h };
+    });
+
+    beforeEach(() => {
+      playCue = jest
+        .spyOn(TestBed.inject(SoundService), 'playCue')
+        .mockImplementation(() => undefined);
+      impact = jest
+        .spyOn(TestBed.inject(HapticsService), 'impact')
+        .mockResolvedValue(undefined);
+    });
+
+    afterEach(() => localStorage.clear());
+
+    async function answerAndCheck(
+      fixture: ComponentFixture<LessonPage>,
+      page: any,
+      id: string,
+      option: 'a' | 'b',
+    ): Promise<void> {
+      page.answers.update((a: Record<string, string[]>) => ({
+        ...a,
+        [id]: [option],
+      }));
+      await page.onQuizCheck(id);
+      await flush(fixture);
+    }
+
+    it('restores locked checks from storage on load', async () => {
+      localStorage.setItem(
+        `codify.quizChecks.${LESSON_ID}`,
+        JSON.stringify({
+          q2: { answer: ['a'], correct: false },
+          q1: { answer: ['b'], correct: true },
+          gone: { answer: ['x'], correct: true },
+        }),
+      );
+      lessons.detail.mockResolvedValue(checkedLesson());
+      const { fixture, page } = await create();
+      expect(page.checks()).toEqual({
+        q2: { answer: ['a'], correct: false },
+        q1: { answer: ['b'], correct: true },
+      });
+      expect(page.answers()).toEqual({ q2: ['a'], q1: ['b'] });
+      const el: HTMLElement = fixture.nativeElement;
+      const q1 = el.querySelector('#quiz-q1') as HTMLElement;
+      expect(q1.classList).toContain('cdf-quiz--checked-correct');
+      // Restored checks do not replay the pop / shake.
+      expect(q1.classList).not.toContain('cdf-quiz--check-anim');
+      expect(page.progress()).toBe(0.5);
+    });
+
+    it('Finish disabled until all checked', async () => {
+      lessons.detail.mockResolvedValue(checkedLesson());
+      const { fixture, page } = await create();
+      const el: HTMLElement = fixture.nativeElement;
+      const submit = () =>
+        el.querySelector('[data-testid=quiz-submit]') as HTMLElement;
+      expect(submit().textContent).toContain('Finish');
+      page.answers.set({ q1: ['b'], q2: ['b'], q3: ['b'], q4: ['b'] });
+      fixture.detectChanges();
+      // Answered is not enough — every question must be checked.
+      expect(page.canSubmitQuiz()).toBe(false);
+      for (const id of IDS.slice(0, 3)) await page.onQuizCheck(id);
+      await flush(fixture);
+      expect(page.canSubmitQuiz()).toBe(false);
+      expect(page.progress()).toBe(0.75);
+      await page.onQuizCheck('q4');
+      await flush(fixture);
+      expect(page.canSubmitQuiz()).toBe(true);
+      expect(page.progress()).toBe(1);
+
+      sync.submitQuiz.mockResolvedValue({
+        status: 'graded',
+        result: attempt(true),
+      });
+      playCue.mockClear();
+      await page.submitQuiz();
+      expect(playCue).toHaveBeenCalledWith('tap');
+      expect(sync.submitQuiz).toHaveBeenCalledWith(
+        LESSON_ID,
+        { q1: ['b'], q2: ['b'], q3: ['b'], q4: ['b'] },
+        expect.anything(),
+      );
+    });
+
+    it('wrong check plays wrong + medium haptic, correct plays correct + light', async () => {
+      lessons.detail.mockResolvedValue(checkedLesson());
+      const { fixture, page } = await create();
+      await answerAndCheck(fixture, page, 'q1', 'a');
+      expect(page.checks().q1).toEqual({ answer: ['a'], correct: false });
+      expect(playCue).toHaveBeenLastCalledWith('wrong');
+      expect(impact).toHaveBeenLastCalledWith('medium');
+      const q1 = fixture.nativeElement.querySelector('#quiz-q1') as HTMLElement;
+      expect(q1.classList).toContain('cdf-quiz--checked-wrong');
+      expect(q1.classList).toContain('cdf-quiz--check-anim');
+
+      await answerAndCheck(fixture, page, 'q2', 'b');
+      expect(page.checks().q2).toEqual({ answer: ['b'], correct: true });
+      expect(playCue).toHaveBeenLastCalledWith('correct');
+      expect(impact).toHaveBeenLastCalledWith('light');
+      expect(
+        JSON.parse(localStorage.getItem(`codify.quizChecks.${LESSON_ID}`)!),
+      ).toEqual({
+        q1: { answer: ['a'], correct: false },
+        q2: { answer: ['b'], correct: true },
+      });
+    });
+
+    it('third consecutive correct shows combo chip and plays combo', async () => {
+      lessons.detail.mockResolvedValue(checkedLesson());
+      const { fixture, page } = await create();
+      const el: HTMLElement = fixture.nativeElement;
+      // A wrong answer breaks the streak: 2, then 1 in a row.
+      await answerAndCheck(fixture, page, 'q1', 'b');
+      await answerAndCheck(fixture, page, 'q2', 'b');
+      await answerAndCheck(fixture, page, 'q3', 'a');
+      await answerAndCheck(fixture, page, 'q4', 'b');
+      expect(page.combo()).toBeNull();
+      expect(playCue).not.toHaveBeenCalledWith('combo');
+      expect(el.querySelector('[data-testid=quiz-combo]')).toBeNull();
+
+      // Fresh lesson state: three right in a row.
+      page.retryQuiz();
+      await answerAndCheck(fixture, page, 'q1', 'b');
+      await answerAndCheck(fixture, page, 'q2', 'b');
+      expect(page.combo()).toBeNull();
+      await answerAndCheck(fixture, page, 'q3', 'b');
+      expect(page.combo()).toBe(3);
+      expect(playCue).toHaveBeenCalledWith('combo');
+      expect(
+        el.querySelector('[data-testid=quiz-combo]')?.textContent,
+      ).toContain('3 in a row!');
+    });
+
+    it('retry clears checks and storage; pass clears storage', async () => {
+      const key = `codify.quizChecks.${LESSON_ID}`;
+      lessons.detail.mockResolvedValue(checkedLesson());
+      const { fixture, page } = await create();
+      for (const id of IDS) await answerAndCheck(fixture, page, id, 'a');
+      expect(localStorage.getItem(key)).not.toBeNull();
+
+      sync.submitQuiz.mockResolvedValue({
+        status: 'graded',
+        result: attempt(false),
+      });
+      await page.submitQuiz();
+      await flush(fixture);
+      expect(page.quizResult()?.passed).toBe(false);
+      page.retryQuiz();
+      expect(page.checks()).toEqual({});
+      expect(page.answers()).toEqual({});
+      expect(localStorage.getItem(key)).toBeNull();
+
+      for (const id of IDS) await answerAndCheck(fixture, page, id, 'b');
+      expect(localStorage.getItem(key)).not.toBeNull();
+      sync.submitQuiz.mockResolvedValue({
+        status: 'graded',
+        result: attempt(true),
+      });
+      await page.submitQuiz();
+      await flush(fixture);
+      expect(page.quizResult()?.passed).toBe(true);
+      expect(localStorage.getItem(key)).toBeNull();
+    });
+
+    it('offline bundle hashes are used when the lesson came from the bundle', async () => {
+      online.set(false);
+      const l = checkedLesson();
+      downloads.getLessonBundle.mockResolvedValue({
+        lessonId: LESSON_ID,
+        courseId: 'c1',
+        title: l.title,
+        type: 'QUIZ',
+        isFree: true,
+        baseXp: 20,
+        baseCoins: 5,
+        contentJson: l.contentJson,
+        sizeBytes: 10,
+        quizAnswerHashes: hashes,
+      });
+      const { fixture, page } = await create();
+      expect(page.fromCache()).toBe(true);
+      await answerAndCheck(fixture, page, 'q1', 'b');
+      expect(page.checks().q1).toEqual({ answer: ['b'], correct: true });
+      await answerAndCheck(fixture, page, 'q2', 'a');
+      expect(page.checks().q2).toEqual({ answer: ['a'], correct: false });
+    });
+
+    it('reading lessons track the scroll ratio', async () => {
+      lessons.detail.mockResolvedValue({
+        ...quizLesson,
+        type: 'READING',
+        contentJson: {
+          type: 'doc',
+          version: 1,
+          content: [{ type: 'paragraph' }],
+        },
+      });
+      const { page } = await create();
+      expect(page.progress()).toBe(0);
+      page.readScrollRatio({
+        scrollTop: 300,
+        scrollHeight: 1000,
+        clientHeight: 400,
+      });
+      expect(page.progress()).toBe(0.5);
+    });
   });
 
   describe('player chrome (docs/05 Lesson player)', () => {

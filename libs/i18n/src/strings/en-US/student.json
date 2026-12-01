@@ -374,7 +374,10 @@
         "passed": "You scored {score}% — passed!",
         "failed": "You scored {score}%. Review the feedback and try again.",
         "retry": "Try again",
-        "queued": "Answers saved offline — they'll be graded when you're back online."
+        "queued": "Answers saved offline — they'll be graded when you're back online.",
+        "finish": "Finish",
+        "checkAll": "Check every question to finish.",
+        "combo": "{count} in a row!"
       },
       "paywall": {
         "title": "This lesson is part of a plan",
@@ -399,6 +402,7 @@
         "title": "Couldn't open this lesson"
       },
       "outline": "Module outline",
+      "progress": "Lesson progress",
       "outlineDone": "Completed",
       "outlineTodo": "Not completed",
       "willSyncEstimated": "Estimated — final coins applied when synced.",

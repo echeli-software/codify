@@ -132,5 +132,7 @@ export function lessonFromBundle(c: DownloadedLesson): Lesson {
     contentJson: c.contentJson,
     createdAt: '',
     updatedAt: c.updatedAt ?? '',
+    // Instant per-question checks work offline from the bundle's hashes.
+    ...(c.quizAnswerHashes ? { quizAnswerHashes: c.quizAnswerHashes } : {}),
   };
 }

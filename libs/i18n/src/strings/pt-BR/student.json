@@ -374,7 +374,10 @@
         "passed": "Você acertou {score}% — aprovado!",
         "failed": "Você acertou {score}%. Veja o feedback e tente de novo.",
         "retry": "Tentar de novo",
-        "queued": "Respostas salvas offline — serão corrigidas quando você voltar a ficar online."
+        "queued": "Respostas salvas offline — serão corrigidas quando você voltar a ficar online.",
+        "finish": "Concluir",
+        "checkAll": "Confira todas as perguntas para concluir.",
+        "combo": "{count} seguidas!"
       },
       "paywall": {
         "title": "Esta lição faz parte de um plano",
@@ -399,6 +402,7 @@
         "title": "Não foi possível abrir esta lição"
       },
       "outline": "Roteiro do módulo",
+      "progress": "Progresso da lição",
       "outlineDone": "Concluída",
       "outlineTodo": "Não concluída",
       "willSyncEstimated": "Estimativa — as moedas finais entram ao sincronizar.",

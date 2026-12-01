@@ -2,9 +2,13 @@ import { NgTemplateOutlet } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
+  afterNextRender,
   computed,
+  effect,
   inject,
   input,
+  signal,
+  untracked,
 } from '@angular/core';
 import { DomSanitizer } from '@angular/platform-browser';
 import { TranslatePipe } from '@codify/i18n';
@@ -41,6 +45,7 @@ let nextId = 0;
       [class.cdf-quiz--checked]="!!check()"
       [class.cdf-quiz--checked-correct]="check()?.correct === true"
       [class.cdf-quiz--checked-wrong]="check()?.correct === false"
+      [class.cdf-quiz--check-anim]="animateCheck()"
       [id]="'quiz-' + q.id"
       [attr.aria-describedby]="
         uid + '-hint' + (r || check() ? ' ' + uid + '-feedback' : '')
@@ -158,12 +163,27 @@ export class LessonQuiz {
   protected readonly check = computed(
     () => this.ctx.checks()[this.quiz().id] ?? null,
   );
+  /**
+   * Pop / shake only for a check made while this block is on screen — a
+   * check already present at first render (restored from storage, or the
+   * block re-created) shows its state without replaying the animation.
+   */
+  protected readonly animateCheck = signal(false);
   protected readonly canCheck = computed(
     () =>
       this.ctx.checkEnabled() &&
       !this.ctx.disabled() &&
       this.selected().length > 0,
   );
+
+  constructor() {
+    let rendered = false;
+    afterNextRender(() => (rendered = true));
+    effect(() => {
+      const checked = this.check() !== null;
+      untracked(() => this.animateCheck.set(rendered && checked));
+    });
+  }
 
   protected onCheck(): void {
     this.ctx.requestCheck(this.quiz().id);

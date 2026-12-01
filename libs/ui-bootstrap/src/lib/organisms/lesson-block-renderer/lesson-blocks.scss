@@ -23,11 +23,18 @@
 
   &--checked-correct {
     border-color: var(--cdf-color-success);
-    animation: cdf-quiz-pop 200ms var(--cdf-motion-easing-standard);
   }
 
   &--checked-wrong {
     border-color: var(--cdf-color-danger);
+  }
+
+  // Only checks made in this session animate (restored ones stay still).
+  &.cdf-quiz--check-anim.cdf-quiz--checked-correct {
+    animation: cdf-quiz-pop 200ms var(--cdf-motion-easing-standard);
+  }
+
+  &.cdf-quiz--check-anim.cdf-quiz--checked-wrong {
     animation: cdf-quiz-shake 300ms var(--cdf-motion-easing-standard);
   }
 

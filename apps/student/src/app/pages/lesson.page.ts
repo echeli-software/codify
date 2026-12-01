@@ -38,9 +38,11 @@ import {
 } from '@codify/ui-bootstrap';
 import type { LessonDoc, QuizAnswers } from '@codify/lesson-schema';
 import {
+  HapticsService,
   MotionAndSoundService,
   RewardOrchestrator,
   SoundService,
+  confettiBurst,
 } from '@codify/gamification-engine';
 import { I18nService, TranslatePipe } from '@codify/i18n';
 import {
@@ -105,6 +107,21 @@ import {
   type TextSizeId,
 } from './lesson/lesson-nav.js';
 import type { ConfirmsExit } from './lesson/lesson-exit.guard.js';
+import {
+  QuizCheckStore,
+  checkQuiz,
+  comboCount,
+  type QuizChecks,
+} from './lesson/quiz-checks.js';
+import {
+  COMBO_CHIP_MS,
+  COMBO_CONFETTI,
+  COMBO_MIN,
+  lockedAnswers,
+  restoreChecks,
+  scrollRatio,
+} from './lesson/lesson-quiz-flow.js';
+import { LessonProgress } from './lesson/lesson-progress.component.js';
 import { ShellBreadcrumbs } from '../components/shell-breadcrumbs.service.js';
 import { PromoBadge } from '../components/promotions/promo-badge.component.js';
 
@@ -169,6 +186,7 @@ interface Neighbour {
     LessonAiPromptComponent,
     LessonScenarioComponent,
     LessonOutline,
+    LessonProgress,
     TranslatePipe,
   ],
   template: `
@@ -208,9 +226,32 @@ interface Neighbour {
           </button>
         </ion-buttons>
       </ion-toolbar>
+      @if (state() === 'ready') {
+        <cdf-lesson-progress
+          data-testid="lesson-progress"
+          [value]="progress()"
+          [pulse]="progressPulse()"
+        />
+      }
     </ion-header>
 
-    <ion-content class="ion-padding">
+    <ion-content
+      class="ion-padding"
+      [scrollEvents]="state() === 'ready' && !isQuiz()"
+      (ionScroll)="onScroll($event)"
+    >
+      @if (combo(); as n) {
+        <div
+          slot="fixed"
+          class="lp__combo"
+          [class.lp__combo--still]="motion.reducedMotion()"
+          role="status"
+          data-testid="quiz-combo"
+        >
+          <cdf-icon name="flame" size="sm" />
+          {{ 'student.lesson.quiz.combo' | translate: { count: n } }}
+        </div>
+      }
       <div class="lp-layout" [class.lp-layout--rail]="outline().length > 0">
         @if (outline().length > 0) {
           <aside class="lp-rail" data-testid="lesson-rail">
@@ -340,6 +381,9 @@ interface Neighbour {
                         [(quizAnswers)]="answers"
                         [quizResult]="quizResult()"
                         [interactionDisabled]="submittingQuiz()"
+                        [checkEnabled]="checkEnabled()"
+                        [quizChecks]="checks()"
+                        (quizCheck)="onQuizCheck($event)"
                       >
                         <ng-template cdfLessonRef let-ref>
                           @switch (ref.kind) {
@@ -575,11 +619,19 @@ interface Neighbour {
                   (buttonClick)="submitQuiz($event)"
                   data-testid="quiz-submit"
                 >
-                  {{ 'student.lesson.quiz.submit' | translate }}
+                  {{
+                    (instantChecks()
+                      ? 'student.lesson.quiz.finish'
+                      : 'student.lesson.quiz.submit'
+                    ) | translate
+                  }}
                 </cdf-app-button>
                 @if (!canSubmitQuiz()) {
                   <small class="lp__hint">{{
-                    'student.lesson.quiz.answerAll' | translate
+                    (instantChecks()
+                      ? 'student.lesson.quiz.checkAll'
+                      : 'student.lesson.quiz.answerAll'
+                    ) | translate
                   }}</small>
                 }
               }
@@ -797,6 +849,37 @@ interface Neighbour {
         color: var(--cdf-color-text-muted);
         font-size: var(--cdf-font-size-xs);
       }
+      .lp__combo {
+        position: absolute;
+        top: var(--cdf-space-3);
+        left: 50%;
+        transform: translateX(-50%);
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 6px 14px;
+        border-radius: 999px;
+        background: var(--cdf-color-primary);
+        color: var(--cdf-color-on-primary, #fff);
+        font-weight: 700;
+        box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18);
+        pointer-events: none;
+        animation: lp-combo-in 240ms cubic-bezier(0.3, 0, 0, 1);
+      }
+      @keyframes lp-combo-in {
+        from {
+          opacity: 0;
+          transform: translate(-50%, 8px);
+        }
+      }
+      .lp__combo--still {
+        animation: none;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .lp__combo {
+          animation: none;
+        }
+      }
     `,
   ],
 })
@@ -816,6 +899,8 @@ export class LessonPage implements ConfirmsExit {
   protected readonly downloads = inject(DownloadService);
   protected readonly sound = inject(SoundService);
   protected readonly motion = inject(MotionAndSoundService);
+  private readonly haptics = inject(HapticsService);
+  private readonly checkStore = new QuizCheckStore();
 
   protected readonly textScales = TEXT_SCALES;
   protected readonly textSize = signal<TextSizeId>(readTextSize());
@@ -855,6 +940,17 @@ export class LessonPage implements ConfirmsExit {
   protected readonly quizQueued = signal(false);
   protected readonly submittingQuiz = signal(false);
   protected readonly attempts = signal(0);
+  /** Instant per-question checks (locked answers), persisted per lesson. */
+  protected readonly checks = signal<QuizChecks>({});
+  /** Quiz ids in the order they were checked (for the combo streak). */
+  private checkOrder: string[] = [];
+  private readonly checking = new Set<string>();
+  /** "N in a row!" chip, shown for `COMBO_CHIP_MS`. */
+  protected readonly combo = signal<number | null>(null);
+  private comboTimer: ReturnType<typeof setTimeout> | undefined;
+  protected readonly progressPulse = signal(0);
+  private readonly scrollProgress = signal(0);
+  private scrollRaf = 0;
   protected readonly next = signal<Neighbour | null>(null);
   protected readonly position = signal<{ index: number; total: number } | null>(
     null,
@@ -889,10 +985,34 @@ export class LessonPage implements ConfirmsExit {
         return null;
     }
   });
-  protected readonly canSubmitQuiz = computed(
+  /** Quiz lessons served with answer hashes get per-question checks. */
+  protected readonly instantChecks = computed(
     () =>
-      !this.submittingQuiz() && allQuizzesAnswered(this.doc(), this.answers()),
+      this.isQuiz() &&
+      !!this.lesson()?.quizAnswerHashes &&
+      typeof globalThis.crypto?.subtle?.digest === 'function',
   );
+  protected readonly checkEnabled = computed(
+    () => this.instantChecks() && !this.quizResult() && !this.quizQueued(),
+  );
+  /** Finish: every quiz checked (or, without hashes, answered). */
+  protected readonly canSubmitQuiz = computed(() => {
+    if (this.submittingQuiz()) return false;
+    if (!this.instantChecks())
+      return allQuizzesAnswered(this.doc(), this.answers());
+    const checks = this.checks();
+    return quizIds(this.doc()).every((id) => !!checks[id]);
+  });
+  /** Quiz: questions checked (or answered) / total; else scroll ratio. */
+  protected readonly progress = computed(() => {
+    if (this.completion()) return 1;
+    const ids = quizIds(this.doc());
+    if (ids.length === 0) return this.scrollProgress();
+    const done = this.instantChecks()
+      ? ids.filter((id) => !!this.checks()[id]).length
+      : ids.filter((id) => (this.answers()[id]?.length ?? 0) > 0).length;
+    return done / ids.length;
+  });
   protected readonly quizFeedback = computed<{
     passed: boolean;
     key: string;
@@ -1021,18 +1141,24 @@ export class LessonPage implements ConfirmsExit {
 
     inject(DestroyRef).onDestroy(() => {
       this.trackAbandon();
+      clearTimeout(this.comboTimer);
+      if (this.scrollRaf) cancelAnimationFrame(this.scrollRaf);
       if (typeof window !== 'undefined')
         window.removeEventListener('beforeunload', onUnload);
       this.exitResolver?.(true);
     });
   }
 
-  /** Quiz answers given but not submitted, nothing completed yet. */
+  /** Quiz answers given but not checked / submitted, nothing completed yet. */
   protected hasUnsaved(): boolean {
     if (this.state() !== 'ready' || this.completion()) return false;
     if (this.quizResult() || this.quizQueued() || this.submittingQuiz())
       return false;
-    return Object.values(this.answers()).some((a) => (a?.length ?? 0) > 0);
+    const checks = this.checks();
+    // Checked answers are persisted (QuizCheckStore), so they are not lost.
+    return Object.entries(this.answers()).some(
+      ([id, a]) => (a?.length ?? 0) > 0 && !checks[id],
+    );
   }
 
   /** CanDeactivate (lessonExitGuard): confirm before dropping answers. */
@@ -1074,6 +1200,8 @@ export class LessonPage implements ConfirmsExit {
     this.quizResult.set(null);
     this.quizQueued.set(false);
     this.attempts.set(0);
+    this.resetChecks();
+    this.scrollProgress.set(0);
     this.next.set(null);
     this.position.set(null);
     this.courseSlug.set(null);
@@ -1153,6 +1281,7 @@ export class LessonPage implements ConfirmsExit {
   private show(lesson: Lesson, fromCache: boolean): void {
     this.lesson.set(lesson);
     this.fromCache.set(fromCache);
+    this.hydrateChecks(lesson);
     this.state.set('ready');
     void this.downloads.markRead(lesson.courseId);
     // docs/16 §7: an offline open is reported once the device syncs.
@@ -1258,11 +1387,12 @@ export class LessonPage implements ConfirmsExit {
     const l = this.lesson();
     if (!l || !this.canSubmitQuiz()) return;
     const sourceEl = (ev?.currentTarget as HTMLElement | null) ?? null;
+    this.sound.playCue('tap');
     this.submittingQuiz.set(true);
     try {
       const outcome: QuizSubmitOutcome = await this.sync.submitQuiz(
         l.id,
-        this.answers(),
+        this.instantChecks() ? lockedAnswers(this.checks()) : this.answers(),
         { title: l.title, estimate: { xp: l.baseXp, coins: l.baseCoins } },
       );
       this.attempts.update((n) => n + 1);
@@ -1294,6 +1424,8 @@ export class LessonPage implements ConfirmsExit {
   ): void {
     this.quizQueued.set(false);
     this.quizResult.set(toQuizView(result));
+    const lessonId = this.lesson()?.id;
+    if (result.passed && lessonId) this.checkStore.clear(lessonId);
     if (!result.passed || !result.completion) return;
     const c = result.completion;
     this.completion.set({
@@ -1312,6 +1444,98 @@ export class LessonPage implements ConfirmsExit {
   protected retryQuiz(): void {
     this.quizResult.set(null);
     this.answers.set({});
+    this.resetChecks();
+    const l = this.lesson();
+    if (l) this.checkStore.clear(l.id);
+  }
+
+  /** Instant check of one question against the lesson's answer hashes. */
+  protected async onQuizCheck(quizId: string): Promise<void> {
+    const l = this.lesson();
+    const hashes = l?.quizAnswerHashes;
+    const answer = [...(this.answers()[quizId] ?? [])];
+    if (!l || !hashes || !this.checkEnabled() || answer.length === 0) return;
+    if (this.checks()[quizId] || this.checking.has(quizId)) return;
+    this.checking.add(quizId);
+    let correct: boolean;
+    try {
+      correct = await checkQuiz(hashes, quizId, answer);
+    } catch {
+      return;
+    } finally {
+      this.checking.delete(quizId);
+    }
+    if (this.lesson() !== l || this.checks()[quizId] || !this.checkEnabled())
+      return;
+    const checks = { ...this.checks(), [quizId]: { answer, correct } };
+    this.checks.set(checks);
+    this.checkOrder = [...this.checkOrder, quizId];
+    this.checkStore.save(l.id, checks);
+    this.progressPulse.update((n) => n + 1);
+    this.sound.playCue(correct ? 'correct' : 'wrong');
+    void this.haptics.impact(correct ? 'light' : 'medium');
+    const streak = comboCount(this.checkOrder, checks);
+    if (streak >= COMBO_MIN) this.showCombo(streak, quizId);
+  }
+
+  private showCombo(count: number, quizId: string): void {
+    this.combo.set(count);
+    clearTimeout(this.comboTimer);
+    this.comboTimer = setTimeout(() => this.combo.set(null), COMBO_CHIP_MS);
+    this.sound.playCue('combo');
+    if (this.motion.reducedMotion() || typeof document === 'undefined') return;
+    const block = document.getElementById(`quiz-${quizId}`);
+    if (!block) return;
+    const r = block.getBoundingClientRect();
+    void confettiBurst({
+      x: r.left + r.width / 2,
+      y: r.top + r.height / 2,
+      count: COMBO_CONFETTI,
+    });
+  }
+
+  /** Locked checks saved for this lesson (answers stay locked on reload). */
+  private hydrateChecks(lesson: Lesson): void {
+    if (!lesson.quizAnswerHashes) return;
+    const ids = quizIds(lesson.contentJson as LessonDoc | null);
+    if (ids.length === 0) return;
+    const restored = restoreChecks(this.checkStore.load(lesson.id), ids);
+    this.checks.set(restored.checks);
+    this.checkOrder = restored.order;
+    this.answers.set(restored.answers);
+  }
+
+  private resetChecks(): void {
+    this.checks.set({});
+    this.checkOrder = [];
+    this.checking.clear();
+    clearTimeout(this.comboTimer);
+    this.combo.set(null);
+  }
+
+  // ─── Progress ──────────────────────────────────────────────────────────
+
+  /** Non-quiz lessons: progress follows the scroll (rAF-throttled). */
+  protected onScroll(ev: Event): void {
+    if (this.scrollRaf || typeof requestAnimationFrame === 'undefined') return;
+    const content = ev.target as {
+      getScrollElement?: () => Promise<HTMLElement>;
+    } | null;
+    this.scrollRaf = requestAnimationFrame(() => {
+      this.scrollRaf = 0;
+      void content
+        ?.getScrollElement?.()
+        .then((el) => this.readScrollRatio(el))
+        .catch(() => undefined);
+    });
+  }
+
+  protected readScrollRatio(el: {
+    scrollTop: number;
+    scrollHeight: number;
+    clientHeight: number;
+  }): void {
+    this.scrollProgress.set(scrollRatio(el));
   }
 
   // ─── Reading lessons ───────────────────────────────────────────────────
