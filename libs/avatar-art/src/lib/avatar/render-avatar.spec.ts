@@ -176,9 +176,86 @@ describe('renderAvatarSvg', () => {
     );
   });
 
+  it('head may overflow its box downward (long hair falls over the shoulders)', () => {
+    const svg = renderAvatarSvg({ ...cfg, hair: 'long06' }, {}, opts);
+    const tag = svg.slice(
+      svg.lastIndexOf('<svg ', svg.indexOf(HEAD)),
+      svg.indexOf(HEAD),
+    );
+    expect(tag).toContain('overflow="visible"');
+    // DiceBear's own viewBox mask would clip it square again.
+    expect(head(svg)).not.toMatch(/mask="url\(#[^)]*viewboxMask\)"/);
+  });
+
+  it("svgFront draws a part's front markup after the bust and TOP, before HELD", () => {
+    registerAvatarParts({
+      'test.pack': {
+        layer: 'back',
+        svg: () =>
+          `<rect data-t="pack" x="60" y="120" width="136" height="100"/>`,
+        svgFront: () => `<path data-t="strap" d="M80 190v60"/>`,
+      },
+    });
+    const svg = renderAvatarSvg(
+      cfg,
+      {
+        BACK: { spriteAssetId: 'part:test.pack' },
+        TOP: { spriteAssetId: 'part:test.layer' },
+        HELD: { spriteAssetId: 'held-asset', imageUrl: 'https://x/held.png' },
+      },
+      opts,
+    );
+    const at = [
+      'data-t="pack"',
+      'data-layer="bust"',
+      'data-t="top"',
+      'data-t="strap"',
+      'https://x/held.png',
+      'data-layer="hand"',
+    ].map((m) => svg.indexOf(m));
+    expect(at.every((i) => i >= 0)).toBe(true);
+    expect([...at].sort((x, y) => x - y)).toEqual(at);
+    expect(count(svg, 'data-t="strap"')).toBe(1);
+  });
+
+  it('every medieval + futuristic key has art and renders', () => {
+    const keys = Object.entries(AVATAR_PARTS)
+      .filter(
+        ([, p]) => p.collection === 'medieval' || p.collection === 'futuristic',
+      )
+      .map(([key]) => key);
+    expect(keys).toHaveLength(16);
+    const bare = renderAvatarSvg(cfg, {}, opts);
+    for (const key of keys) {
+      expect(Object.hasOwn(AVATAR_PART_ART, key)).toBe(true);
+      const slot = AVATAR_PARTS[key].slot;
+      const svg = renderAvatarSvg(
+        cfg,
+        { [slot]: { spriteAssetId: `part:${key}` } },
+        opts,
+      );
+      // Art drawn outside the head (a HAIR part shrinks the head itself).
+      expect(svg.length - head(svg).length).toBeGreaterThan(
+        bare.length - head(bare).length,
+      );
+      expect(svg).not.toMatch(/<text\b/); // art rule: no text
+      expect(count(svg, HEAD)).toBe(1);
+    }
+    expect(AVATAR_PART_ART['glasses.visor'].hidesGlasses).toBe(true);
+    // hair.neon replaces the DiceBear hair (it is a HAIR item).
+    const neon = renderAvatarSvg(
+      cfg,
+      { HAIR: { spriteAssetId: 'part:hair.neon' } },
+      opts,
+    );
+    expect(head(neon)).not.toBe(head(bare));
+  });
+
   it('every basics + rewards key in AVATAR_PARTS has art and renders', () => {
     const keys = Object.entries(AVATAR_PARTS)
-      .filter(([, p]) => p.collection === 'basics' || p.collection === 'rewards')
+      .filter(
+        ([, p]) => p.collection === 'basics' || p.collection === 'rewards',
+      )
       .map(([key]) => key);
     expect(keys).toContain('hat.blaze');
     for (const key of keys) {

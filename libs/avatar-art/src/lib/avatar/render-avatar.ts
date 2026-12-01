@@ -3,7 +3,8 @@
  * a DiceBear Adventurer head on the drawn bust, with item part layers.
  * Pure (no Angular, no DOM), so it runs in tests and could run on a server.
  *
- * Order: BACKGROUND · `back` · bust · `body` (TOP) · `head-back` · head ·
+ * Order: BACKGROUND · `back` · bust · `body` (TOP) · parts' `svgFront` ·
+ * `head-back` · head ·
  * `head-front` (HAIR, GLASSES, HAT) · `front` (ACCESSORY, HELD + hand) ·
  * FRAME · EMOTE. A part's own `layer` decides where it goes; uploaded
  * images use their slot's default layer.
@@ -123,6 +124,8 @@ interface Resolved {
   slot: LayerSlot;
   layer: AvatarPartLayer;
   markup: string;
+  /** The part's `svgFront` markup, drawn after the `body` layer. */
+  front?: string;
   def: AvatarPartDef | null;
   rarity?: string;
 }
@@ -139,7 +142,13 @@ function resolveLayer(
   if (id.startsWith('part:')) {
     const def = partDef(id, slot);
     return def
-      ? { ...base, layer: def.layer, markup: def.svg(kit), def }
+      ? {
+          ...base,
+          layer: def.layer,
+          markup: def.svg(kit),
+          front: def.svgFront?.(kit),
+          def,
+        }
       : null;
   }
   if (id.startsWith('color:')) {
@@ -186,7 +195,11 @@ function emoteSvg(item: AvatarEquippedArt[string]): string {
     : '';
 }
 
-/** The DiceBear Adventurer head, nested at `headBox`, ids prefixed. */
+/**
+ * The DiceBear Adventurer head, nested at `headBox`, ids prefixed. It may
+ * overflow the box (no viewBox mask, `overflow="visible"`), so long hair
+ * falls over the shoulders instead of being cut off square.
+ */
 function headSvg(
   c: AvatarConfig,
   opts: { noHair: boolean; noGlasses: boolean },
@@ -209,10 +222,12 @@ function headSvg(
     features: c.features as never[],
     featuresProbability: c.features.length ? 100 : 0,
   }).toString();
-  return prefixIds(svg, prefix).replace(
-    /^<svg /,
-    `<svg x="${HB.x}" y="${HB.y}" width="${HB.w}" height="${HB.h}" `,
-  );
+  return prefixIds(svg, prefix)
+    .replace(
+      /^<svg /,
+      `<svg x="${HB.x}" y="${HB.y}" width="${HB.w}" height="${HB.h}" overflow="visible" `,
+    )
+    .replace(/ mask="url\(#[^)]*viewboxMask\)"/, '');
 }
 
 /**
@@ -242,8 +257,8 @@ export function renderAvatarSvg(
   const noGlasses = has('GLASSES') || layers.some((l) => l.def?.hidesGlasses);
 
   const glows = new Set<string>();
-  const draw = (l: Resolved): string => {
-    const inner = prefixIds(l.markup, `${p}-${l.slot.toLowerCase()}-`);
+  const draw = (l: Resolved, markup = l.markup, tag = ''): string => {
+    const inner = prefixIds(markup, `${p}-${l.slot.toLowerCase()}-${tag}`);
     if (!l.rarity || !GLOWING[l.rarity]) return inner;
     glows.add(l.rarity);
     return `<g filter="url(#${p}-glow-${l.rarity})">${inner}</g>`;
@@ -251,7 +266,7 @@ export function renderAvatarSvg(
   const inLayer = (layer: AvatarPartLayer) =>
     layers
       .filter((l) => l.layer === layer)
-      .map(draw)
+      .map((l) => draw(l))
       .join('');
 
   const body: string[] = [];
@@ -260,6 +275,8 @@ export function renderAvatarSvg(
     if (layer === 'head-front')
       body.push(headSvg(c, { noHair, noGlasses }, `${p}-h-`));
     body.push(inLayer(layer));
+    if (layer === 'body')
+      for (const l of layers) if (l.front) body.push(draw(l, l.front, 'f-'));
   }
   if (has('HELD')) body.push(handSvg(c.skinColor));
   body.push(frameSvg(equipped['FRAME']), emoteSvg(equipped['EMOTE']));

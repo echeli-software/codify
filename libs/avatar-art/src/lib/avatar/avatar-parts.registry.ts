@@ -6,6 +6,8 @@
  */
 import type { AVATAR_ANCHORS } from './avatar-anchors.js';
 import { BASICS_PARTS } from './parts/basics.js';
+import { FUTURISTIC_PARTS } from './parts/futuristic.js';
+import { MEDIEVAL_PARTS } from './parts/medieval.js';
 import { REWARDS_PARTS } from './parts/rewards.js';
 
 /** Composite layer a part is drawn in (see `renderAvatarSvg`). */
@@ -36,6 +38,11 @@ export interface AvatarPartDef {
   hidesGlasses?: boolean;
   /** SVG markup in 256×256 canvas coordinates. */
   svg: (k: PartKit) => string;
+  /**
+   * Optional markup drawn in front of the bust and TOP (before the head and
+   * HELD), e.g. a BACK part's straps or clasp.
+   */
+  svgFront?: (k: PartKit) => string;
 }
 
 const registry: Record<string, AvatarPartDef> = {};
@@ -56,3 +63,5 @@ export function registerAvatarParts(
 
 registerAvatarParts(BASICS_PARTS);
 registerAvatarParts(REWARDS_PARTS);
+registerAvatarParts(MEDIEVAL_PARTS);
+registerAvatarParts(FUTURISTIC_PARTS);

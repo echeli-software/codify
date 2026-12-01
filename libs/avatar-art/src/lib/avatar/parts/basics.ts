@@ -176,6 +176,18 @@ function backpack(k: PartKit): string {
   );
 }
 
+/** Backpack straps over the shoulders (drawn in front of the bust). */
+function backpackStraps(k: PartKit): string {
+  const c = '#2e9e6b';
+  const cx = k.anchors.chin[0];
+  const strap = (x1: number, x2: number) =>
+    `<path d="M${x1 - 6} ${NECK_BASE_Y + 1}H${x1 + 6}L${x2 + 6} 258H${x2 - 6}Z" fill="${k.shade(c)}" ${ol(k)}/>` +
+    `<rect x="${x2 - 7}" y="226" width="14" height="8" rx="2" fill="#f2b134" ${ol(k, 1.6)}/>`;
+  return (
+    strap(cx - NECK_HALF - 16, cx - 42) + strap(cx + NECK_HALF + 16, cx + 42)
+  );
+}
+
 /** Sky: flat blue, a sun, two clouds and a hill line. */
 function sky(k: PartKit): string {
   const cloud = (x: number, y: number, s: number) =>
@@ -205,6 +217,6 @@ export const BASICS_PARTS: Record<string, AvatarPartDef> = {
     svg: roundGlasses,
   },
   'held.mug': { layer: 'front', svg: mug },
-  'back.backpack': { layer: 'back', svg: backpack },
+  'back.backpack': { layer: 'back', svg: backpack, svgFront: backpackStraps },
   'background.sky': { layer: 'background', svg: sky },
 };

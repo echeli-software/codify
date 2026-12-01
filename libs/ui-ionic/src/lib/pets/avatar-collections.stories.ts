@@ -11,8 +11,9 @@ import { DEFAULT_AVATAR_CONFIG, type AvatarConfig } from '@codify/ui-core';
 
 /**
  * Contact sheet of every registered avatar part (`part:<key>`), each on
- * three bases: short, long and big curly hair, so hats, glasses and tops
- * can be checked for alignment at a glance. A key's prefix names its slot
+ * four bases: short, long, big curly and very long hair (falling over the
+ * shoulders), so hats, glasses, tops and straps can be checked for
+ * alignment at a glance. A key's prefix names its slot
  * (`hat.cap` → HAT), as in `AVATAR_PARTS`.
  */
 const CONFIGS: AvatarConfig[] = [
@@ -36,6 +37,15 @@ const CONFIGS: AvatarConfig[] = [
     eyes: 'variant24',
     mouth: 'variant20',
   },
+  {
+    ...DEFAULT_AVATAR_CONFIG,
+    seed: 'very-long',
+    hair: 'long06',
+    hairColor: '#b8432f',
+    skinColor: '#fbe4d5',
+    shirtColor: '#22c55e',
+    eyes: 'variant05',
+  },
 ];
 
 interface Row {
@@ -47,7 +57,9 @@ interface Row {
   selector: 'sb-avatar-collections',
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div style="display:flex; flex-direction:column; gap:8px; font:12px sans-serif">
+    <div
+      style="display:flex; flex-direction:column; gap:8px; font:12px sans-serif"
+    >
       @for (row of rows(); track row.key) {
         <div style="display:flex; align-items:center; gap:8px">
           <div style="width:140px">
