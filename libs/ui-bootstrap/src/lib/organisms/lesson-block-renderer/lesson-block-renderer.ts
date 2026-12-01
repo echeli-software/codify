@@ -64,7 +64,14 @@ export class LessonBlockRenderer {
   /** Disable all interactive blocks (e.g. while submitting / offline). */
   readonly interactionDisabled = input(false);
 
+  /** Show a per-question Check button once a question is answered. */
+  readonly checkEnabled = input(false);
+  /** Per-question check outcomes (`{ [quizId]: { correct } }`); locks them. */
+  readonly quizChecks = input<Record<string, { correct: boolean }>>({});
+
   readonly refActivate = output<LessonRefActivation>();
+  /** Emits the quiz id when the student presses Check. */
+  readonly quizCheck = output<string>();
 
   private readonly hostEl = inject(ElementRef<HTMLElement>);
   private readonly refSlot = contentChild(LessonRefSlot);
@@ -79,6 +86,9 @@ export class LessonBlockRenderer {
     ctx.answers = this.quizAnswers;
     ctx.result = this.quizResult;
     ctx.disabled = this.interactionDisabled;
+    ctx.checkEnabled = this.checkEnabled;
+    ctx.checks = this.quizChecks;
+    ctx.requestCheck = (quizId) => this.quizCheck.emit(quizId);
     ctx.refTemplate = computed(() => this.refSlot()?.template ?? null);
     ctx.setAnswer = (quizId, optionIds) =>
       this.quizAnswers.update((a) => ({ ...a, [quizId]: optionIds }));

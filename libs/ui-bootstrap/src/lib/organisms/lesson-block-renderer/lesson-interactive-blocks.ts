@@ -38,9 +38,12 @@ let nextId = 0;
       class="cdf-quiz"
       [class.cdf-quiz--correct]="r?.correct === true"
       [class.cdf-quiz--incorrect]="r?.correct === false"
+      [class.cdf-quiz--checked]="!!check()"
+      [class.cdf-quiz--checked-correct]="check()?.correct === true"
+      [class.cdf-quiz--checked-wrong]="check()?.correct === false"
       [id]="'quiz-' + q.id"
       [attr.aria-describedby]="
-        uid + '-hint' + (r ? ' ' + uid + '-feedback' : '')
+        uid + '-hint' + (r || check() ? ' ' + uid + '-feedback' : '')
       "
     >
       <legend class="cdf-quiz__question">{{ q.question }}</legend>
@@ -101,6 +104,21 @@ let nextId = 0;
           }
         </ul>
       }
+      @if (!r && !check() && canCheck()) {
+        <button type="button" class="cdf-quiz__check" (click)="onCheck()">
+          {{ 'ui.lesson.quiz.check' | translate }}
+        </button>
+      }
+      @if (!r && check(); as c) {
+        <div class="cdf-quiz__feedback" role="status" [id]="uid + '-feedback'">
+          <strong>{{
+            (c.correct
+              ? 'ui.lesson.quiz.checkCorrect'
+              : 'ui.lesson.quiz.checkWrong'
+            ) | translate
+          }}</strong>
+        </div>
+      }
       @if (r) {
         <div class="cdf-quiz__feedback" role="status" [id]="uid + '-feedback'">
           <strong>{{
@@ -131,8 +149,25 @@ export class LessonQuiz {
       null,
   );
   protected readonly locked = computed(
-    () => this.ctx.disabled() || this.ctx.result() !== null,
+    () =>
+      this.ctx.disabled() ||
+      this.ctx.result() !== null ||
+      this.check() !== null,
   );
+  /** Local per-question check outcome (no correct answer attached). */
+  protected readonly check = computed(
+    () => this.ctx.checks()[this.quiz().id] ?? null,
+  );
+  protected readonly canCheck = computed(
+    () =>
+      this.ctx.checkEnabled() &&
+      !this.ctx.disabled() &&
+      this.selected().length > 0,
+  );
+
+  protected onCheck(): void {
+    this.ctx.requestCheck(this.quiz().id);
+  }
 
   protected isSelected(id: string): boolean {
     return this.selected().includes(id);

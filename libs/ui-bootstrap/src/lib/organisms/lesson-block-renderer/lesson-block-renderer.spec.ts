@@ -27,6 +27,9 @@ import {
       [doc]="doc()"
       [(quizAnswers)]="answers"
       [quizResult]="result()"
+      [checkEnabled]="checkEnabled()"
+      [quizChecks]="checks()"
+      (quizCheck)="checked.push($event)"
       (refActivate)="activated.push($event)"
     >
       @if (useSlot()) {
@@ -45,6 +48,9 @@ class TestHost {
   );
   readonly result = signal<LessonQuizResult | null>(null);
   readonly useSlot = signal(false);
+  readonly checkEnabled = signal(false);
+  readonly checks = signal<Record<string, { correct: boolean }>>({});
+  checked: string[] = [];
   answers: QuizAnswers = {};
   activated: LessonRefActivation[] = [];
 }
@@ -378,6 +384,87 @@ describe('LessonBlockRenderer', () => {
       // Unknown language → escaped plain text, never markup.
       expect(el.querySelector('.cdf-code b')).toBeNull();
       expect(el.querySelector('.cdf-code')?.textContent).toContain('<b>x</b>');
+    });
+  });
+
+  describe('per-question check', () => {
+    const checkBtn = (el: HTMLElement, id: string) =>
+      el.querySelector<HTMLButtonElement>(`#quiz-${id} .cdf-quiz__check`);
+
+    it('shows Check only when answered and checkEnabled', async () => {
+      const { fixture, host, el } = await mount();
+      host.answers = { quiz: ['a'] };
+      await settle(fixture);
+      expect(checkBtn(el, 'quiz')).toBeNull();
+
+      host.checkEnabled.set(true);
+      host.answers = { quiz: ['a'] };
+      await settle(fixture);
+      el.querySelector<HTMLInputElement>('#quiz-quiz input')!.click();
+      await settle(fixture);
+      expect(checkBtn(el, 'quiz')?.textContent).toContain('Check');
+      expect(checkBtn(el, 'q2')).toBeNull();
+    });
+
+    it('emits quizCheck with the quiz id', async () => {
+      const { fixture, host, el } = await mount();
+      host.checkEnabled.set(true);
+      await settle(fixture);
+      el.querySelector<HTMLInputElement>('#quiz-quiz input')!.click();
+      await settle(fixture);
+      checkBtn(el, 'quiz')!.click();
+      expect(host.checked).toEqual(['quiz']);
+    });
+
+    it('locks inputs and shows the wrong message without any "Correct answer" tag when checked wrong', async () => {
+      const { fixture, host, el } = await mount();
+      host.checkEnabled.set(true);
+      await settle(fixture);
+      el.querySelector<HTMLInputElement>('#quiz-quiz input')!.click();
+      host.checks.set({ quiz: { correct: false } });
+      await settle(fixture);
+      const q = el.querySelector<HTMLElement>('#quiz-quiz')!;
+      expect(q.classList).toContain('cdf-quiz--checked');
+      expect(q.classList).toContain('cdf-quiz--checked-wrong');
+      expect(q.querySelector('[role="status"]')?.textContent).toContain(
+        'Not quite — keep going',
+      );
+      expect(
+        Array.from(q.querySelectorAll('input')).every((i) => i.disabled),
+      ).toBe(true);
+      expect(checkBtn(el, 'quiz')).toBeNull();
+      expect(q.querySelector('.cdf-quiz__tag')).toBeNull();
+      expect(q.querySelector('.cdf-quiz__option--answer')).toBeNull();
+      expect(q.textContent).not.toContain('Correct answer');
+    });
+
+    it('shows the correct message when checked correct', async () => {
+      const { fixture, host, el } = await mount();
+      host.checkEnabled.set(true);
+      host.checks.set({ quiz: { correct: true } });
+      await settle(fixture);
+      const q = el.querySelector<HTMLElement>('#quiz-quiz')!;
+      expect(q.classList).toContain('cdf-quiz--checked-correct');
+      expect(q.querySelector('[role="status"]')?.textContent).toContain(
+        'Correct!',
+      );
+    });
+
+    it('match/order kinds are locked when checked', async () => {
+      const { fixture, host, el } = await mount();
+      host.checkEnabled.set(true);
+      host.checks.set({ q3: { correct: false }, q4: { correct: false } });
+      await settle(fixture);
+      const sel = el.querySelectorAll<HTMLSelectElement>('#quiz-q3 select');
+      expect(sel.length).toBeGreaterThan(0);
+      expect(Array.from(sel).every((s) => s.disabled)).toBe(true);
+      const moves = el.querySelectorAll<HTMLButtonElement>(
+        '#quiz-q4 .cdf-quiz__move',
+      );
+      expect(moves.length).toBeGreaterThan(0);
+      expect(Array.from(moves).every((b) => b.disabled)).toBe(true);
+      expect(el.querySelector('#quiz-q3 .cdf-quiz__tag')).toBeNull();
+      expect(el.querySelector('#quiz-q4 .cdf-quiz__option--answer')).toBeNull();
     });
   });
 

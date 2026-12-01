@@ -84,9 +84,14 @@ export class LessonRenderContext {
   answers: Signal<QuizAnswers> = signal({});
   result: Signal<LessonQuizResult | null> = signal(null);
   disabled: Signal<boolean> = signal(false);
+  /** Per-question instant check (student lesson page); off in previews. */
+  checkEnabled: Signal<boolean> = signal(false);
+  /** Local check outcomes by quiz id (never carries the right answer). */
+  checks: Signal<Record<string, { correct: boolean }>> = signal({});
   refTemplate: Signal<TemplateRef<LessonRefSlotContext> | null> = signal(null);
   readonly protocol = inject(LESSON_BLOCK_RENDERER, { optional: true });
 
   setAnswer: (quizId: string, optionIds: string[]) => void = () => undefined;
+  requestCheck: (quizId: string) => void = () => undefined;
   activateRef: (ref: LessonRefActivation) => void = () => undefined;
 }

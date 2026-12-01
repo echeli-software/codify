@@ -193,6 +193,9 @@
         "notQuite": "Quase lá.",
         "correctAnswer": "Resposta certa",
         "yourAnswer": "Sua resposta",
+        "check": "Verificar",
+        "checkCorrect": "Correto!",
+        "checkWrong": "Não exatamente — continue",
         "singleHint": "Escolha uma resposta.",
         "multiHint": "Escolha todas as que se aplicam."
       },

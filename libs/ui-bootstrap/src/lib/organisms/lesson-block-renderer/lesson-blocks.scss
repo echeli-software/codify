@@ -21,6 +21,16 @@
     border-color: var(--cdf-color-danger);
   }
 
+  &--checked-correct {
+    border-color: var(--cdf-color-success);
+    animation: cdf-quiz-pop 200ms var(--cdf-motion-easing-standard);
+  }
+
+  &--checked-wrong {
+    border-color: var(--cdf-color-danger);
+    animation: cdf-quiz-shake 300ms var(--cdf-motion-easing-standard);
+  }
+
   &__question {
     font-weight: var(--cdf-font-weight-semibold);
     font-size: var(--cdf-font-size-lg);
@@ -68,6 +78,12 @@
 
     &:has(input:disabled) label {
       cursor: default;
+    }
+
+    // Locked / checked options do not respond to presses.
+    &:has(input:disabled):active,
+    &:has(input:disabled).cdf-pressed {
+      transform: none;
     }
 
     &--selected {
@@ -347,5 +363,50 @@
     margin-top: var(--cdf-space-1);
     font-size: var(--cdf-font-size-sm);
     color: var(--cdf-color-text-muted);
+  }
+}
+
+.cdf-quiz__check {
+  margin-top: var(--cdf-space-3);
+  min-height: 44px;
+  padding-inline: var(--cdf-space-4);
+  border: 0;
+  border-radius: var(--cdf-radius-sm);
+  background: var(--cdf-color-primary);
+  color: var(--cdf-color-primary-on);
+  font: inherit;
+  font-weight: var(--cdf-font-weight-semibold);
+  cursor: pointer;
+  @include cdf.cdf-press;
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--cdf-shadow-focus-ring);
+  }
+}
+
+@keyframes cdf-quiz-pop {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.04);
+  }
+}
+
+@keyframes cdf-quiz-shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  17%,
+  50%,
+  83% {
+    transform: translateX(-6px);
+  }
+  33%,
+  67% {
+    transform: translateX(6px);
   }
 }
