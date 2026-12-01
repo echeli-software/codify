@@ -12,3 +12,6 @@ export * from './lib/browser-exercise.js';
 export * from './lib/age.js';
 export * from './lib/runner-translations.js';
 export * from './lib/avatar-parts.js';
+export * from './lib/pets/pet-catalog.js';
+export * from './lib/pets/pet-names.js';
+export * from './lib/pets/nest-roll.js';
