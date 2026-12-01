@@ -105,7 +105,7 @@ export interface PetAccessoryChoice {
               [disabled]="!canWear() || wearing()"
               (click)="choose(a.id)"
             >
-              <cdf-item-sprite [token]="a.token" [size]="28" />
+              <cdf-item-sprite [token]="a.token" [size]="30" />
             </button>
           }
         </div>
@@ -162,8 +162,8 @@ export interface PetAccessoryChoice {
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        width: 36px;
-        height: 36px;
+        width: 40px;
+        height: 40px;
         padding: 0;
         border: 1px solid var(--cdf-color-border);
         border-radius: var(--cdf-radius-md, 8px);

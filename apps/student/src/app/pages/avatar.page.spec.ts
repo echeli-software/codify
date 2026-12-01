@@ -103,6 +103,22 @@ describe('AvatarPage dressing room', () => {
     expect(page.owned().map((i: { id: string }) => i.id)).toEqual(['hat']);
   });
 
+  it('?tryOn ignores a pet accessory', async () => {
+    const { page, items } = await mount();
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    (items as any).shop = jest
+      .fn()
+      .mockResolvedValue([
+        { id: 'bow', slot: 'PET_ACCESSORY', spriteAssetId: 'petacc:laco' },
+      ]);
+    const route = TestBed.inject(ActivatedRoute) as unknown as {
+      snapshot: { queryParamMap: unknown };
+    };
+    route.snapshot.queryParamMap = convertToParamMap({ tryOn: 'bow' });
+    await page.loadTryOn();
+    expect(page.tryOn()).toBeNull();
+  });
+
   it('shows the look sections in order', async () => {
     const { el, fixture } = await mount();
     const fields = Array.from(

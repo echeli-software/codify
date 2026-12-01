@@ -23,12 +23,18 @@ export interface PetInstanceRow {
   xp: number;
   accessoryItemId: string | null;
   /** The worn item's sprite (`petacc:<key>`), when the query includes it. */
-  accessoryItem?: { spriteAssetId: string } | null;
+  accessoryItem?: WornAccessoryItem | null;
+}
+
+/** What a view reads of the worn PET_ACCESSORY item. */
+export interface WornAccessoryItem {
+  spriteAssetId: string;
+  deletedAt: Date | null;
 }
 
 /** Prisma `include` that gives a `PetInstance` its worn accessory sprite. */
 export const PET_INSTANCE_INCLUDE = {
-  accessoryItem: { select: { spriteAssetId: true } },
+  accessoryItem: { select: { spriteAssetId: true, deletedAt: true } },
 } as const;
 
 export const NAME_MAX = 30;
@@ -61,7 +67,9 @@ export function petViewArt(
   entry: PetCatalogEntryDef,
   instance: Pick<PetInstanceRow, 'accessoryItem'>,
 ): PetArtDef {
-  const worn = petAccessoryKeyOf(instance.accessoryItem?.spriteAssetId);
+  const item = instance.accessoryItem;
+  // A deleted item is no longer drawn (the id stays; nothing to clean up).
+  const worn = item?.deletedAt ? null : petAccessoryKeyOf(item?.spriteAssetId);
   if (!worn || entry.art.accessory !== 'none') return entry.art;
   return { ...entry.art, accessory: worn };
 }
@@ -119,7 +127,7 @@ export interface ActivePetRow {
   nickname: string | null;
   xp: number;
   accessoryItemId?: string | null;
-  accessoryItem?: { spriteAssetId: string } | null;
+  accessoryItem?: WornAccessoryItem | null;
 }
 
 /** The compact active-pet shape; null with no pet or a key gone from the catalog. */

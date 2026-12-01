@@ -561,6 +561,30 @@ describe('PetsPage', () => {
     expect(pets.setAccessory).not.toHaveBeenCalled();
   });
 
+  it('re-entering the page reloads the collection and the accessories', async () => {
+    const { fixture, el, pets, items } = await mount();
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const page = fixture.componentInstance as any;
+    page.ionViewWillEnter(); // first entry: the constructor already loaded
+    await settle(fixture);
+    expect(pets.overview).toHaveBeenCalledTimes(1);
+    expect(items.inventory).toHaveBeenCalledTimes(1);
+
+    // Bought in the shop meanwhile (the page stayed alive).
+    items.inventory.mockResolvedValue([
+      owns('bow', 'PET_ACCESSORY', 'petacc:laco'),
+    ]);
+    page.ionViewWillEnter();
+    await settle(fixture);
+    expect(pets.overview).toHaveBeenCalledTimes(2);
+    expect(items.inventory).toHaveBeenCalledTimes(2);
+    expect(
+      el.querySelector(
+        'cdf-pet-card[data-key="gato.base"] [data-accessory="bow"]',
+      ),
+    ).not.toBeNull();
+  });
+
   it('the Ninho tab mounts the nest panel', async () => {
     const { el, tab } = await mount();
     await tab('nest');

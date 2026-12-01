@@ -341,6 +341,15 @@ describe('PetsService pet accessories', () => {
     );
   });
 
+  it('a deleted accessory item is not drawn', async () => {
+    const { db, svc } = owning('bow');
+    adoptDirect(db, plain.key);
+    await svc.setAccessory('u1', plain.key, 'bow');
+    db.items.get('bow')!.deletedAt = new Date();
+    const o = await svc.overview('u1');
+    expect(o.owned[0].art).toEqual(plain.art);
+  });
+
   it('switching active pet switches the look', async () => {
     const { db, svc } = owning('bow', 'crown');
     adoptDirect(db, plain.key);

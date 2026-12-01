@@ -210,7 +210,9 @@ export function makeFakePetsDb(
     const item = r.accessoryItemId ? items.get(r.accessoryItemId) : undefined;
     return {
       ...r,
-      accessoryItem: item ? { spriteAssetId: item.spriteAssetId } : null,
+      accessoryItem: item
+        ? { spriteAssetId: item.spriteAssetId, deletedAt: item.deletedAt }
+        : null,
     };
   };
   const idempotency = new Map<

@@ -566,7 +566,9 @@ export class AvatarPage {
     if (!id) return;
     try {
       const shop = await this.items.shop();
-      this.tryOn.set(shop.find((i) => i.id === id) ?? null);
+      // Pet accessories are worn by pets, never tried on the avatar.
+      const item = shop.find((i) => i.id === id);
+      this.tryOn.set(item && item.slot !== 'PET_ACCESSORY' ? item : null);
     } catch (err) {
       this.toast.error(err);
     }

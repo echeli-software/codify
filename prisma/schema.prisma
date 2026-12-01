@@ -1570,6 +1570,7 @@ model PetInstance {
 
   @@unique([userId, entryKey])
   @@index([userId])
+  @@index([accessoryItemId])
 }
 
 model PetWallet {

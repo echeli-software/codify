@@ -98,7 +98,7 @@ describe('ItemsService avatar config (docs/08 §5)', () => {
         nickname: null,
         xp: 0,
         accessoryItemId: 'bow',
-        accessoryItem: { spriteAssetId: 'petacc:laco' },
+        accessoryItem: { spriteAssetId: 'petacc:laco', deletedAt: null },
       },
     } as never);
     const av = await svc.getAvatar('u1');
@@ -112,7 +112,7 @@ describe('ItemsService avatar config (docs/08 §5)', () => {
       }
     ).select.activePet.select;
     expect(select['accessoryItem']).toEqual({
-      select: { spriteAssetId: true },
+      select: { spriteAssetId: true, deletedAt: true },
     });
   });
 

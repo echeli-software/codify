@@ -186,7 +186,7 @@ export class PetsPage {
     void this.loadAccessories(userId, online);
   }
 
-  /** The owned pet accessories (GET /inventory); none when unavailable. */
+  /** The owned pet accessories (GET /inventory, cached for offline). */
   private async loadAccessories(
     userId: string | undefined,
     online: boolean,
@@ -209,8 +209,38 @@ export class PetsPage {
       );
       this.accessories.set(value);
     } catch {
-      this.accessories.set([]);
+      /* none available: keep what is shown (empty at first) */
     }
+  }
+
+  private entered = false;
+
+  /**
+   * Back on Pets (Ionic keeps the page alive): reload the collection and the
+   * owned accessories, e.g. one just bought in the shop. The first entry is
+   * covered by the constructor's `load()`.
+   */
+  ionViewWillEnter(): void {
+    if (this.entered) void this.reload();
+    this.entered = true;
+  }
+
+  /** Quiet refresh (no skeleton); skipped offline or mid pet change. */
+  private async reload(): Promise<void> {
+    if (!this.network.online() || this.petBusy()) return;
+    const userId = this.auth.user()?.id;
+    try {
+      const o = await this.pets.overview();
+      // A pet change started meanwhile owns the state: keep its result.
+      if (!this.petBusy()) {
+        this.overview.set(o);
+        this.fromCache.set(null);
+        saveResponse(userId, 'pets.overview', o);
+      }
+    } catch {
+      /* keep what is shown */
+    }
+    await this.loadAccessories(userId, true);
   }
 
   protected selectTab(tab: PetsTab): void {
