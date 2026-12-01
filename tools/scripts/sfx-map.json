@@ -1,0 +1,58 @@
+{
+  "tap": {
+    "src": "interface-sounds/Audio/select_002.ogg",
+    "gainDb": -12
+  },
+  "toggle": {
+    "src": "interface-sounds/Audio/toggle_002.ogg",
+    "gainDb": -12
+  },
+  "sheetOpen": {
+    "src": "interface-sounds/Audio/open_002.ogg",
+    "gainDb": -9
+  },
+  "correct": {
+    "src": "interface-sounds/Audio/confirmation_004.ogg",
+    "gainDb": 0
+  },
+  "wrong": {
+    "src": "impact-sounds/Audio/impactSoft_heavy_000.ogg",
+    "gainDb": -4
+  },
+  "combo": {
+    "src": "digital-audio/Audio/phaserUp5.ogg",
+    "gainDb": 0
+  },
+  "coin": {
+    "src": "interface-sounds/Audio/glass_003.ogg",
+    "gainDb": 0
+  },
+  "xp": {
+    "src": "digital-audio/Audio/pepSound3.ogg",
+    "gainDb": -3
+  },
+  "reward": {
+    "src": "digital-audio/Audio/powerUp10.ogg",
+    "gainDb": -2
+  },
+  "levelUp": {
+    "src": "digital-audio/Audio/powerUp3.ogg",
+    "gainDb": 0
+  },
+  "badge": {
+    "src": "interface-sounds/Audio/confirmation_002.ogg",
+    "gainDb": 0
+  },
+  "streak": {
+    "src": "digital-audio/Audio/powerUp7.ogg",
+    "gainDb": -2
+  },
+  "chest": {
+    "src": "digital-audio/Audio/powerUp12.ogg",
+    "gainDb": 0
+  },
+  "success": {
+    "src": "digital-audio/Audio/threeTone1.ogg",
+    "gainDb": 0
+  }
+}
