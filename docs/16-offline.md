@@ -21,23 +21,25 @@ The student app is **offline-capable for reading content** once a user has signe
 
 ## 3. Capability matrix
 
-| Surface                    | Online | Offline (post-download)                                | Offline (no download)    |
-| -------------------------- | ------ | ------------------------------------------------------ | ------------------------ |
-| Sign in                    | ✅     | ❌ blocked, message shown                              | ❌ same                  |
-| Browse catalog             | ✅     | last-fetched cached list                               | last-fetched cached list |
-| Read downloaded lesson     | ✅     | ✅                                                     | ❌                       |
-| Read non-downloaded lesson | ✅     | ❌ "Download to read offline"                          | ❌ same                  |
-| Quiz lesson                | ✅     | ✅ (graded locally; reward queued)                     | ❌                       |
-| Exercise lesson (Judge0)   | ✅     | ❌ "Connect to run code"                               | ❌                       |
-| AI prompt lesson           | ✅     | ❌ "Connect to grade"                                  | ❌                       |
-| Scenario lesson            | ✅     | ✅ (graded locally; reward queued)                     | ❌                       |
-| Mark lesson complete       | ✅     | ✅ (queued)                                            | n/a                      |
-| Update streak              | ✅     | ✅ (queued events)                                     | ✅ from queued events    |
-| Daily quest progress       | ✅     | ✅ (recomputed on sync)                                | ✅ same                  |
-| Avatar dressing room       | ✅     | ✅ (re-equip from owned items only)                    | ✅ same                  |
-| Buy item in shop           | ✅     | ❌ "Connect to purchase"                               | ❌ same                  |
-| Send friend nudge          | ✅     | ❌                                                     | ❌                       |
-| Push notifications         | ✅     | ✅ system-delivered; opening goes to last-cached state | ✅ same                  |
+| Surface                                             | Online | Offline (post-download)                                                        | Offline (no download)    |
+| --------------------------------------------------- | ------ | ------------------------------------------------------------------------------ | ------------------------ |
+| Sign in                                             | ✅     | ❌ blocked, message shown                                                      | ❌ same                  |
+| Browse catalog                                      | ✅     | last-fetched cached list                                                       | last-fetched cached list |
+| Read downloaded lesson                              | ✅     | ✅                                                                             | ❌                       |
+| Read non-downloaded lesson                          | ✅     | ❌ "Download to read offline"                                                  | ❌ same                  |
+| Quiz lesson                                         | ✅     | ✅ (graded locally; reward queued)                                             | ❌                       |
+| Exercise lesson (Judge0)                            | ✅     | ❌ "Connect to run code"                                                       | ❌                       |
+| AI prompt lesson                                    | ✅     | ❌ "Connect to grade"                                                          | ❌                       |
+| Scenario lesson                                     | ✅     | ✅ (graded locally; reward queued)                                             | ❌                       |
+| Mark lesson complete                                | ✅     | ✅ (queued)                                                                    | n/a                      |
+| Update streak                                       | ✅     | ✅ (queued events)                                                             | ✅ from queued events    |
+| Daily quest progress                                | ✅     | ✅ (recomputed on sync)                                                        | ✅ same                  |
+| Avatar dressing room                                | ✅     | ✅ (re-equip from owned items only)                                            | ✅ same                  |
+| Buy item in shop                                    | ✅     | ❌ "Connect to purchase"                                                       | ❌ same                  |
+| Pets: nests, adopt, name, set active pet, accessory | ✅     | ❌ online-only, like coin spends                                               | ❌ same                  |
+| Pets: view collection, codex, active pet            | ✅     | ✅ cached (`pets.overview`, `pets.catalog`; active pet in the identity bundle) | active pet only          |
+| Send friend nudge                                   | ✅     | ❌                                                                             | ❌                       |
+| Push notifications                                  | ✅     | ✅ system-delivered; opening goes to last-cached state                         | ✅ same                  |
 
 ## 4. Sign-in & token semantics
 

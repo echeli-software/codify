@@ -28,7 +28,7 @@ Bottom of stack
 
 `emote` is a special slot — equipping it just plays a one-shot animation (used as profile flair, in chat reactions later).
 
-**As built (Avatar 2.0):** `ItemSlot` is `PET, BACKGROUND, TOP, HAT, HAIR, GLASSES, ACCESSORY, FRAME, EMOTE, HELD, BACK`. The stack above is superseded: `BOTTOM` and `SHOES` are gone (the avatar is a bust; migration `20261201120000_avatar_v2` drops them), `HELD` (the item in the hand, at the bust's hand anchor) and `BACK` (backpack, wings, guitar case) are new. `renderAvatarSvg` paints BACKGROUND, BACK, body (TOP), HAIR, GLASSES, HAT, ACCESSORY, HELD, with the FRAME ring and the pet outside the stack. `ACCESSORY` is a single chest-anchored slot.
+**As built (Avatar 2.0):** `ItemSlot` is `PET_ACCESSORY` (worn by the active pet, §10), `BACKGROUND, TOP, HAT, HAIR, GLASSES, ACCESSORY, FRAME, EMOTE, HELD, BACK`. The stack above is superseded: `BOTTOM` and `SHOES` are gone (the avatar is a bust; migration `20261201120000_avatar_v2` drops them), `HELD` (the item in the hand, at the bust's hand anchor) and `BACK` (backpack, wings, guitar case) are new. `renderAvatarSvg` paints BACKGROUND, BACK, body (TOP), HAIR, GLASSES, HAT, ACCESSORY, HELD, with the FRAME ring and the pet outside the stack (the pet is not an item: §10). `ACCESSORY` is a single chest-anchored slot.
 
 **HAIR / GLASSES (spec §8a).** A shop HAIR or GLASSES item replaces the base Adventurer option while it is equipped (the renderer sets `hidesHair` / `hidesGlasses` and omits the head's own layer); the Adventurer hairs and glasses themselves are free in the dressing room. HAT items do not hide hair: accepted decision, tall spiky hair may poke out above a hat.
 
@@ -63,7 +63,7 @@ load. Equipped + owned sprite URLs are cached in the persistent
 Item art for the built-in catalog is `spriteAssetId: "part:<key>"`, an in-repo SVG layer drawn over the head. The 49 keys and their slot and collection are in `libs/domain/src/lib/avatar-parts.ts` (`AVATAR_PARTS`; key names are final, e.g. `hat.wizard`, `held.guitar`, `back.jetpack`); the drawings are in `libs/avatar-art`. `isValidSpriteForSlot(spriteAssetId, slot)` is the single rule, used by the API and the admin:
 
 - `part:<key>` is valid only when the key exists and its slot equals the item's slot;
-- `emoji:` only for PET and EMOTE; `color:` only for BACKGROUND and FRAME;
+- `emoji:` only for EMOTE; `color:` only for BACKGROUND and FRAME;
 - an uploaded asset id or URL is valid for any slot.
 
 Item create/update with a bad combination answers 400 `item.sprite_slot_mismatch`. Art rules: flat fills, outline `#2a2238` width 2.4 in 256 space, round joins, one shade at `mix(base, #1b1030, .25)`, no text or real brands. `color:` on FRAME is drawn by the renderer as a ring. The admin item form has a part-sprite mode (pick a key; legacy sprite mode stays available).
@@ -84,7 +84,6 @@ interface AvatarRendererProps {
   showLevelRing?: boolean; // ring with level number; uses tier color
   level?: number;
   background?: ItemRef;
-  pet?: ItemRef;
   animatePose?: boolean; // tiny idle breathing animation
 }
 ```
@@ -151,8 +150,7 @@ _partial_ patch (`baseBodyId`, `skinTone`, `baseHairStyle`,
 `baseHairColor`, `eyeColor`, `pose`); unknown keys or off-palette values →
 400 `avatar.config_invalid` with one problem per field; the patch is merged
 over the stored config. `GET /avatar` always returns the full normalized
-config (defaults for missing fields) plus `petName` (the equipped pet's
-name, §10). `cdf-avatar-renderer`
+config (defaults for missing fields) plus the active pet (§10). `cdf-avatar-renderer`
 draws one `<svg viewBox="0 0 256 256">`: a vector base body (no external
 art), uploaded sprites as `<image>`, `emoji:` tokens as glyphs and `color:`
 tokens tinting the vector part of their slot (shirt, trousers, shoes, cap,
@@ -235,28 +233,88 @@ the base look but keeps the skin tone.
 
 - Pets sit beside the avatar (rendered to the side, not stacked).
 - Can be named (per pet, by user). Name appears in profile + pet sticker reactions.
-- Future: pets gain XP alongside owner, evolve into new forms (Pokemon-style). Out of scope for v1; data model accommodates by versioning the pet sprite.
+- Pets gain XP alongside the owner and grow (baby, teen, adult); no other evolution.
 
-**As built.** Every owned pet has its own name (`UserItem.nickname`):
-`PUT /avatar/pets/:itemId/name { name }` (STUDENT; max 30 chars after
-collapsing whitespace, null/blank clears; 404 `pet.not_owned`, 400
-`pet.not_a_pet`) → `{ itemId, nickname, avatar }`. `GET /inventory` returns
-each item's `nickname`; `GET /avatar` and the public profile return it on
-`equipped.PET`. `petName` stays in `GET /avatar`, `GET|PATCH /me` and the
-profile as an alias for the **equipped** pet's name; the legacy
-`User.petName` is its fallback when no pet is out or the starter pet has no
-nickname, and is still written for the starter pet. `PATCH /me { petName }`
-(older clients) names the equipped pet. The dressing room lists a name field
-per owned pet; the own and public profiles show the equipped pet's name; the
-Day-2 push uses the starter pet's name. The onboarding starter pet
-(`starter-pet-kitten`, PET, COMMON, `emoji:🐱`, `isActive: false` so it is
-never sold) is seeded on first use and given once with
-`ItemAcquisitionSource.ONBOARDING`: `GET /avatar/starter-pet` →
-`{ claimed, eligible, item, petName }` (eligible = not claimed and ≥ 1
-completed lesson); `POST /avatar/starter-pet { petName? }` is idempotent
-(`alreadyClaimed`), 409 `starter_pet.locked` before the first lesson, 404
-`starter_pet.unavailable` when an admin deleted the item; it equips the pet
-when the PET slot is empty.
+**As built (Pets 2.0).** Pets are collectibles, not shop items: a fixed
+**catalog of 200** (`@codify/domain` `PET_CATALOG`, keys stable forever) adopted from **nests**. The old PET slot,
+emoji pets, `User.petName` and the starter kitten are gone.
+`UserItem.nickname` is a **dead column** (unused since Pets 2.0, drop deferred).
+
+- **Catalog.** COMMON 80, UNCOMMON 60, RARE 36,
+  LEGENDARY 12, plus 12 event entries (RARE, availability EVENT). Ten hand-drawn species (`<species>.base|color.<Name>|country.<c_xx>|event.<key>|legend`) plus modular "monstrinhos" (`monstro.<name>`; names are
+  not translated); en-US and pt-BR names. 14 families, each with a
+  `pet-family-<family>` badge for owning all of its codex entries
+  (retired entries never block it); family badges pay **0 XP / 0 coins**.
+  Availability: NEST, TREAT_ONLY (all LEGENDARY), EVENT (the 12 event
+  entries), RETIRED. `PetCatalogEntry` mirrors the code catalog at API boot
+  (`PetCatalogSyncService`; keys that vanish become RETIRED); admins edit only
+  `availabilityOverride` and `codexOrderOverride`.
+- **Wallet** (`PetWallet`): adoption **invites** and **treats**, max 3 each
+  (`pets.maxInvites` / `pets.maxTreats`), no expiry, never sold for coins or
+  money. Excess grants are dropped. Earned by studying (docs/07 §16).
+- **Nests** (`PetNest`, one OPEN per user: partial unique index
+  `PetNest_one_open`). `POST /pets/nests { useTreat? }` spends an invite (and a
+  treat) and rolls **3 revealed candidates** with `rollNest` (pure, seeded:
+  `seed`, `rerollSeed`, `dropTableVersion` are stored for audit). Never offers
+  an owned pet or a duplicate; an empty tier falls to the nearest lower tier,
+  then higher. Closing keeps the nest. **One free reroll** per nest
+  (`POST /pets/nests/current/reroll`, fresh CSPRNG seed, candidates exclude the
+  current ones when possible). `POST /pets/nests/current/adopt { key, name? }`
+  creates the `PetInstance` (name max 30 chars; first pet becomes active) and
+  resolves the nest. If everything available is owned, the nest does not open
+  and nothing is spent (409 `pets.collection_complete`). Odds and pity in
+  docs/07 §16.
+- **Starter nest.** `POST /pets/starter-nest`: free, once per user
+  (`starterNestUsed`), only after the first completed lesson, COMMON 75 /
+  UNCOMMON 25, no RARE+, and it does **not** count toward pity. Today shows
+  the `starter-nest-prompt` sheet and **auto-opens the starter nest** when it
+  shows (visiting Today sets `starterNestUsed`; the open nest also stays in
+  the Ninho tab; the prompt returns next session if not adopted).
+- **Idempotency.** Via state checks, like shop purchases: a second open is 409
+  `pets.nest_open`, one reroll per nest, adopt resolves the nest; replays get
+  a 4xx, never a double spend.
+- **Events.** Six yearly events (`bruxa`, `gorro`, `cartola`, `carnaval`,
+  `fone`, `folhas`; `PetEvent`, `goalLessons` 5): completing the goal inside
+  the window awards a specific entry, deterministically: the first of the
+  event's entries (species, then monster) not yet owned, so the next year gives
+  the next. Windows recur by shifting the stored first occurrence whole years,
+  so **movable holidays (carnaval) must have their window edited yearly by an
+  admin**. Progress is `PetEventProgress` per (user, event, year). `GET /pets/events`.
+  A lesson counts by the time it was completed, also for offline replays.
+- **Growth and mood.** The active pet earns `pets.xpShare` (50 %) of the XP the
+  user earns; stages at `pets.stageXp` (teen 500, adult 2000). Pets never get
+  sad, sick or die: mood is `happy` (studied today) or `sleepy`.
+- **Accessories.** Shop items of slot `PET_ACCESSORY` (category
+  `pet-accessories`, seeded by `tools/scripts/seed-shop.mjs`, 150 coins) are
+  worn by a pet, not the avatar: `PUT /pets/:key/accessory { itemId | null }`.
+  Pets whose art has a built-in accessory cannot wear one (400
+  `pets.accessory_slot_taken`). One purchase may be worn by **several pets**
+  at once (the limit is one accessory per pet).
+- **Student API** (all STUDENT): `GET /pets` (collection, wallet, active pet,
+  mood, open nest, config), `GET /pets/catalog` (codex, silhouettes are a UI
+  rule), `GET /pets/events`, `PUT /pets/:key/active`, `PUT /pets/:key/name`
+  (blank clears), plus the nest and accessory routes above. The active pet and
+  name come back on `GET /avatar` and the profile. The Day-2 push uses the
+  active pet's nickname, else its species name, else "Your pet".
+- **Student UI** (`/pets`, tabs Meus / Codex / Ninho): the pet beside the avatar
+  on Today and in the spot scenes (a capybara when there is none); the Codex
+  shows owned entries and silhouettes with a counter; the nest panel shows the
+  candidates revealed and the odds table. The pet hops when you return to Today
+  after a lesson. Nests, adoption, naming and choosing the active pet are
+  online-only (docs/16). League rows do not show pets. The launch batch has no
+  "Novo" badge (all 200 share one `releasedAt`). Reduced motion turns every pet
+  animation off.
+- **Admin** (ADMIN only; SUPPORT access deferred): `Pets > Catalog` and `Pets >
+Events` pages, and a Pets tab on the user detail. `GET|PATCH
+/admin/pets/catalog[/:key]`, `GET|PATCH /admin/pets/events[/:key]`, `GET
+/admin/users/:id/pets`, `POST /admin/users/:id/pets/wallet` (invites/treats,
+  capped, audited `user.pet_wallet_granted`, idempotent per `Idempotency-Key`).
+  Overrides are validated: EVENT only for entries that have an `eventKey`, and
+  never NEST for a LEGENDARY entry; an override that would make an entry
+  unobtainable is rejected. `codexOrderOverride` is API-only (no UI).
+- **Legal gate.** The nest is a chance mechanic shown to minors: legal review
+  under ECA Digital (Lei 15.211/2025) is required before launch
+  (runbooks/release-checklist.md §8).
 
 ## 11. Backgrounds & frames
 
@@ -308,7 +366,7 @@ Spending:
 
 For launch, we need a curated set so the shop doesn't look empty:
 
-- **Pets**: 8 (cat, dog, capivara, dragon, robot, octopus, axolotl, rubber duck — culturally fun mix).
+- **Pets**: not shop items; the 200-pet catalog is adopted from nests (§10). The shop sells pet accessories.
 - **Backgrounds**: 6 (plain colors, code editor, beach, mountain, space, retro grid).
 - **Tops**: 12 (basic tee, hoodie, polo, blazer, lab coat, dev conference shirt with generic copy, traditional Brazilian shirt motifs, etc.).
 - **Hats**: 8 (cap, beanie, fedora, party hat, headphones, "thinking cap", construction helmet, wizard hat).
@@ -323,7 +381,7 @@ Total: ~60 items. Production sprint ≈ 2–3 weeks for one designer.
 
 - 3D avatars.
 - Avatar-to-avatar interactions (high/low fives, shop visits).
-- Pet evolution.
+- Pet evolution beyond the three growth stages.
 - Recolorable asset variants.
 - Wishlist + bundles.
 - Trading or gifting items between users.

@@ -186,6 +186,14 @@ from the public footer, the sign-in screen and Settings.
       another call (docs/14).
 - [ ] App Store privacy labels and Google Play data-safety form match the
       policy.
+- [ ] **Pets 2.0 nest, legal review before launch.** Legal reviews the pet nest
+      (a randomized reward, with a pity counter and a treat that raises
+      odds, available to 12-17 users) under ECA Digital (Lei 15.211/2025).
+      Neither money nor coins can buy invites or treats (docs/07 §16) and
+      the odds are shown in-app; Legal confirms that is enough, or the nest
+      is switched off (hide the Ninho tab and the starter-nest sheet) until it
+      is. Also decide the yearly **carnaval window edit** owner (admin Pets >
+      Events, docs/08 §10).
 
 ## 9. Content, pricing and configuration — Content + Product
 

@@ -4,17 +4,18 @@ The single most important system in the product. Server is authoritative for all
 
 ## 1. Core systems at a glance
 
-| System         | Purpose                                                                 |
-| -------------- | ----------------------------------------------------------------------- |
-| XP             | Long-arc progress. Drives level. Visible everywhere.                    |
-| Levels         | Unlock items, gate cosmetics, signal mastery.                           |
-| Coins          | Spendable currency for cosmetics.                                       |
-| Multipliers    | Configurable boosters (premium, course/lesson promo, streak, campaign). |
-| Streaks        | Daily-loop driver. Freezes prevent loss.                                |
-| Daily quests   | Variety + sub-daily goals.                                              |
-| Badges         | Recognition for milestones.                                             |
-| Leagues        | Weekly cohort competition.                                              |
-| Mystery chests | Variable-reward dopamine, with **published drop tables**.               |
+| System         | Purpose                                                                   |
+| -------------- | ------------------------------------------------------------------------- |
+| XP             | Long-arc progress. Drives level. Visible everywhere.                      |
+| Levels         | Unlock items, gate cosmetics, signal mastery.                             |
+| Coins          | Spendable currency for cosmetics.                                         |
+| Multipliers    | Configurable boosters (premium, course/lesson promo, streak, campaign).   |
+| Streaks        | Daily-loop driver. Freezes prevent loss.                                  |
+| Daily quests   | Variety + sub-daily goals.                                                |
+| Badges         | Recognition for milestones.                                               |
+| Leagues        | Weekly cohort competition.                                                |
+| Mystery chests | Variable-reward dopamine, with **published drop tables**.                 |
+| Pets           | Collectible pets from nests; invites and treats earned by studying (§16). |
 
 ## 2. Earning rules (defaults; configurable in admin)
 
@@ -449,3 +450,36 @@ minCohortForDemotion }` (default 30 / 7 / 5 / 5). LEAGUE_RESULT is sent by
   idempotent) inserts PREMIUM_DEFAULT 2.0, the §6 streak tiers, 9 starter
   quest templates (20 coins), the 6 §7 starter badges and the streak
   cosmetics, with en-US translations.
+
+## 16. Pets (Pets 2.0, as built)
+
+Collecting is driven by **study**, never by money. Mechanics and API: docs/08 §10; models: docs/02.
+
+**Grants** (`PetGrantsService`, inside the reward transaction; the student gets a `PET_REWARD` notice after commit). Each grant is idempotent by a reason key (`IdempotencyRecord`, scope `pet_grant`); the wallet holds at most 3 invites and 3 treats (`pets.maxInvites` / `pets.maxTreats`), the excess is dropped.
+
+| Trigger                                 | Grant    | Reason key          |
+| --------------------------------------- | -------- | ------------------- |
+| Streak at every multiple of 7 days      | 1 invite | `streak:{days}`     |
+| Streak at 30 / 100 / 365 days           | 1 treat  | `streak:{days}`     |
+| Every 5 levels crossed                  | 1 invite | `level5:{level}`    |
+| Each course completed (once per course) | 1 invite | `course:{courseId}` |
+| Every 3rd completed course              | 1 treat  | `course3:{count}`   |
+| First promotion into each league tier   | 1 treat  | `league:{tier}`     |
+
+`streak:{days}` is once per user **forever** (like the coin milestones, so breaking and restarting a streak cannot farm invites): a user who loses a streak earns again only past their previous best. Events award a specific pet instead (docs/08 §10). Family badges pay 0 XP and 0 coins. Admins can grant invites and treats (audited, capped, idempotent).
+
+**Odds** (config `pets.odds.*`, always shown in the nest UI):
+
+| Nest                 | COMMON | UNCOMMON | RARE | LEGENDARY |
+| -------------------- | ------ | -------- | ---- | --------- |
+| Invite               | 65 %   | 28 %     | 7 %  | 0         |
+| Invite + treat       | 35 %   | 40 %     | 20 % | 5 %       |
+| Starter (free, once) | 75 %   | 25 %     | 0    | 0         |
+
+LEGENDARY pets are `TREAT_ONLY`, so only a treat nest can offer them. An empty tier falls to the nearest lower tier, then higher.
+
+**Pity** (`pets.pityThreshold`, 8): after 8 nests without a RARE or better candidate, the next nest contains one when any is available. The counter resets when a nest has a RARE+ candidate, and the starter nest does not count (it cannot offer RARE+, so pity arrives one nest later).
+
+**Audit.** Each nest stores `seed`, a fresh CSPRNG `rerollSeed` if rerolled, `dropTableVersion` (`PET_CATALOG_VERSION`) and the candidates. `rollNest` is pure and seeded (mulberry32 over an FNV-1a hash), so any roll can be replayed.
+
+**Anti-goals.** Nests, invites and treats are never priced in coins or money and never purchasable. Odds are always visible. No countdown pressure and no "expiring" notifications (the grant copy never mentions expiry). No roulette, closed-box or near-miss visuals: candidates are shown revealed. Pets never get sad, sick or die.

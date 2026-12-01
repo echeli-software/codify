@@ -70,6 +70,11 @@ model User {
   userBadges       UserBadge[]
   userItems        UserItem[]
   equippedItems    EquippedItem[]
+  activePetId      String?   @unique /// Pets 2.0: PetInstance shown beside the avatar
+  pets             PetInstance[]
+  petWallet        PetWallet?
+  petNests         PetNest[]
+  petEventProgress PetEventProgress[]
   questAssignments QuestAssignment[]
   leagueMemberships LeagueMembership[]
   notifications    Notification[]
@@ -565,7 +570,7 @@ model LeagueMembership {
 // ─────────────────────────────────────────────────────────────────────
 
 enum ItemSlot {
-  PET
+  PET_ACCESSORY // Pets 2.0: worn by the active pet, not the avatar (the old PET slot was removed)
   BACKGROUND
   TOP
   HAT
@@ -641,6 +646,7 @@ model UserItem {
   item       Item                  @relation(fields: [itemId], references: [id])
   source     ItemAcquisitionSource
   acquiredAt DateTime              @default(now())
+  nickname   String?               /// Dead column: unused since Pets 2.0 (docs/08 §10); drop deferred
 
   @@unique([userId, itemId])
 }
@@ -652,6 +658,89 @@ model EquippedItem {
   user   User   @relation(fields: [userId], references: [id])
   item   Item   @relation(fields: [itemId], references: [id])
   @@id([userId, slot])
+}
+
+// ─────────────────────────────────────────────────────────────────────
+// Pets 2.0 — see /docs/08-avatar-and-shop.md §10, /docs/07-gamification.md §16
+// ─────────────────────────────────────────────────────────────────────
+
+enum PetRarity { COMMON UNCOMMON RARE LEGENDARY }
+enum PetAvailability { NEST TREAT_ONLY EVENT RETIRED }
+enum PetSource { STARTER_NEST NEST EVENT ADMIN_GRANT }
+enum PetNestStatus { OPEN RESOLVED }
+
+/// Mirror of the 200-entry code catalog (@codify/domain PET_CATALOG), synced at
+/// API boot. Admins write only the two *Override columns.
+model PetCatalogEntry {
+  key                  String           @id   /// stable, e.g. capivara.base, monstro.<name>
+  no                   Int              @unique /// codex number, fixed once inserted
+  rarity               PetRarity
+  availability         PetAvailability        /// from code; RETIRED when the key leaves the code
+  family               String
+  eventKey             String?                /// PetEventKey of event entries
+  codexOrder           Int
+  releasedAt           DateTime         @default(now())
+  availabilityOverride PetAvailability?
+  codexOrderOverride   Int?
+  instances            PetInstance[]
+}
+
+model PetInstance {
+  id              String   @id @default(dbgenerated("uuid_generate_v7()"))
+  userId          String
+  entryKey        String
+  nickname        String?
+  adoptedAt       DateTime @default(now())
+  source          PetSource
+  xp              Int      @default(0)         /// grows with the owner's XP (pets.xpShare)
+  accessoryItemId String?                      /// worn PET_ACCESSORY item (may be shared by pets)
+  @@unique([userId, entryKey])
+}
+
+model PetWallet {
+  userId             String   @id
+  invites            Int      @default(0)      /// max pets.maxInvites
+  treats             Int      @default(0)      /// max pets.maxTreats
+  nestsSinceRarePlus Int      @default(0)      /// pity counter
+  promotedTiers      String[] @default([])
+  coursesCompleted   Int      @default(0)
+  starterNestUsed    Boolean  @default(false)
+}
+
+/// At most one OPEN nest per user (partial unique index "PetNest_one_open", raw SQL).
+model PetNest {
+  id               String        @id @default(dbgenerated("uuid_generate_v7()"))
+  userId           String
+  kind             String                      /// 'starter' | 'invite' | 'treat'
+  candidates       String[]                    /// catalog keys offered, revealed
+  rerollUsed       Boolean       @default(false)
+  status           PetNestStatus @default(OPEN)
+  seed             String                      /// audit
+  rerollSeed       String?                     /// fresh CSPRNG seed of the one reroll
+  dropTableVersion Int
+  chosenKey        String?
+  createdAt        DateTime      @default(now())
+  resolvedAt       DateTime?
+}
+
+/// Yearly event: the stored window is the first occurrence; later years shift it.
+model PetEvent {
+  key         String   @id                     /// bruxa | gorro | cartola | carnaval | fone | folhas
+  entryKeys   String[]                         /// species entry first, then the monster
+  startsAt    DateTime
+  endsAt      DateTime
+  goalLessons Int      @default(5)
+  isActive    Boolean  @default(true)
+}
+
+model PetEventProgress {
+  userId          String
+  eventKey        String
+  year            Int
+  lessons         Int       @default(0)
+  awardedAt       DateTime?
+  awardedEntryKey String?
+  @@id([userId, eventKey, year])
 }
 
 // ─────────────────────────────────────────────────────────────────────
