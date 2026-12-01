@@ -824,7 +824,12 @@ export class ItemsPage implements HasUnsavedChanges {
     () => {
       this.i18n.currentLocale();
       this.version();
-      return spriteModesForSlot(this.form.slot).map((m) => ({
+      const modes = spriteModesForSlot(this.form.slot);
+      // A legacy item may carry a mode the slot no longer offers: keep it
+      // visible so the radio stays coherent (save is still blocked).
+      if (!modes.includes(this.form.spriteMode))
+        modes.push(this.form.spriteMode);
+      return modes.map((m) => ({
         value: m,
         label: this.i18n.t(`admin.items.spriteModes.${m}`),
       }));

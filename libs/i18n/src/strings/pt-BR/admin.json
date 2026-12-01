@@ -718,7 +718,7 @@
       "limitedDrop": "Drop limitado",
       "isLimitedDrop": "Só pode ser comprado dentro de uma janela",
       "dropWindow": "Janela do drop",
-      "spriteRequired": "Escolha um sprite (imagem, emoji ou cor).",
+      "spriteRequired": "Escolha um sprite (imagem, arte do app, emoji ou cor).",
       "dropOrder": "O drop precisa terminar depois de começar.",
       "unnamed": "Novo item",
       "saved": "Item “{name}” salvo.",

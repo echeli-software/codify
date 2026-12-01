@@ -718,7 +718,7 @@
       "limitedDrop": "Limited drop",
       "isLimitedDrop": "Only purchasable during a window",
       "dropWindow": "Drop window",
-      "spriteRequired": "Choose a sprite (image, emoji or color).",
+      "spriteRequired": "Choose a sprite (image, app art, emoji or color).",
       "dropOrder": "The drop must end after it starts.",
       "unnamed": "New item",
       "saved": "Item “{name}” saved.",
