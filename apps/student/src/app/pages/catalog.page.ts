@@ -317,7 +317,7 @@ export function plansForCourse(
             </div>
           } @else if (cards().length === 0) {
             <cdf-empty-state
-              scene="search"
+              [scene]="filtered() ? 'search' : 'empty'"
               [title]="
                 (filtered()
                   ? 'student.catalog.emptyFiltered'

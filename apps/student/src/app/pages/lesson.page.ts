@@ -106,6 +106,7 @@ import {
   type OutlineModule,
   type TextSizeId,
 } from './lesson/lesson-nav.js';
+import { LessonCompletionCard } from './lesson/lesson-completion-card.component.js';
 import type { ConfirmsExit } from './lesson/lesson-exit.guard.js';
 import {
   QuizCheckStore,
@@ -183,6 +184,7 @@ interface Neighbour {
     LessonBlockRenderer,
     LessonRefSlot,
     LessonExerciseComponent,
+    LessonCompletionCard,
     LessonAiPromptComponent,
     LessonScenarioComponent,
     LessonOutline,
@@ -566,25 +568,12 @@ interface Neighbour {
         <ion-toolbar>
           <div class="lp__cta">
             @if (completion(); as c) {
-              <div
-                class="lp__done"
-                data-testid="lesson-completed"
-                [attr.data-queued]="c.queued"
-              >
-                <cdf-icon name="check-circle" size="md" />
-                <span>{{
-                  (c.queued
-                    ? 'student.lesson.savedOffline'
-                    : 'student.lesson.completed'
-                  ) | translate
-                }}</span>
-                @if (c.xp) {
-                  <cdf-xp-badge [value]="c.xp" size="sm" />
-                }
-                @if (c.coins) {
-                  <cdf-coin-badge [value]="c.coins" size="sm" />
-                }
-              </div>
+              <cdf-lesson-completion-card
+                [xp]="c.xp"
+                [coins]="c.coins"
+                [queued]="c.queued"
+                [scorePct]="isQuiz() ? (quizResult()?.scorePct ?? null) : null"
+              />
               @if (c.queued) {
                 <small class="lp__hint" data-testid="lesson-estimated">{{
                   'student.lesson.willSyncEstimated' | translate
@@ -836,16 +825,6 @@ interface Neighbour {
         justify-content: center;
         gap: var(--cdf-space-2);
         padding: var(--cdf-space-2);
-      }
-      .lp__done {
-        display: inline-flex;
-        align-items: center;
-        gap: var(--cdf-space-2);
-        font-weight: 600;
-        color: var(--cdf-color-success);
-      }
-      .lp__done[data-queued='true'] {
-        color: var(--cdf-color-warning);
       }
       .lp__hint {
         color: var(--cdf-color-text-muted);
