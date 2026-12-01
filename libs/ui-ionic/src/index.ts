@@ -92,6 +92,10 @@ export {
   AVATAR_REACTION_MS,
   type AvatarReaction,
 } from './lib/molecules/avatar-renderer/avatar-reaction.service.js';
+export {
+  AvatarOptionGrid,
+  type AvatarOptionField,
+} from './lib/molecules/avatar-option-grid/avatar-option-grid.js';
 
 // ─── Organisms ───────────────────────────────────────────────────────────
 export {

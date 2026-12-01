@@ -695,7 +695,6 @@
       "backToShop": "Back to shop",
       "stopTryOn": "Stop preview",
       "builderTitle": "Customize your avatar",
-      "skinTone": "Skin tone",
       "tones": {
         "porcelain": "Porcelain",
         "light": "Light",
@@ -712,23 +711,37 @@
       "look": "Base look (free)",
       "lookSaving": "Saving…",
       "lookPending": "Saving in a moment…",
-      "body": "Body",
-      "bodies": {
-        "classic": "Classic",
-        "broad": "Broad",
-        "slim": "Slim"
+      "sections": {
+        "skin": "Skin",
+        "hair": "Hair",
+        "hairColor": "Hair colour",
+        "eyes": "Eyes",
+        "eyebrows": "Eyebrows",
+        "mouth": "Mouth",
+        "glasses": "Glasses",
+        "earrings": "Earrings",
+        "features": "Details",
+        "shirt": "Shirt colour"
       },
-      "hairStyle": "Hair style",
-      "hair": {
-        "short": "Short",
-        "medium": "Medium",
-        "long": "Long",
-        "curly": "Curly",
-        "coily": "Coily",
-        "bald": "Bald",
-        "covered": "Head covering"
+      "none": "None",
+      "option": "{field} {n}",
+      "featureNames": {
+        "blush": "Blush",
+        "freckles": "Freckles",
+        "birthmark": "Beauty mark",
+        "mustache": "Mustache"
       },
-      "hairColor": "Hair colour",
+      "shirtColors": {
+        "c0": "Purple",
+        "c1": "Teal",
+        "c2": "Red",
+        "c3": "Amber",
+        "c4": "Blue",
+        "c5": "Green",
+        "c6": "Pink",
+        "c7": "Slate"
+      },
+      "shuffleLook": "Shuffle look",
       "hairColors": {
         "c0": "Black",
         "c1": "Dark brown",
@@ -738,15 +751,6 @@
         "c5": "Grey",
         "c6": "Red",
         "c7": "Purple"
-      },
-      "eyeColor": "Eye colour",
-      "eyeColors": {
-        "c0": "Dark brown",
-        "c1": "Brown",
-        "c2": "Green",
-        "c3": "Blue",
-        "c4": "Grey",
-        "c5": "Hazel"
       },
       "petTitle": "Your pet",
       "petName": "Pet name",

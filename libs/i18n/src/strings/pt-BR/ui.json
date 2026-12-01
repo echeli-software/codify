@@ -36,13 +36,6 @@
       "unsaved": "Alterações não salvas",
       "saving": "Salvando…",
       "autosavePending": "Alterações não salvas — salvando em instantes",
-      "pose": "Pose",
-      "poses": {
-        "idle": "Relaxado",
-        "wave": "Acenar",
-        "cheer": "Comemorar",
-        "study": "Estudar"
-      },
       "emptySlot": "Você ainda não tem nada para este espaço.",
       "browseShop": "Ver na loja: {slot}",
       "random": "Aleatório"

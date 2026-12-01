@@ -18,15 +18,19 @@ import {
   AppCard,
   AppSkeleton,
   AvatarBuilder,
+  AvatarOptionGrid,
   AvatarRenderer,
   Icon,
   Inventory,
+  type AvatarOptionField,
   type AvatarSlot,
   type EquippedMap,
   type ShopItem as UiShopItem,
 } from '@codify/ui-ionic';
 import {
+  ADVENTURER,
   HAIR_COLORS,
+  SHIRT_COLORS,
   SKIN_COLORS,
   normalizeAvatarConfig,
   type AvatarConfig,
@@ -40,7 +44,7 @@ import {
   type ShopItem,
 } from '@codify/api-client';
 import { MotionAndSoundService } from '@codify/gamification-engine';
-import { TranslatePipe } from '@codify/i18n';
+import { I18nService, TranslatePipe } from '@codify/i18n';
 import { DownloadService } from '../offline/download.service.js';
 import { NetworkStatusService } from '../offline/network-status.service.js';
 import { AppToastService } from '../platform/app-toast.service.js';
@@ -57,11 +61,91 @@ import { PetNames } from '../components/pet-names.component.js';
 /** Look changes are saved 3 s after the last tap (docs/08 §9). */
 const LOOK_AUTOSAVE_MS = 3000;
 
+/** i18n names of `SKIN_COLORS`, in order. */
+const TONE_NAMES = [
+  'porcelain',
+  'fair',
+  'light',
+  'tan',
+  'olive',
+  'brown',
+  'dark',
+  'deep',
+];
+
+interface LookSection {
+  field: AvatarOptionField;
+  title: string;
+  options: readonly string[];
+  /** Accessible name of one option. */
+  optionLabel: (t: Translate, value: string, i: number) => string;
+}
+
+type Translate = (key: string, params?: Record<string, unknown>) => string;
+
+/** Styles are numbered in display order ("Hair 3"); `none` is "None". */
+function numbered(title: string, options: readonly string[]) {
+  const styles = options.filter((o) => o !== 'none');
+  return (t: Translate, value: string): string =>
+    value === 'none'
+      ? t('student.avatar.none')
+      : t('student.avatar.option', {
+          field: t(title),
+          n: styles.indexOf(value) + 1,
+        });
+}
+
+/** The dressing-room look sections, in display order (spec §8). */
+const LOOK_SECTIONS: readonly LookSection[] = [
+  {
+    field: 'skinColor',
+    title: 'student.avatar.sections.skin',
+    options: SKIN_COLORS,
+    optionLabel: (t, _, i) => t(`student.avatar.tones.${TONE_NAMES[i]}`),
+  },
+  {
+    field: 'hair',
+    title: 'student.avatar.sections.hair',
+    options: ADVENTURER.hair,
+    optionLabel: numbered('student.avatar.sections.hair', ADVENTURER.hair),
+  },
+  {
+    field: 'hairColor',
+    title: 'student.avatar.sections.hairColor',
+    options: HAIR_COLORS,
+    optionLabel: (t, _, i) => t(`student.avatar.hairColors.c${i}`),
+  },
+  ...(['eyes', 'eyebrows', 'mouth', 'glasses', 'earrings'] as const).map(
+    (field): LookSection => ({
+      field,
+      title: `student.avatar.sections.${field}`,
+      options: ADVENTURER[field],
+      optionLabel: numbered(
+        `student.avatar.sections.${field}`,
+        ADVENTURER[field],
+      ),
+    }),
+  ),
+  {
+    field: 'features',
+    title: 'student.avatar.sections.features',
+    options: ADVENTURER.features,
+    optionLabel: (t, v) => t(`student.avatar.featureNames.${v}`),
+  },
+  {
+    field: 'shirtColor',
+    title: 'student.avatar.sections.shirt',
+    options: SHIRT_COLORS,
+    optionLabel: (t, _, i) => t(`student.avatar.shirtColors.c${i}`),
+  },
+];
+
 /**
  * Dressing room (docs/08 §9–10): `AvatarBuilder` (every slot browsable,
- * live preview, 3 s auto-save + Save, Random, pose picker, "Browse shop for
- * [slot]"), the free base look (8 skin tones, base body, hair style +
- * colour, eye colour — also auto-saved), pet naming, the grouped
+ * live preview, 3 s auto-save + Save, Random, "Browse shop for [slot]"),
+ * the free Adventurer base look (skin, hair + colour, eyes, eyebrows,
+ * mouth, glasses, earrings, details, shirt colour — option grids, also
+ * auto-saved, plus "Shuffle look"), pet naming, the grouped
  * `Inventory` with rarity filter / search / bulk equip, and try-on of a
  * shop item (`?tryOn=<itemId>`). Renders from the offline asset cache when
  * there's no connection (editing needs one).
@@ -78,6 +162,7 @@ const LOOK_AUTOSAVE_MS = 3000;
     AppCard,
     AppSkeleton,
     AvatarBuilder,
+    AvatarOptionGrid,
     AvatarRenderer,
     Icon,
     Inventory,
@@ -178,52 +263,34 @@ const LOOK_AUTOSAVE_MS = 3000;
                   {{ 'student.avatar.lookPending' | translate }}
                 }
               </span>
+              <cdf-app-button
+                kind="ghost"
+                size="sm"
+                [disabled]="!online() || lookSaving()"
+                [loading]="lookShuffling()"
+                (buttonClick)="shuffleLook()"
+                data-testid="look-shuffle"
+              >
+                <cdf-icon name="sparkles" size="xs" />
+                {{ 'student.avatar.shuffleLook' | translate }}
+              </cdf-app-button>
             </div>
 
-            <h3 id="av-tone">{{ 'student.avatar.skinTone' | translate }}</h3>
-            <div
-              class="av__swatches"
-              role="radiogroup"
-              aria-labelledby="av-tone"
-              data-testid="skin-tones"
-            >
-              @for (c of skinColors; track c; let i = $index) {
-                <button
-                  type="button"
-                  role="radio"
-                  class="av__swatch"
-                  [style.background]="c"
-                  [attr.aria-checked]="look().skinColor === c"
-                  [attr.aria-label]="
-                    'student.avatar.tones.' + toneNames[i] | translate
-                  "
-                  [attr.data-tone]="toneNames[i]"
-                  (click)="setLook({ skinColor: c })"
-                ></button>
-              }
-            </div>
-
-            <h3 id="av-hair-color">
-              {{ 'student.avatar.hairColor' | translate }}
-            </h3>
-            <div
-              class="av__swatches"
-              role="radiogroup"
-              aria-labelledby="av-hair-color"
-              data-testid="hair-colors"
-            >
-              @for (c of hairColors; track c; let i = $index) {
-                <button
-                  type="button"
-                  role="radio"
-                  class="av__swatch"
-                  [style.background]="c"
-                  [attr.aria-checked]="look().hairColor === c"
-                  [attr.aria-label]="
-                    'student.avatar.hairColors.c' + i | translate
-                  "
-                  (click)="setLook({ hairColor: c })"
-                ></button>
+            <div class="av__look">
+              @for (s of lookSections; track s.field) {
+                <div class="av__look-field">
+                  <h3 [id]="'av-look-' + s.field">
+                    {{ s.title | translate }}
+                  </h3>
+                  <cdf-avatar-option-grid
+                    [config]="look()"
+                    [field]="s.field"
+                    [options]="s.options"
+                    [labels]="lookLabels()[s.field] ?? null"
+                    [label]="s.title | translate"
+                    (pick)="setLook($event)"
+                  />
+                </div>
               }
             </div>
           </section>
@@ -313,48 +380,15 @@ const LOOK_AUTOSAVE_MS = 3000;
         font-weight: 600;
         font-size: var(--cdf-font-size-sm);
       }
-      .av__swatches,
-      .av__chips {
-        display: flex;
-        gap: 8px;
-        flex-wrap: wrap;
+      .av__look {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: var(--cdf-space-1) var(--cdf-space-4);
       }
-      .av__swatch {
-        width: 44px;
-        height: 44px;
-        border-radius: 50%;
-        border: 3px solid var(--cdf-color-surface);
-        box-shadow: 0 0 0 1px var(--cdf-color-border);
-        cursor: pointer;
-      }
-      .av__swatch[aria-checked='true'] {
-        box-shadow: 0 0 0 3px var(--cdf-color-primary);
-      }
-      .av__chip {
-        min-height: 40px;
-        padding: 6px 14px;
-        border-radius: 999px;
-        border: 1px solid var(--cdf-color-border);
-        background: var(--cdf-color-surface);
-        color: var(--cdf-color-text);
-        font: inherit;
-        font-size: var(--cdf-font-size-sm);
-        cursor: pointer;
-      }
-      .av__chip[aria-checked='true'] {
-        background: var(--cdf-color-primary);
-        border-color: transparent;
-        color: var(--cdf-color-on-primary, #fff);
-      }
-      .av__swatch:focus-visible,
-      .av__chip:focus-visible {
-        outline: 2px solid var(--cdf-color-primary);
-        outline-offset: 3px;
-      }
-      .av__swatch:disabled,
-      .av__chip:disabled {
-        opacity: 0.6;
-        cursor: not-allowed;
+      @media (min-width: 768px) {
+        .av__look {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
       }
     `,
   ],
@@ -372,19 +406,18 @@ export class AvatarPage {
   protected readonly reducedMotion = inject(MotionAndSoundService)
     .reducedMotion;
 
-  protected readonly skinColors = SKIN_COLORS;
-  /** i18n names of `SKIN_COLORS`, in order (temporary until Task 7). */
-  protected readonly toneNames = [
-    'porcelain',
-    'fair',
-    'light',
-    'tan',
-    'olive',
-    'brown',
-    'dark',
-    'deep',
-  ];
-  protected readonly hairColors = HAIR_COLORS;
+  private readonly i18n = inject(I18nService);
+
+  protected readonly lookSections = LOOK_SECTIONS;
+  /** Accessible option names per look field, in the current locale. */
+  protected readonly lookLabels = computed(() => {
+    this.i18n.currentLocale();
+    const t: Translate = (key, params) => this.i18n.t(key, params);
+    const out: Partial<Record<AvatarOptionField, string[]>> = {};
+    for (const s of LOOK_SECTIONS)
+      out[s.field] = s.options.map((v, i) => s.optionLabel(t, v, i));
+    return out;
+  });
   protected readonly online = this.network.online;
   protected readonly loading = signal(true);
   protected readonly saving = signal(false);
@@ -396,6 +429,7 @@ export class AvatarPage {
   /** Unsaved look edits (auto-saved after 3 s). */
   private readonly lookDraft = signal<Partial<AvatarConfig>>({});
   protected readonly lookSaving = signal(false);
+  protected readonly lookShuffling = signal(false);
   private lookTimer: ReturnType<typeof setTimeout> | null = null;
 
   protected readonly owned = computed<UiShopItem[]>(() =>
@@ -564,6 +598,27 @@ export class AvatarPage {
       this.toast.error(err);
     } finally {
       this.randomizing.set(false);
+    }
+  }
+
+  /**
+   * "Shuffle look": the server picks a random base look (keeping the skin
+   * tone). Pending look edits are dropped, the shuffle replaces them.
+   */
+  protected async shuffleLook(): Promise<void> {
+    if (!this.online() || this.lookShuffling() || this.lookSaving()) return;
+    if (this.lookTimer) clearTimeout(this.lookTimer);
+    this.lookTimer = null;
+    this.lookDraft.set({});
+    this.lookShuffling.set(true);
+    try {
+      this.setAvatar(await this.items.randomize({ look: true }));
+      this.telemetry.track('avatar_randomize');
+      await this.refreshInventory();
+    } catch (err) {
+      this.toast.error(err);
+    } finally {
+      this.lookShuffling.set(false);
     }
   }
 

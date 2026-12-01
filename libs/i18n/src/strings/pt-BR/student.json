@@ -695,7 +695,6 @@
       "backToShop": "Voltar à loja",
       "stopTryOn": "Parar prévia",
       "builderTitle": "Personalize seu avatar",
-      "skinTone": "Tom de pele",
       "tones": {
         "porcelain": "Porcelana",
         "light": "Claro",
@@ -712,23 +711,37 @@
       "look": "Visual básico (grátis)",
       "lookSaving": "Salvando…",
       "lookPending": "Salvando em instantes…",
-      "body": "Corpo",
-      "bodies": {
-        "classic": "Clássico",
-        "broad": "Largo",
-        "slim": "Esguio"
+      "sections": {
+        "skin": "Pele",
+        "hair": "Cabelo",
+        "hairColor": "Cor do cabelo",
+        "eyes": "Olhos",
+        "eyebrows": "Sobrancelhas",
+        "mouth": "Boca",
+        "glasses": "Óculos",
+        "earrings": "Brincos",
+        "features": "Detalhes",
+        "shirt": "Cor da camiseta"
       },
-      "hairStyle": "Cabelo",
-      "hair": {
-        "short": "Curto",
-        "medium": "Médio",
-        "long": "Longo",
-        "curly": "Cacheado",
-        "coily": "Crespo",
-        "bald": "Careca",
-        "covered": "Cabeça coberta"
+      "none": "Nenhum",
+      "option": "{field} {n}",
+      "featureNames": {
+        "blush": "Bochechas rosadas",
+        "freckles": "Sardas",
+        "birthmark": "Pinta",
+        "mustache": "Bigode"
       },
-      "hairColor": "Cor do cabelo",
+      "shirtColors": {
+        "c0": "Roxo",
+        "c1": "Verde-água",
+        "c2": "Vermelho",
+        "c3": "Âmbar",
+        "c4": "Azul",
+        "c5": "Verde",
+        "c6": "Rosa",
+        "c7": "Cinza-azulado"
+      },
+      "shuffleLook": "Sortear visual",
       "hairColors": {
         "c0": "Preto",
         "c1": "Castanho-escuro",
@@ -738,15 +751,6 @@
         "c5": "Grisalho",
         "c6": "Ruivo",
         "c7": "Roxo"
-      },
-      "eyeColor": "Cor dos olhos",
-      "eyeColors": {
-        "c0": "Castanho-escuro",
-        "c1": "Castanho",
-        "c2": "Verde",
-        "c3": "Azul",
-        "c4": "Cinza",
-        "c5": "Mel"
       },
       "petTitle": "Seu pet",
       "petName": "Nome do pet",

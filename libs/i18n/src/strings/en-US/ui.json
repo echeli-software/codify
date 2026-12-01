@@ -36,13 +36,6 @@
       "unsaved": "Unsaved changes",
       "saving": "Saving…",
       "autosavePending": "Unsaved changes — saving in a moment",
-      "pose": "Pose",
-      "poses": {
-        "idle": "Relaxed",
-        "wave": "Wave",
-        "cheer": "Cheer",
-        "study": "Study"
-      },
       "emptySlot": "You don’t own anything for this slot yet.",
       "browseShop": "Browse shop for {slot}",
       "random": "Random"

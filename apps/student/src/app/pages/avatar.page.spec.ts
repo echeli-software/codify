@@ -1,0 +1,176 @@
+import { signal } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import {
+  ActivatedRoute,
+  convertToParamMap,
+  provideRouter,
+} from '@angular/router';
+import { provideIonicAngular } from '@ionic/angular/standalone';
+import { I18nService, provideI18n } from '@codify/i18n';
+import { ItemsClient, type AvatarResponse } from '@codify/api-client';
+import { MotionAndSoundService } from '@codify/gamification-engine';
+import { DEFAULT_AVATAR_CONFIG } from '@codify/ui-core';
+import { DownloadService } from '../offline/download.service';
+import { NetworkStatusService } from '../offline/network-status.service';
+import { OfflineSyncService } from '../offline/offline-sync.service';
+import { AppToastService } from '../platform/app-toast.service';
+import { TelemetryService } from '../telemetry/telemetry.service';
+import { AvatarPage } from './avatar.page';
+
+const avatar = (over: Partial<AvatarResponse> = {}): AvatarResponse => ({
+  config: { ...DEFAULT_AVATAR_CONFIG, seed: 'u1' },
+  equipped: {},
+  ...over,
+});
+
+async function mount(online = true) {
+  const items = {
+    avatar: jest.fn().mockResolvedValue(avatar()),
+    inventory: jest.fn().mockResolvedValue([]),
+    saveConfig: jest
+      .fn()
+      .mockImplementation(async (patch: Record<string, unknown>) =>
+        avatar({ config: { ...DEFAULT_AVATAR_CONFIG, seed: 'u1', ...patch } }),
+      ),
+    randomize: jest.fn().mockResolvedValue(
+      avatar({
+        config: { ...DEFAULT_AVATAR_CONFIG, seed: 'u1', mouth: 'variant29' },
+      }),
+    ),
+  };
+  const offline = { queueAvatarConfig: jest.fn().mockResolvedValue(undefined) };
+  await TestBed.configureTestingModule({
+    imports: [AvatarPage],
+    providers: [
+      provideRouter([]),
+      provideIonicAngular(),
+      provideI18n(),
+      {
+        provide: ActivatedRoute,
+        useValue: { snapshot: { queryParamMap: convertToParamMap({}) } },
+      },
+      { provide: ItemsClient, useValue: items },
+      { provide: OfflineSyncService, useValue: offline },
+      {
+        provide: DownloadService,
+        useValue: {
+          prefetchAssets: jest.fn().mockResolvedValue(undefined),
+          getCachedAssets: jest.fn().mockResolvedValue(null),
+        },
+      },
+      { provide: NetworkStatusService, useValue: { online: signal(online) } },
+      {
+        provide: AppToastService,
+        useValue: { show: jest.fn(), error: jest.fn() },
+      },
+      { provide: TelemetryService, useValue: { track: jest.fn() } },
+      {
+        provide: MotionAndSoundService,
+        useValue: { reducedMotion: signal(true) },
+      },
+    ],
+  }).compileComponents();
+  const fixture = TestBed.createComponent(AvatarPage);
+  fixture.detectChanges();
+  // load(): avatar + inventory, then the try-on lookup.
+  for (let i = 0; i < 3; i++) await new Promise((r) => setTimeout(r, 0));
+  fixture.detectChanges();
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const page = fixture.componentInstance as any;
+  const el = fixture.nativeElement as HTMLElement;
+  return { fixture, page, el, items, offline };
+}
+
+describe('AvatarPage dressing room', () => {
+  afterEach(() => jest.useRealTimers());
+
+  it('shows the look sections in order', async () => {
+    const { el, fixture } = await mount();
+    const fields = Array.from(
+      el.querySelectorAll('[data-testid="look-editor"] cdf-avatar-option-grid'),
+    ).map((g) => g.getAttribute('data-field'));
+    expect(fields).toEqual([
+      'skinColor',
+      'hair',
+      'hairColor',
+      'eyes',
+      'eyebrows',
+      'mouth',
+      'glasses',
+      'earrings',
+      'features',
+      'shirtColor',
+    ]);
+    const label = (field: string, value: string) =>
+      el
+        .querySelector(
+          `cdf-avatar-option-grid[data-field="${field}"] [data-value="${value}"]`,
+        )
+        ?.getAttribute('aria-label');
+    // Numbered styles, "None", named colours and details.
+    expect(label('hair', 'short03')).toBe('Hair 3');
+    expect(label('glasses', 'none')).toBe('None');
+    expect(label('glasses', 'variant01')).toBe('Glasses 1');
+    expect(label('features', 'freckles')).toBe('Freckles');
+    expect(label('shirtColor', '#6a2bff')).toBe('Purple');
+    // Labels follow the locale.
+    await TestBed.inject(I18nService).setLocale('pt-BR');
+    fixture.detectChanges();
+    expect(label('hair', 'short03')).toBe('Cabelo 3');
+    expect(label('glasses', 'none')).toBe('Nenhum');
+  });
+
+  it('avatar page setLook debounces then PUTs v2 patch', async () => {
+    const { page, items } = await mount();
+    jest.useFakeTimers();
+    page.setLook({ mouth: 'variant05' });
+    jest.advanceTimersByTime(2000);
+    page.setLook({ hair: 'long03', features: ['freckles'] });
+    jest.advanceTimersByTime(2999);
+    expect(items.saveConfig).not.toHaveBeenCalled();
+    // Preview applies immediately.
+    expect(page.look()).toMatchObject({
+      v: 2,
+      mouth: 'variant05',
+      hair: 'long03',
+    });
+    jest.advanceTimersByTime(1);
+    expect(items.saveConfig).toHaveBeenCalledTimes(1);
+    expect(items.saveConfig).toHaveBeenCalledWith({
+      mouth: 'variant05',
+      hair: 'long03',
+      features: ['freckles'],
+    });
+    jest.useRealTimers();
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(page.lookDirty()).toBe(false);
+    expect(page.look().hair).toBe('long03');
+  });
+
+  it('offline: the debounced patch is queued and applied locally', async () => {
+    const { page, items, offline } = await mount(false);
+    jest.useFakeTimers();
+    page.setLook({ eyes: 'variant09' });
+    jest.advanceTimersByTime(3000);
+    expect(items.saveConfig).not.toHaveBeenCalled();
+    expect(offline.queueAvatarConfig).toHaveBeenCalledWith({
+      eyes: 'variant09',
+    });
+  });
+
+  it('"Shuffle look" posts /avatar/random with look:true and drops pending edits', async () => {
+    const { page, items, el, fixture } = await mount();
+    page.setLook({ mouth: 'variant05' });
+    const btn = el.querySelector<HTMLElement>('[data-testid="look-shuffle"]');
+    expect(btn).not.toBeNull();
+    await page.shuffleLook();
+    fixture.detectChanges();
+    expect(items.randomize).toHaveBeenCalledWith({ look: true });
+    expect(page.lookDirty()).toBe(false);
+    expect(page.look().mouth).toBe('variant29');
+    // The dropped draft never gets saved.
+    await new Promise((r) => setTimeout(r, 0));
+    expect(items.saveConfig).not.toHaveBeenCalled();
+  });
+});
