@@ -28,7 +28,9 @@
       "leagues": "Ligas",
       "itemCategories": "Categorias de itens",
       "exerciseHealth": "Saúde dos exercícios",
-      "promoCodes": "Códigos promocionais"
+      "promoCodes": "Códigos promocionais",
+      "petsCatalog": "Pets: catálogo",
+      "petEvents": "Pets: eventos"
     },
     "roles": {
       "ADMIN": "Admin",
@@ -1098,7 +1100,8 @@
         "inventory": "Inventário",
         "ledger": "Extrato de moedas / XP",
         "account": "Conta",
-        "audit": "Auditoria"
+        "audit": "Auditoria",
+        "pets": "Pets"
       },
       "xp": "XP total",
       "coins": "Moedas",
@@ -1967,6 +1970,108 @@
       "invalidCode": "Use 3–32 letras, dígitos, - ou _.",
       "invalidCoins": "Entre 1 e 10 000 moedas.",
       "invalidWindow": "O fim precisa ser depois do início."
+    },
+    "pets": {
+      "rarity": {
+        "COMMON": "Comum",
+        "UNCOMMON": "Incomum",
+        "RARE": "Raro",
+        "LEGENDARY": "Lendário"
+      },
+      "availability": {
+        "NEST": "Ninho",
+        "TREAT_ONLY": "Só com petisco",
+        "EVENT": "Evento",
+        "RETIRED": "Aposentado"
+      },
+      "catalog": {
+        "title": "Catálogo de pets",
+        "subtitle": "Os 200 pets do códex. A disponibilidade vem do código; uma sobrescrita aqui vale para todos os ninhos na hora.",
+        "search": "Buscar",
+        "searchPlaceholder": "Nome ou chave",
+        "rarity": "Raridade",
+        "availability": "Disponibilidade",
+        "all": "Todas",
+        "onlyOverridden": "Só sobrescritos",
+        "count": "{count, plural, one {# pet} other {# pets}}",
+        "override": "Sobrescrever disponibilidade",
+        "overrideAria": "Disponibilidade de {name}",
+        "fromCode": "Do código ({value})",
+        "overridden": "Sobrescrito",
+        "overrideWarning": "Retirar não remove de quem já tem.",
+        "saved": "{name}: disponibilidade agora é {value}.",
+        "noArt": "Fora do catálogo do código",
+        "emptyTitle": "Nenhum pet encontrado",
+        "emptyDescription": "Ajuste a busca ou os filtros.",
+        "oddsTitle": "Chances e garantia",
+        "oddsHelp": "Somente leitura aqui. As chances são sempre mostradas aos alunos.",
+        "oddsEdit": "Editar na Gamificação",
+        "oddsKind": "Ninho",
+        "oddsKinds": {
+          "invite": "Convite",
+          "treat": "Convite + petisco",
+          "starter": "Ninho inicial"
+        },
+        "pity": "Garantia: depois de {count} ninhos sem Raro ou melhor, o próximo traz um.",
+        "maxWallet": "Máximo guardado: {invites} convites e {treats} petiscos."
+      },
+      "events": {
+        "title": "Eventos de pets",
+        "subtitle": "Janelas do calendário em que cumprir uma meta de lições dá um pet específico, sem sorteio.",
+        "recurNote": "Os eventos se repetem todo ano a partir da janela salva: mudar as datas muda todos os anos seguintes. Feriados móveis, como o Carnaval, precisam ser ajustados a cada ano.",
+        "startsAt": "Início (UTC)",
+        "endsAt": "Fim (UTC, exclusivo)",
+        "goalLessons": "Meta de lições",
+        "isActive": "Ativo",
+        "next": "Próxima ocorrência",
+        "entries": "Pets do evento",
+        "saved": "Evento “{name}” salvo.",
+        "invalidWindow": "O fim precisa vir depois do início, em menos de um ano.",
+        "invalidGoal": "Use um número inteiro de 1 a 1000.",
+        "emptyTitle": "Nenhum evento",
+        "emptyDescription": "Os eventos são criados pela sincronização do catálogo."
+      },
+      "user": {
+        "wallet": "Carteira",
+        "invites": "Convites",
+        "treats": "Petiscos",
+        "ofMax": "{value} de {max}",
+        "codex": "Códex",
+        "codexCount": "{owned} de {total}",
+        "starter": "Ninho inicial",
+        "starterUsed": "Usado",
+        "starterAvailable": "Disponível",
+        "starterLocked": "Depois da primeira lição",
+        "openNest": "Ninho aberto",
+        "noOpenNest": "Nenhum ninho aberto.",
+        "nestKinds": {
+          "starter": "Inicial",
+          "invite": "Convite",
+          "treat": "Convite + petisco"
+        },
+        "rerollUsed": "Troca gratuita usada",
+        "pity": "Garantia: {count} de {threshold}",
+        "owned": "Pets adotados",
+        "ownedEmpty": "Nenhum pet adotado ainda.",
+        "active": "Ativo",
+        "adoptedAt": "Adotado em {date}",
+        "sources": {
+          "STARTER_NEST": "Ninho inicial",
+          "NEST": "Ninho",
+          "EVENT": "Evento",
+          "ADMIN_GRANT": "Concessão"
+        },
+        "grantTitle": "Conceder convite/petisco",
+        "grantHelp": "Respeita o máximo da carteira; o aluno recebe uma notificação. A ação fica na auditoria.",
+        "grantInvites": "Convites",
+        "grantTreats": "Petiscos",
+        "grantButton": "Conceder convite/petisco",
+        "grantEmpty": "Informe ao menos um convite ou petisco (até 3 de cada).",
+        "granted": "Concedido: {invites, plural, one {# convite} other {# convites}} e {treats, plural, one {# petisco} other {# petiscos}}.",
+        "grantCapped": "A carteira está cheia: nada foi concedido.",
+        "confirmTitle": "Conceder a {name}?",
+        "confirmMessage": "{invites, plural, one {# convite} other {# convites}} e {treats, plural, one {# petisco} other {# petiscos}}, limitados ao máximo da carteira."
+      }
     }
   }
 }

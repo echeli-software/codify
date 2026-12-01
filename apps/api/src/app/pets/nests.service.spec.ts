@@ -129,7 +129,7 @@ describe('NestsService', () => {
       expect(db.lockCalls.length).toBeGreaterThanOrEqual(2);
       for (const call of db.lockCalls) {
         expect(call).toMatchObject({ userId: 'u1', inTx: true });
-        expect(call.sql).toMatch(/FROM "PetWallet".*FOR UPDATE/s);
+        expect(call.sql).toMatch(/FROM "(User|PetWallet)".*FOR UPDATE/s);
       }
     });
 
@@ -364,6 +364,28 @@ describe('NestsService', () => {
     const nest = await svc.open('u1', {});
     db.lockCalls.length = 0;
     await svc.adopt('u1', { key: nest.candidates[0].key });
+    expect(db.lockCalls.map((c) => c.sql)).toEqual([
+      expect.stringMatching(/FROM "User".*FOR UPDATE/s),
+      expect.stringMatching(/FROM "PetWallet".*FOR UPDATE/s),
+    ]);
+  });
+
+  // The PetNest insert takes a KEY SHARE lock on User (FK): locking the
+  // wallet first could deadlock against a lesson tx (User → wallet).
+  it('open locks User then PetWallet (the lesson-completion lock order)', async () => {
+    const { db, svc } = setup({ wallets: [{ userId: 'u1', invites: 1 }] });
+    await svc.open('u1', {});
+    expect(db.lockCalls.map((c) => c.sql)).toEqual([
+      expect.stringMatching(/FROM "User".*FOR UPDATE/s),
+      expect.stringMatching(/FROM "PetWallet".*FOR UPDATE/s),
+    ]);
+  });
+
+  it('reroll locks User then PetWallet (the lesson-completion lock order)', async () => {
+    const { db, svc } = setup({ wallets: [{ userId: 'u1', invites: 1 }] });
+    await svc.open('u1', {});
+    db.lockCalls.length = 0;
+    await svc.reroll('u1');
     expect(db.lockCalls.map((c) => c.sql)).toEqual([
       expect.stringMatching(/FROM "User".*FOR UPDATE/s),
       expect.stringMatching(/FROM "PetWallet".*FOR UPDATE/s),

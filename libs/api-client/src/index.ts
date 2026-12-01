@@ -484,3 +484,14 @@ export {
   type AdoptPetResponse,
   type PetEvent,
 } from './lib/pets.client.js';
+export {
+  AdminPetsClient,
+  type AdminPetCatalogEntry,
+  type AdminPetCatalog,
+  type UpdatePetCatalogEntryBody,
+  type AdminPetEvent,
+  type UpdatePetEventBody,
+  type AdminUserPets,
+  type AdminPetWalletGrantBody,
+  type AdminPetWalletGrantResult,
+} from './lib/admin-pets.client.js';

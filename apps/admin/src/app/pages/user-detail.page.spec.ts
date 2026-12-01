@@ -8,8 +8,10 @@ import { of } from 'rxjs';
 import { provideI18n } from '@codify/i18n';
 import { AuthService } from '@codify/auth';
 import { ConfirmDialogService, ToastService } from '@codify/ui-bootstrap';
+import { PET_CATALOG } from '@codify/domain';
 import {
   AdminOpsClient,
+  AdminPetsClient,
   BillingClient,
   CoursesClient,
   EnrollmentsClient,
@@ -21,6 +23,7 @@ import {
 } from '@codify/api-client';
 import { UserDetailPage } from './user-detail.page';
 import { userAuditQuery } from './user-audit-tab.component';
+import { petGrantError } from './user-pets-tab.component';
 
 const settle = () => new Promise((r) => setTimeout(r, 0));
 
@@ -96,6 +99,14 @@ async function mount(
       .fn()
       .mockResolvedValue({ items: [entry()], nextCursor: 'next-1' }),
   };
+  const pets = {
+    userPets: jest.fn().mockResolvedValue(petsOverview()),
+    grantWallet: jest.fn().mockResolvedValue({
+      requested: { invites: 1, treats: 0 },
+      granted: { invites: 1, treats: 0 },
+      wallet: { invites: 3, treats: 1, maxInvites: 3, maxTreats: 3 },
+    }),
+  };
   const confirm = { open: jest.fn().mockResolvedValue(opts.confirm ?? true) };
   const toast = {
     success: jest.fn(),
@@ -133,6 +144,7 @@ async function mount(
         },
       },
       { provide: AdminOpsClient, useValue: ops },
+      { provide: AdminPetsClient, useValue: pets },
       { provide: ItemsClient, useValue: { listItems: jest.fn() } },
       { provide: StaffToolsClient, useValue: {} },
       {
@@ -166,7 +178,61 @@ async function mount(
     await settle();
     fixture.detectChanges();
   };
-  return { fixture, el, billing, enrollments, ops, confirm, openTab, click };
+  return {
+    fixture,
+    el,
+    billing,
+    enrollments,
+    ops,
+    pets,
+    toast,
+    confirm,
+    openTab,
+    click,
+  };
+}
+
+const [pet0, pet1, pet2] = PET_CATALOG;
+const petView = (e: (typeof PET_CATALOG)[number]) => ({
+  key: e.key,
+  nickname: e === pet0 ? 'Bolt' : null,
+  source: 'NEST' as const,
+  adoptedAt: '2026-11-20T00:00:00.000Z',
+  stage: 'baby' as const,
+  xp: 0,
+  art: e.art,
+  rarity: e.rarity,
+  family: e.family,
+  names: e.names,
+  accessoryItemId: null,
+});
+const oddsOf = { COMMON: 0.65, UNCOMMON: 0.28, RARE: 0.07, LEGENDARY: 0 };
+
+function petsOverview() {
+  return {
+    active: petView(pet0),
+    owned: [petView(pet0)],
+    wallet: { invites: 2, treats: 1, maxInvites: 3, maxTreats: 3 },
+    codex: { total: 200, owned: 1, families: [] },
+    starter: { eligible: false, used: true },
+    openNest: {
+      id: 'n1',
+      kind: 'invite' as const,
+      candidates: [pet1, pet2].map((e) => ({
+        key: e.key,
+        rarity: e.rarity,
+        names: e.names,
+        art: e.art,
+      })),
+      rerollUsed: false,
+      odds: oddsOf,
+      pity: { count: 2, threshold: 8 },
+    },
+    mood: 'happy' as const,
+    stageXp: { teen: 500, adult: 2000 },
+    odds: { invite: oddsOf, treat: oddsOf },
+    pityThreshold: 8,
+  };
 }
 
 describe('UserDetailPage — typed confirmation (SEC-8)', () => {
@@ -257,5 +323,71 @@ describe('UserDetailPage — Audit tab (STF-8)', () => {
     await click('[data-testid="load-error"] cdf-button button');
     expect(ops.audit).toHaveBeenCalledTimes(2);
     expect(el.querySelector('[data-testid="user-audit-table"]')).not.toBeNull();
+  });
+});
+
+describe('UserDetailPage — Pets tab', () => {
+  it('validates the grant amounts', () => {
+    expect(petGrantError(1, 0)).toBeNull();
+    expect(petGrantError('', '2')).toBeNull();
+    expect(petGrantError(0, 0)).toBe('admin.pets.user.grantEmpty');
+    expect(petGrantError(4, 0)).toBe('admin.pets.user.grantEmpty');
+    expect(petGrantError(1.5, 0)).toBe('admin.pets.user.grantEmpty');
+  });
+
+  it('is shown to ADMIN only', async () => {
+    const admin = await mount();
+    expect(admin.el.querySelector('#utab-pets')).not.toBeNull();
+    TestBed.resetTestingModule();
+    const support = await mount({ viewer: 'SUPPORT' });
+    expect(support.el.querySelector('#utab-pets')).toBeNull();
+  });
+
+  it('shows owned pets, the wallet and the open nest read-only', async () => {
+    const { openTab, pets, el } = await mount();
+    await openTab('pets');
+    await new Promise((r) => setTimeout(r, 0));
+    expect(pets.userPets).toHaveBeenCalledWith('u1');
+    const owned = el.querySelector('[data-testid="pet-owned"]');
+    expect(owned?.querySelectorAll('cdf-pet svg')).toHaveLength(1);
+    expect(owned?.textContent).toContain('Bolt');
+    expect(owned?.textContent).toContain('Active');
+    expect(
+      el.querySelector('[data-testid="pet-wallet"]')?.textContent,
+    ).toContain('2 of 3');
+    const nest = el.querySelector('[data-testid="pet-open-nest"]');
+    expect(nest?.querySelectorAll('cdf-pet svg')).toHaveLength(2);
+    expect(nest?.textContent).toContain('2 of 8');
+  });
+
+  it('"grant invite/treat" confirms, calls the API and updates the wallet', async () => {
+    const { openTab, click, pets, confirm, toast, el } = await mount();
+    await openTab('pets');
+    await click('[data-testid="pet-grant"] button');
+    expect(confirm.open).toHaveBeenCalled();
+    expect(pets.grantWallet).toHaveBeenCalledWith('u1', {
+      invites: 1,
+      treats: 0,
+    });
+    expect(toast.success).toHaveBeenCalledWith(
+      'Granted: 1 invite and 0 treats.',
+    );
+    expect(
+      el.querySelector('[data-testid="pet-wallet"]')?.textContent,
+    ).toContain('3 of 3');
+  });
+
+  it('a capped grant says nothing was granted', async () => {
+    const { openTab, click, pets, toast } = await mount();
+    pets.grantWallet.mockResolvedValueOnce({
+      requested: { invites: 1, treats: 0 },
+      granted: { invites: 0, treats: 0 },
+      wallet: { invites: 3, treats: 3, maxInvites: 3, maxTreats: 3 },
+    });
+    await openTab('pets');
+    await click('[data-testid="pet-grant"] button');
+    expect(toast.warn).toHaveBeenCalledWith(
+      'The wallet is full: nothing was granted.',
+    );
   });
 });

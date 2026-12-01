@@ -74,7 +74,8 @@ const rarityOf = (key: string): PetRarity | undefined => petEntry(key)?.rarity;
  * or the one free starter nest, reroll once, adopt one candidate.
  *
  * Every wallet-touching action runs in one transaction that first locks the
- * user's `PetWallet` row (`SELECT … FOR UPDATE`), so concurrent requests for
+ * user's `User` then `PetWallet` rows (`SELECT … FOR UPDATE`, the app-wide
+ * lock order), so concurrent requests for
  * one user serialize; the partial unique index `PetNest_one_open` is the
  * second guard (P2002 → 409 pets.nest_open).
  */
@@ -132,6 +133,8 @@ export class NestsService {
   /** One free reroll per nest, excluding the current candidates unless that leaves fewer. */
   reroll(userId: string): Promise<NestView> {
     return this.prisma.$transaction(async (tx) => {
+      // User → wallet, the lesson-completion lock order (see adopt).
+      await lockUserRow(tx, userId);
       const wallet = await this.wallets.lock(tx, userId);
       const nest = await this.findOpen(tx, userId);
       if (!nest) throw noOpenNest();
@@ -269,7 +272,7 @@ export class NestsService {
   // ─── Internals ─────────────────────────────────────────────────────────
 
   /**
-   * Lock wallet → `check` → no open nest → roll → insert nest → spend.
+   * Lock User → wallet → `check` → no open nest → roll → insert nest → spend.
    * Nothing is spent when the roll is empty (409 pets.collection_complete).
    */
   private async openNest(
@@ -279,6 +282,10 @@ export class NestsService {
   ): Promise<NestView> {
     try {
       return await this.prisma.$transaction(async (tx) => {
+        // User → wallet, the lesson-completion lock order: the PetNest
+        // insert takes a KEY SHARE lock on User (FK), so locking the wallet
+        // first could deadlock against a lesson transaction.
+        await lockUserRow(tx, userId);
         const wallet = await this.wallets.lock(tx, userId);
         if (await this.findOpen(tx, userId)) throw nestOpen();
         await check(wallet, tx);

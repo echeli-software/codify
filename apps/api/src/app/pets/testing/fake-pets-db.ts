@@ -248,6 +248,24 @@ export function makeFakePetsDb(
             .filter((r) => matches(r, args?.where))
             .map((r) => ({ ...r }));
         },
+        findUnique: async ({ where }: { where: { key: string } }) => {
+          await tick();
+          const r = catalog.get(where.key);
+          return r ? { ...r } : null;
+        },
+        update: async ({
+          where,
+          data,
+        }: {
+          where: { key: string };
+          data: Partial<FakeCatalogRow>;
+        }) => {
+          await tick();
+          const r = catalog.get(where.key);
+          if (!r) throw new Error('catalog entry not found');
+          Object.assign(r, data);
+          return { ...r };
+        },
       },
       petWallet: {
         findUnique: async ({ where }: { where: { userId: string } }) => {
@@ -414,6 +432,24 @@ export function makeFakePetsDb(
             .filter((r) => matches(r, args?.where))
             .map((r) => ({ ...r, entryKeys: [...r.entryKeys] }));
         },
+        findUnique: async ({ where }: { where: { key: string } }) => {
+          await tick();
+          const r = petEvents.find((e) => e.key === where.key);
+          return r ? { ...r, entryKeys: [...r.entryKeys] } : null;
+        },
+        update: async ({
+          where,
+          data,
+        }: {
+          where: { key: string };
+          data: Partial<FakePetEvent>;
+        }) => {
+          await tick();
+          const r = petEvents.find((e) => e.key === where.key);
+          if (!r) throw new Error('event not found');
+          Object.assign(r, data);
+          return { ...r, entryKeys: [...r.entryKeys] };
+        },
       },
       petEventProgress: {
         findMany: async (args?: { where?: Where }) => {
@@ -487,6 +523,11 @@ export function makeFakePetsDb(
       },
       user: {
         findUnique: async ({ where }: { where: { id: string } }) => {
+          await tick();
+          const u = users.get(where.id);
+          return u ? { ...u } : null;
+        },
+        findFirst: async ({ where }: { where: { id: string } }) => {
           await tick();
           const u = users.get(where.id);
           return u ? { ...u } : null;

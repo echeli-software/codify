@@ -28,7 +28,9 @@
       "leagues": "Leagues",
       "itemCategories": "Item categories",
       "exerciseHealth": "Exercise health",
-      "promoCodes": "Promo codes"
+      "promoCodes": "Promo codes",
+      "petsCatalog": "Pets: catalog",
+      "petEvents": "Pets: events"
     },
     "roles": {
       "ADMIN": "Admin",
@@ -1098,7 +1100,8 @@
         "inventory": "Inventory",
         "ledger": "Coin / XP ledger",
         "account": "Account",
-        "audit": "Audit"
+        "audit": "Audit",
+        "pets": "Pets"
       },
       "xp": "Total XP",
       "coins": "Coins",
@@ -1967,6 +1970,108 @@
       "invalidCode": "Use 3–32 letters, digits, - or _.",
       "invalidCoins": "Between 1 and 10 000 coins.",
       "invalidWindow": "The end must be after the start."
+    },
+    "pets": {
+      "rarity": {
+        "COMMON": "Common",
+        "UNCOMMON": "Uncommon",
+        "RARE": "Rare",
+        "LEGENDARY": "Legendary"
+      },
+      "availability": {
+        "NEST": "Nest",
+        "TREAT_ONLY": "Treat only",
+        "EVENT": "Event",
+        "RETIRED": "Retired"
+      },
+      "catalog": {
+        "title": "Pet catalog",
+        "subtitle": "The 200 codex pets. Availability comes from code; an override here applies to every nest right away.",
+        "search": "Search",
+        "searchPlaceholder": "Name or key",
+        "rarity": "Rarity",
+        "availability": "Availability",
+        "all": "All",
+        "onlyOverridden": "Overridden only",
+        "count": "{count, plural, one {# pet} other {# pets}}",
+        "override": "Override availability",
+        "overrideAria": "Availability of {name}",
+        "fromCode": "From code ({value})",
+        "overridden": "Overridden",
+        "overrideWarning": "Retiring does not take it from students who already have it.",
+        "saved": "{name}: availability is now {value}.",
+        "noArt": "Not in the code catalog",
+        "emptyTitle": "No pets found",
+        "emptyDescription": "Adjust the search or the filters.",
+        "oddsTitle": "Odds and pity",
+        "oddsHelp": "Read-only here. Odds are always shown to students.",
+        "oddsEdit": "Edit in Gamification",
+        "oddsKind": "Nest",
+        "oddsKinds": {
+          "invite": "Invite",
+          "treat": "Invite + treat",
+          "starter": "Starter nest"
+        },
+        "pity": "Pity: after {count} nests without a Rare or better, the next one has one.",
+        "maxWallet": "Most held: {invites} invites and {treats} treats."
+      },
+      "events": {
+        "title": "Pet events",
+        "subtitle": "Calendar windows in which reaching a lesson goal earns a specific pet, with no randomness.",
+        "recurNote": "Events repeat every year from the saved window: changing the dates changes every later year too. Movable holidays such as Carnaval must be adjusted each year.",
+        "startsAt": "Starts (UTC)",
+        "endsAt": "Ends (UTC, exclusive)",
+        "goalLessons": "Lesson goal",
+        "isActive": "Active",
+        "next": "Next occurrence",
+        "entries": "Event pets",
+        "saved": "Event “{name}” saved.",
+        "invalidWindow": "The end must come after the start, less than a year later.",
+        "invalidGoal": "Use a whole number from 1 to 1000.",
+        "emptyTitle": "No events",
+        "emptyDescription": "Events are created by the catalog sync."
+      },
+      "user": {
+        "wallet": "Wallet",
+        "invites": "Invites",
+        "treats": "Treats",
+        "ofMax": "{value} of {max}",
+        "codex": "Codex",
+        "codexCount": "{owned} of {total}",
+        "starter": "Starter nest",
+        "starterUsed": "Used",
+        "starterAvailable": "Available",
+        "starterLocked": "After the first lesson",
+        "openNest": "Open nest",
+        "noOpenNest": "No open nest.",
+        "nestKinds": {
+          "starter": "Starter",
+          "invite": "Invite",
+          "treat": "Invite + treat"
+        },
+        "rerollUsed": "Free reroll used",
+        "pity": "Pity: {count} of {threshold}",
+        "owned": "Adopted pets",
+        "ownedEmpty": "No pets adopted yet.",
+        "active": "Active",
+        "adoptedAt": "Adopted {date}",
+        "sources": {
+          "STARTER_NEST": "Starter nest",
+          "NEST": "Nest",
+          "EVENT": "Event",
+          "ADMIN_GRANT": "Grant"
+        },
+        "grantTitle": "Grant invite/treat",
+        "grantHelp": "Capped at the wallet maximum; the student gets a notification. The action is audited.",
+        "grantInvites": "Invites",
+        "grantTreats": "Treats",
+        "grantButton": "Grant invite/treat",
+        "grantEmpty": "Enter at least one invite or treat (up to 3 of each).",
+        "granted": "Granted: {invites, plural, one {# invite} other {# invites}} and {treats, plural, one {# treat} other {# treats}}.",
+        "grantCapped": "The wallet is full: nothing was granted.",
+        "confirmTitle": "Grant to {name}?",
+        "confirmMessage": "{invites, plural, one {# invite} other {# invites}} and {treats, plural, one {# treat} other {# treats}}, capped at the wallet maximum."
+      }
     }
   }
 }

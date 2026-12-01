@@ -23,6 +23,7 @@ export type AdminSection =
   | 'leagues'
   | 'itemCategories'
   | 'promoCodes'
+  | 'pets'
   | 'settings';
 
 /**
@@ -55,6 +56,8 @@ export const SECTION_ROLES: Record<AdminSection, readonly UserRole[]> = {
   itemCategories: ['ADMIN'],
   // docs/08 §12: coin promo codes (audited).
   promoCodes: ['ADMIN'],
+  // Pets 2.0: catalog overrides, events, a student's pets (all audited).
+  pets: ['ADMIN'],
   // docs/04 Settings: feature flags + Stripe status.
   settings: ['ADMIN'],
 };
@@ -171,6 +174,18 @@ export const ADMIN_NAV: readonly AdminNavGroup[] = [
         labelKey: 'admin.nav.gamification',
         icon: 'trophy',
         link: '/gamification',
+      },
+      {
+        section: 'pets',
+        labelKey: 'admin.nav.petsCatalog',
+        icon: 'star',
+        link: '/pets/catalog',
+      },
+      {
+        section: 'pets',
+        labelKey: 'admin.nav.petEvents',
+        icon: 'calendar',
+        link: '/pets/events',
       },
       {
         section: 'leagues',
