@@ -12,13 +12,16 @@ import { Roles } from '../auth/roles.decorator.js';
 import type { ApiUser } from '../auth/auth.types.js';
 import { RewardThrottle } from '../common/throttling/throttle.decorators.js';
 import { NestsService } from './nests.service.js';
+import { PetEventsService } from './pet-events.service.js';
 import { PetsService } from './pets.service.js';
 import {
   AdoptPetDto,
+  type AdoptPetResponse,
   NamePetDto,
   OpenNestDto,
   type NestView,
   type PetCatalogResponse,
+  type PetEventView,
   type PetView,
   type PetsOverview,
   type SetActivePetResponse,
@@ -35,6 +38,7 @@ export class PetsController {
   constructor(
     private readonly pets: PetsService,
     private readonly nests: NestsService,
+    private readonly events: PetEventsService,
   ) {}
 
   @Roles('STUDENT')
@@ -47,6 +51,13 @@ export class PetsController {
   @Get('catalog')
   catalog(@CurrentUser() actor: ApiUser): Promise<PetCatalogResponse> {
     return this.pets.catalog(actor.userId);
+  }
+
+  /** Active events and those starting within 30 days, with my progress. */
+  @Roles('STUDENT')
+  @Get('events')
+  listEvents(@CurrentUser() actor: ApiUser): Promise<PetEventView[]> {
+    return this.events.list(actor.userId);
   }
 
   @RewardThrottle()
@@ -89,7 +100,7 @@ export class PetsController {
   adopt(
     @CurrentUser() actor: ApiUser,
     @Body() body: AdoptPetDto,
-  ): Promise<PetView> {
+  ): Promise<AdoptPetResponse> {
     return this.nests.adopt(actor.userId, body);
   }
 

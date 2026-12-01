@@ -11,6 +11,14 @@ export interface FakeUser {
   coins: number;
   totalXp: number;
   timezone: string;
+  /** Pets 2.0: the active PetInstance (gains a share of earned XP). */
+  activePetId?: string | null;
+}
+
+export interface FakePetInstance {
+  id: string;
+  userId: string;
+  xp: number;
 }
 
 export interface FakeCoinTx {
@@ -64,6 +72,7 @@ export function makeFakeLedgerDb(opts: {
   locking?: boolean;
   multipliers?: Partial<FakeMultiplier>[];
   items?: { id: string; slug: string; name: string }[];
+  pets?: FakePetInstance[];
 }) {
   const locking = opts.locking ?? true;
   const users = new Map(opts.users.map((u) => [u.id, { ...u }]));
@@ -76,6 +85,7 @@ export function makeFakeLedgerDb(opts: {
   const pools = new Map<string, number>();
   const userItems: { userId: string; itemId: string; source: string }[] = [];
   const items = opts.items ?? [];
+  const pets = (opts.pets ?? []).map((p) => ({ ...p }));
   let seq = 0;
   const multipliers: FakeMultiplier[] = (opts.multipliers ?? []).map(
     (m, i) => ({
@@ -390,6 +400,24 @@ export function makeFakeLedgerDb(opts: {
         },
       },
       subscription: { findMany: async () => [] },
+      petInstance: {
+        updateMany: async ({
+          where,
+          data,
+        }: {
+          where: { id: string; userId: string };
+          data: { xp: { increment: number } };
+        }) => {
+          await tick();
+          let count = 0;
+          for (const p of pets)
+            if (p.id === where.id && p.userId === where.userId) {
+              p.xp += data.xp.increment;
+              count++;
+            }
+          return { count };
+        },
+      },
       gamificationConfig: {
         findUnique: async ({ where }: { where: { key: string } }) =>
           config.has(where.key)
@@ -432,5 +460,6 @@ export function makeFakeLedgerDb(opts: {
     pools,
     userItems,
     multipliers,
+    pets,
   };
 }

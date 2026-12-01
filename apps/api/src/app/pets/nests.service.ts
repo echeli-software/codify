@@ -4,6 +4,7 @@ import {
   ConflictException,
   Injectable,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
 import {
@@ -16,6 +17,8 @@ import {
 import { GamificationConfigService } from '../gamification/gamification-config.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { isUniqueViolation } from '../prisma/prisma-errors.js';
+import { ContentLocalizer } from '../translations/content-localizer.service.js';
+import { PetFamilyBadgesService } from './pet-family-badges.service.js';
 import {
   PetWalletService,
   type LockedPetWallet,
@@ -27,10 +30,10 @@ import {
   toPetView,
 } from './pet-views.js';
 import type {
+  AdoptPetResponse,
   NestCandidateView,
   NestKind,
   NestView,
-  PetView,
 } from './pets.dto.js';
 
 type Tx = Prisma.TransactionClient;
@@ -80,6 +83,8 @@ export class NestsService {
     private readonly prisma: PrismaService,
     private readonly config: GamificationConfigService,
     private readonly wallets: PetWalletService,
+    private readonly familyBadges: PetFamilyBadgesService,
+    @Optional() private readonly localizer?: ContentLocalizer,
   ) {}
 
   /** Opens an invite nest, or a treat nest with `useTreat`. */
@@ -166,15 +171,17 @@ export class NestsService {
    * it the active pet when there is none, and updates pity (reset when any
    * candidate was RARE+, else +1; the starter nest does not count).
    * Availability is not re-checked: a candidate retired after the roll can
-   * still be adopted.
+   * still be adopted. When the adoption completes the pet's family, the
+   * `pet-family-<family>` badge unlocks (`badgesUnlocked`, for the overlay).
    */
   async adopt(
     userId: string,
     body: { key: string; nickname?: string | null },
-  ): Promise<PetView> {
+  ): Promise<AdoptPetResponse> {
     const stageXp = await this.config.get('pets.stageXp');
+    let adopted: AdoptPetResponse;
     try {
-      return await this.prisma.$transaction(async (tx) => {
+      adopted = await this.prisma.$transaction(async (tx) => {
         const wallet = await this.wallets.lock(tx, userId);
         const nest = await this.findOpen(tx, userId);
         if (!nest) throw noOpenNest();
@@ -216,10 +223,15 @@ export class NestsService {
             },
           });
         }
+        const badgesUnlocked = await this.familyBadges.afterAdopt(
+          tx,
+          userId,
+          body.key,
+        );
         const view = toPetView(instance, stageXp);
         if (!view)
           throw new Error(`Pet ${body.key} is not in the code catalog`);
-        return view;
+        return { ...view, badgesUnlocked };
       });
     } catch (err) {
       if (isUniqueViolation(err))
@@ -229,6 +241,24 @@ export class NestsService {
         });
       throw err;
     }
+    await this.localizeBadges(adopted);
+    return adopted;
+  }
+
+  /** Badge name/description in the caller's locale (docs/11 §3). */
+  private async localizeBadges(res: AdoptPetResponse): Promise<void> {
+    if (!this.localizer || res.badgesUnlocked.length === 0) return;
+    const tr = await this.localizer.localize([
+      {
+        entityType: 'BADGE',
+        items: res.badgesUnlocked.map((b) => ({
+          id: b.id,
+          values: { name: b.name, description: b.description },
+        })),
+      },
+    ]);
+    for (const b of res.badgesUnlocked)
+      tr.apply('BADGE', b.id, b, ['name', 'description']);
   }
 
   // ─── Internals ─────────────────────────────────────────────────────────

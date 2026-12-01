@@ -12,6 +12,7 @@ import type {
 } from '@codify/domain';
 import { API_CLIENT_CONFIG } from './api-config.js';
 import { withIdempotency } from './idempotency.js';
+import type { UnlockedBadge } from './progress.client.js';
 
 export type PetSource = 'STARTER_NEST' | 'NEST' | 'EVENT' | 'ADMIN_GRANT';
 export type PetStage = 'baby' | 'teen' | 'adult';
@@ -32,6 +33,27 @@ export interface PetView {
   family: PetFamily;
   names: PetNames;
   accessoryItemId: string | null;
+}
+
+/** Adoption result: the new pet, plus a family badge it completed. */
+export interface AdoptPetResponse extends PetView {
+  /** `pet-family-<family>` when this adoption completed the family. */
+  badgesUnlocked: UnlockedBadge[];
+}
+
+/** An active or upcoming (≤ 30 days) pet event occurrence (GET /pets/events). */
+export interface PetEvent {
+  key: PetEventKey;
+  names: PetNames;
+  /** The pet this occurrence awards (or awarded, when `awarded`). */
+  entry: { key: string; art: PetArtDef; names: PetNames };
+  /** Half-open window `[startsAt, endsAt)`, ISO. */
+  startsAt: string;
+  endsAt: string;
+  goalLessons: number;
+  /** Lessons completed inside this occurrence's window. */
+  progress: number;
+  awarded: boolean;
 }
 
 export interface NestCandidate {
@@ -127,6 +149,11 @@ export class PetsClient {
     return firstValueFrom(this.http.get<PetCatalog>(`${this.base}/catalog`));
   }
 
+  /** Active events and those starting within 30 days, with my progress. */
+  events(): Promise<PetEvent[]> {
+    return firstValueFrom(this.http.get<PetEvent[]>(`${this.base}/events`));
+  }
+
   /** Spends an invite (and a treat with `useTreat`). */
   openNest(opts: { useTreat?: boolean } = {}): Promise<NestView> {
     return firstValueFrom(
@@ -166,9 +193,9 @@ export class PetsClient {
     );
   }
 
-  adopt(key: string, nickname?: string | null): Promise<PetView> {
+  adopt(key: string, nickname?: string | null): Promise<AdoptPetResponse> {
     return firstValueFrom(
-      this.http.post<PetView>(
+      this.http.post<AdoptPetResponse>(
         `${this.base}/nests/current/adopt`,
         nickname ? { key, nickname } : { key },
         { context: withIdempotency() },

@@ -5,7 +5,12 @@ import {
   NotificationService,
   type NotifyContent,
 } from '../notifications/notification.service.js';
-import { isCourseComplete } from '@codify/domain';
+import {
+  PET_EVENT_NAMES,
+  isCourseComplete,
+  petEntry,
+  type PetEventKey,
+} from '@codify/domain';
 import {
   PetWalletService,
   type LockedPetWallet,
@@ -70,6 +75,35 @@ export function petRewardCopy(
   };
 }
 
+/** A pet an event awarded (PetEventsService), announced after commit. */
+export interface EventPetAward {
+  entryKey: string;
+  eventKey: PetEventKey;
+}
+
+/** PET_REWARD copy for an event pet: names the pet and the event. */
+export function eventPetCopy(
+  locale: string,
+  award: EventPetAward,
+): NotifyContent {
+  const loc = locale.startsWith('pt') ? 'pt-BR' : 'en-US';
+  const pet = petEntry(award.entryKey)?.names[loc] ?? award.entryKey;
+  const event = PET_EVENT_NAMES[loc][award.eventKey] ?? award.eventKey;
+  return {
+    kind: 'PET_REWARD',
+    title:
+      loc === 'pt-BR'
+        ? `${pet} veio morar com você 🐾`
+        : `${pet} came to live with you 🐾`,
+    body:
+      loc === 'pt-BR'
+        ? `Presente do evento ${event}. Veja na sua coleção.`
+        : `A gift from the ${event} event. See it in your collection.`,
+    deepLink: '/pets',
+    data: { entryKey: award.entryKey, eventKey: award.eventKey },
+  };
+}
+
 /**
  * Pets 2.0 grants (spec §7.3): adoption invites and treats earned by
  * studying — streak multiples of 7 / 30·100·365, every 5 levels, each
@@ -94,6 +128,10 @@ export function petRewardCopy(
 export class PetGrantsService {
   private readonly logger = new Logger(PetGrantsService.name);
   private readonly pending = new WeakMap<object, Map<string, PetGrantAmount>>();
+  private readonly pendingPets = new WeakMap<
+    object,
+    Map<string, EventPetAward[]>
+  >();
 
   constructor(
     private readonly config: GamificationConfigService,
@@ -194,25 +232,48 @@ export class PetGrantsService {
   }
 
   /**
-   * After-commit: send the PET_REWARD notices `tx` collected (one per user),
-   * once. Call it only after `$transaction` resolved. Never throws.
+   * Queue the PET_REWARD notice for a pet an event awarded in `tx`; sent by
+   * {@link flush} with the transaction's other pet notices.
+   */
+  recordEventPet(tx: Tx, userId: string, award: EventPetAward): void {
+    let byUser = this.pendingPets.get(tx);
+    if (!byUser) {
+      byUser = new Map();
+      this.pendingPets.set(tx, byUser);
+    }
+    byUser.set(userId, [...(byUser.get(userId) ?? []), award]);
+  }
+
+  /**
+   * After-commit: send the PET_REWARD notices `tx` collected — one per user
+   * for invites/treats, one per event pet — once. Call it only after
+   * `$transaction` resolved. Never throws.
    */
   async flush(tx: Tx): Promise<void> {
     const byUser = this.pending.get(tx);
-    if (!byUser) return;
+    const pets = this.pendingPets.get(tx);
     this.pending.delete(tx);
-    for (const [userId, g] of byUser) {
+    this.pendingPets.delete(tx);
+    for (const [userId, g] of byUser ?? []) {
       if (g.invites <= 0 && g.treats <= 0) continue;
-      try {
-        await this.notifications.notify(userId, ({ locale }) =>
-          petRewardCopy(locale, g),
-        );
-      } catch (err) {
-        // A notification failure never fails the (committed) grant.
-        this.logger.warn(
-          `PET_REWARD to ${userId} failed: ${(err as Error).message}`,
-        );
-      }
+      await this.send(userId, ({ locale }) => petRewardCopy(locale, g));
+    }
+    for (const [userId, awards] of pets ?? [])
+      for (const award of awards)
+        await this.send(userId, ({ locale }) => eventPetCopy(locale, award));
+  }
+
+  private async send(
+    userId: string,
+    build: (ctx: { locale: string }) => NotifyContent,
+  ): Promise<void> {
+    try {
+      await this.notifications.notify(userId, build);
+    } catch (err) {
+      // A notification failure never fails the (committed) grant.
+      this.logger.warn(
+        `PET_REWARD to ${userId} failed: ${(err as Error).message}`,
+      );
     }
   }
 

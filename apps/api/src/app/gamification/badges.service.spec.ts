@@ -266,3 +266,74 @@ describe('BadgesService admin edit', () => {
     ).rejects.toBeInstanceOf(BadRequestException);
   });
 });
+
+describe('BadgesService.unlockBySlug', () => {
+  function setup(badge: Record<string, unknown> | null) {
+    const owned = new Set<string>();
+    const tx = {
+      badge: { findUnique: jest.fn(async () => badge) },
+      userBadge: {
+        createMany: jest.fn(
+          async ({ data }: { data: { userId: string; badgeId: string }[] }) => {
+            let count = 0;
+            for (const d of data) {
+              const k = `${d.userId}:${d.badgeId}`;
+              if (!owned.has(k)) {
+                owned.add(k);
+                count++;
+              }
+            }
+            return { count };
+          },
+        ),
+      },
+    };
+    const gamification = { grantReward: jest.fn(async () => ({})) };
+    const svc = new BadgesService({} as never, gamification as never);
+    return { tx, svc, gamification };
+  }
+
+  it('awards once through the badge reward path; inactive or unknown → null', async () => {
+    const { tx, svc, gamification } = setup({
+      id: 'b1',
+      slug: 'pet-family-jungle',
+      name: 'Família Selva completa',
+      description: null,
+      iconName: 'paw',
+      xpReward: 0,
+      coinReward: 20,
+      isActive: true,
+    });
+    const first = await svc.unlockBySlug(
+      tx as never,
+      'u1',
+      'pet-family-jungle',
+    );
+    expect(first).toEqual({
+      id: 'b1',
+      slug: 'pet-family-jungle',
+      name: 'Família Selva completa',
+      icon: 'paw',
+      description: undefined,
+    });
+    expect(gamification.grantReward).toHaveBeenCalledWith(
+      expect.objectContaining({
+        userId: 'u1',
+        baseCoins: 20,
+        xpSource: 'BADGE_UNLOCK',
+        idempotencyKey: 'badge:u1:b1',
+        flat: true,
+      }),
+      tx,
+    );
+    expect(
+      await svc.unlockBySlug(tx as never, 'u1', 'pet-family-jungle'),
+    ).toBeNull();
+    expect(gamification.grantReward).toHaveBeenCalledTimes(1);
+
+    const off = setup({ id: 'b2', slug: 'x', isActive: false });
+    expect(await off.svc.unlockBySlug(off.tx as never, 'u1', 'x')).toBeNull();
+    const none = setup(null);
+    expect(await none.svc.unlockBySlug(none.tx as never, 'u1', 'x')).toBeNull();
+  });
+});

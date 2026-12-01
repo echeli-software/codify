@@ -679,6 +679,62 @@ describe('GamificationService pet grants (Pets 2.0)', () => {
   });
 });
 
+describe('GamificationService pet growth (Pets 2.0)', () => {
+  it('active pet gains floor(xp*0.5) per grant; inactive pets do not', async () => {
+    const { svc, pets } = setup({
+      users: [
+        {
+          id: 'u1',
+          coins: 0,
+          totalXp: 0,
+          timezone: 'UTC',
+          activePetId: 'pet-a',
+        },
+      ],
+      pets: [
+        { id: 'pet-a', userId: 'u1', xp: 0 },
+        { id: 'pet-b', userId: 'u1', xp: 0 },
+      ],
+    });
+    await svc.grantReward(
+      lesson({ baseXp: 15, idempotencyKey: 'a', flat: true }),
+    );
+    expect(pets.find((p) => p.id === 'pet-a')?.xp).toBe(7);
+    expect(pets.find((p) => p.id === 'pet-b')?.xp).toBe(0);
+    // A replay credits nothing, so the pet gains nothing either.
+    await svc.grantReward(
+      lesson({ baseXp: 15, idempotencyKey: 'a', flat: true }),
+    );
+    expect(pets.find((p) => p.id === 'pet-a')?.xp).toBe(7);
+    // 1 XP → floor(0.5) = 0.
+    await svc.grantReward(
+      lesson({ baseXp: 1, idempotencyKey: 'b', flat: true }),
+    );
+    expect(pets.find((p) => p.id === 'pet-a')?.xp).toBe(7);
+  });
+
+  it('uses the admin-configured pets.xpShare; no active pet → nothing', async () => {
+    const { svc, pets } = setup({
+      users: [
+        { id: 'u1', coins: 0, totalXp: 0, timezone: 'UTC', activePetId: 'p1' },
+        { id: 'u2', coins: 0, totalXp: 0, timezone: 'UTC' },
+      ],
+      pets: [
+        { id: 'p1', userId: 'u1', xp: 0 },
+        { id: 'p2', userId: 'u2', xp: 0 },
+      ],
+      config: { 'pets.xpShare': 1 },
+    });
+    await svc.grantReward(
+      lesson({ baseXp: 15, idempotencyKey: 'a', flat: true }),
+    );
+    await svc.grantReward(
+      lesson({ userId: 'u2', baseXp: 15, idempotencyKey: 'b', flat: true }),
+    );
+    expect(pets.map((p) => p.xp)).toEqual([15, 0]);
+  });
+});
+
 describe('GamificationService staff grants', () => {
   it('ADMIN_GRANT is never held back by the daily caps, even when listed', async () => {
     const { svc, users, pools } = setup({

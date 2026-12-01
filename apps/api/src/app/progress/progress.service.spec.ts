@@ -8,6 +8,7 @@ import type { BadgesService } from '../gamification/badges.service.js';
 import { GamificationConfigService } from '../gamification/gamification-config.service.js';
 import type { GrantRewardParams } from '../gamification/gamification.types.js';
 import type { PetGrantsService } from '../pets/pet-grants.service.js';
+import type { PetEventsService } from '../pets/pet-events.service.js';
 import {
   containsQuizBlock,
   ProgressService,
@@ -42,6 +43,7 @@ function setup(
     {} as BadgesService,
     {} as GamificationConfigService,
     {} as PetGrantsService,
+    {} as PetEventsService,
   );
   const recordCompletion = jest
     .spyOn(service, 'recordCompletion')
@@ -209,6 +211,8 @@ function recordSetup(opts: {
   idempotencyDupe?: boolean;
   /** Published lessons in the course / of those, completed (incl. this one). */
   course?: { lessons: number; completed: number };
+  /** The event award completes a pet family. */
+  petEventBadge?: boolean;
 }) {
   const grants: GrantRewardParams[] = [];
   const idemKeys: string[] = [];
@@ -307,6 +311,15 @@ function recordSetup(opts: {
     grantedIn: jest.fn(() => petTotal),
     flush: jest.fn(async () => undefined),
   };
+  // PetEventsService.onLessonComplete (own spec): one family badge to show.
+  const petEvents = {
+    onLessonComplete: jest.fn(async () => ({
+      awarded: ['gato.event.gorro'],
+      badgesUnlocked: opts.petEventBadge
+        ? [{ id: 'b-pf', slug: 'pet-family-events', name: 'F', icon: 'paw' }]
+        : [],
+    })),
+  };
   const service = new ProgressService(
     prisma as unknown as PrismaService,
     {} as AccessService,
@@ -315,8 +328,18 @@ function recordSetup(opts: {
     badges as unknown as BadgesService,
     new GamificationConfigService(prisma as unknown as PrismaService),
     petGrants as unknown as PetGrantsService,
+    petEvents as unknown as PetEventsService,
   );
-  return { service, grants, idemKeys, quests, badges, tx, petGrants };
+  return {
+    service,
+    grants,
+    idemKeys,
+    quests,
+    badges,
+    tx,
+    petGrants,
+    petEvents,
+  };
 }
 
 const params = {
@@ -536,6 +559,41 @@ describe('recordCompletion — course completion pet grant', () => {
     const out = await service.recordCompletion(params);
     expect(out.alreadyCompleted).toBe(true);
     expect(petGrants.lessonCompleted).not.toHaveBeenCalled();
+  });
+});
+
+describe('recordCompletion — pet events', () => {
+  it('counts the lesson at its (clamped) client completion time', async () => {
+    const { service, petEvents, tx } = recordSetup({ petEventBadge: true });
+    const out = await service.recordCompletion({
+      ...params,
+      clientTimestamp: '2026-12-26T23:30:00.000Z',
+    });
+    expect(petEvents.onLessonComplete).toHaveBeenCalledWith(
+      tx,
+      'u1',
+      new Date('2026-12-26T23:30:00.000Z'),
+    );
+    // A family completed by the event award celebrates like any badge.
+    expect(out.badgesUnlocked).toEqual([
+      expect.objectContaining({ slug: 'pet-family-events' }),
+    ]);
+  });
+
+  it('a live completion counts at server time; replays never count', async () => {
+    const { service, petEvents } = recordSetup({});
+    const before = Date.now();
+    await service.recordCompletion(params);
+    const at = (
+      petEvents.onLessonComplete.mock.calls[0] as unknown[]
+    )[2] as Date;
+    expect(at.getTime()).toBeGreaterThanOrEqual(before);
+
+    const replay = recordSetup({
+      existing: { completedAt: new Date('2026-01-01T00:00:00Z') },
+    });
+    await replay.service.recordCompletion(params);
+    expect(replay.petEvents.onLessonComplete).not.toHaveBeenCalled();
   });
 });
 

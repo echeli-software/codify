@@ -14,6 +14,7 @@ import type {
   PetOdds,
   PetRarity,
 } from '@codify/domain';
+import type { UnlockedBadge } from '../gamification/badges.service.js';
 
 // ─── Requests ────────────────────────────────────────────────────────────
 
@@ -65,6 +66,12 @@ export interface PetView {
   family: PetFamily;
   names: PetNames;
   accessoryItemId: string | null;
+}
+
+/** POST /pets/nests/current/adopt. */
+export interface AdoptPetResponse extends PetView {
+  /** `pet-family-<family>` when this adoption completed the family. */
+  badgesUnlocked: UnlockedBadge[];
 }
 
 export interface NestCandidateView {
@@ -126,4 +133,19 @@ export interface PetCatalogResponse {
 
 export interface SetActivePetResponse {
   active: PetView;
+}
+
+/** GET /pets/events: an active or upcoming (≤ 30 days) event occurrence. */
+export interface PetEventView {
+  key: PetEventKey;
+  names: PetNames;
+  /** The pet this occurrence awards (or awarded, when `awarded`). */
+  entry: { key: string; art: PetArtDef; names: PetNames };
+  /** This occurrence's window, half-open `[startsAt, endsAt)`. */
+  startsAt: string;
+  endsAt: string;
+  goalLessons: number;
+  /** Lessons completed inside this occurrence's window. */
+  progress: number;
+  awarded: boolean;
 }

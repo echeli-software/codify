@@ -382,7 +382,7 @@ export class GamificationService {
     await this.lockUser(tx, params.userId);
     const user = await tx.user.findUniqueOrThrow({
       where: { id: params.userId },
-      select: { totalXp: true, coins: true, timezone: true },
+      select: { totalXp: true, coins: true, timezone: true, activePetId: true },
     });
 
     // Idempotency: a replay with the same key returns the current state
@@ -496,6 +496,18 @@ export class GamificationService {
       data: { totalXp: { increment: xp }, coins: { increment: coins } },
       select: { totalXp: true, coins: true },
     });
+
+    // 4a. Pets 2.0: the active pet grows with a share of the XP earned.
+    if (xp > 0 && user.activePetId) {
+      const share = Math.floor(
+        xp * (await this.config.get('pets.xpShare', tx)),
+      );
+      if (share > 0)
+        await tx.petInstance.updateMany({
+          where: { id: user.activePetId, userId: params.userId },
+          data: { xp: { increment: share } },
+        });
+    }
 
     // 4b. Weekly league standing — earned XP counts toward the current
     //     cohort; staff grants don't (docs/07 §9 "honest competition").

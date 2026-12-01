@@ -59,6 +59,23 @@ export interface FakeInstance {
   accessoryItemId: string | null;
 }
 
+export interface FakePetEvent {
+  key: string;
+  entryKeys: string[];
+  startsAt: Date;
+  endsAt: Date;
+  goalLessons: number;
+  isActive: boolean;
+}
+
+export interface FakeEventProgress {
+  userId: string;
+  eventKey: string;
+  year: number;
+  lessons: number;
+  awardedAt: Date | null;
+}
+
 export interface FakeUser {
   id: string;
   timezone: string;
@@ -113,6 +130,7 @@ export function makeFakePetsDb(
     /** userId → Streak.lastActivityDate */
     streaks?: Record<string, Date>;
     config?: Record<string, unknown>;
+    events?: Partial<FakePetEvent>[];
     /** When false, `FOR UPDATE` is a no-op (to show the index guard). */
     locking?: boolean;
   } = {},
@@ -141,6 +159,26 @@ export function makeFakePetsDb(
     (opts.catalog ?? catalogRowsFromCode()).map((r) => [r.key, { ...r }]),
   );
   const nests: FakeNest[] = [];
+  const petEvents: FakePetEvent[] = (opts.events ?? []).map(
+    (e) =>
+      ({
+        entryKeys: [],
+        goalLessons: 5,
+        isActive: true,
+        ...e,
+      }) as FakePetEvent,
+  );
+  const eventProgress: FakeEventProgress[] = [];
+  type ProgressKey = {
+    userId_eventKey_year: { userId: string; eventKey: string; year: number };
+  };
+  const findProgress = (w: ProgressKey) =>
+    eventProgress.find(
+      (r) =>
+        r.userId === w.userId_eventKey_year.userId &&
+        r.eventKey === w.userId_eventKey_year.eventKey &&
+        r.year === w.userId_eventKey_year.year,
+    );
   const instances: FakeInstance[] = [];
   const idempotency = new Map<
     string,
@@ -309,6 +347,54 @@ export function makeFakePetsDb(
           if (!i) throw new Error('instance not found');
           Object.assign(i, data);
           return { ...i };
+        },
+      },
+      petEvent: {
+        findMany: async (args?: { where?: Where }) => {
+          await tick();
+          return petEvents
+            .filter((r) => matches(r, args?.where))
+            .map((r) => ({ ...r, entryKeys: [...r.entryKeys] }));
+        },
+      },
+      petEventProgress: {
+        findMany: async (args?: { where?: Where }) => {
+          await tick();
+          return eventProgress
+            .filter((r) => matches(r, args?.where))
+            .map((r) => ({ ...r }));
+        },
+        upsert: async ({
+          where,
+          create,
+          update,
+        }: {
+          where: ProgressKey;
+          create: Omit<FakeEventProgress, 'awardedAt'>;
+          update: { lessons: { increment: number } };
+        }) => {
+          await tick();
+          const row = findProgress(where);
+          if (row) {
+            row.lessons += update.lessons.increment;
+            return { ...row };
+          }
+          const created = { awardedAt: null, ...create };
+          eventProgress.push(created);
+          return { ...created };
+        },
+        update: async ({
+          where,
+          data,
+        }: {
+          where: ProgressKey;
+          data: Partial<FakeEventProgress>;
+        }) => {
+          await tick();
+          const row = findProgress(where);
+          if (!row) throw new Error('event progress not found');
+          Object.assign(row, data);
+          return { ...row };
         },
       },
       idempotencyRecord: {
@@ -498,6 +584,8 @@ export function makeFakePetsDb(
     catalog,
     nests,
     instances,
+    petEvents,
+    eventProgress,
     idempotency,
     courseProgress,
     events,

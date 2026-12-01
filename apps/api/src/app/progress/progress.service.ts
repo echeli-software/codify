@@ -20,6 +20,7 @@ import { QuestsService } from '../gamification/quests.service.js';
 import { BadgesService } from '../gamification/badges.service.js';
 import { ContentLocalizer } from '../translations/content-localizer.service.js';
 import { PetGrantsService } from '../pets/pet-grants.service.js';
+import { PetEventsService } from '../pets/pet-events.service.js';
 import type { CompletedQuest } from '../gamification/quests.service.js';
 import type { UnlockedBadge } from '../gamification/badges.service.js';
 import type { ApiUser } from '../auth/auth.types.js';
@@ -98,6 +99,7 @@ export class ProgressService {
     private readonly badges: BadgesService,
     private readonly config: GamificationConfigService,
     private readonly petGrants: PetGrantsService,
+    private readonly petEvents: PetEventsService,
     @Optional() private readonly localizer?: ContentLocalizer,
   ) {}
 
@@ -390,6 +392,19 @@ export class ProgressService {
         // Pets 2.0: the lesson that completes a course earns an invite (and
         // every 3rd course a treat) — once per course, however it got here.
         await this.petGrants.lessonCompleted(tx, userId, courseId);
+        // Pets 2.0 events: the lesson counts toward any event whose window
+        // holds the moment it was completed — the (clamped) client time of
+        // an offline replay, so a lesson done inside a window still counts
+        // when it syncs after the window closed. An award that completes a
+        // pet family adds its badge to this completion's celebration.
+        const petEvent = await this.petEvents.onLessonComplete(
+          tx,
+          userId,
+          params.clientTimestamp
+            ? new Date(params.clientTimestamp)
+            : new Date(),
+        );
+        badgesUnlocked.push(...petEvent.badgesUnlocked);
         // Every pet grant of this completion (streak, level, course).
         const petGrants = this.petGrants.grantedIn(tx, userId);
         if (petGrants) granted.petGrants = petGrants;

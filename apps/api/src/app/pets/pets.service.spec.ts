@@ -1,5 +1,6 @@
 import { PET_CATALOG, PET_CATALOG_VERSION, petEntry } from '@codify/domain';
 import { NestsService } from './nests.service.js';
+import { PetFamilyBadgesService } from './pet-family-badges.service.js';
 import { PetWalletService } from './pet-wallet.service.js';
 import { petStage } from './pet-views.js';
 import { PetsService } from './pets.service.js';
@@ -15,6 +16,9 @@ function setup(opts: Parameters<typeof makeFakePetsDb>[0] = {}) {
     db.prisma as never,
     db.configService as never,
     wallets,
+    new PetFamilyBadgesService({
+      unlockBySlug: async () => null,
+    } as never),
   );
   const svc = new PetsService(
     db.prisma as never,
@@ -147,7 +151,33 @@ describe('PetsService', () => {
     expect(db.wallets.size).toBe(0);
   });
 
-  it('mood: happy when there is activity today in the user timezone, else sleepy', async () => {
+  it('stage thresholds 500/2000', async () => {
+    const { db, svc } = setup();
+    for (const [key, xp] of [
+      ['capivara.base', 499],
+      ['gato.base', 500],
+      ['coruja.base', 1999],
+      ['sapo.base', 2000],
+    ] as const)
+      adoptDirect(db, key, { xp });
+    const stages = Object.fromEntries(
+      (await svc.overview('u1')).owned.map((p) => [p.xp, p.stage]),
+    );
+    expect(stages).toEqual({
+      499: 'baby',
+      500: 'teen',
+      1999: 'teen',
+      2000: 'adult',
+    });
+    // The thresholds are the admin knob `pets.stageXp`.
+    const tuned = setup({
+      config: { 'pets.stageXp': { teen: 10, adult: 20 } },
+    });
+    adoptDirect(tuned.db, 'capivara.base', { xp: 20 });
+    expect((await tuned.svc.overview('u1')).owned[0].stage).toBe('adult');
+  });
+
+  it('mood happy when studied today in user tz, sleepy otherwise', async () => {
     const now = new Date('2026-12-01T02:00:00Z'); // 2026-11-30 23:00 in São Paulo
     const happy = setup({
       users: [{ id: 'u1', timezone: 'America/Sao_Paulo', activePetId: null }],

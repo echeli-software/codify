@@ -1,7 +1,8 @@
 import { PET_CATALOG, PET_CATALOG_VERSION, petEntry } from '@codify/domain';
 import { NestsService } from './nests.service.js';
+import { PetFamilyBadgesService } from './pet-family-badges.service.js';
 import { PetWalletService } from './pet-wallet.service.js';
-import { makeFakePetsDb } from './testing/fake-pets-db.js';
+import { catalogRowsFromCode, makeFakePetsDb } from './testing/fake-pets-db.js';
 
 type Db = ReturnType<typeof makeFakePetsDb>;
 
@@ -11,12 +12,21 @@ function setup(opts: Parameters<typeof makeFakePetsDb>[0] = {}) {
     db.prisma as never,
     db.configService as never,
   );
+  const owned = new Set<string>();
+  const badges = {
+    unlockBySlug: jest.fn(async (_tx: object, userId: string, slug: string) => {
+      if (owned.has(`${userId}:${slug}`)) return null;
+      owned.add(`${userId}:${slug}`);
+      return { id: `badge-${slug}`, slug, name: slug, icon: 'paw' };
+    }),
+  };
   const svc = new NestsService(
     db.prisma as never,
     db.configService as never,
     wallets,
+    new PetFamilyBadgesService(badges as never),
   );
-  return { db, svc };
+  return { db, svc, badges };
 }
 
 async function expectError(p: Promise<unknown>, status: number, code: string) {
@@ -347,6 +357,36 @@ describe('NestsService', () => {
     await svc.adopt('u1', { key: nest2.candidates[0].key });
     expect(db.instances).toHaveLength(2);
     expect(db.users.get('u1')?.activePetId).toBe(db.instances[0].id);
+  });
+
+  it('completing a family grants pet-family badge once', async () => {
+    const jungle = catalogRowsFromCode().filter((r) => r.family === 'jungle');
+    const last = jungle.find((r) => r.availability === 'NEST')?.key ?? '';
+    const { db, svc, badges } = setup({
+      catalog: jungle,
+      wallets: [{ userId: 'u1', invites: 1 }],
+    });
+    // Everything else of the family, event entries included, is owned.
+    own(
+      db,
+      jungle.map((r) => r.key).filter((k) => k !== last),
+    );
+    const nest = await svc.open('u1', {});
+    expect(nest.candidates.map((c) => c.key)).toEqual([last]);
+    const pet = await svc.adopt('u1', { key: last });
+    expect(pet.key).toBe(last);
+    expect(pet.badgesUnlocked).toEqual([
+      expect.objectContaining({ slug: 'pet-family-jungle' }),
+    ]);
+    expect(badges.unlockBySlug).toHaveBeenCalledTimes(1);
+  });
+
+  it('an adoption that leaves the family incomplete unlocks nothing', async () => {
+    const { svc, badges } = setup({ wallets: [{ userId: 'u1', invites: 1 }] });
+    const nest = await svc.open('u1', {});
+    const pet = await svc.adopt('u1', { key: nest.candidates[0].key });
+    expect(pet.badgesUnlocked).toEqual([]);
+    expect(badges.unlockBySlug).not.toHaveBeenCalled();
   });
 
   it('adopt updates pity: +1 without a RARE+ candidate, reset with one', async () => {
