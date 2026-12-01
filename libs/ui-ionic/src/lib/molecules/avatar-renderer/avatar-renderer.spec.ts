@@ -248,6 +248,19 @@ describe('AvatarRenderer (Avatar 2.0)', () => {
     const wrap = el.querySelector('.avatar__pet') as HTMLElement;
     expect(wrap).not.toBeNull();
     expect(wrap.getAttribute('aria-hidden')).toBe('true');
+
+    // Small avatars (Today, 72px) keep a readable pet: 28px.
+    fixture.componentRef.setInput('size', 72);
+    fixture.detectChanges();
+    expect((el.querySelector('cdf-pet') as HTMLElement).style.width).toBe(
+      '28px',
+    );
+    // ... but never more than 40% of a tiny avatar.
+    fixture.componentRef.setInput('size', 40);
+    fixture.detectChanges();
+    expect((el.querySelector('cdf-pet') as HTMLElement).style.width).toBe(
+      '16px',
+    );
   });
 
   it('pet hops on cheer and not under reduced motion', () => {

@@ -22,6 +22,7 @@ import {
   safeImageUrl,
   type AvatarEquippedArt,
   type PetArt,
+  type PetMood,
   type PetStage,
 } from '@codify/avatar-art';
 import { SPRITE_URL_RESOLVER } from '../../atoms/item-sprite/sprite-url-resolver.js';
@@ -80,7 +81,7 @@ export interface AvatarConfigLike {
 export interface AvatarPet {
   art: PetArt;
   stage?: PetStage;
-  mood?: 'happy' | 'sleepy';
+  mood?: PetMood;
 }
 
 /** Glow colours per rarity; lives in avatar-art, re-exported for old imports. */
@@ -122,8 +123,9 @@ function prefersReducedMotion(): boolean {
  * `safeImageUrl`. The SVG is memoised on the config + equipped art, so
  * change detection never re-renders an unchanged avatar.
  *
- * `pet` draws the learner's `cdf-pet` at the bottom left (30% of the size),
- * clear of the HELD item at the lower right of the bust. An item image
+ * `pet` draws the learner's `cdf-pet` at the bottom left (30% of the size,
+ * at least 28px on small avatars), inset past the rounded corner and the
+ * level ring, clear of the HELD item at the lower right of the bust. An item image
  * that fails to load is dropped (the composite re-renders without it).
  * `animate` adds a 2px idle bob; `reaction` (or, while it is `'none'`, the
  * app-wide `AvatarReactionService`) plays a cheer hop or a wave tilt, and
@@ -268,11 +270,14 @@ function prefersReducedMotion(): boolean {
       :host-context(.cdf-reduced-motion) .avatar {
         animation: none !important;
       }
-      /* Bottom-left: the HELD item sits at the lower right of the bust. */
+      /*
+       * Bottom-left, inset past the 18px rounded corner and the level ring
+       * (the HELD item sits at the lower right of the bust).
+       */
       .avatar__pet {
         position: absolute;
-        left: 2%;
-        bottom: 2%;
+        left: max(6%, 6px);
+        bottom: max(6%, 6px);
         line-height: 0;
         pointer-events: none;
       }
@@ -331,7 +336,14 @@ export class AvatarRenderer {
   /** The reaction currently playing (class on the root while it runs). */
   protected readonly playing = signal<AvatarReaction>('none');
 
-  protected readonly petSize = computed(() => Math.round(this.size() * 0.3));
+  /** 30% of the avatar; small avatars get up to 28px (40% at most). */
+  protected readonly petSize = computed(() => {
+    const size = this.size();
+    return Math.max(
+      Math.round(size * 0.3),
+      Math.min(28, Math.round(size * 0.4)),
+    );
+  });
   /**
    * The pet hops with every cheer the avatar plays (its own, the app-wide
    * one and the recent-cheer replay; never under reduced motion, where no

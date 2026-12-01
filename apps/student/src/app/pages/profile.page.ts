@@ -180,7 +180,7 @@ const STAT_TILES: {
               <div class="pf__copy">
                 <h1>{{ u.displayName }}</h1>
                 <p class="pf__muted">{{ u.email }}</p>
-                @if (avatar()?.activePet?.nickname; as pet) {
+                @if (activePet.pet()?.nickname; as pet) {
                   <p class="pf__muted" data-testid="profile-pet">
                     {{ 'student.publicProfile.pet' | translate: { name: pet } }}
                   </p>
@@ -577,6 +577,7 @@ export class ProfilePage {
   protected displayName = this.auth.user()?.displayName ?? '';
 
   constructor() {
+    void this.activePet.refresh();
     void this.loadAvatar();
     void this.loadStats();
   }

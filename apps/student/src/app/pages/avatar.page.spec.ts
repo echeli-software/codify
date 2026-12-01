@@ -51,7 +51,10 @@ async function mount(online = true, current: AvatarResponse = avatar()) {
         useValue: { snapshot: { queryParamMap: convertToParamMap({}) } },
       },
       { provide: ItemsClient, useValue: items },
-      { provide: ActivePetService, useValue: { pet: signal(null) } },
+      {
+        provide: ActivePetService,
+        useValue: { pet: signal(null), refresh: jest.fn() },
+      },
       { provide: OfflineSyncService, useValue: offline },
       {
         provide: DownloadService,

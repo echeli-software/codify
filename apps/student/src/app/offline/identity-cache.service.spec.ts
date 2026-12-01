@@ -186,6 +186,35 @@ describe('IdentityCacheService — native sprites', () => {
     expect(svc.identity()?.activePet).toEqual(activePet);
   });
 
+  it('prime keeps a pet mood that refresh() wrote while it was in flight', async () => {
+    const svc = setup(false);
+    const items = TestBed.inject(ItemsClient) as unknown as {
+      avatar: jest.Mock;
+    };
+    const activePet = {
+      art: { kind: 'species', species: 'capivara', c1: '#b5835a' },
+      stage: 'teen',
+      nickname: null,
+      names: { 'en-US': 'Capybara', 'pt-BR': 'Capivara' },
+    };
+    items.avatar.mockResolvedValue({ config: {}, equipped: {}, activePet });
+    await svc.prime();
+    jest.spyOn(IdentityStore, 'get').mockResolvedValue(svc.identity());
+    let release!: () => void;
+    items.avatar.mockReturnValueOnce(
+      new Promise(
+        (r) => (release = () => r({ config: {}, equipped: {}, activePet })),
+      ),
+    );
+    const pending = svc.prime();
+    await flush();
+    // GET /pets lands first and records today's mood.
+    await svc.patch({ activePet: { ...activePet, mood: 'happy' } as never });
+    release();
+    await pending;
+    expect(svc.identity()?.activePet?.mood).toBe('happy');
+  });
+
   it('leaves the web path alone, and clears the native copy on sign-out', async () => {
     const svc = setup(false);
     await svc.prime();

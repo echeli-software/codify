@@ -35,7 +35,10 @@ describe('ProfilePage', () => {
         },
         { provide: MeClient, useValue: { me: reject } },
         { provide: ItemsClient, useValue: { avatar: reject } },
-        { provide: ActivePetService, useValue: { pet: signal(null) } },
+        {
+          provide: ActivePetService,
+          useValue: { pet: signal(null), refresh: jest.fn() },
+        },
         { provide: LeaguesClient, useValue: { profile: reject } },
         {
           provide: SoundService,

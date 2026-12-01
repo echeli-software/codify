@@ -380,6 +380,17 @@ export class TodayPage {
     if (this.growth.hasPending()) void this.claimGrowth();
   }
 
+  private entered = false;
+
+  /**
+   * Back on Today (after a lesson, say): the pet's mood may have changed.
+   * The first entry is covered by the constructor's `loadAll()`.
+   */
+  ionViewWillEnter(): void {
+    if (this.entered) void this.activePet.refresh();
+    this.entered = true;
+  }
+
   protected async onRefresh(ev: RefresherCustomEvent): Promise<void> {
     await this.loadAll();
     await ev.target.complete();
