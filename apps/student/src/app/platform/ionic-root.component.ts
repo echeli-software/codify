@@ -16,14 +16,25 @@ import {
   PopoverController,
 } from '@ionic/angular/standalone';
 import { initialize, type IonicConfig } from '@ionic/core/components';
+import { MotionAndSoundService } from '@codify/gamification-engine';
 import { provideNativeSprites } from '../offline/native-sprites.js';
 import { AppToastHost } from './app-toast-host.component.js';
+import { cdfNavAnimation } from './nav-animation.js';
 
 /**
  * Material mode everywhere — closest to the "native feel" target per
  * docs/05-student-app §1 without per-platform visual drift.
  */
 export const IONIC_CONFIG: IonicConfig = { mode: 'md' };
+
+/** `IONIC_CONFIG` plus the app's page transition (reduced-motion aware). */
+export function ionicConfig(motion: MotionAndSoundService): IonicConfig {
+  return {
+    ...IONIC_CONFIG,
+    navAnimation: (base, opts) =>
+      cdfNavAnimation(base, opts, () => motion.reducedMotion()),
+  };
+}
 
 /**
  * The Ionic shell (`ion-app` + root `ion-router-outlet` + toast host),
@@ -42,7 +53,10 @@ export const IONIC_CONFIG: IonicConfig = { mode: 'md' };
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [IonApp, IonRouterOutlet, AppToastHost],
   providers: [
-    { provide: ConfigToken, useValue: IONIC_CONFIG },
+    {
+      provide: ConfigToken,
+      useFactory: (): IonicConfig => ionicConfig(inject(MotionAndSoundService)),
+    },
     provideComponentInputBinding(),
     AngularDelegate,
     ModalController,
@@ -55,6 +69,6 @@ export const IONIC_CONFIG: IonicConfig = { mode: 'md' };
 export class IonicRoot {
   constructor() {
     inject(DOCUMENT).documentElement.classList.add('ion-ce');
-    initialize(IONIC_CONFIG);
+    initialize(inject(ConfigToken));
   }
 }

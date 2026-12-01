@@ -84,6 +84,22 @@ html.cdf-reduced-motion {
   @include cdf-reduced-motion-guard;
 }
 
+// Tab switches skip Ionic's navAnimation, so the entering tab page fades in
+// (opacity only, 120ms). Higher specificity + !important keeps it alive under
+// the reduced-motion guard, which allows opacity fades <=120ms.
+@keyframes cdf-tab-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+ion-tabs ion-router-outlet > .ion-page:not(.ion-page-hidden) {
+  animation: cdf-tab-fade 120ms linear !important;
+}
+
 // Visible keyboard focus for plain links inside app pages.
 a:focus-visible {
   outline: 2px solid var(--cdf-color-primary);
