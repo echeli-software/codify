@@ -6,6 +6,9 @@ import {
 } from '@nestjs/common';
 import {
   checkQuizAnswerHash,
+  emptyLessonDoc,
+  extractQuizzes,
+  quizKeyTokens,
   kitchenSinkLessonDoc,
   LESSON_DOC_VERSION,
 } from '@codify/lesson-schema';
@@ -318,6 +321,45 @@ describe('LessonsService.getById — content locale (docs/11 §3)', () => {
     const res = await svc.getById(STUDENT, 'lesson-1');
     expect(res.title).toBe('Signals 101');
     expect(prisma.contentTranslation.findMany).not.toHaveBeenCalled();
+  });
+});
+
+describe('LessonsService.getById — quiz answer hashes', () => {
+  it('student GET of a quiz lesson includes quizAnswerHashes and still strips the key', async () => {
+    const { svc } = setup();
+    const res = await svc.getById(STUDENT, 'lesson-1');
+    const json = JSON.stringify(res);
+    expect(json).not.toContain('correctOptionIds');
+    expect(json).not.toContain('explanation');
+    const quizzes = extractQuizzes(kitchenSinkLessonDoc());
+    expect(quizzes).toHaveLength(4);
+    const { algorithm, salt, hashes } = res.quizAnswerHashes ?? {
+      algorithm: '',
+      salt: '',
+      hashes: {},
+    };
+    expect(algorithm).toBe('sha256');
+    expect(Object.keys(hashes).sort()).toEqual(quizzes.map((q) => q.id).sort());
+    for (const q of quizzes) {
+      expect(
+        await checkQuizAnswerHash(hashes[q.id], salt, q.id, quizKeyTokens(q)),
+      ).toBe(true);
+      expect(
+        await checkQuizAnswerHash(hashes[q.id], salt, q.id, ['__wrong__']),
+      ).toBe(false);
+    }
+  });
+
+  it('non-quiz lesson has no quizAnswerHashes', async () => {
+    const { svc } = setup({ contentJson: emptyLessonDoc() });
+    const res = await svc.getById(STUDENT, 'lesson-1');
+    expect(res.quizAnswerHashes).toBeUndefined();
+  });
+
+  it('staff GET does not get hashes', async () => {
+    const { svc } = setup();
+    const res = await svc.getById(ADMIN, 'lesson-1');
+    expect(res.quizAnswerHashes).toBeUndefined();
   });
 });
 

@@ -19,6 +19,12 @@ export interface Lesson {
   contentJson: unknown;
   createdAt: string;
   updatedAt: string;
+  /** Student GET of a lesson with quizzes: salted hashes for `checkQuizAnswerHash`. */
+  quizAnswerHashes?: {
+    algorithm: 'sha256';
+    salt: string;
+    hashes: Record<string, string>;
+  };
   /** Student reads: content locale asked for / served in, and whether it fell back. */
   _translation?: { locale: string; source: string; fallback: boolean };
 }

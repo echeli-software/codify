@@ -131,6 +131,12 @@ export interface LessonResponse {
   contentJson: unknown;
   createdAt: string;
   updatedAt: string;
+  /** Student GET of a lesson with quizzes: salted hashes for instant checks (same scheme as the offline bundle). */
+  quizAnswerHashes?: {
+    algorithm: 'sha256';
+    salt: string;
+    hashes: Record<string, string>;
+  };
   /**
    * Student reads (docs/11 §3 fetch pattern): `locale` = the content locale
    * asked for, `source` = the locale the title + body were served in

@@ -121,7 +121,8 @@ export class LessonsService {
    *   - draft / archived course → 404 (never reveal unpublished content);
    *   - no access → 402 with `reason` + `requiredPlans` (same body as the
    *     progress endpoint) and NO contentJson;
-   *   - access → the doc with quiz answer keys stripped.
+   *   - access → the doc with quiz answer keys stripped, plus salted
+   *     `quizAnswerHashes` (when it has quizzes) for instant per-question checks.
    */
   async getById(actor: ApiUser, id: string): Promise<LessonResponse> {
     if (actor.role !== 'STUDENT') return this.byId(actor, id);
@@ -132,10 +133,17 @@ export class LessonsService {
       l,
       meta.title,
     );
+    const full = this.readDoc(doc);
+    // Hash the unstripped doc the student sees (same as the offline bundle).
+    const salt = randomUUID();
+    const hashes = await buildQuizAnswerHashes(full, salt);
     return {
       ...meta,
       title,
-      contentJson: stripQuizAnswers(this.readDoc(doc)),
+      contentJson: stripQuizAnswers(full),
+      ...(Object.keys(hashes).length > 0
+        ? { quizAnswerHashes: { algorithm: 'sha256' as const, salt, hashes } }
+        : {}),
       _translation: translation,
     };
   }
