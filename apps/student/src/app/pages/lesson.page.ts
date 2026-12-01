@@ -258,6 +258,18 @@ interface Neighbour {
       <div class="lp-layout" [class.lp-layout--rail]="outline().length > 0">
         @if (outline().length > 0) {
           <aside class="lp-rail" data-testid="lesson-rail">
+            @if (state() === 'ready') {
+              <div class="lp-rail__progress" data-testid="lesson-rail-progress">
+                <div class="lp-rail__progress-label">
+                  <span>{{ 'student.lesson.progress' | translate }}</span>
+                  <span>{{ progressPct() }}%</span>
+                </div>
+                <cdf-lesson-progress
+                  [value]="progress()"
+                  [pulse]="progressPulse()"
+                />
+              </div>
+            }
             <cdf-lesson-outline [modules]="outline()" />
           </aside>
         }
@@ -681,6 +693,23 @@ interface Neighbour {
           display: none;
         }
       }
+      .lp-rail__progress {
+        display: grid;
+        gap: var(--cdf-space-1);
+        margin-bottom: var(--cdf-space-3);
+      }
+      .lp-rail__progress-label {
+        display: flex;
+        justify-content: space-between;
+        color: var(--cdf-color-text-muted);
+        font-size: var(--cdf-font-size-xs);
+        font-weight: 600;
+      }
+      .lp-rail__progress cdf-lesson-progress {
+        position: static;
+        border-radius: 2px;
+        overflow: hidden;
+      }
       .lp__tool {
         display: inline-flex;
         align-items: center;
@@ -986,6 +1015,10 @@ export class LessonPage implements ConfirmsExit {
     const checks = this.checks();
     return quizIds(this.doc()).every((id) => !!checks[id]);
   });
+  /** Rounded percent for the desktop side-rail label. */
+  protected readonly progressPct = computed(() =>
+    Math.round(this.progress() * 100),
+  );
   /** Quiz: questions checked (or answered) / total; else scroll ratio. */
   protected readonly progress = computed(() => {
     if (this.completion()) return 1;

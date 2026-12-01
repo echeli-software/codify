@@ -814,10 +814,24 @@ describe('LessonPage state machine', () => {
         contentJson: quizLesson.contentJson,
         sizeBytes: 10,
       });
-      const { page } = await create();
+      const { fixture, page } = await create();
       expect(page.next()).toEqual({ id: 'l3', title: 'Downloaded' });
       expect(page.position()).toEqual({ index: 1, total: 3 });
       expect(page.outline()[0].lessons).toHaveLength(3);
+
+      // Desktop side rail (≥ 1024 px) mirrors the header progress.
+      const el: HTMLElement = fixture.nativeElement;
+      const railBar = () =>
+        el.querySelector(
+          '[data-testid=lesson-rail] [data-testid=lesson-rail-progress] [role=progressbar]',
+        );
+      expect(railBar()?.getAttribute('aria-valuenow')).toBe('0');
+      page.completion.set({ xp: 20, coins: 5, queued: true });
+      await flush(fixture);
+      expect(railBar()?.getAttribute('aria-valuenow')).toBe('100');
+      expect(
+        el.querySelector('[data-testid=lesson-rail-progress]')?.textContent,
+      ).toContain('100%');
     });
 
     it('queues a reading completion with the estimated reward', async () => {

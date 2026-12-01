@@ -141,7 +141,8 @@ saved at onboarding (localStorage) and sends that up once.
   lesson in local storage (`codify.quizChecks.<userId>.<lessonId>`; another
   account on the device never sees them), so a reload does not
   allow re-checking; they clear on a passed submit or on Retry. A progress
-  bar (`cdf-lesson-progress`) tracks checked questions, a combo chip with a
+  bar (`cdf-lesson-progress`, repeated with a percent label at the top of
+  the ≥ 1024 px side rail) tracks checked questions, a combo chip with a
   12-particle burst appears from 3 correct in a row, and **Finish** submits
   the locked answers (the server still re-grades). With no hashes (older
   API) the page falls back to the plain Submit gate. Completing a lesson
