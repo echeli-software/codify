@@ -6,6 +6,7 @@ import { PrismaService } from '../prisma/prisma.service.js';
 import { PetFamilyBadgesService } from './pet-family-badges.service.js';
 import { PetGrantsService } from './pet-grants.service.js';
 import { PetWalletService } from './pet-wallet.service.js';
+import { effectiveAvailability } from './pet-views.js';
 import type { PetEventView } from './pets.dto.js';
 
 type Tx = Prisma.TransactionClient;
@@ -130,13 +131,16 @@ export class PetEventsService {
       });
       if (progress.lessons < ev.goalLessons || progress.awardedAt) continue;
 
-      const owned = await tx.petInstance.findMany({
-        where: { userId, entryKey: { in: ev.entryKeys } },
-        select: { entryKey: true },
-      });
+      const [owned, awardable] = await Promise.all([
+        tx.petInstance.findMany({
+          where: { userId, entryKey: { in: ev.entryKeys } },
+          select: { entryKey: true },
+        }),
+        this.awardableKeys(tx, ev.entryKeys),
+      ]);
       const have = new Set(owned.map((o) => o.entryKey));
-      const key = ev.entryKeys.find((k) => !have.has(k) && petEntry(k));
-      if (!key) continue; // all owned: progress only
+      const key = awardable.find((k) => !have.has(k));
+      if (!key) continue; // all owned (or retired): progress only
 
       const instance = await tx.petInstance.create({
         data: { userId, entryKey: key, source: 'EVENT' },
@@ -147,7 +151,7 @@ export class PetEventsService {
       });
       await tx.petEventProgress.update({
         where: id,
-        data: { awardedAt: new Date() },
+        data: { awardedAt: new Date(), awardedEntryKey: key },
       });
       this.grants.recordEventPet(tx, userId, {
         entryKey: key,
@@ -164,9 +168,13 @@ export class PetEventsService {
   /**
    * GET /pets/events: active events whose current or next occurrence has
    * started or starts within {@link EVENT_HORIZON_DAYS}, soonest first, with
-   * this occurrence's progress. `entry` is the pet earned this occurrence
-   * when awarded, else the one the goal would award (the last entry when
-   * all are owned).
+   * this occurrence's progress.
+   *
+   * `allOwned`: no awardable entry is left (every non-RETIRED entry is
+   * owned), so the goal awards nothing and the client must not promise a
+   * pet. `entry`: the pet awarded this occurrence when `awarded`; else,
+   * when `allOwned`, the event's last-awarded entry (any year), falling back
+   * to its last entry; else the entry the goal would award.
    */
   async list(userId: string, now = new Date()): Promise<PetEventView[]> {
     const horizon = new Date(now.getTime() + EVENT_HORIZON_DAYS * 86_400_000);
@@ -178,39 +186,34 @@ export class PetEventsService {
       .sort((a, b) => a.w.startsAt.getTime() - b.w.startsAt.getTime());
     if (events.length === 0) return [];
 
-    const [progress, owned] = await Promise.all([
+    const allKeys = events.flatMap((e) => e.ev.entryKeys);
+    const [progress, owned, awardable] = await Promise.all([
       this.prisma.petEventProgress.findMany({
         where: { userId, eventKey: { in: events.map((e) => e.ev.key) } },
       }),
       this.prisma.petInstance.findMany({
-        where: {
-          userId,
-          entryKey: { in: events.flatMap((e) => e.ev.entryKeys) },
-        },
-        select: { entryKey: true, source: true, adoptedAt: true },
+        where: { userId, entryKey: { in: allKeys } },
+        select: { entryKey: true },
       }),
+      this.awardableKeys(this.prisma, allKeys),
     ]);
-    const ownedByKey = new Map(owned.map((o) => [o.entryKey, o]));
+    const have = new Set(owned.map((o) => o.entryKey));
+    const canAward = new Set(awardable);
 
     return events.flatMap(({ ev, w }) => {
-      const p = progress.find(
-        (r) => r.eventKey === ev.key && r.year === w.year,
-      );
+      const mine = progress.filter((r) => r.eventKey === ev.key);
+      const p = mine.find((r) => r.year === w.year);
       const awarded = !!p?.awardedAt;
-      const keys = ev.entryKeys.filter((k) => petEntry(k));
-      // The pet earned this occurrence: the event entry adopted last from
-      // an EVENT award (no column records which one; awards go in order).
-      const earnedNow = awarded
-        ? keys
-            .flatMap((k) => {
-              const o = ownedByKey.get(k);
-              return o?.source === 'EVENT' ? [o] : [];
-            })
-            .sort((a, b) => b.adoptedAt.getTime() - a.adoptedAt.getTime())[0]
-            ?.entryKey
-        : undefined;
+      const next = ev.entryKeys.find((k) => canAward.has(k) && !have.has(k));
+      const allOwned = !next;
+      const lastAwarded = mine
+        .filter((r) => r.awardedEntryKey)
+        .sort((a, b) => b.year - a.year)[0]?.awardedEntryKey;
+      const renderable = ev.entryKeys.filter((k) => petEntry(k));
+      const fallback = allOwned ? (lastAwarded ?? renderable.at(-1)) : next;
+      // An award row from before awardedEntryKey existed falls back too.
       const key =
-        earnedNow ?? keys.find((k) => !ownedByKey.has(k)) ?? keys.at(-1);
+        (awarded ? (p?.awardedEntryKey ?? lastAwarded) : undefined) ?? fallback;
       const entry = key ? petEntry(key) : undefined;
       if (!entry) return [];
       const eventKey = ev.key as PetEventKey;
@@ -227,8 +230,29 @@ export class PetEventsService {
           goalLessons: ev.goalLessons,
           progress: p?.lessons ?? 0,
           awarded,
+          allOwned,
         },
       ];
     });
+  }
+
+  /**
+   * The keys an event may award, in `keys` order: in the code catalog and
+   * not RETIRED by effective availability (as for family completion).
+   */
+  private async awardableKeys(
+    db: Tx | PrismaService,
+    keys: string[],
+  ): Promise<string[]> {
+    const rows = await db.petCatalogEntry.findMany({
+      where: { key: { in: keys } },
+      select: { key: true, availability: true, availabilityOverride: true },
+    });
+    const ok = new Set(
+      rows
+        .filter((r) => effectiveAvailability(r) !== 'RETIRED')
+        .map((r) => r.key),
+    );
+    return keys.filter((k) => ok.has(k) && petEntry(k));
   }
 }

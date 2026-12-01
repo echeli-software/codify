@@ -359,6 +359,17 @@ describe('NestsService', () => {
     expect(db.users.get('u1')?.activePetId).toBe(db.instances[0].id);
   });
 
+  it('adopt locks User then PetWallet (the lesson-completion lock order)', async () => {
+    const { db, svc } = setup({ wallets: [{ userId: 'u1', invites: 1 }] });
+    const nest = await svc.open('u1', {});
+    db.lockCalls.length = 0;
+    await svc.adopt('u1', { key: nest.candidates[0].key });
+    expect(db.lockCalls.map((c) => c.sql)).toEqual([
+      expect.stringMatching(/FROM "User".*FOR UPDATE/s),
+      expect.stringMatching(/FROM "PetWallet".*FOR UPDATE/s),
+    ]);
+  });
+
   it('completing a family grants pet-family badge once', async () => {
     const jungle = catalogRowsFromCode().filter((r) => r.family === 'jungle');
     const last = jungle.find((r) => r.availability === 'NEST')?.key ?? '';

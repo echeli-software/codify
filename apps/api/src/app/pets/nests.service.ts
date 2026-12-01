@@ -15,6 +15,7 @@ import {
   type PetRarity,
 } from '@codify/domain';
 import { GamificationConfigService } from '../gamification/gamification-config.service.js';
+import { lockUserRow } from '../gamification/user-lock.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { isUniqueViolation } from '../prisma/prisma-errors.js';
 import { ContentLocalizer } from '../translations/content-localizer.service.js';
@@ -182,6 +183,10 @@ export class NestsService {
     let adopted: AdoptPetResponse;
     try {
       adopted = await this.prisma.$transaction(async (tx) => {
+        // User → wallet, the lesson-completion order (grantInTx locks the
+        // user, then pet grants / events lock the wallet): adopt also
+        // writes User.activePetId, so taking the wallet first could deadlock.
+        await lockUserRow(tx, userId);
         const wallet = await this.wallets.lock(tx, userId);
         const nest = await this.findOpen(tx, userId);
         if (!nest) throw noOpenNest();

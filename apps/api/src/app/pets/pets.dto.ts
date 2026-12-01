@@ -148,4 +148,9 @@ export interface PetEventView {
   /** Lessons completed inside this occurrence's window. */
   progress: number;
   awarded: boolean;
+  /**
+   * No awardable entry left (every non-retired entry owned): the goal
+   * awards nothing, so the client must not promise `entry`.
+   */
+  allOwned: boolean;
 }

@@ -74,6 +74,7 @@ export interface FakeEventProgress {
   year: number;
   lessons: number;
   awardedAt: Date | null;
+  awardedEntryKey: string | null;
 }
 
 export interface FakeUser {
@@ -370,7 +371,7 @@ export function makeFakePetsDb(
           update,
         }: {
           where: ProgressKey;
-          create: Omit<FakeEventProgress, 'awardedAt'>;
+          create: Omit<FakeEventProgress, 'awardedAt' | 'awardedEntryKey'>;
           update: { lessons: { increment: number } };
         }) => {
           await tick();
@@ -379,7 +380,11 @@ export function makeFakePetsDb(
             row.lessons += update.lessons.increment;
             return { ...row };
           }
-          const created = { awardedAt: null, ...create };
+          const created = {
+            awardedAt: null,
+            awardedEntryKey: null,
+            ...create,
+          };
           eventProgress.push(created);
           return { ...created };
         },

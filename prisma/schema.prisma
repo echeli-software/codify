@@ -1621,12 +1621,14 @@ model PetEvent {
 }
 
 model PetEventProgress {
-  userId    String
-  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  eventKey  String
-  year      Int
-  lessons   Int       @default(0)
-  awardedAt DateTime?
+  userId          String
+  user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  eventKey        String
+  year            Int
+  lessons         Int       @default(0)
+  awardedAt       DateTime?
+  /// The entry this occurrence's goal awarded (set with awardedAt).
+  awardedEntryKey String?
 
   @@id([userId, eventKey, year])
 }

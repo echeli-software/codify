@@ -1,5 +1,6 @@
 import { BadRequestException, Injectable, Logger } from '@nestjs/common';
 import { Prisma, type CoinSource } from '@prisma/client';
+import { lockUserRow } from './user-lock.js';
 import {
   advanceStreak as advanceStreakRule,
   applyMultiplier,
@@ -344,8 +345,8 @@ export class GamificationService {
    * goes through here first, so two concurrent grants/spends for the same
    * user run one after the other. Re-entrant within one transaction.
    */
-  private async lockUser(tx: Tx, userId: string): Promise<void> {
-    await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${userId} FOR UPDATE`;
+  private lockUser(tx: Tx, userId: string): Promise<void> {
+    return lockUserRow(tx, userId);
   }
 
   /**
