@@ -249,7 +249,7 @@ mp3s in `apps/student/public/assets/sfx/` (sources in its `LICENSES.md`).
 first pointerdown, applies master volume 0.6, throttles the same cue to
 60 ms and falls back to a synth cue if a sample fails. Rules: never on
 navigation, scroll, typing or generic buttons; `tap` only on commit actions
-(Check, Finish, Adopt, Buy); wired to bottom sheets (`sheetOpen`), shop Buy
+(Finish, Adopt, Buy) — Check plays `correct` / `wrong` instead; wired to bottom sheets (`sheetOpen`), shop Buy
 (`tap` + `coin`), toggles (`toggle`), non-quiz complete (`success`) and the
 lesson (`correct` / `wrong` / `combo`). The Storybook "Demo/SoundBoard"
 story plays every cue.
@@ -259,7 +259,7 @@ story plays every cue.
 - Badge: distinct chime (~0.6s).
 - Wrong answer: soft thud (~0.2s).
 - Mystery chest: pop + rarity-flavored sting.
-- All sounds are -8 LUFS-ish max to avoid jarring users.
+- All samples are loudness-normalized to -16 LUFS integrated (-1.5 dBTP peak) by `build-sfx.mjs`, then given the per-cue `gainDb` from `sfx-map.json` (UI cues quieter), to avoid jarring users.
 - Master mute on by default in headphones-not-detected? Out of scope; respect device mute and user toggle.
 
 ### Haptics (mobile)

@@ -156,7 +156,7 @@ saved at onboarding (localStorage) and sends that up once.
 
 Each lesson type has a dedicated runner:
 
-- **Quiz**: question, options (radio/checkbox/match), immediate feedback per question. Score stored as `Progress.scorePct`.
+- **Quiz**: question, options (radio/checkbox/match), instant per-question Check (as built: see the Lesson player notes above — wrong feedback never reveals the right option; explanations arrive after a passed submit). Score stored as `Progress.scorePct`.
 - **Exercise** (`ExerciseRunner`): Monaco editor (themed), visible tests panel, "Run" (visible only) and "Submit" (all tests). Verdict UI animates in. Hidden tests reveal after pass.
 - **AI prompt** (`AiPromptPlayground`): user composes a prompt, submits. Server runs against a graded rubric (deterministic checks first; LLM-judged later). Rubric items light up green as criteria are met.
 - **Scenario** (`ScenarioRunner`): branching dialogue with choices; outcome scored on a rubric; can replay with different choices.

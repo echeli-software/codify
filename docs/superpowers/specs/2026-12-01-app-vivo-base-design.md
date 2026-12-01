@@ -98,7 +98,7 @@ A new partial, `libs/ui-tokens/src/scss/_motion-recipes.scss`, holds the shared 
   - Stored in `apps/student/public/assets/sfx/`, so the service worker prefetches them. A `LICENSES.md` there lists the source packs.
 - **When sounds play:**
   - Answer checks, rewards, combo, and opening a sheet.
-  - `tap` plays only on primary "commit" actions: Check, Finish, Adopt, Buy.
+  - `tap` plays only on primary "commit" actions: Finish, Adopt, Buy. Check plays `correct` / `wrong` instead (as built).
   - Never on navigation, scrolling, typing or every button.
 - **`SoundService` changes** (`libs/gamification-engine`):
   - A cue → sample registry, with preload and decode after the first user gesture.

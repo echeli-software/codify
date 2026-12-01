@@ -33,7 +33,7 @@
 - **Motion durations:** press feedback ≤ 120 ms. Transitions ≤ 320 ms: forward 240 ms emphasized, leave 160 ms, tab crossfade 120 ms. Stagger: 200 ms fade-up of 8 px, 40 ms step, capped at 8 items.
 - **Reduced motion:** when the OS `prefers-reduced-motion` is on, or `MotionAndSoundService.reducedMotion()` is true, every duration is 0 except opacity fades of 120 ms or less.
 - **Answer key:** the client must never receive `correctOptionIds` or `explanation` before a passed attempt. Wrong-answer feedback must not reveal the right option.
-- **Sound rules:** never play on navigation, scroll, typing or generic buttons. `tap` plays only on Check, Finish, Adopt and Buy. Master volume defaults to 0.6. The same cue is throttled to once every 60 ms.
+- **Sound rules:** never play on navigation, scroll, typing or generic buttons. `tap` plays only on Finish, Adopt and Buy; Check plays `correct` / `wrong` instead (as built). Master volume defaults to 0.6. The same cue is throttled to once every 60 ms.
 - **Assets:** sound files go under `apps/student/public/assets/sfx/` and fonts come in through SCSS `url()` (they land in `/media/`). Both paths are prefetched by `ngsw-config.json`. Never use `public/fonts/`.
 - **i18n:** every new string gets an `en-US` source plus a `pt-BR` translation in `libs/i18n/src/strings/{en-US,pt-BR}/{ui,student}.json`.
 - **Pet art:** outline `#2a2238`, width 1.6. Species viewBox `-8 -12 136 136`, monstrinho viewBox `-4 -8 128 128`. Pets never grip props.
