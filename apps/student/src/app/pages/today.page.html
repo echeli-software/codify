@@ -213,5 +213,7 @@
     [categories]="categories()"
     (done)="onOnboardingDone($event)"
   />
+  } @else {
+  <cdf-starter-nest-prompt />
   }
 </ion-content>

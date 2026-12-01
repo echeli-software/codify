@@ -75,6 +75,7 @@ import {
 } from '../components/onboarding-flow.component.js';
 import { AgeGateService } from '../components/birth-date/birth-date.js';
 import { FriendsActivityComponent } from '../components/friends-activity.component.js';
+import { StarterNestPromptComponent } from '../components/starter-nest-prompt.component.js';
 import { NetworkStatusService } from '../offline/network-status.service.js';
 import {
   OfflineSyncService,
@@ -246,6 +247,7 @@ export function needsOnboarding(opts: {
     StreakChip,
     XpBar,
     OnboardingFlowComponent,
+    StarterNestPromptComponent,
     FriendsActivityComponent,
     NotificationBell,
     CachedDataChip,

@@ -1370,7 +1370,6 @@
       "emptyTitle": "Nenhum pet ainda",
       "emptyBody": "Abra um ninho para adotar seu primeiro pet.",
       "goToNest": "Ir para o ninho",
-      "nestSoon": "Os ninhos chegam em breve.",
       "event": "Evento",
       "hint": {
         "nest": "aparece em ninhos",
@@ -1390,7 +1389,66 @@
         "shown": "{count, plural, one {Mostrando # pet} other {Mostrando # pets}}",
         "new": "Novo",
         "undiscovered": "Pet não descoberto"
+      },
+      "nest": {
+        "walletLabel": "Sua carteira de ninhos",
+        "invites": "🎟️ {count, plural, one {# convite} other {# convites}}",
+        "treats": "✨ {count, plural, one {# petisco} other {# petiscos}}",
+        "max": "máx. {max}",
+        "open": "Abrir ninho",
+        "useTreat": "Usar petisco ✨",
+        "useTreatHint": "Melhores chances, e pets lendários podem aparecer.",
+        "kind": {
+          "invite": "Ninho",
+          "treat": "Ninho com petisco ✨",
+          "starter": "Ninho inicial"
+        },
+        "candidates": "Escolha um para adotar",
+        "family": "Família {name}",
+        "adopt": "Adotar",
+        "adoptAria": "Adotar {name}",
+        "reroll": "Ver outros 3 (grátis 1×)",
+        "others": "Os outros encontram outro lar",
+        "odds": {
+          "title": "Chances por pet",
+          "rarity": "Raridade",
+          "invite": "Convite 🎟️",
+          "treat": "Com petisco ✨",
+          "starter": "Ninho inicial",
+          "pity": "A cada {count} ninhos sem raro, o próximo garante um raro"
+        },
+        "name": {
+          "title": "Dê um nome ao seu pet",
+          "label": "Apelido (opcional)",
+          "hint": "Até 30 caracteres. Dá para mudar depois.",
+          "skip": "Pular",
+          "confirm": "Adotar",
+          "back": "Voltar"
+        },
+        "done": {
+          "title": "Bem-vindo, {name}!",
+          "body": "{name} agora faz parte da sua coleção.",
+          "continue": "Continuar"
+        },
+        "empty": {
+          "noInvitesTitle": "Nenhum convite por enquanto",
+          "noInvites": "Ganhe convites estudando: sequência de 7 dias, cursos concluídos, a cada 5 níveis",
+          "completeTitle": "Coleção completa!",
+          "complete": "Você já tem todos os pets disponíveis! Novos chegam em breve"
+        },
+        "error": {
+          "noInvite": "Você não tem convites agora.",
+          "noTreat": "Você não tem petiscos agora.",
+          "rerollUsed": "A troca grátis deste ninho já foi usada.",
+          "notACandidate": "Esse pet não está mais neste ninho.",
+          "noOpenNest": "Não há ninho aberto."
+        }
       }
+    },
+    "starterNest": {
+      "title": "Escolha seu primeiro pet!",
+      "body": "Seu primeiro ninho é presente. Escolha um filhote para estudar com você.",
+      "later": "Agora não"
     }
   }
 }

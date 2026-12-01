@@ -1370,7 +1370,6 @@
       "emptyTitle": "No pets yet",
       "emptyBody": "Open a nest to adopt your first pet.",
       "goToNest": "Go to the nest",
-      "nestSoon": "Nests are coming soon.",
       "event": "Event",
       "hint": {
         "nest": "appears in nests",
@@ -1390,7 +1389,66 @@
         "shown": "{count, plural, one {Showing # pet} other {Showing # pets}}",
         "new": "New",
         "undiscovered": "Undiscovered pet"
+      },
+      "nest": {
+        "walletLabel": "Your nest wallet",
+        "invites": "🎟️ {count, plural, one {# invite} other {# invites}}",
+        "treats": "✨ {count, plural, one {# treat} other {# treats}}",
+        "max": "max {max}",
+        "open": "Open a nest",
+        "useTreat": "Use a treat ✨",
+        "useTreatHint": "Better odds, and legendary pets can appear.",
+        "kind": {
+          "invite": "Nest",
+          "treat": "Nest with a treat ✨",
+          "starter": "Starter nest"
+        },
+        "candidates": "Pick one to adopt",
+        "family": "{name} family",
+        "adopt": "Adopt",
+        "adoptAria": "Adopt {name}",
+        "reroll": "See 3 others (free, once)",
+        "others": "The others will find another home",
+        "odds": {
+          "title": "Odds per pet",
+          "rarity": "Rarity",
+          "invite": "Invite 🎟️",
+          "treat": "With a treat ✨",
+          "starter": "Starter nest",
+          "pity": "Every {count} nests without a rare, the next one guarantees a rare"
+        },
+        "name": {
+          "title": "Name your pet",
+          "label": "Nickname (optional)",
+          "hint": "Up to 30 characters. You can change it later.",
+          "skip": "Skip",
+          "confirm": "Adopt",
+          "back": "Back"
+        },
+        "done": {
+          "title": "Welcome, {name}!",
+          "body": "{name} has joined your collection.",
+          "continue": "Continue"
+        },
+        "empty": {
+          "noInvitesTitle": "No invites right now",
+          "noInvites": "Earn invites by studying: 7-day streaks, completed courses, every 5 levels",
+          "completeTitle": "Collection complete!",
+          "complete": "You already have every available pet! New ones are coming soon"
+        },
+        "error": {
+          "noInvite": "You have no invites right now.",
+          "noTreat": "You have no treats right now.",
+          "rerollUsed": "This nest's free swap was already used.",
+          "notACandidate": "That pet is no longer in this nest.",
+          "noOpenNest": "There is no open nest."
+        }
       }
+    },
+    "starterNest": {
+      "title": "Choose your first pet!",
+      "body": "Your first nest is a gift. Pick a baby pet to study with you.",
+      "later": "Not now"
     }
   }
 }

@@ -242,4 +242,14 @@ describe('PetsService', () => {
     });
     expect((await svc.overview('u1')).stageXp).toEqual({ teen: 10, adult: 20 });
   });
+
+  it('overview carries the invite and treat odds and the pity threshold', async () => {
+    const { svc } = setup();
+    const o = await svc.overview('u1');
+    expect(o.odds).toEqual({
+      invite: { COMMON: 0.65, UNCOMMON: 0.28, RARE: 0.07, LEGENDARY: 0 },
+      treat: { COMMON: 0.35, UNCOMMON: 0.4, RARE: 0.2, LEGENDARY: 0.05 },
+    });
+    expect(o.pityThreshold).toBe(8);
+  });
 });

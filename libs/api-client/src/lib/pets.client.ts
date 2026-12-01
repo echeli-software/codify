@@ -108,6 +108,10 @@ export interface PetsOverview {
   mood: PetMood;
   /** Pet XP where the teen and adult stages start (the XP bar). */
   stageXp: { teen: number; adult: number };
+  /** Nest odds, always shown (both columns, before any nest is open). */
+  odds: { invite: PetOdds; treat: PetOdds };
+  /** Nests without a RARE+ before one is guaranteed (the pity line). */
+  pityThreshold: number;
 }
 
 export interface PetCatalogEntry {

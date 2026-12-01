@@ -41,6 +41,7 @@ import {
 } from '../../platform/app-toast.service.js';
 import { ActivePetService } from '../../pets/active-pet.service.js';
 import { CodexGrid } from './codex-grid.component.js';
+import { NestPanel } from './nest-panel.component.js';
 import { PetCard } from './pet-card.component.js';
 import { PetRarityChip, petChipKind } from './pet-rarity-chip.component.js';
 
@@ -64,7 +65,7 @@ export function stageProgress(
 /**
  * Pets (spec §7.6): "Meus pets" (the active pet hero with an inline
  * nickname editor, stage and XP bar, and the owned pets with "Usar este"),
- * the Códex, and the Ninho tab (the nest panel lands in Task 10). The
+ * the Códex, and the Ninho tab (wallet, nests and adoption). The
  * collection is cached for offline viewing; renaming and choosing the
  * active pet are online-only.
  */
@@ -86,6 +87,7 @@ export function stageProgress(
     PetCard,
     PetRarityChip,
     CodexGrid,
+    NestPanel,
     TranslatePipe,
   ],
   templateUrl: './pets.page.html',
@@ -256,6 +258,49 @@ export class PetsPage {
 
   protected onDraft(ev: Event): void {
     this.draft.set((ev.target as HTMLInputElement).value);
+  }
+
+  /** The nest panel opened a nest or rerolled. */
+  protected onNestOverview(next: PetsOverview): void {
+    this.patchOverview(() => next);
+  }
+
+  /**
+   * A pet was adopted: it joins the collection and the Códex, the nest is
+   * closed, and it becomes the active pet when there was none (the server
+   * does the same).
+   */
+  protected async onAdopted(pet: PetView): Promise<void> {
+    const wasActive = this.active();
+    const entry = this.catalog()?.entries.find((e) => e.key === pet.key);
+    const isNew = !!entry && !entry.owned;
+    this.patchOverview((o) => ({
+      ...o,
+      owned: [...o.owned.filter((p) => p.key !== pet.key), pet],
+      active: o.active ?? pet,
+      openNest: null,
+      codex: isNew
+        ? {
+            ...o.codex,
+            owned: o.codex.owned + 1,
+            families: o.codex.families.map((f) =>
+              f.family === pet.family ? { ...f, owned: f.owned + 1 } : f,
+            ),
+          }
+        : o.codex,
+    }));
+    const c = this.catalog();
+    if (c && isNew) {
+      const next = {
+        ...c,
+        entries: c.entries.map((e) =>
+          e.key === pet.key ? { ...e, owned: true } : e,
+        ),
+      };
+      this.catalog.set(next);
+      saveResponse(this.auth.user()?.id, 'pets.catalog', next);
+    }
+    if (!wasActive) await this.activePet.set(pet);
   }
 
   /** Updates the overview and its offline copy. */

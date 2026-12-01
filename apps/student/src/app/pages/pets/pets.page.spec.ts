@@ -67,6 +67,11 @@ function overview(active: PetView | null, owned: PetView[]): PetsOverview {
     openNest: null,
     mood: 'happy',
     stageXp: { teen: 500, adult: 2000 },
+    odds: {
+      invite: { COMMON: 0.65, UNCOMMON: 0.28, RARE: 0.07, LEGENDARY: 0 },
+      treat: { COMMON: 0.35, UNCOMMON: 0.4, RARE: 0.2, LEGENDARY: 0.05 },
+    },
+    pityThreshold: 8,
   };
 }
 
@@ -83,11 +88,9 @@ async function mount(
     catalog: jest
       .fn()
       .mockResolvedValue(catalog(['capivara.base', 'gato.base'])),
-    setActive: jest
-      .fn()
-      .mockImplementation(async (key: string) => ({
-        active: key === 'gato.base' ? gato : capi,
-      })),
+    setActive: jest.fn().mockImplementation(async (key: string) => ({
+      active: key === 'gato.base' ? gato : capi,
+    })),
     rename: jest
       .fn()
       .mockImplementation(async (_key: string, name: string | null) => ({
@@ -96,7 +99,10 @@ async function mount(
       })),
   };
   const online = signal(opts.online ?? true);
-  const activePet = { pet: signal(null), set: jest.fn().mockResolvedValue(undefined) };
+  const activePet = {
+    pet: signal(null),
+    set: jest.fn().mockResolvedValue(undefined),
+  };
   const toast = { show: jest.fn(), error: jest.fn() };
   await TestBed.configureTestingModule({
     imports: [PetsPage],
@@ -165,12 +171,16 @@ describe('PetsPage', () => {
     );
     // Screen readers hear "Undiscovered pet", not "question mark" ×3.
     expect(
-      missing?.querySelector('[data-testid="codex-name"]')?.getAttribute('aria-hidden'),
+      missing
+        ?.querySelector('[data-testid="codex-name"]')
+        ?.getAttribute('aria-hidden'),
     ).toBe('true');
-    expect(text(missing?.querySelector('[data-testid="codex-undiscovered"]'))).toBe(
-      'Undiscovered pet',
-    );
-    expect(owned?.querySelector('[data-testid="codex-undiscovered"]')).toBeNull();
+    expect(
+      text(missing?.querySelector('[data-testid="codex-undiscovered"]')),
+    ).toBe('Undiscovered pet');
+    expect(
+      owned?.querySelector('[data-testid="codex-undiscovered"]'),
+    ).toBeNull();
     expect(text(missing?.querySelector('cdf-pet-rarity-chip'))).toBe('Common');
     const hint = (key: string) =>
       text(cell(key)?.querySelector('[data-testid="codex-hint"]'));
@@ -221,7 +231,9 @@ describe('PetsPage', () => {
     familyBtn?.click();
     fixture.detectChanges();
     expect(visible()).toHaveLength(jungle.length);
-    expect(visible().every((c) => jungle.some((e) => e.key === c.dataset['key']))).toBe(true);
+    expect(
+      visible().every((c) => jungle.some((e) => e.key === c.dataset['key'])),
+    ).toBe(true);
     expect(text(el.querySelector('[data-testid="codex-shown"]'))).toBe(
       `Showing ${jungle.length} pets`,
     );
@@ -235,7 +247,9 @@ describe('PetsPage', () => {
       jungle.filter((e) => e.rarity === 'COMMON' && e.availability !== 'EVENT')
         .length,
     );
-    el.querySelector<HTMLButtonElement>('[data-testid="codex-family-all"]')?.click();
+    el.querySelector<HTMLButtonElement>(
+      '[data-testid="codex-family-all"]',
+    )?.click();
     el.querySelector<HTMLButtonElement>(
       '[data-testid="codex-rarity"][data-kind="EVENT"]',
     )?.click();
@@ -262,7 +276,9 @@ describe('PetsPage', () => {
     const card = el.querySelector('cdf-pet-card[data-key="gato.base"]');
     // The active pet has no "Use this one" button.
     expect(
-      el.querySelector('cdf-pet-card[data-key="capivara.base"] [data-testid="pet-use"]'),
+      el.querySelector(
+        'cdf-pet-card[data-key="capivara.base"] [data-testid="pet-use"]',
+      ),
     ).toBeNull();
     card
       ?.querySelector<HTMLElement>('[data-testid="pet-use"] ion-button')
@@ -271,12 +287,16 @@ describe('PetsPage', () => {
 
     expect(pets.setActive).toHaveBeenCalledWith('gato.base');
     expect(activePet.set).toHaveBeenCalledWith(gato);
-    expect(text(el.querySelector('[data-testid="pets-hero-name"]'))).toBe('Cat');
+    expect(text(el.querySelector('[data-testid="pets-hero-name"]'))).toBe(
+      'Cat',
+    );
     expect(text(el.querySelector('[data-testid="pets-hero-stage"]'))).toBe(
       'Young',
     );
     expect(
-      el.querySelector('cdf-pet-card[data-key="gato.base"] [data-testid="pet-active-mark"]'),
+      el.querySelector(
+        'cdf-pet-card[data-key="gato.base"] [data-testid="pet-active-mark"]',
+      ),
     ).not.toBeNull();
   });
 
@@ -292,9 +312,9 @@ describe('PetsPage', () => {
     if (!input) throw new Error('no input');
     input.value = '   Dona Capi  ';
     input.dispatchEvent(new Event('input'));
-    el.querySelector<HTMLFormElement>('[data-testid="pets-rename-form"]')?.dispatchEvent(
-      new Event('submit'),
-    );
+    el.querySelector<HTMLFormElement>(
+      '[data-testid="pets-rename-form"]',
+    )?.dispatchEvent(new Event('submit'));
     await settle(fixture);
     expect(pets.rename).toHaveBeenCalledWith('capivara.base', 'Dona Capi');
     expect(activePet.set).toHaveBeenCalledWith(
@@ -307,7 +327,9 @@ describe('PetsPage', () => {
     // Offline: rename and "Use this one" are disabled; nothing is sent.
     online.set(false);
     fixture.detectChanges();
-    const btn = el.querySelector<HTMLButtonElement>('[data-testid="pets-rename"]');
+    const btn = el.querySelector<HTMLButtonElement>(
+      '[data-testid="pets-rename"]',
+    );
     expect(btn?.disabled).toBe(true);
     btn?.click();
     fixture.detectChanges();
@@ -399,10 +421,10 @@ describe('PetsPage', () => {
     expect(use()?.disabled).toBe(false);
   });
 
-  it('the Ninho tab has the nest panel slot', async () => {
+  it('the Ninho tab mounts the nest panel', async () => {
     const { el, tab } = await mount();
     await tab('nest');
-    expect(el.querySelector('[data-testid="nest-panel-slot"]')).not.toBeNull();
+    expect(el.querySelector('cdf-nest-panel')).not.toBeNull();
   });
 });
 

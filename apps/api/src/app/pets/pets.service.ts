@@ -46,7 +46,7 @@ export class PetsService {
 
   /** GET /pets. */
   async overview(userId: string, now = new Date()): Promise<PetsOverview> {
-    const [user, instances, wallet, stageXp, lessons, catalog, openNest, mood] =
+    const [user, instances, wallet, cfg, lessons, catalog, openNest, mood] =
       await Promise.all([
         this.prisma.user.findUnique({
           where: { id: userId },
@@ -54,13 +54,19 @@ export class PetsService {
         }),
         this.prisma.petInstance.findMany({ where: { userId } }),
         this.wallets.snapshot(userId),
-        this.config.get('pets.stageXp'),
+        this.config.getMany([
+          'pets.stageXp',
+          'pets.odds.invite',
+          'pets.odds.treat',
+          'pets.pityThreshold',
+        ]),
         this.prisma.progress.count({ where: { userId } }),
         this.catalog(userId),
         this.nests.current(userId),
         this.mood(userId, now),
       ]);
 
+    const stageXp = cfg['pets.stageXp'];
     const views = new Map<string, PetView>();
     for (const i of instances) {
       const v = toPetView(i, stageXp);
@@ -96,6 +102,8 @@ export class PetsService {
       openNest,
       mood,
       stageXp,
+      odds: { invite: cfg['pets.odds.invite'], treat: cfg['pets.odds.treat'] },
+      pityThreshold: cfg['pets.pityThreshold'],
     };
   }
 
