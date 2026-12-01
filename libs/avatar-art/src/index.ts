@@ -22,3 +22,7 @@ export {
   type AvatarEquippedArt,
   type RenderAvatarOptions,
 } from './lib/avatar/render-avatar.js';
+export {
+  safeImageUrl,
+  type SafeImageUrlOptions,
+} from './lib/avatar/safe-image-url.js';

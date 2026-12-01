@@ -23,6 +23,9 @@
       "@codify/ui-ionic/avatar-renderer": [
         "./libs/ui-ionic/src/lib/molecules/avatar-renderer/avatar-renderer.ts"
       ],
+      "@codify/ui-ionic/avatar-reactions": [
+        "./libs/ui-ionic/src/lib/molecules/avatar-renderer/avatar-reaction.service.ts"
+      ],
       "@codify/ui-core": ["./libs/ui-core/src/index.ts"],
       "@codify/ui-core/*": ["./libs/ui-core/src/lib/*/index.ts"],
       "@codify/i18n": ["./libs/i18n/src/index.ts"],

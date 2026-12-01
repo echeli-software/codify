@@ -18,7 +18,8 @@ import {
   STUDENT_PLATFORM_STRINGS,
   STUDENT_STRINGS,
 } from '@codify/i18n/student';
-import { SFX_BASE_URL } from '@codify/gamification-engine';
+import { AVATAR_REACTIONS, SFX_BASE_URL } from '@codify/gamification-engine';
+import { AvatarReactionService } from '@codify/ui-ionic/avatar-reactions';
 import { authInterceptor, provideAuth } from '@codify/auth';
 import {
   SiteConfigClient,
@@ -98,6 +99,9 @@ export const appConfig: ApplicationConfig = {
     }),
     // docs/11 §6: persist the chosen locale on the user (PATCH /me).
     { provide: LOCALE_PERSISTENCE, useExisting: StudentLocalePersistence },
+    // Avatar 2.0 §5.1: rewards cheer the avatar (subpath import keeps the
+    // rest of ui-ionic out of the initial bundle).
+    { provide: AVATAR_REACTIONS, useExisting: AvatarReactionService },
     // docs/11 §3: content translations — API online, downloads offline.
     provideLazyContentTranslationSource(),
     // PWA (docs/16 §6): app shell precached by the Angular service worker,

@@ -22,6 +22,12 @@
       "import": "./src/lib/molecules/avatar-renderer/avatar-renderer.ts",
       "default": "./src/lib/molecules/avatar-renderer/avatar-renderer.ts"
     },
+    "./avatar-reactions": {
+      "@codify/source": "./src/lib/molecules/avatar-renderer/avatar-reaction.service.ts",
+      "types": "./src/lib/molecules/avatar-renderer/avatar-reaction.service.ts",
+      "import": "./src/lib/molecules/avatar-renderer/avatar-reaction.service.ts",
+      "default": "./src/lib/molecules/avatar-renderer/avatar-reaction.service.ts"
+    },
     "./package.json": "./package.json"
   },
   "nx": {

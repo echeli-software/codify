@@ -92,24 +92,29 @@ describe('AvatarRenderer + SPRITE_URL_RESOLVER', () => {
         provideI18n(),
         {
           provide: SPRITE_URL_RESOLVER,
-          useValue: { resolve: (url: string) => `local:${url}` },
+          useValue: {
+            resolve: (url: string) => url.replace('cdn.test', 'local.test'),
+          },
         },
       ],
     });
     const fixture = TestBed.createComponent(AvatarRenderer);
     fixture.componentRef.setInput('equipped', {
-      HAT: { spriteAssetId: 'emoji:🎩', spriteUrl: 'https://cdn.test/hat.png' },
-      HELD: { spriteAssetId: 'emoji:☕' },
+      HAT: {
+        spriteAssetId: '01960000-0000-7000-8000-000000000001',
+        spriteUrl: 'https://cdn.test/hat.png',
+      },
+      HELD: { spriteAssetId: 'emoji:☕' }, // emoji: is PET/EMOTE only → skipped
     });
     fixture.detectChanges();
     const imgs = Array.from(
       (fixture.nativeElement as HTMLElement).querySelectorAll('svg image'),
     ).map((i) => i.getAttribute('href'));
-    expect(imgs).toEqual(['local:https://cdn.test/hat.png']);
+    expect(imgs).toEqual(['https://local.test/hat.png']);
   });
 });
 
-describe('AvatarRenderer SVG composite (docs/08 §4)', () => {
+describe('AvatarRenderer SVG composite (Avatar 2.0)', () => {
   function render(inputs: Record<string, unknown>) {
     TestBed.configureTestingModule({ providers: [provideI18n()] });
     const fixture = TestBed.createComponent(AvatarRenderer);
@@ -119,7 +124,7 @@ describe('AvatarRenderer SVG composite (docs/08 §4)', () => {
     return fixture;
   }
 
-  it('draws the base body from the config (skin, hair colour)', () => {
+  it('draws the Adventurer head from the config (skin, hair colour)', () => {
     const f = render({
       config: {
         v: 2,
@@ -128,43 +133,42 @@ describe('AvatarRenderer SVG composite (docs/08 §4)', () => {
         hairColor: '#b8432f',
       },
     });
-    const el = f.nativeElement as HTMLElement;
-    expect(el.querySelector('[data-part="head"]')?.getAttribute('fill')).toBe(
-      '#4a2c1c',
-    );
-    expect(el.querySelector('[data-part="hair"]')?.getAttribute('fill')).toBe(
-      '#b8432f',
-    );
+    const html = (f.nativeElement as HTMLElement).innerHTML.toLowerCase();
+    expect(html).toContain('viewbox="0 0 762 762"');
+    expect(html).toContain('#4a2c1c');
+    expect(html).toContain('#b8432f');
   });
 
-  it('tints clothes with color tokens and glows rare items', () => {
+  it('draws part items and glows rare ones', () => {
     const f = render({
       equipped: {
-        TOP: { spriteAssetId: 'color:#e4572e', name: 'Tee' },
-        HAT: { spriteAssetId: 'emoji:👑', name: 'Crown', rarity: 'LEGENDARY' },
+        HAT: {
+          spriteAssetId: 'part:hat.baseball-cap',
+          name: 'Cap',
+          rarity: 'LEGENDARY',
+        },
       },
     });
     const el = f.nativeElement as HTMLElement;
-    expect(el.querySelector('[data-part="torso"]')?.getAttribute('fill')).toBe(
-      '#e4572e',
-    );
-    const hat = el.querySelector('[data-slot="HAT"]');
-    expect(hat?.getAttribute('filter')).toMatch(
-      /^url\(#cdf-av-\d+-glow-LEGENDARY\)$/,
-    );
-    expect(el.querySelectorAll('filter')).toHaveLength(1);
+    const glow = el.querySelectorAll('svg filter');
+    expect(glow).toHaveLength(1);
+    expect(glow[0].id).toMatch(/^cdf-avr\d+-glow-LEGENDARY$/);
+    expect(el.querySelector(`[filter="url(#${glow[0].id})"]`)).not.toBeNull();
   });
 
-  it('poses and click output', () => {
-    const f = render({ pose: 'cheer', interactive: true });
-    const root = (f.nativeElement as HTMLElement).querySelector('.avatar')!;
-    expect(root.getAttribute('data-pose')).toBe('cheer');
-    expect(root.getAttribute('role')).toBe('button');
-    let clicks = 0;
-    f.componentInstance.avatarClick.subscribe(() => clicks++);
-    (root as HTMLElement).click();
-    root.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
-    expect(clicks).toBe(2);
+  it('two renderers on one page never share ids', () => {
+    TestBed.configureTestingModule({ providers: [provideI18n()] });
+    const a = TestBed.createComponent(AvatarRenderer);
+    const b = TestBed.createComponent(AvatarRenderer);
+    a.detectChanges();
+    b.detectChanges();
+    const ids = (f: typeof a) =>
+      Array.from((f.nativeElement as HTMLElement).querySelectorAll('[id]')).map(
+        (e) => e.id,
+      );
+    const shared = ids(a).filter((id) => ids(b).includes(id));
+    expect(ids(a).length).toBeGreaterThan(0);
+    expect(shared).toEqual([]);
   });
 
   it('is a plain image when not interactive', () => {

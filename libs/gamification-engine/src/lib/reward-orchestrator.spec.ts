@@ -13,6 +13,7 @@ import { SoundService } from './sound.service.js';
 import { OverlayHostService } from './overlay/overlay-host.service.js';
 import * as coinFlyModule from './animation/coin-fly.directive.js';
 import type { RewardGrantResult, RewardPayload } from './types.js';
+import { AVATAR_REACTIONS } from './avatar-reactions.js';
 
 describe('RewardOrchestrator', () => {
   let orchestrator: RewardOrchestrator;
@@ -503,5 +504,68 @@ describe('RewardOrchestrator celebrations (ECO-4/5/9)', () => {
     expect(r.toast.replacesOverlays).toBe(true);
     expect(r.toast.text).toMatch(/30-day streak!/);
     expect(r.toast.text).toMatch(/Promoted to GOLD/);
+  });
+});
+
+describe('RewardOrchestrator → AVATAR_REACTIONS', () => {
+  const cheer = jest.fn();
+
+  beforeEach(() => {
+    jest.useFakeTimers();
+    cheer.mockClear();
+    TestBed.configureTestingModule({
+      providers: [{ provide: AVATAR_REACTIONS, useValue: { cheer } }],
+    });
+    jest
+      .spyOn(TestBed.inject(HapticsService), 'impact')
+      .mockResolvedValue(undefined);
+    jest
+      .spyOn(TestBed.inject(SoundService), 'play')
+      .mockResolvedValue(undefined);
+  });
+
+  afterEach(() => {
+    jest.useRealTimers();
+    jest.restoreAllMocks();
+    TestBed.resetTestingModule();
+  });
+
+  async function grant(payload: RewardPayload): Promise<void> {
+    const orchestrator = TestBed.inject(RewardOrchestrator);
+    let done = false;
+    void orchestrator.grant(payload).then(() => (done = true));
+    for (let i = 0; i < 400 && !done; i++)
+      await jest.advanceTimersByTimeAsync(16);
+    orchestrator.flushNow();
+    await jest.advanceTimersByTimeAsync(16);
+  }
+
+  it.each(['lessonComplete', 'quizPass'] as const)(
+    'cheers the avatar on %s',
+    async (kind) => {
+      await grant({ kind, canonical: { xp: 10, coins: 0 } });
+      expect(cheer).toHaveBeenCalledTimes(1);
+    },
+  );
+
+  it('cheers the avatar on level-up', async () => {
+    await grant({
+      kind: 'badgeUnlock',
+      canonical: { xp: 0, coins: 0 },
+      levelUp: { newLevel: 3 },
+    });
+    expect(cheer).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not cheer for other rewards', async () => {
+    await grant({ kind: 'promoCode', canonical: { xp: 0, coins: 20 } });
+    expect(cheer).not.toHaveBeenCalled();
+  });
+
+  it('works without a provider (token is optional)', async () => {
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({});
+    await grant({ kind: 'lessonComplete', canonical: { xp: 10, coins: 0 } });
+    expect(cheer).not.toHaveBeenCalled();
   });
 });

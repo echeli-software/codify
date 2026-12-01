@@ -21,6 +21,7 @@ import {
   type PartKit,
 } from './avatar-parts.registry.js';
 import { bustSvg, handSvg, shadeOf } from './bust.js';
+import { safeImageUrl, type SafeImageUrlOptions } from './safe-image-url.js';
 
 export interface AvatarEquippedArt {
   [slot: string]:
@@ -28,7 +29,7 @@ export interface AvatarEquippedArt {
     | undefined;
 }
 
-export interface RenderAvatarOptions {
+export interface RenderAvatarOptions extends SafeImageUrlOptions {
   /** Prefix for every id in the output; defaults to a per-call unique one. */
   idPrefix?: string;
   /** Seed for re-rolling missing or invalid config fields. */
@@ -134,6 +135,7 @@ function resolveLayer(
   slot: LayerSlot,
   equipped: AvatarEquippedArt,
   kit: PartKit,
+  urlOpts: SafeImageUrlOptions,
 ): Resolved | null {
   const item = equipped[slot];
   if (!item || typeof item.spriteAssetId !== 'string') return null;
@@ -161,12 +163,29 @@ function resolveLayer(
       def: null,
     };
   }
-  if (id.startsWith('emoji:') || !item.imageUrl) return null;
+  const url = id.startsWith('emoji:')
+    ? null
+    : safeImageUrl(item.imageUrl, urlOpts);
+  if (!url) return null;
   const { layer, box } = SLOT_IMAGE[slot];
-  return { ...base, layer, markup: image(item.imageUrl, box), def: null };
+  return { ...base, layer, markup: image(url, box), def: null };
 }
 
-function frameSvg(item: AvatarEquippedArt[string]): string {
+/** The item's image URL when it is an image item with a safe URL. */
+function imageOf(
+  item: NonNullable<AvatarEquippedArt[string]>,
+  urlOpts: SafeImageUrlOptions,
+): string | null {
+  const id = item.spriteAssetId ?? '';
+  return /^(emoji|color|part):/.test(id)
+    ? null
+    : safeImageUrl(item.imageUrl, urlOpts);
+}
+
+function frameSvg(
+  item: AvatarEquippedArt[string],
+  urlOpts: SafeImageUrlOptions,
+): string {
   if (!item) return '';
   const id = item.spriteAssetId ?? '';
   if (id.startsWith('color:')) {
@@ -175,12 +194,14 @@ function frameSvg(item: AvatarEquippedArt[string]): string {
       ? `<circle cx="128" cy="128" r="124" fill="none" stroke="${color}" stroke-width="8"/>`
       : '';
   }
-  return !id.startsWith('emoji:') && !id.startsWith('part:') && item.imageUrl
-    ? image(item.imageUrl, FULL)
-    : '';
+  const url = imageOf(item, urlOpts);
+  return url ? image(url, FULL) : '';
 }
 
-function emoteSvg(item: AvatarEquippedArt[string]): string {
+function emoteSvg(
+  item: AvatarEquippedArt[string],
+  urlOpts: SafeImageUrlOptions,
+): string {
   if (!item) return '';
   const id = item.spriteAssetId ?? '';
   if (id.startsWith('emoji:')) {
@@ -190,9 +211,8 @@ function emoteSvg(item: AvatarEquippedArt[string]): string {
       ? `<text x="${x + w / 2}" y="${y + h * 0.8}" font-size="${h * 0.75}" text-anchor="middle">${esc(glyph)}</text>`
       : '';
   }
-  return !id.startsWith('color:') && !id.startsWith('part:') && item.imageUrl
-    ? image(item.imageUrl, EMOTE_BOX)
-    : '';
+  const url = imageOf(item, urlOpts);
+  return url ? image(url, EMOTE_BOX) : '';
 }
 
 /**
@@ -233,7 +253,7 @@ function headSvg(
 /**
  * Render the avatar. `config` may be anything stored (it is normalised);
  * `equipped` maps slot → item art. Unknown `part:` keys, tokens in the wrong
- * slot and images without a URL are skipped.
+ * slot and images without a safe URL (see `safeImageUrl`) are skipped.
  */
 export function renderAvatarSvg(
   config: unknown,
@@ -249,9 +269,10 @@ export function renderAvatarSvg(
     shirt: c.shirtColor,
   };
 
-  const layers = LAYER_SLOTS.map((s) => resolveLayer(s, equipped, kit)).filter(
-    (l): l is Resolved => l !== null,
-  );
+  const urlOpts: SafeImageUrlOptions = { allowLocalHttp: opts.allowLocalHttp };
+  const layers = LAYER_SLOTS.map((s) =>
+    resolveLayer(s, equipped, kit, urlOpts),
+  ).filter((l): l is Resolved => l !== null);
   const has = (slot: LayerSlot) => layers.some((l) => l.slot === slot);
   const noHair = has('HAIR') || layers.some((l) => l.def?.hidesHair);
   const noGlasses = has('GLASSES') || layers.some((l) => l.def?.hidesGlasses);
@@ -259,7 +280,7 @@ export function renderAvatarSvg(
   const glows = new Set<string>();
   const draw = (l: Resolved, markup = l.markup, tag = ''): string => {
     const inner = prefixIds(markup, `${p}-${l.slot.toLowerCase()}-${tag}`);
-    if (!l.rarity || !GLOWING[l.rarity]) return inner;
+    if (!l.rarity || !Object.hasOwn(GLOWING, l.rarity)) return inner;
     glows.add(l.rarity);
     return `<g filter="url(#${p}-glow-${l.rarity})">${inner}</g>`;
   };
@@ -279,7 +300,10 @@ export function renderAvatarSvg(
       for (const l of layers) if (l.front) body.push(draw(l, l.front, 'f-'));
   }
   if (has('HELD')) body.push(handSvg(c.skinColor));
-  body.push(frameSvg(equipped['FRAME']), emoteSvg(equipped['EMOTE']));
+  body.push(
+    frameSvg(equipped['FRAME'], urlOpts),
+    emoteSvg(equipped['EMOTE'], urlOpts),
+  );
 
   const defs = [...glows]
     .map(

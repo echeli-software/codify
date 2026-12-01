@@ -7,12 +7,29 @@ import {
 } from './avatar-renderer.js';
 import { SAMPLE_SPRITE_URLS } from '../../atoms/item-sprite/sample-sprites.js';
 
+/**
+ * The sample sprites are `data:image/svg+xml` URIs, which the composite's
+ * URL filter rejects (only png/webp/jpeg/gif data URIs pass). Serve them as
+ * `blob:` URLs instead, like a locally cached upload.
+ */
+const asBlobUrl = (dataUri: string): string =>
+  URL.createObjectURL(
+    new Blob([decodeURIComponent(dataUri.slice(dataUri.indexOf(',') + 1))], {
+      type: 'image/svg+xml',
+    }),
+  );
+const SPRITES = {
+  crown: asBlobUrl(SAMPLE_SPRITE_URLS.crown),
+  scarf: asBlobUrl(SAMPLE_SPRITE_URLS.scarf),
+  frame: asBlobUrl(SAMPLE_SPRITE_URLS.frame),
+};
+
 const FULL: Partial<Record<AvatarSlot, AvatarSprite>> = {
-  BACKGROUND: { spriteAssetId: 'color:#cfe3ff', name: 'Sky' },
-  HAT: { spriteAssetId: 'emoji:🧢', name: 'Cap' },
-  GLASSES: { spriteAssetId: 'emoji:🕶️', name: 'Sunglasses' },
-  TOP: { spriteAssetId: 'color:#e4572e', name: 'Red tee' },
-  HELD: { spriteAssetId: 'emoji:☕', name: 'Mug' },
+  BACKGROUND: { spriteAssetId: 'part:background.sky', name: 'Sky' },
+  HAT: { spriteAssetId: 'part:hat.cap', name: 'Cap' },
+  GLASSES: { spriteAssetId: 'part:glasses.round', name: 'Round glasses' },
+  TOP: { spriteAssetId: 'part:top.hoodie', name: 'Hoodie' },
+  HELD: { spriteAssetId: 'part:held.mug', name: 'Mug' },
   PET: { spriteAssetId: 'emoji:🐈', name: 'Cat' },
   FRAME: { spriteAssetId: 'color:#ffd700', name: 'Gold Frame' },
 };
@@ -22,12 +39,12 @@ const meta: Meta<AvatarRenderer> = {
   component: AvatarRenderer,
   render: (args) => ({
     props: args,
-    template: `<cdf-avatar-renderer [config]="config" [equipped]="equipped" [size]="size" [level]="level" [showLevelRing]="showLevelRing" [pose]="pose" [animate]="animate" [interactive]="interactive" />`,
+    template: `<cdf-avatar-renderer [config]="config" [equipped]="equipped" [size]="size" [level]="level" [showLevelRing]="showLevelRing" [animate]="animate" [interactive]="interactive" [reaction]="reaction" />`,
   }),
   args: {
-    pose: null,
     animate: false,
     interactive: false,
+    reaction: 'none',
   },
 };
 export default meta;
@@ -57,7 +74,28 @@ export const FullyDressed: Story = {
   },
 };
 
-/** Uploaded sprites (API `spriteUrl`) mixed with inline tokens. */
+/** The sizes the app uses: leaderboard 32, Today 72, profile 96, pages 160. */
+export const Sizes: Story = {
+  render: () => ({
+    props: { sizes: [32, 72, 96, 160], equipped: FULL },
+    template: `
+      <div style="display:flex; gap:24px; align-items:flex-end;">
+        @for (s of sizes; track s) {
+          <cdf-avatar-renderer
+            [config]="{ seed: 'sizes', hair: 'short05', skinColor: '#b9875a' }"
+            [equipped]="equipped"
+            [size]="s"
+            [showLevelRing]="s >= 72"
+            [level]="12"
+          />
+        }
+      </div>
+    `,
+    moduleMetadata: { imports: [AvatarRenderer] },
+  }),
+};
+
+/** Uploaded sprites (API `spriteUrl`) mixed with parts. */
 export const UploadedSprites: Story = {
   args: {
     config: { skinColor: SKIN_COLORS[3] },
@@ -65,17 +103,17 @@ export const UploadedSprites: Story = {
       BACKGROUND: { spriteAssetId: 'color:#e7f5ff', name: 'Sky' },
       HAT: {
         spriteAssetId: '01960000-0000-7000-8000-000000000001',
-        spriteUrl: SAMPLE_SPRITE_URLS.crown,
+        spriteUrl: SPRITES.crown,
         name: 'Crown',
       },
       ACCESSORY: {
         spriteAssetId: '01960000-0000-7000-8000-000000000002',
-        spriteUrl: SAMPLE_SPRITE_URLS.scarf,
+        spriteUrl: SPRITES.scarf,
         name: 'Scarf',
       },
       FRAME: {
         spriteAssetId: '01960000-0000-7000-8000-000000000003',
-        spriteUrl: SAMPLE_SPRITE_URLS.frame,
+        spriteUrl: SPRITES.frame,
         name: 'Royal frame',
       },
     },
@@ -101,7 +139,7 @@ export const SkinTones: Story = {
 };
 
 /** Hair options × hair colours. */
-export const HairAndBodies: Story = {
+export const Hair: Story = {
   render: () => ({
     props: { styles: ADVENTURER.hair, colors: HAIR_COLORS },
     template: `
@@ -118,28 +156,46 @@ export const HairAndBodies: Story = {
   }),
 };
 
-/** Poses: idle / wave / cheer (celebrate) / study. */
-export const Poses: Story = {
+/**
+ * Reactions: a cheer hop (400ms) and a wave tilt (600ms). Click a button to
+ * replay; nothing moves under reduced motion.
+ */
+export const Reactions: Story = {
   render: () => ({
-    props: { poses: ['idle', 'wave', 'cheer', 'study'], equipped: FULL },
+    props: { reaction: 'none', equipped: FULL },
     template: `
-      <div style="display:flex; gap:12px; flex-wrap:wrap;">
-        @for (p of poses; track p) {
-          <cdf-avatar-renderer [config]="{ skinColor: '#93603b', hair: 'short05' }" [equipped]="equipped" [pose]="p" [size]="120" />
-        }
+      <div style="display:flex; gap:12px; align-items:center;">
+        <cdf-avatar-renderer
+          [config]="{ seed: 'react', hair: 'short05', skinColor: '#93603b' }"
+          [equipped]="equipped"
+          [reaction]="reaction"
+          [animate]="true"
+          [size]="140"
+        />
+        <button type="button" (click)="reaction = 'cheer'" data-testid="cheer">Cheer</button>
+        <button type="button" (click)="reaction = 'wave'" data-testid="wave">Wave</button>
+        <button type="button" (click)="reaction = 'none'">Reset</button>
       </div>
     `,
     moduleMetadata: { imports: [AvatarRenderer] },
   }),
 };
 
-/** Rarity glow per item (a filter applied by the renderer). */
+/** Rarity glow per item (a filter applied by the composite). */
 export const RarityGlow: Story = {
   args: {
     config: { skinColor: SKIN_COLORS[1], hair: 'long05' },
     equipped: {
-      HAT: { spriteAssetId: 'emoji:👑', name: 'Crown', rarity: 'LEGENDARY' },
-      GLASSES: { spriteAssetId: 'emoji:🥽', name: 'Goggles', rarity: 'RARE' },
+      HAT: {
+        spriteAssetId: 'part:hat.crown',
+        name: 'Crown',
+        rarity: 'LEGENDARY',
+      },
+      GLASSES: {
+        spriteAssetId: 'part:glasses.visor',
+        name: 'Visor',
+        rarity: 'RARE',
+      },
       PET: { spriteAssetId: 'emoji:🐉', name: 'Dragon', rarity: 'EPIC' },
     },
     size: 180,
@@ -152,7 +208,6 @@ export const RarityGlow: Story = {
 export const Interactive: Story = {
   args: {
     config: { skinColor: SKIN_COLORS[6] },
-    pose: 'wave',
     equipped: FULL,
     size: 140,
     level: 3,

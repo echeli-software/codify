@@ -85,9 +85,13 @@ export {
   type AvatarSlot,
   type AvatarSprite,
   type AvatarConfigLike,
-  type AvatarLayer,
   RARITY_GLOW,
 } from './lib/molecules/avatar-renderer/avatar-renderer.js';
+export {
+  AvatarReactionService,
+  AVATAR_REACTION_MS,
+  type AvatarReaction,
+} from './lib/molecules/avatar-renderer/avatar-reaction.service.js';
 
 // ─── Organisms ───────────────────────────────────────────────────────────
 export {

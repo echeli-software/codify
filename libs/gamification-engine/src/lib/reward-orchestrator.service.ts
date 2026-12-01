@@ -6,6 +6,7 @@ import { MotionAndSoundService } from './motion-and-sound.service.js';
 import { SoundService } from './sound.service.js';
 import { HapticsService } from './haptics.service.js';
 import { OverlayHostService } from './overlay/overlay-host.service.js';
+import { AVATAR_REACTIONS } from './avatar-reactions.js';
 import { coinFly } from './animation/coin-fly.directive.js';
 import { confettiBurst } from './animation/confetti.js';
 import { flameBurst, xpSparkle } from './animation/sparkle.js';
@@ -125,6 +126,10 @@ interface QueuedItem {
  * confetti, no overlays — counters ease in 200ms and the toast carries the
  * level-up / badge lines instead (`replacesOverlays: true`).
  *
+ * Lesson / quiz completions and level-ups also cheer the avatar through the
+ * optional `AVATAR_REACTIONS` token (the renderers skip it under reduced
+ * motion).
+ *
  * Deterministic replays: `useSeed(n)` makes coin-fly + confetti particle
  * plans reproducible (ui-core `mulberry32`).
  */
@@ -137,6 +142,7 @@ export class RewardOrchestrator {
   private readonly sound = inject(SoundService);
   private readonly haptics = inject(HapticsService);
   private readonly overlays = inject(OverlayHostService);
+  private readonly avatar = inject(AVATAR_REACTIONS, { optional: true });
 
   private queue: QueuedItem[] = [];
   private windowTimer: ReturnType<typeof setTimeout> | null = null;
@@ -295,6 +301,8 @@ export class RewardOrchestrator {
       ]);
 
       this.toastSig.set(toast);
+      if (c.levelUp || c.kinds.some((k) => LESSON_KINDS.has(k)))
+        this.avatar?.cheer();
       if (c.leaguePromotion) {
         this.bannerSig.set({
           id: ++this.bannerSeq,

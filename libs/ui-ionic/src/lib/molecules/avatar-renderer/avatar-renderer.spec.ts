@@ -1,0 +1,207 @@
+import { TestBed } from '@angular/core/testing';
+import { provideI18n } from '@codify/i18n';
+import * as avatarArt from '@codify/avatar-art';
+import { AvatarRenderer } from './avatar-renderer.js';
+import { AvatarReactionService } from './avatar-reaction.service.js';
+import { SPRITE_URL_RESOLVER } from '../../atoms/item-sprite/sprite-url-resolver.js';
+
+// Count renderAvatarSvg calls while still rendering for real.
+jest.mock('@codify/avatar-art', () => {
+  const actual = jest.requireActual('@codify/avatar-art');
+  return { ...actual, renderAvatarSvg: jest.fn(actual.renderAvatarSvg) };
+});
+const renderSpy = avatarArt.renderAvatarSvg as jest.MockedFunction<
+  typeof avatarArt.renderAvatarSvg
+>;
+
+const ASSET = '01960000-0000-7000-8000-000000000001';
+
+function mount(
+  inputs: Record<string, unknown> = {},
+  providers: unknown[] = [],
+) {
+  TestBed.configureTestingModule({
+    providers: [provideI18n(), ...(providers as never[])],
+  });
+  const fixture = TestBed.createComponent(AvatarRenderer);
+  for (const [k, v] of Object.entries(inputs))
+    fixture.componentRef.setInput(k, v);
+  fixture.detectChanges();
+  const el = fixture.nativeElement as HTMLElement;
+  const root = el.querySelector('.avatar') as HTMLElement;
+  return { fixture, el, root };
+}
+
+describe('AvatarRenderer (Avatar 2.0)', () => {
+  beforeEach(() => renderSpy.mockClear());
+  afterEach(() => {
+    jest.useRealTimers();
+    document.documentElement.classList.remove('cdf-reduced-motion');
+  });
+
+  it('renders renderAvatarSvg output at the requested size', () => {
+    const { el, root } = mount({ size: 72 });
+    expect(root.style.width).toBe('72px');
+    expect(root.style.height).toBe('72px');
+    const svg = el.querySelector('svg.cdf-avatar-art');
+    expect(svg).not.toBeNull();
+    expect(svg?.getAttribute('viewBox')).toBe('0 0 256 256');
+    // The DiceBear head is nested inside the composite.
+    expect(svg?.querySelector('svg[viewBox="0 0 762 762"]')).not.toBeNull();
+    expect(renderSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it('garbage config still renders', () => {
+    for (const config of [
+      null,
+      42,
+      'x',
+      [],
+      { v: 1, hair: 9, skinColor: {} },
+    ]) {
+      TestBed.resetTestingModule();
+      const { el } = mount({ config });
+      expect(el.querySelector('svg.cdf-avatar-art')).not.toBeNull();
+    }
+  });
+
+  it('does not recompute svg when inputs are unchanged across change detections', () => {
+    const config = { v: 2, hair: 'short03', skinColor: '#4a2c1c' };
+    const equipped = { HAT: { spriteAssetId: 'part:hat.baseball-cap' } };
+    const { fixture } = mount({ config, equipped });
+    for (let i = 0; i < 5; i++) {
+      // New but equal objects (what a template literal / mapper produces).
+      fixture.componentRef.setInput('config', { ...config });
+      fixture.componentRef.setInput('equipped', { ...equipped });
+      fixture.detectChanges();
+    }
+    expect(renderSpy).toHaveBeenCalledTimes(1);
+    fixture.componentRef.setInput('config', { ...config, hair: 'long05' });
+    fixture.detectChanges();
+    expect(renderSpy).toHaveBeenCalledTimes(2);
+  });
+
+  it('reaction cheer adds and removes cdf-avatar--cheer; none under reduced motion', () => {
+    jest.useFakeTimers();
+    const { fixture, root } = mount();
+    fixture.componentRef.setInput('reaction', 'cheer');
+    fixture.detectChanges();
+    expect(root.classList).toContain('cdf-avatar--cheer');
+    jest.advanceTimersByTime(400);
+    fixture.detectChanges();
+    expect(root.classList).not.toContain('cdf-avatar--cheer');
+
+    // wave works too
+    fixture.componentRef.setInput('reaction', 'wave');
+    fixture.detectChanges();
+    expect(root.classList).toContain('cdf-avatar--wave');
+    jest.advanceTimersByTime(600);
+    fixture.detectChanges();
+    expect(root.classList).not.toContain('cdf-avatar--wave');
+
+    // Reduced motion: no reaction class at all.
+    document.documentElement.classList.add('cdf-reduced-motion');
+    fixture.componentRef.setInput('reaction', 'none');
+    fixture.detectChanges();
+    fixture.componentRef.setInput('reaction', 'cheer');
+    fixture.detectChanges();
+    expect(root.classList).not.toContain('cdf-avatar--cheer');
+  });
+
+  it('AvatarReactionService.cheer() triggers reaction on mounted renderers', () => {
+    jest.useFakeTimers();
+    TestBed.configureTestingModule({ providers: [provideI18n()] });
+    const a = TestBed.createComponent(AvatarRenderer);
+    const b = TestBed.createComponent(AvatarRenderer);
+    a.detectChanges();
+    b.detectChanges();
+    const svc = TestBed.inject(AvatarReactionService);
+    svc.cheer();
+    expect(svc.reaction()).toBe('cheer');
+    a.detectChanges();
+    b.detectChanges();
+    for (const f of [a, b])
+      expect(
+        (f.nativeElement as HTMLElement).querySelector('.avatar')?.classList,
+      ).toContain('cdf-avatar--cheer');
+    jest.advanceTimersByTime(400);
+    expect(svc.reaction()).toBe('none');
+    a.detectChanges();
+    expect(
+      (a.nativeElement as HTMLElement).querySelector('.avatar')?.classList,
+    ).not.toContain('cdf-avatar--cheer');
+    svc.wave();
+    expect(svc.reaction()).toBe('wave');
+    jest.advanceTimersByTime(600);
+    expect(svc.reaction()).toBe('none');
+  });
+
+  it('animate adds the idle bob class', () => {
+    const { root } = mount({ animate: true });
+    expect(root.classList).toContain('avatar--animate');
+  });
+
+  it('aria-label: wearing {items}, customize when interactive; click output', () => {
+    const { fixture, root } = mount({
+      equipped: {
+        HAT: { spriteAssetId: 'part:hat.baseball-cap', name: 'Cap' },
+      },
+    });
+    expect(root.getAttribute('aria-label')).toBe('Avatar wearing Cap');
+    expect(root.getAttribute('role')).toBe('img');
+    fixture.componentRef.setInput('interactive', true);
+    fixture.detectChanges();
+    expect(root.getAttribute('aria-label')).toBe('Customize avatar');
+    expect(root.getAttribute('role')).toBe('button');
+    let clicks = 0;
+    fixture.componentInstance.avatarClick.subscribe(() => clicks++);
+    root.click();
+    root.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+    expect(clicks).toBe(2);
+  });
+
+  it('level badge + ring; a color: FRAME tints the ring', () => {
+    const { el, root } = mount({
+      showLevelRing: true,
+      level: 7,
+      equipped: { FRAME: { spriteAssetId: 'color:#ffd700' } },
+    });
+    expect(el.querySelector('.avatar__level')?.textContent?.trim()).toBe('7');
+    expect(root.classList).toContain('avatar--ring');
+    expect(root.style.getPropertyValue('--ring-color')).toBe('#ffd700');
+  });
+
+  it('draws uploaded images from the resolver URL; a failed image re-renders without it', () => {
+    const { fixture, el } = mount(
+      {
+        equipped: {
+          HAT: { spriteAssetId: ASSET, spriteUrl: 'https://cdn.test/hat.png' },
+        },
+      },
+      [
+        {
+          provide: SPRITE_URL_RESOLVER,
+          useValue: {
+            resolve: (u: string) => u.replace('cdn.test', 'local.test'),
+          },
+        },
+      ],
+    );
+    const img = el.querySelector('svg image');
+    expect(img?.getAttribute('href')).toBe('https://local.test/hat.png');
+    // SVG <image> error events don't bubble; the host listens in capture.
+    img?.dispatchEvent(new Event('error'));
+    fixture.detectChanges();
+    expect(el.querySelector('svg image')).toBeNull();
+    expect(renderSpy).toHaveBeenCalledTimes(2);
+    expect(renderSpy.mock.calls[1][1]['HAT']?.imageUrl).toBeNull();
+  });
+
+  it('draws the PET beside the composite (emoji), not inside renderAvatarSvg', () => {
+    const { el } = mount({
+      equipped: { PET: { spriteAssetId: 'emoji:🐈', name: 'Cat' } },
+    });
+    expect(el.querySelector('.avatar__pet')?.textContent?.trim()).toBe('🐈');
+    expect(renderSpy.mock.calls[0][1]['PET']).toBeUndefined();
+  });
+});

@@ -6,7 +6,13 @@ import type {
   ShopItem,
 } from '@codify/ui-ionic';
 
-/** Equipped items as renderer sprites, with an optional try-on item on top. */
+/**
+ * Equipped items as renderer sprites (the avatar-art `AvatarEquippedArt`
+ * entries plus `spriteUrl` / `name`), with an optional try-on item on top.
+ * `cdf-avatar-renderer` turns `spriteUrl` into the drawn `imageUrl` through
+ * `SPRITE_URL_RESOLVER` (device-local copy on native) and `safeImageUrl`,
+ * and drops it again if the image fails to load.
+ */
 export function equippedSprites(
   avatar: AvatarResponse | null,
   tryOn: Pick<
