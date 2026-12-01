@@ -169,6 +169,20 @@ describe('AvatarRenderer (Avatar 2.0)', () => {
     expect(el.querySelector('.avatar__level')?.textContent?.trim()).toBe('7');
     expect(root.classList).toContain('avatar--ring');
     expect(root.style.getPropertyValue('--ring-color')).toBe('#ffd700');
+    // The ring represents the colour frame: no second frame in the art.
+    expect(el.querySelector('svg.cdf-avatar-art circle[r="124"]')).toBeNull();
+    expect(renderSpy.mock.calls[0][1]['FRAME']).toBeUndefined();
+  });
+
+  it('an image FRAME is still drawn inside the art', () => {
+    const { el } = mount({
+      equipped: {
+        FRAME: { spriteAssetId: ASSET, spriteUrl: 'https://cdn.test/f.png' },
+      },
+    });
+    expect(
+      el.querySelector('svg.cdf-avatar-art image')?.getAttribute('href'),
+    ).toBe('https://cdn.test/f.png');
   });
 
   it('draws uploaded images from the resolver URL; a failed image re-renders without it', () => {

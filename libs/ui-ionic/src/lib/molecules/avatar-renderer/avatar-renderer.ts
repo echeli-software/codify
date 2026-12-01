@@ -180,6 +180,7 @@ function prefersReducedMotion(): boolean {
         border-radius: 18px;
         display: inline-block;
         background: var(--cdf-color-surface-2, #eef1f6);
+        transform-origin: 50% 100%;
       }
       .avatar--ring {
         box-shadow: 0 0 0 3px
@@ -197,20 +198,20 @@ function prefersReducedMotion(): boolean {
         height: 100%;
         border-radius: inherit;
         overflow: hidden;
-        transform-origin: 50% 100%;
       }
       .avatar__art ::ng-deep .cdf-avatar-art {
         display: block;
         width: 100%;
         height: 100%;
       }
-      .avatar--animate .avatar__art {
+      /* Motion moves the whole avatar (art, ring, pet, badge) as one. */
+      .avatar.avatar--animate {
         animation: cdf-avatar-bob 3s ease-in-out infinite;
       }
-      .cdf-avatar--cheer .avatar__art {
+      .avatar.cdf-avatar--cheer {
         animation: cdf-avatar-cheer 400ms cubic-bezier(0.34, 1.56, 0.64, 1);
       }
-      .cdf-avatar--wave .avatar__art {
+      .avatar.cdf-avatar--wave {
         animation: cdf-avatar-wave 600ms ease-in-out;
       }
       @keyframes cdf-avatar-bob {
@@ -247,16 +248,18 @@ function prefersReducedMotion(): boolean {
         }
       }
       @media (prefers-reduced-motion: reduce) {
-        .avatar .avatar__art {
+        .avatar.avatar--animate,
+        .avatar.cdf-avatar--cheer,
+        .avatar.cdf-avatar--wave {
           animation: none;
         }
       }
-      :host-context(.cdf-reduced-motion) .avatar .avatar__art {
-        animation: none;
+      :host-context(.cdf-reduced-motion) .avatar {
+        animation: none !important;
       }
       .avatar__pet {
         position: absolute;
-        right: 2%;
+        left: 2%;
         bottom: 2%;
         width: 28%;
         height: 28%;
@@ -381,6 +384,9 @@ export class AvatarRenderer {
     for (const slot of ART_SLOTS) {
       const s = eq[slot];
       if (!s || typeof s.spriteAssetId !== 'string') continue;
+      // A colour FRAME is the tinted ring (ringFromFrame), not a second
+      // frame inside the art.
+      if (slot === 'FRAME' && s.spriteAssetId.startsWith('color:')) continue;
       out[slot] = {
         spriteAssetId: s.spriteAssetId,
         imageUrl: this.imageUrlOf(s),
