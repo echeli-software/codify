@@ -734,6 +734,7 @@ export function spriteRefOf(
       }
       .sprite-key {
         display: block;
+        color: var(--cdf-color-text-muted);
         font-size: 10px;
         line-height: 1.2;
         word-break: break-all;
