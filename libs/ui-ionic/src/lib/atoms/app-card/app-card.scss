@@ -26,4 +26,13 @@
 :host([interactive]) ion-card {
   @include cdf.cdf-press;
   @include cdf.cdf-hover-lift;
+
+  // Pressed wins over the hover lift on pointer devices (same specificity
+  // otherwise, and the lift is declared last).
+  @media (hover: hover) {
+    &:hover:active,
+    &:hover.cdf-pressed {
+      transform: scale(0.97);
+    }
+  }
 }
