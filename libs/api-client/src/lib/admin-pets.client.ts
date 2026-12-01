@@ -79,6 +79,8 @@ export interface AdminPetWalletGrantResult {
   requested: { invites: number; treats: number };
   /** What the wallet cap let through. */
   granted: { invites: number; treats: number };
+  /** A retry of an earlier request (same Idempotency-Key): nothing granted. */
+  replayed: boolean;
   wallet: PetWalletView;
 }
 
@@ -132,7 +134,10 @@ export class AdminPetsClient {
     );
   }
 
-  /** Capped by the wallet max; the student gets a PET_REWARD notice. */
+  /**
+   * Capped by the wallet max; the student gets a PET_REWARD notice. Sent
+   * with an Idempotency-Key, so a retried request grants once.
+   */
   grantWallet(
     userId: string,
     body: AdminPetWalletGrantBody,

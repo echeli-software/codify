@@ -104,6 +104,7 @@ async function mount(
     grantWallet: jest.fn().mockResolvedValue({
       requested: { invites: 1, treats: 0 },
       granted: { invites: 1, treats: 0 },
+      replayed: false,
       wallet: { invites: 3, treats: 1, maxInvites: 3, maxTreats: 3 },
     }),
   };
@@ -341,6 +342,16 @@ describe('UserDetailPage — Pets tab', () => {
     TestBed.resetTestingModule();
     const support = await mount({ viewer: 'SUPPORT' });
     expect(support.el.querySelector('#utab-pets')).toBeNull();
+    // Selecting it anyway (openTab) falls back to the profile tab.
+    const page = support.fixture.componentInstance as unknown as {
+      openTab(t: string): void;
+      tab(): string;
+    };
+    page.openTab('pets');
+    support.fixture.detectChanges();
+    expect(page.tab()).toBe('profile');
+    expect(support.el.querySelector('#upanel-pets')).toBeNull();
+    expect(support.pets.userPets).not.toHaveBeenCalled();
   });
 
   it('shows owned pets, the wallet and the open nest read-only', async () => {
@@ -382,12 +393,54 @@ describe('UserDetailPage — Pets tab', () => {
     pets.grantWallet.mockResolvedValueOnce({
       requested: { invites: 1, treats: 0 },
       granted: { invites: 0, treats: 0 },
+      replayed: false,
       wallet: { invites: 3, treats: 3, maxInvites: 3, maxTreats: 3 },
     });
     await openTab('pets');
     await click('[data-testid="pet-grant"] button');
     expect(toast.warn).toHaveBeenCalledWith(
       'The wallet is full: nothing was granted.',
+    );
+  });
+});
+
+describe('UserDetailPage — Pets tab grant warnings', () => {
+  it('warns when the cap let through less than asked', async () => {
+    const { openTab, click, pets, toast, el } = await mount();
+    await openTab('pets');
+    (el.querySelector('#pet-grant-treats') as HTMLInputElement).value = '2';
+    (el.querySelector('#pet-grant-treats') as HTMLInputElement).dispatchEvent(
+      new Event('input'),
+    );
+    pets.grantWallet.mockResolvedValueOnce({
+      requested: { invites: 1, treats: 2 },
+      granted: { invites: 1, treats: 1 },
+      replayed: false,
+      wallet: { invites: 3, treats: 3, maxInvites: 3, maxTreats: 3 },
+    });
+    await click('[data-testid="pet-grant"] button');
+    expect(pets.grantWallet).toHaveBeenCalledWith('u1', {
+      invites: 1,
+      treats: 2,
+    });
+    expect(toast.warn).toHaveBeenCalledWith(
+      'Wallet cap applied: only 1 invite and 1 treat were granted.',
+    );
+    expect(toast.success).not.toHaveBeenCalled();
+  });
+
+  it('a replayed request says nothing was granted again', async () => {
+    const { openTab, click, pets, toast } = await mount();
+    pets.grantWallet.mockResolvedValueOnce({
+      requested: { invites: 1, treats: 0 },
+      granted: { invites: 0, treats: 0 },
+      replayed: true,
+      wallet: { invites: 1, treats: 0, maxInvites: 3, maxTreats: 3 },
+    });
+    await openTab('pets');
+    await click('[data-testid="pet-grant"] button');
+    expect(toast.info).toHaveBeenCalledWith(
+      'This request was already granted; nothing was granted again.',
     );
   });
 });

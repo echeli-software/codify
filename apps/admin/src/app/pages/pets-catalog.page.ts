@@ -55,6 +55,20 @@ const AVAILABILITY_VARIANT: Record<PetAvailability, BadgeVariant> = {
   RETIRED: 'neutral',
 };
 
+/**
+ * Overrides the API accepts for `e` (else 400 pets.invalid_override):
+ * EVENT only for an event's entry, never NEST for a LEGENDARY.
+ */
+export function allowedOverrides(
+  e: Pick<AdminPetCatalogEntry, 'event' | 'rarity'>,
+): PetAvailability[] {
+  return PET_AVAILABILITIES.filter(
+    (a) =>
+      !(a === 'EVENT' && !e.event) &&
+      !(a === 'NEST' && e.rarity === 'LEGENDARY'),
+  );
+}
+
 export interface PetCatalogFilter {
   query: string;
   rarity: PetRarity | '';
@@ -262,10 +276,15 @@ export function filterPetCatalog(
                     [ngModel]="e.availabilityOverride ?? ''"
                     (ngModelChange)="setOverride(e, $event)"
                   />
-                  @if (e.availabilityOverride) {
-                    <p class="warn small" role="note">
-                      {{ 'admin.pets.catalog.overrideWarning' | translate }}
+                  @if (e.availabilityOverride; as o) {
+                    <p class="muted small hint" data-testid="override-hint">
+                      {{ 'admin.pets.catalog.hints.' + o | translate }}
                     </p>
+                    @if (o === 'RETIRED') {
+                      <p class="warn small" role="note">
+                        {{ 'admin.pets.catalog.overrideWarning' | translate }}
+                      </p>
+                    }
                   }
                 </div>
               </li>
@@ -314,6 +333,9 @@ export function filterPetCatalog(
         display: flex;
         flex-wrap: wrap;
         gap: 4px;
+      }
+      .hint {
+        margin: 0;
       }
       .warn {
         border-left: 3px solid var(--cdf-color-warning);
@@ -399,8 +421,9 @@ export class PetsCatalogPage {
     return `${Math.round(v * 1000) / 10}%`;
   }
 
-  /** "From code (X)" (no override) plus each availability. */
+  /** "From code (X)" (no override) plus each override the API accepts. */
   protected overrideOptions(e: AdminPetCatalogEntry): SelectOption<string>[] {
+    const allowed = allowedOverrides(e);
     return [
       {
         value: '',
@@ -408,7 +431,9 @@ export class PetsCatalogPage {
           value: this.i18n.t(`admin.pets.availability.${e.availability}`),
         }),
       },
-      ...this.availabilityLabels(),
+      ...this.availabilityLabels().filter((o) =>
+        allowed.includes(o.value as PetAvailability),
+      ),
     ];
   }
 

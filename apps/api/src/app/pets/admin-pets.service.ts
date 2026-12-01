@@ -29,7 +29,7 @@ import type {
   UpdatePetCatalogEntryDto,
   UpdatePetEventDto,
 } from './admin-pets.dto.js';
-import { PetGrantsService } from './pet-grants.service.js';
+import { PET_GRANT_SCOPE, PetGrantsService } from './pet-grants.service.js';
 import { nextEventWindow } from './pet-events.service.js';
 import { PetWalletService } from './pet-wallet.service.js';
 import { effectiveAvailability } from './pet-views.js';
@@ -129,6 +129,8 @@ export class AdminPetsService {
         code: 'pets.entry_not_found',
         message: 'No such pet catalog entry',
       });
+    if (body.availabilityOverride)
+      assertOverrideAllowed(row, body.availabilityOverride);
     const data: {
       availabilityOverride?: PetAvailability | null;
       codexOrderOverride?: number | null;
@@ -218,14 +220,17 @@ export class AdminPetsService {
 
   /**
    * Grants invites / treats through the study-grant path: capped by the
-   * wallet max, its own reason key (`admin:{grantId}`) and the student's
-   * PET_REWARD notice after commit. Audited with what was asked and what
-   * the cap let through.
+   * wallet max, the student's PET_REWARD notice after commit. The reason key
+   * is `admin:{actorId}:{Idempotency-Key}` (a fresh UUID without the
+   * header), so a retried POST is a replay: nothing granted, no second
+   * audit row (`replayed: true`). Audited with what was asked and what the
+   * cap let through.
    */
   async grantWallet(
     actor: ApiUser,
     userId: string,
     body: AdminPetWalletGrantDto,
+    idempotencyKey?: string,
   ): Promise<AdminPetWalletGrantResult> {
     const requested = {
       invites: body.invites ?? 0,
@@ -238,41 +243,48 @@ export class AdminPetsService {
       });
     await this.requireUser(userId);
 
-    const grantId = randomUUID();
+    const grantId = cleanIdempotencyKey(idempotencyKey) ?? randomUUID();
+    const reasonKey = `admin:${actor.userId}:${grantId}`;
     const owner: { tx?: Prisma.TransactionClient } = {};
-    const { before, granted } = await this.prisma.$transaction(async (tx) => {
-      owner.tx = tx;
-      // User → wallet, the app-wide lock order (the idempotency row's FK
-      // takes a KEY SHARE lock on User).
-      await lockUserRow(tx, userId);
-      const wallet = await this.wallets.lock(tx, userId);
-      const granted = await this.grants.grant(
-        tx,
-        userId,
-        requested,
-        `admin:${grantId}`,
-      );
-      return {
-        before: { invites: wallet.invites, treats: wallet.treats },
-        granted,
-      };
-    });
+    const { before, granted, replayed } = await this.prisma.$transaction(
+      async (tx) => {
+        owner.tx = tx;
+        // User → wallet, the app-wide lock order (the idempotency row's FK
+        // takes a KEY SHARE lock on User).
+        await lockUserRow(tx, userId);
+        const wallet = await this.wallets.lock(tx, userId);
+        const before = { invites: wallet.invites, treats: wallet.treats };
+        // Under the wallet lock, so concurrent retries see each other.
+        const seen = await tx.idempotencyRecord.findUnique({
+          where: { key: `${PET_GRANT_SCOPE}:${userId}:${reasonKey}` },
+        });
+        if (seen)
+          return { before, granted: { invites: 0, treats: 0 }, replayed: true };
+        const granted = await this.grants.grant(
+          tx,
+          userId,
+          requested,
+          reasonKey,
+        );
+        return { before, granted, replayed: false };
+      },
+    );
     if (owner.tx) await this.grants.flush(owner.tx);
 
-    const after = {
-      invites: before.invites + granted.invites,
-      treats: before.treats + granted.treats,
-    };
-    await this.audit.record(actor, {
-      action: PET_WALLET_GRANT_AUDIT_ACTION,
-      entity: 'User',
-      entityId: userId,
-      diff: { grantId, requested, granted },
-      before,
-      after,
-    });
+    if (!replayed)
+      await this.audit.record(actor, {
+        action: PET_WALLET_GRANT_AUDIT_ACTION,
+        entity: 'User',
+        entityId: userId,
+        diff: { grantId, requested, granted },
+        before,
+        after: {
+          invites: before.invites + granted.invites,
+          treats: before.treats + granted.treats,
+        },
+      });
     const wallet = await this.wallets.view(await this.wallets.snapshot(userId));
-    return { requested, granted, wallet };
+    return { requested, granted, replayed, wallet };
   }
 
   private async requireUser(userId: string): Promise<void> {
@@ -282,6 +294,32 @@ export class AdminPetsService {
     });
     if (!user) throw new NotFoundException('User not found');
   }
+}
+
+/**
+ * Overrides that would make an entry unobtainable or mislabelled: EVENT
+ * only for entries an event awards (else no student could ever get it and
+ * its family badge would be impossible); NEST never for a LEGENDARY (invite
+ * pools exclude legendaries, so it would behave like TREAT_ONLY).
+ */
+function assertOverrideAllowed(row: CatalogRow, value: PetAvailability) {
+  const reason =
+    value === 'EVENT' && !row.eventKey
+      ? 'Only an event entry can be EVENT'
+      : value === 'NEST' && row.rarity === 'LEGENDARY'
+        ? 'A legendary cannot be NEST (invite nests never offer it)'
+        : null;
+  if (reason)
+    throw new BadRequestException({
+      code: 'pets.invalid_override',
+      message: reason,
+    });
+}
+
+/** A usable Idempotency-Key header value, or null. */
+function cleanIdempotencyKey(raw: string | undefined): string | null {
+  const key = raw?.trim();
+  return key && /^[\w.:-]{1,128}$/.test(key) ? key : null;
 }
 
 function overrides(r: CatalogRow) {

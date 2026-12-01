@@ -2013,7 +2013,13 @@
           "starter": "Starter nest"
         },
         "pity": "Pity: after {count} nests without a Rare or better, the next one has one.",
-        "maxWallet": "Most held: {invites} invites and {treats} treats."
+        "maxWallet": "Most held: {invites} invites and {treats} treats.",
+        "hints": {
+          "NEST": "Offered by invite and treat nests.",
+          "TREAT_ONLY": "Only offered by nests opened with a treat.",
+          "EVENT": "Only awarded by its event.",
+          "RETIRED": "Leaves every nest and event."
+        }
       },
       "events": {
         "title": "Pet events",
@@ -2070,7 +2076,9 @@
         "granted": "Granted: {invites, plural, one {# invite} other {# invites}} and {treats, plural, one {# treat} other {# treats}}.",
         "grantCapped": "The wallet is full: nothing was granted.",
         "confirmTitle": "Grant to {name}?",
-        "confirmMessage": "{invites, plural, one {# invite} other {# invites}} and {treats, plural, one {# treat} other {# treats}}, capped at the wallet maximum."
+        "confirmMessage": "{invites, plural, one {# invite} other {# invites}} and {treats, plural, one {# treat} other {# treats}}, capped at the wallet maximum.",
+        "grantPartial": "Wallet cap applied: only {invites, plural, one {# invite} other {# invites}} and {treats, plural, one {# treat} other {# treats}} were granted.",
+        "grantReplayed": "This request was already granted; nothing was granted again."
       }
     }
   }

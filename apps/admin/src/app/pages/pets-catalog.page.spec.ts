@@ -8,7 +8,11 @@ import {
   type AdminPetCatalog,
   type AdminPetCatalogEntry,
 } from '@codify/api-client';
-import { PetsCatalogPage, filterPetCatalog } from './pets-catalog.page';
+import {
+  PetsCatalogPage,
+  allowedOverrides,
+  filterPetCatalog,
+} from './pets-catalog.page';
 
 const settle = () => new Promise((r) => setTimeout(r, 0));
 
@@ -176,5 +180,62 @@ describe('PetsCatalogPage', () => {
       availabilityOverride: null,
     });
     expect(card().querySelector('[role="note"]')).toBeNull();
+  });
+});
+
+describe('allowedOverrides', () => {
+  it('offers EVENT only for event entries and never NEST for a legendary', () => {
+    expect(allowedOverrides({ event: null, rarity: 'COMMON' })).toEqual([
+      'NEST',
+      'TREAT_ONLY',
+      'RETIRED',
+    ]);
+    expect(allowedOverrides({ event: 'bruxa', rarity: 'RARE' })).toEqual([
+      'NEST',
+      'TREAT_ONLY',
+      'EVENT',
+      'RETIRED',
+    ]);
+    expect(allowedOverrides({ event: null, rarity: 'LEGENDARY' })).toEqual([
+      'TREAT_ONLY',
+      'RETIRED',
+    ]);
+  });
+});
+
+describe('PetsCatalogPage override select', () => {
+  it('hides the values the API rejects and hints the chosen one', async () => {
+    const { el, refresh } = await mount();
+    const values = (key: string) =>
+      [...el.querySelectorAll(`[data-key="${key}"] select option`)].map(
+        (o) => (o as HTMLOptionElement).value,
+      );
+    expect(values(PET_CATALOG[0].key)).toEqual([
+      '',
+      'NEST',
+      'TREAT_ONLY',
+      'RETIRED',
+    ]);
+    expect(values(PET_CATALOG[legendaryIdx].key)).toEqual([
+      '',
+      'TREAT_ONLY',
+      'RETIRED',
+    ]);
+
+    // A non-RETIRED override shows its hint but not the retire warning.
+    const card = el.querySelector(
+      `[data-key="${PET_CATALOG[0].key}"]`,
+    ) as HTMLElement;
+    const select = card.querySelector('select') as HTMLSelectElement;
+    select.value = 'TREAT_ONLY';
+    select.dispatchEvent(new Event('change'));
+    await refresh();
+    const now = el.querySelector(
+      `[data-key="${PET_CATALOG[0].key}"]`,
+    ) as HTMLElement;
+    expect(
+      now.querySelector('[data-testid="override-hint"]')?.textContent,
+    ).toContain('Only offered by nests opened with a treat.');
+    expect(now.querySelector('[role="note"]')).toBeNull();
   });
 });

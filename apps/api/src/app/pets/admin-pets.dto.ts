@@ -130,6 +130,8 @@ export interface AdminPetWalletGrantResult {
   requested: { invites: number; treats: number };
   /** What the wallet cap let through. */
   granted: { invites: number; treats: number };
+  /** A retry of an earlier request (same Idempotency-Key): nothing granted. */
+  replayed: boolean;
   wallet: {
     invites: number;
     treats: number;

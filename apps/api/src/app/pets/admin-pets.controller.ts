@@ -2,6 +2,7 @@ import {
   Body,
   Controller,
   Get,
+  Headers,
   HttpCode,
   Param,
   ParseUUIDPipe,
@@ -73,7 +74,9 @@ export class AdminPetsController {
     @CurrentUser() actor: ApiUser,
     @Param('id', new ParseUUIDPipe()) id: string,
     @Body() body: AdminPetWalletGrantDto,
+    @Headers('idempotency-key') idempotencyKey: string | undefined,
   ): Promise<AdminPetWalletGrantResult> {
-    return this.admin.grantWallet(actor, id, body);
+    // A retried POST (same key) is a replay: granted and audited once.
+    return this.admin.grantWallet(actor, id, body, idempotencyKey);
   }
 }

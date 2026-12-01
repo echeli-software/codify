@@ -1255,6 +1255,8 @@ export class UserDetailPage {
 
   /** Select a tab; inventory and ledger load on first open. */
   protected openTab(t: Tab): void {
+    // Pets is ADMIN-only: anyone else falls back to the default tab.
+    if (!this.tabs().includes(t)) t = 'profile';
     this.tab.set(t);
     if (!this.user() || this.loadedTabs.has(t)) return;
     if (t === 'inventory') {

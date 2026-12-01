@@ -2013,7 +2013,13 @@
           "starter": "Ninho inicial"
         },
         "pity": "Garantia: depois de {count} ninhos sem Raro ou melhor, o próximo traz um.",
-        "maxWallet": "Máximo guardado: {invites} convites e {treats} petiscos."
+        "maxWallet": "Máximo guardado: {invites} convites e {treats} petiscos.",
+        "hints": {
+          "NEST": "Aparece em ninhos de convite e de petisco.",
+          "TREAT_ONLY": "Só aparece em ninhos abertos com petisco.",
+          "EVENT": "Só é dado pelo evento dele.",
+          "RETIRED": "Sai de todos os ninhos e eventos."
+        }
       },
       "events": {
         "title": "Eventos de pets",
@@ -2070,7 +2076,9 @@
         "granted": "Concedido: {invites, plural, one {# convite} other {# convites}} e {treats, plural, one {# petisco} other {# petiscos}}.",
         "grantCapped": "A carteira está cheia: nada foi concedido.",
         "confirmTitle": "Conceder a {name}?",
-        "confirmMessage": "{invites, plural, one {# convite} other {# convites}} e {treats, plural, one {# petisco} other {# petiscos}}, limitados ao máximo da carteira."
+        "confirmMessage": "{invites, plural, one {# convite} other {# convites}} e {treats, plural, one {# petisco} other {# petiscos}}, limitados ao máximo da carteira.",
+        "grantPartial": "Limite da carteira aplicado: só {invites, plural, one {# convite} other {# convites}} e {treats, plural, one {# petisco} other {# petiscos}} foram concedidos.",
+        "grantReplayed": "Este pedido já tinha sido concedido; nada foi concedido de novo."
       }
     }
   }

@@ -22,6 +22,7 @@ import {
 import { PetComponent } from '@codify/avatar-art';
 import {
   AdminPetsClient,
+  type AdminPetWalletGrantResult,
   type AdminUserPets,
   type PetView,
 } from '@codify/api-client';
@@ -328,6 +329,21 @@ export class UserPetsTab {
     }
   }
 
+  /** Success, or a warning when the cap (or a replay) cut the grant. */
+  private notifyGrant(
+    res: AdminPetWalletGrantResult,
+    asked: { invites: number; treats: number },
+  ): void {
+    const g = res.granted;
+    if (res.replayed)
+      this.toast.info(this.i18n.t('admin.pets.user.grantReplayed'));
+    else if (g.invites === 0 && g.treats === 0)
+      this.toast.warn(this.i18n.t('admin.pets.user.grantCapped'));
+    else if (g.invites < asked.invites || g.treats < asked.treats)
+      this.toast.warn(this.i18n.t('admin.pets.user.grantPartial', g));
+    else this.toast.success(this.i18n.t('admin.pets.user.granted', g));
+  }
+
   protected async grant(ev: Event): Promise<void> {
     ev.preventDefault();
     const err = petGrantError(this.form.invites, this.form.treats);
@@ -352,10 +368,7 @@ export class UserPetsTab {
         invites,
         treats,
       });
-      const none = res.granted.invites === 0 && res.granted.treats === 0;
-      if (none) this.toast.warn(this.i18n.t('admin.pets.user.grantCapped'));
-      else
-        this.toast.success(this.i18n.t('admin.pets.user.granted', res.granted));
+      this.notifyGrant(res, { invites, treats });
       this.data.update((d) => (d ? { ...d, wallet: res.wallet } : d));
     } catch (e) {
       this.errors.toast(e, 'admin.errors.actionFailed');

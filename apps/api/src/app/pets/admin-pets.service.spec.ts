@@ -120,6 +120,38 @@ describe('AdminPetsService catalog', () => {
     expect(db.catalog.get(retired)?.availabilityOverride).toBeNull();
   });
 
+  it('rejects EVENT for an entry with no event (no student could get it)', async () => {
+    const { db, svc, audit } = setup();
+    const key = PET_CATALOG.find((e) => !e.event)?.key ?? '';
+    await expectError(
+      svc.updateCatalogEntry(ADMIN, key, { availabilityOverride: 'EVENT' }),
+      400,
+      'pets.invalid_override',
+    );
+    expect(db.catalog.get(key)?.availabilityOverride).toBeNull();
+    expect(audit.record).not.toHaveBeenCalled();
+    // An event entry may be set back to EVENT.
+    const ev = PET_CATALOG.find((e) => e.event)?.key ?? '';
+    await svc.updateCatalogEntry(ADMIN, ev, { availabilityOverride: 'NEST' });
+    await expect(
+      svc.updateCatalogEntry(ADMIN, ev, { availabilityOverride: 'EVENT' }),
+    ).resolves.toMatchObject({ effectiveAvailability: 'EVENT' });
+  });
+
+  it('rejects NEST for a LEGENDARY (invite pools exclude it anyway)', async () => {
+    const { db, svc } = setup();
+    const key = PET_CATALOG.find((e) => e.rarity === 'LEGENDARY')?.key ?? '';
+    await expectError(
+      svc.updateCatalogEntry(ADMIN, key, { availabilityOverride: 'NEST' }),
+      400,
+      'pets.invalid_override',
+    );
+    expect(db.catalog.get(key)?.availabilityOverride).toBeNull();
+    await expect(
+      svc.updateCatalogEntry(ADMIN, key, { availabilityOverride: 'RETIRED' }),
+    ).resolves.toMatchObject({ effectiveAvailability: 'RETIRED' });
+  });
+
   it('an unknown key is a 404', async () => {
     const { svc } = setup();
     await expectError(
@@ -250,6 +282,7 @@ describe('AdminPetsService user pets', () => {
     expect(res).toEqual({
       requested: { invites: 3, treats: 1 },
       granted: { invites: 1, treats: 1 },
+      replayed: false,
       wallet: { invites: 3, treats: 1, maxInvites: 3, maxTreats: 3 },
     });
     expect(db.wallet()).toMatchObject({ invites: 3, treats: 1 });
@@ -277,6 +310,36 @@ describe('AdminPetsService user pets', () => {
         k.startsWith('pet_grant:u1:admin:'),
       ),
     ).toHaveLength(2);
+  });
+
+  it('a retried request with the same Idempotency-Key grants once', async () => {
+    const { db, svc, notify, audit } = setup();
+    const first = await svc.grantWallet(ADMIN, 'u1', { invites: 1 }, 'key-1');
+    const retry = await svc.grantWallet(ADMIN, 'u1', { invites: 1 }, 'key-1');
+    expect(first.granted).toEqual({ invites: 1, treats: 0 });
+    expect(first.replayed).toBe(false);
+    expect(retry).toMatchObject({
+      replayed: true,
+      granted: { invites: 0, treats: 0 },
+      wallet: { invites: 1 },
+    });
+    expect(db.wallet().invites).toBe(1);
+    expect(audit.record).toHaveBeenCalledTimes(1);
+    expect(notify).toHaveBeenCalledTimes(1);
+    expect(db.idempotency.has('pet_grant:u1:admin:admin1:key-1')).toBe(true);
+    // A new key is a new grant.
+    await svc.grantWallet(ADMIN, 'u1', { invites: 1 }, 'key-2');
+    expect(db.wallet().invites).toBe(2);
+  });
+
+  it('concurrent retries with one Idempotency-Key grant and audit once', async () => {
+    const { db, svc, audit } = setup();
+    await Promise.all([
+      svc.grantWallet(ADMIN, 'u1', { treats: 1 }, 'k'),
+      svc.grantWallet(ADMIN, 'u1', { treats: 1 }, 'k'),
+    ]);
+    expect(db.wallet().treats).toBe(1);
+    expect(audit.record).toHaveBeenCalledTimes(1);
   });
 
   it('a full wallet grants nothing (still audited, no notification)', async () => {
