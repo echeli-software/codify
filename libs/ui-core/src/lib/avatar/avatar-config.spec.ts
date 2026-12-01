@@ -93,6 +93,33 @@ describe('avatar config v2', () => {
     expect(fixed.seed).toBe('kid');
   });
 
+  it('validate treats prototype keys as unknown, not a crash', () => {
+    const res = validateAvatarConfig(
+      JSON.parse('{"__proto__":1,"constructor":1,"toString":1}'),
+    );
+    expect(res.ok).toBe(false);
+    if (!res.ok) {
+      expect(res.errors).toContain('constructor: unknown avatar setting');
+      expect(res.errors).toContain('toString: unknown avatar setting');
+    }
+  });
+
+  it('normalize keeps valid fields of a partial config without v', () => {
+    const c = normalizeAvatarConfig(
+      { skinColor: SKIN_COLORS[3], hair: 'long05', eyes: 'bad' },
+      'p',
+    );
+    expect(isV2(c)).toBe(true);
+    expect(c.skinColor).toBe(SKIN_COLORS[3]);
+    expect(c.hair).toBe('long05');
+    expect(c.eyes).not.toBe('bad');
+  });
+
+  it('random ignores undefined entries in keep', () => {
+    const c = randomAvatarConfig(() => 0, { hair: undefined });
+    expect(c.hair).toBe('short01');
+  });
+
   it('random only draws allow-listed values over 500 draws', () => {
     let n = 1;
     const rng = () => {

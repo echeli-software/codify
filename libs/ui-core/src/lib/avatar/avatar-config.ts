@@ -181,7 +181,7 @@ export function validateAvatarConfig(input: unknown): AvatarConfigValidation {
           `features: must be a list of ${ADVENTURER.features.join(', ')}`,
         );
       else value['features'] = hit;
-    } else if (key in SCALAR_RULES) {
+    } else if (Object.hasOwn(SCALAR_RULES, key)) {
       const values = SCALAR_RULES[key as ScalarKey];
       const hit = match(values, v);
       if (hit === null)
@@ -214,9 +214,10 @@ function seededRng(seed: string): () => number {
 }
 
 /**
- * A complete v2 config from whatever is stored. A v2 object keeps its valid
- * fields and re-rolls the invalid or missing ones; anything else (null,
- * garbage, v1) becomes a fresh look, deterministic for the same seed
+ * A complete v2 config from whatever is stored. An object keeps its
+ * valid v2 fields (so a partial config works as a patch) and re-rolls the
+ * invalid or missing ones; anything else (null, garbage, v1) becomes a
+ * fresh look, deterministic for the same seed
  * (`fallbackSeed`, else the stored seed, else 'codify').
  */
 export function normalizeAvatarConfig(
@@ -230,7 +231,7 @@ export function normalizeAvatarConfig(
   const seed =
     fallbackSeed ?? (rec && validSeed(rec['seed']) ? rec['seed'] : 'codify');
   const base = randomAvatarConfig(seededRng(seed), { seed });
-  if (!rec || rec['v'] !== 2) return base;
+  if (!rec) return base;
   const out: AvatarConfig = { ...base };
   if (validSeed(rec['seed'])) out.seed = rec['seed'];
   for (const key of SCALAR_KEYS) {
@@ -263,5 +264,7 @@ export function randomAvatarConfig(
     features: rng() < 0.5 ? [] : [pick(ADVENTURER.features)],
     shirtColor: pick(SHIRT_COLORS),
   };
-  return { ...out, ...keep };
+  for (const [k, v] of Object.entries(keep))
+    if (v !== undefined) (out as unknown as Record<string, unknown>)[k] = v;
+  return out;
 }
