@@ -352,12 +352,15 @@ function toArt(g: Gene): PetArtDef {
   };
 }
 
+/** Folds diacritics so keys stay ASCII (`Céu` → `Ceu`). */
+const ascii = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+
 function keyOf(g: Gene): string {
   if (g.species === 'monstro')
     return `monstro.${(g.mname as string).toLowerCase()}`;
   const nm = g.nm as PetNamePart;
   return 'key' in nm
-    ? `${g.species}.${nm.kind}.${nm.key}`
+    ? `${g.species}.${nm.kind}.${ascii(nm.key)}`
     : `${g.species}.${nm.kind}`;
 }
 
@@ -387,6 +390,12 @@ function toEntry(g: Gene, i: number): PetCatalogEntryDef {
   };
 }
 
+function deepFreeze(e: PetCatalogEntryDef): PetCatalogEntryDef {
+  Object.freeze(e.art);
+  Object.freeze(e.names);
+  return Object.freeze(e);
+}
+
 /** Builds the 200 entries in codex order (family, species-before-monster, rarity, English name). */
 export function buildPetCatalog(
   familyOrder: readonly PetFamily[],
@@ -403,5 +412,5 @@ export function buildPetCatalog(
       RARITY_ORDER[a.rarity] - RARITY_ORDER[b.rarity] ||
       englishName(a).localeCompare(englishName(b), 'en'),
   );
-  return all.map(toEntry);
+  return all.map((g, i) => deepFreeze(toEntry(g, i)));
 }

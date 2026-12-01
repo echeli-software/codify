@@ -119,7 +119,13 @@ describe('pet catalog prototype parity', () => {
       else {
         const nm = p['nm'] as { kind: string; key?: string };
         expect(e.key).toBe(
-          [p.species, nm.kind, nm.key].filter(Boolean).join('.'),
+          [
+            p.species,
+            nm.kind,
+            nm.key?.normalize('NFD').replace(/[\u0300-\u036f]/g, ''),
+          ]
+            .filter(Boolean)
+            .join('.'),
         );
       }
     });

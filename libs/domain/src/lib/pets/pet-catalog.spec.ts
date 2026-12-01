@@ -42,6 +42,27 @@ describe('PET_CATALOG', () => {
     expect(count((e) => e.availability === 'NEST')).toBe(176);
   });
 
+  it('keys are ASCII', () => {
+    PET_CATALOG.forEach((e) => expect(e.key).toMatch(/^[a-z0-9._-]+$/i));
+    expect(petEntry('sapo.color.Ceu')?.names['pt-BR']).toBe('Perereca Céu');
+    expect(petEntry('coruja.color.Ardosia')?.names['en-US']).toBe('Slate Owl');
+  });
+
+  it('entries are deeply frozen', () => {
+    const e = petEntry('capivara.base');
+    if (!e) throw new Error('missing capivara.base');
+    expect(() => {
+      (e.art as { c1: string }).c1 = '#000000';
+    }).toThrow(TypeError);
+    expect(() => {
+      (e.names as Record<string, string>)['en-US'] = 'x';
+    }).toThrow(TypeError);
+    expect(() => {
+      (e as { rarity: string }).rarity = 'LEGENDARY';
+    }).toThrow(TypeError);
+    expect(e.art.c1).toBe('#b5835a');
+  });
+
   it('keys are stable: snapshot of all 200 keys', () => {
     expect(PET_CATALOG.map((e) => e.key)).toMatchSnapshot();
   });
