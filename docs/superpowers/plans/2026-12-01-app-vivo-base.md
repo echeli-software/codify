@@ -230,7 +230,7 @@
   - `type QuizChecks = Record<string, QuizCheck>`
   - `async function checkQuiz(hashes: { salt: string; hashes: Record<string, string> }, quizId: string, answerTokens: readonly string[]): Promise<boolean>`
   - `function comboCount(order: readonly string[], checks: QuizChecks): number`: consecutive correct checks ending at the most recently checked question, in check order.
-  - `class QuizCheckStore { load(lessonId: string): QuizChecks; save(lessonId: string, checks: QuizChecks): void; clear(lessonId: string): void }`, using localStorage key `codify.quizChecks.<lessonId>`. Invalid JSON loads as `{}`; storage throwing is swallowed.
+  - `class QuizCheckStore { load(userId, lessonId): QuizChecks; save(userId, lessonId, checks): void; clear(userId, lessonId): void }`, using localStorage key `codify.quizChecks.<userId>.<lessonId>` (as built: scoped per user; no user id → nothing saved or restored). Invalid JSON loads as `{}`; storage throwing is swallowed.
 
 - [ ] **Step 1: Failing tests:**
   - `it('single/multiple: correct when tokens match the key regardless of order')`

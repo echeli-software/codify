@@ -131,7 +131,7 @@ A new partial, `libs/ui-tokens/src/scss/_motion-recipes.scss`, holds the shared 
 - Update docs/05 (lesson player as built), docs/07 §11 (timeline incl. answer feedback), docs/10 §4 (sound design: kit and rules), and docs/03 (`avatar-art` lib).
 
 ## 5.7 Calls settled after the builder check
-- **Lock persistence:** locked answers and their check results are saved per lesson in local storage (`codify.quizChecks.<lessonId>`) and restored when the lesson reopens. They are cleared on a passed submit, or on "Retry" after a failed submit.
+- **Lock persistence:** locked answers and their check results are saved per user and lesson in local storage (`codify.quizChecks.<userId>.<lessonId>`, scoped like the offline response cache so another account on the device never restores them) and restored when the lesson reopens. They are cleared on a passed submit (or an offline Finish queued with every answer locally correct), or on "Retry" after a failed submit.
   - This stops a casual reload from re-checking. Server-side check records are out of scope: deliberately failing and retrying already reveals per-question correctness today.
   - The anti-goal is about not revealing the right option and not making the pass free. It is not about building a tamper-proof client.
 - **`libs/avatar-art` pet core:** the full outlined renderer from the prototype, ported to typed TypeScript.

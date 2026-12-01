@@ -44,6 +44,7 @@ import {
   SoundService,
   confettiBurst,
 } from '@codify/gamification-engine';
+import { AuthService } from '@codify/auth';
 import { I18nService, TranslatePipe } from '@codify/i18n';
 import {
   AppButton,
@@ -881,6 +882,7 @@ export class LessonPage implements ConfirmsExit {
   protected readonly sound = inject(SoundService);
   protected readonly motion = inject(MotionAndSoundService);
   private readonly haptics = inject(HapticsService);
+  private readonly auth = inject(AuthService);
   private readonly checkStore = new QuizCheckStore();
 
   protected readonly textScales = TEXT_SCALES;
@@ -1381,8 +1383,12 @@ export class LessonPage implements ConfirmsExit {
         this.applyQuizResult(outcome.result, sourceEl);
       } else {
         this.quizQueued.set(true);
+        const allCorrect = !!outcome.localCheck?.allCorrect;
+        // Passed locally: the queued attempt carries the answers, so the
+        // saved checks are done (same as a graded pass).
+        if (allCorrect) this.checkStore.clear(this.userId(), l.id);
         this.completion.set(
-          outcome.localCheck?.allCorrect
+          allCorrect
             ? { xp: l.baseXp, coins: l.baseCoins, queued: true }
             : null,
         );
@@ -1406,7 +1412,8 @@ export class LessonPage implements ConfirmsExit {
     this.quizQueued.set(false);
     this.quizResult.set(toQuizView(result));
     const lessonId = this.lesson()?.id;
-    if (result.passed && lessonId) this.checkStore.clear(lessonId);
+    if (result.passed && lessonId)
+      this.checkStore.clear(this.userId(), lessonId);
     if (!result.passed || !result.completion) return;
     const c = result.completion;
     this.completion.set({
@@ -1427,7 +1434,7 @@ export class LessonPage implements ConfirmsExit {
     this.answers.set({});
     this.resetChecks();
     const l = this.lesson();
-    if (l) this.checkStore.clear(l.id);
+    if (l) this.checkStore.clear(this.userId(), l.id);
   }
 
   /** Instant check of one question against the lesson's answer hashes. */
@@ -1451,7 +1458,7 @@ export class LessonPage implements ConfirmsExit {
     const checks = { ...this.checks(), [quizId]: { answer, correct } };
     this.checks.set(checks);
     this.checkOrder = [...this.checkOrder, quizId];
-    this.checkStore.save(l.id, checks);
+    this.checkStore.save(this.userId(), l.id, checks);
     this.progressPulse.update((n) => n + 1);
     this.sound.playCue(correct ? 'correct' : 'wrong');
     void this.haptics.impact(correct ? 'light' : 'medium');
@@ -1480,10 +1487,18 @@ export class LessonPage implements ConfirmsExit {
     if (!lesson.quizAnswerHashes) return;
     const ids = quizIds(lesson.contentJson as LessonDoc | null);
     if (ids.length === 0) return;
-    const restored = restoreChecks(this.checkStore.load(lesson.id), ids);
+    const restored = restoreChecks(
+      this.checkStore.load(this.userId(), lesson.id),
+      ids,
+    );
     this.checks.set(restored.checks);
     this.checkOrder = restored.order;
     this.answers.set(restored.answers);
+  }
+
+  /** Saved checks are scoped to the signed-in account. */
+  private userId(): string | undefined {
+    return this.auth.user()?.id;
   }
 
   private resetChecks(): void {

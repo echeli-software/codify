@@ -8,7 +8,7 @@ import {
 import { provideIonicAngular } from '@ionic/angular/standalone';
 import { of } from 'rxjs';
 import { provideI18n } from '@codify/i18n';
-import { provideAuth } from '@codify/auth';
+import { AuthService, provideAuth } from '@codify/auth';
 import {
   CoursesClient,
   LessonsClient,
@@ -438,6 +438,8 @@ describe('LessonPage state machine', () => {
     };
     let playCue: jest.SpyInstance;
     let impact: jest.SpyInstance;
+    const USER_A = 'user-a';
+    const CHECKS_KEY = `codify.quizChecks.${USER_A}.${LESSON_ID}`;
 
     const checkedLesson = (): Lesson => ({
       ...quizLesson,
@@ -478,6 +480,7 @@ describe('LessonPage state machine', () => {
       impact = jest
         .spyOn(TestBed.inject(HapticsService), 'impact')
         .mockResolvedValue(undefined);
+      TestBed.inject(AuthService).signInAs('STUDENT', { id: USER_A });
     });
 
     afterEach(() => localStorage.clear());
@@ -498,7 +501,7 @@ describe('LessonPage state machine', () => {
 
     it('restores locked checks from storage on load', async () => {
       localStorage.setItem(
-        `codify.quizChecks.${LESSON_ID}`,
+        CHECKS_KEY,
         JSON.stringify({
           q2: { answer: ['a'], correct: false },
           q1: { answer: ['b'], correct: true },
@@ -569,9 +572,7 @@ describe('LessonPage state machine', () => {
       expect(page.checks().q2).toEqual({ answer: ['b'], correct: true });
       expect(playCue).toHaveBeenLastCalledWith('correct');
       expect(impact).toHaveBeenLastCalledWith('light');
-      expect(
-        JSON.parse(localStorage.getItem(`codify.quizChecks.${LESSON_ID}`)!),
-      ).toEqual({
+      expect(JSON.parse(localStorage.getItem(CHECKS_KEY)!)).toEqual({
         q1: { answer: ['a'], correct: false },
         q2: { answer: ['b'], correct: true },
       });
@@ -604,7 +605,7 @@ describe('LessonPage state machine', () => {
     });
 
     it('retry clears checks and storage; pass clears storage', async () => {
-      const key = `codify.quizChecks.${LESSON_ID}`;
+      const key = CHECKS_KEY;
       lessons.detail.mockResolvedValue(checkedLesson());
       const { fixture, page } = await create();
       for (const id of IDS) await answerAndCheck(fixture, page, id, 'a');
@@ -632,6 +633,56 @@ describe('LessonPage state machine', () => {
       await flush(fixture);
       expect(page.quizResult()?.passed).toBe(true);
       expect(localStorage.getItem(key)).toBeNull();
+    });
+
+    it("another account on the device never restores the previous user's checks", async () => {
+      localStorage.setItem(
+        CHECKS_KEY,
+        JSON.stringify({ q1: { answer: ['b'], correct: true } }),
+      );
+      TestBed.inject(AuthService).signInAs('STUDENT', { id: 'user-b' });
+      lessons.detail.mockResolvedValue(checkedLesson());
+      const { fixture, page } = await create();
+      expect(page.checks()).toEqual({});
+      expect(page.answers()).toEqual({});
+      await answerAndCheck(fixture, page, 'q2', 'a');
+      expect(
+        JSON.parse(
+          localStorage.getItem(`codify.quizChecks.user-b.${LESSON_ID}`)!,
+        ),
+      ).toEqual({ q2: { answer: ['a'], correct: false } });
+      // User A's saved checks are untouched.
+      expect(JSON.parse(localStorage.getItem(CHECKS_KEY)!)).toEqual({
+        q1: { answer: ['b'], correct: true },
+      });
+    });
+
+    it('offline Finish queued with all answers correct clears the saved checks', async () => {
+      lessons.detail.mockResolvedValue(checkedLesson());
+      const { fixture, page } = await create();
+      for (const id of IDS) await answerAndCheck(fixture, page, id, 'b');
+      expect(localStorage.getItem(CHECKS_KEY)).not.toBeNull();
+      sync.submitQuiz.mockResolvedValue({
+        status: 'queued',
+        localCheck: { allCorrect: true, correct: 4, total: 4 },
+      });
+      await page.submitQuiz();
+      await flush(fixture);
+      expect(page.completion()).toEqual({ xp: 20, coins: 5, queued: true });
+      expect(localStorage.getItem(CHECKS_KEY)).toBeNull();
+    });
+
+    it('offline Finish queued with a wrong answer keeps the saved checks', async () => {
+      lessons.detail.mockResolvedValue(checkedLesson());
+      const { fixture, page } = await create();
+      for (const id of IDS) await answerAndCheck(fixture, page, id, 'a');
+      sync.submitQuiz.mockResolvedValue({
+        status: 'queued',
+        localCheck: { allCorrect: false, correct: 0, total: 4 },
+      });
+      await page.submitQuiz();
+      await flush(fixture);
+      expect(localStorage.getItem(CHECKS_KEY)).not.toBeNull();
     });
 
     it('offline bundle hashes are used when the lesson came from the bundle', async () => {

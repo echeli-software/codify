@@ -137,8 +137,9 @@ saved at onboarding (localStorage) and sends that up once.
   (`quizAnswerHashes`, see docs/16) and the question locks with feedback:
   correct (cue + light haptic) or wrong (shake + cue + medium haptic).
   Wrong feedback never reveals the right option or the explanation; those
-  arrive only after a passed submit. Locked answers persist per lesson in
-  local storage (`codify.quizChecks.<lessonId>`), so a reload does not
+  arrive only after a passed submit. Locked answers persist per user and
+  lesson in local storage (`codify.quizChecks.<userId>.<lessonId>`; another
+  account on the device never sees them), so a reload does not
   allow re-checking; they clear on a passed submit or on Retry. A progress
   bar (`cdf-lesson-progress`) tracks checked questions, a combo chip with a
   12-particle burst appears from 3 correct in a row, and **Finish** submits

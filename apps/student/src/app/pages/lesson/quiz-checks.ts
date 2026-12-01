@@ -40,15 +40,21 @@ export function comboCount(
   return n;
 }
 
-/** Per-lesson persistence of quiz checks in localStorage. */
+/**
+ * Per-user, per-lesson persistence of quiz checks in localStorage. Keys are
+ * scoped by user id (same as offline/response-cache) so another account
+ * signing in on the device never restores — or submits — someone else's
+ * graded answers. Signed out (no user id): nothing is saved or restored.
+ */
 export class QuizCheckStore {
-  private key(lessonId: string): string {
-    return `codify.quizChecks.${lessonId}`;
+  private key(userId: string, lessonId: string): string {
+    return `codify.quizChecks.${userId}.${lessonId}`;
   }
 
-  load(lessonId: string): QuizChecks {
+  load(userId: string | null | undefined, lessonId: string): QuizChecks {
+    if (!userId) return {};
     try {
-      const raw = localStorage.getItem(this.key(lessonId));
+      const raw = localStorage.getItem(this.key(userId, lessonId));
       if (!raw) return {};
       const parsed: unknown = JSON.parse(raw);
       return parsed && typeof parsed === 'object' && !Array.isArray(parsed)
@@ -59,17 +65,23 @@ export class QuizCheckStore {
     }
   }
 
-  save(lessonId: string, checks: QuizChecks): void {
+  save(
+    userId: string | null | undefined,
+    lessonId: string,
+    checks: QuizChecks,
+  ): void {
+    if (!userId) return;
     try {
-      localStorage.setItem(this.key(lessonId), JSON.stringify(checks));
+      localStorage.setItem(this.key(userId, lessonId), JSON.stringify(checks));
     } catch {
       /* storage unavailable or full — checks are best-effort */
     }
   }
 
-  clear(lessonId: string): void {
+  clear(userId: string | null | undefined, lessonId: string): void {
+    if (!userId) return;
     try {
-      localStorage.removeItem(this.key(lessonId));
+      localStorage.removeItem(this.key(userId, lessonId));
     } catch {
       /* ignore */
     }

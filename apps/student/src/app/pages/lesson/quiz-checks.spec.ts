@@ -92,18 +92,42 @@ describe('QuizCheckStore', () => {
       q1: { answer: ['a'], correct: true },
       q2: { answer: ['b', 'c'], correct: false },
     };
-    new QuizCheckStore().save('L1', checks);
+    new QuizCheckStore().save('u1', 'L1', checks);
     const reloaded = new QuizCheckStore();
-    expect(reloaded.load('L1')).toEqual(checks);
-    expect(reloaded.load('L2')).toEqual({});
-    expect(localStorage.getItem('codify.quizChecks.L1')).not.toBeNull();
-    reloaded.clear('L1');
-    expect(reloaded.load('L1')).toEqual({});
+    expect(reloaded.load('u1', 'L1')).toEqual(checks);
+    expect(reloaded.load('u1', 'L2')).toEqual({});
+    expect(localStorage.getItem('codify.quizChecks.u1.L1')).not.toBeNull();
+    reloaded.clear('u1', 'L1');
+    expect(reloaded.load('u1', 'L1')).toEqual({});
 
-    localStorage.setItem('codify.quizChecks.L1', '{not json');
-    expect(reloaded.load('L1')).toEqual({});
-    localStorage.setItem('codify.quizChecks.L1', '[1]');
-    expect(reloaded.load('L1')).toEqual({});
+    localStorage.setItem('codify.quizChecks.u1.L1', '{not json');
+    expect(reloaded.load('u1', 'L1')).toEqual({});
+    localStorage.setItem('codify.quizChecks.u1.L1', '[1]');
+    expect(reloaded.load('u1', 'L1')).toEqual({});
+  });
+
+  it('checks are scoped per user — another account never restores them', () => {
+    const store = new QuizCheckStore();
+    store.save('userA', 'L1', { q1: { answer: ['a'], correct: true } });
+    expect(store.load('userB', 'L1')).toEqual({});
+    store.clear('userB', 'L1');
+    expect(store.load('userA', 'L1')).toEqual({
+      q1: { answer: ['a'], correct: true },
+    });
+    // Legacy unscoped key is ignored.
+    localStorage.setItem(
+      'codify.quizChecks.L2',
+      JSON.stringify({ q1: { answer: ['a'], correct: true } }),
+    );
+    expect(store.load('userB', 'L2')).toEqual({});
+  });
+
+  it('signed out: nothing is saved or restored', () => {
+    const store = new QuizCheckStore();
+    store.save(null, 'L1', { q1: { answer: ['a'], correct: true } });
+    store.save(undefined, 'L1', { q1: { answer: ['a'], correct: true } });
+    expect(localStorage.length).toBe(0);
+    expect(store.load(null, 'L1')).toEqual({});
   });
 
   it('swallows storage errors', () => {
@@ -112,7 +136,7 @@ describe('QuizCheckStore', () => {
       .mockImplementation(() => {
         throw new Error('quota');
       });
-    expect(() => new QuizCheckStore().save('L1', {})).not.toThrow();
+    expect(() => new QuizCheckStore().save('u1', 'L1', {})).not.toThrow();
     spy.mockRestore();
   });
 });
