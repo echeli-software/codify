@@ -2,7 +2,6 @@
 
 The sound effects in this folder are derived (trimmed, loudness-normalised, mono MP3) from these packs by Kenney:
 
-- UI Audio
 - Interface Sounds
 - Digital Audio
 - Impact Sounds
