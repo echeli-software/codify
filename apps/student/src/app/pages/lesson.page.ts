@@ -37,7 +37,11 @@ import {
   type LessonQuizResult,
 } from '@codify/ui-bootstrap';
 import type { LessonDoc, QuizAnswers } from '@codify/lesson-schema';
-import { RewardOrchestrator, SoundService } from '@codify/gamification-engine';
+import {
+  MotionAndSoundService,
+  RewardOrchestrator,
+  SoundService,
+} from '@codify/gamification-engine';
 import { I18nService, TranslatePipe } from '@codify/i18n';
 import {
   AppButton,
@@ -469,6 +473,15 @@ interface Neighbour {
           />
           <span>{{ 'student.lesson.settings.sound' | translate }}</span>
         </label>
+        <label class="lp__toggle">
+          <input
+            type="checkbox"
+            data-testid="lesson-haptics-toggle"
+            [checked]="motion.hapticsEnabled()"
+            (change)="setHaptics($any($event.target).checked)"
+          />
+          <span>{{ 'student.lesson.settings.haptics' | translate }}</span>
+        </label>
       </cdf-bottom-sheet>
 
       <cdf-bottom-sheet
@@ -802,6 +815,7 @@ export class LessonPage implements ConfirmsExit {
   protected readonly sync = inject(OfflineSyncService);
   protected readonly downloads = inject(DownloadService);
   protected readonly sound = inject(SoundService);
+  protected readonly motion = inject(MotionAndSoundService);
 
   protected readonly textScales = TEXT_SCALES;
   protected readonly textSize = signal<TextSizeId>(readTextSize());
@@ -1305,6 +1319,11 @@ export class LessonPage implements ConfirmsExit {
   protected setSound(on: boolean): void {
     this.sound.setSoundEnabled(on);
     if (on) this.sound.playCue('toggle');
+  }
+
+  protected setHaptics(on: boolean): void {
+    this.motion.setHapticsPref(on ? 'on' : 'off');
+    this.sound.playCue('toggle');
   }
 
   protected async completeLesson(ev?: MouseEvent): Promise<void> {

@@ -286,6 +286,12 @@ const STAT_TILES: {
                 data-testid="sound-toggle"
               />
               <cdf-app-toggle
+                [label]="'student.settings.haptics' | translate"
+                [ngModel]="hapticsOn()"
+                (ngModelChange)="setHaptics($event)"
+                data-testid="profile-haptics-toggle"
+              />
+              <cdf-app-toggle
                 [label]="'student.profile.reduceMotion' | translate"
                 [ngModel]="reducedMotion()"
                 (ngModelChange)="setReducedMotion($event)"
@@ -521,6 +527,7 @@ export class ProfilePage {
   protected readonly avatar = signal<AvatarResponse | null>(null);
   protected readonly sprites = computed(() => equippedSprites(this.avatar()));
   protected readonly soundOn = this.sound.soundEnabled;
+  protected readonly hapticsOn = this.motion.hapticsEnabled;
   protected readonly reducedMotion = this.motion.reducedMotion;
   protected readonly savingName = signal(false);
   protected displayName = this.auth.user()?.displayName ?? '';
@@ -572,6 +579,11 @@ export class ProfilePage {
   protected setSound(on: boolean): void {
     this.sound.setSoundEnabled(on);
     if (on) this.sound.playCue('toggle');
+  }
+
+  protected setHaptics(on: boolean): void {
+    this.motion.setHapticsPref(on ? 'on' : 'off');
+    this.sound.playCue('toggle');
   }
 
   protected setReducedMotion(on: boolean): void {

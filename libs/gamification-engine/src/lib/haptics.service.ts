@@ -1,4 +1,5 @@
 import { Injectable, InjectionToken, inject } from '@angular/core';
+import { MotionAndSoundService } from './motion-and-sound.service.js';
 import type { HapticIntensity } from './types.js';
 
 /**
@@ -40,7 +41,10 @@ const VIBRATE_MS: Record<HapticIntensity, number> = {
 export class HapticsService {
   private readonly adapter = inject(HAPTICS_ADAPTER, { optional: true });
 
+  private readonly prefs = inject(MotionAndSoundService);
+
   async impact(intensity: HapticIntensity): Promise<void> {
+    if (!this.prefs.hapticsEnabled()) return;
     try {
       if (this.adapter) {
         await this.adapter.impact(intensity);

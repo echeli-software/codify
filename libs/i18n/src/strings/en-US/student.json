@@ -411,7 +411,8 @@
           "lg": "Large",
           "xl": "Extra large"
         },
-        "sound": "Sound effects"
+        "sound": "Sound effects",
+        "haptics": "Vibration"
       },
       "exit": {
         "title": "Leave this lesson?",
@@ -753,6 +754,9 @@
       "petCleared": "Name removed.",
       "bulkEquipped": "{count, plural, one {# item equipped.} other {# items equipped.}}",
       "savedOffline": "Saved on this device — it syncs when you're back online."
+    },
+    "settings": {
+      "haptics": "Vibration"
     },
     "profile": {
       "title": "Profile",

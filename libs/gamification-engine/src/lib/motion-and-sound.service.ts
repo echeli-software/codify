@@ -2,6 +2,7 @@ import { Injectable, signal, computed, effect, type Signal } from '@angular/core
 
 const MOTION_KEY = 'codify.motion';
 const SOUND_KEY = 'codify.sound';
+const HAPTICS_KEY = 'codify.haptics';
 
 export type MotionSoundPref = 'on' | 'off' | 'system';
 type Pref = MotionSoundPref;
@@ -26,6 +27,9 @@ export class MotionAndSoundService {
   private readonly soundPrefSig = signal<Pref>(
     this.readPref(SOUND_KEY) ?? 'system',
   );
+  private readonly hapticsPrefSig = signal<'on' | 'off'>(
+    this.readPref(HAPTICS_KEY) === 'off' ? 'off' : 'on',
+  );
   private readonly osPrefersReducedMotion = signal(this.readOsReducedMotion());
 
   /** True when animations should be skipped or simplified. */
@@ -39,6 +43,11 @@ export class MotionAndSoundService {
   /** True when sound should NOT play. */
   readonly soundMuted: Signal<boolean> = computed(
     () => this.soundPrefSig() === 'off',
+  );
+
+  /** True when vibration feedback is allowed (default on). */
+  readonly hapticsEnabled: Signal<boolean> = computed(
+    () => this.hapticsPrefSig() === 'on',
   );
 
   constructor() {
@@ -59,6 +68,11 @@ export class MotionAndSoundService {
   setSoundPref(pref: Pref): void {
     this.soundPrefSig.set(pref);
     this.writePref(SOUND_KEY, pref);
+  }
+
+  setHapticsPref(pref: 'on' | 'off'): void {
+    this.hapticsPrefSig.set(pref);
+    this.writePref(HAPTICS_KEY, pref);
   }
 
   motionPref(): Pref {

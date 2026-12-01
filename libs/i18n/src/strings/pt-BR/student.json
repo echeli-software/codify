@@ -411,7 +411,8 @@
           "lg": "Grande",
           "xl": "Muito grande"
         },
-        "sound": "Efeitos sonoros"
+        "sound": "Efeitos sonoros",
+        "haptics": "Vibração"
       },
       "exit": {
         "title": "Sair desta aula?",
@@ -753,6 +754,9 @@
       "petCleared": "Nome removido.",
       "bulkEquipped": "{count, plural, one {# item equipado.} other {# itens equipados.}}",
       "savedOffline": "Salvo neste aparelho — sincroniza quando você voltar a ficar online."
+    },
+    "settings": {
+      "haptics": "Vibração"
     },
     "profile": {
       "title": "Perfil",

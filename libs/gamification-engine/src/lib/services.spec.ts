@@ -231,6 +231,35 @@ describe('SoundService', () => {
   });
 });
 
+describe('haptics preference', () => {
+  afterEach(() => {
+    localStorage.removeItem('codify.haptics');
+    TestBed.resetTestingModule();
+  });
+
+  it('haptics default on, persists off', () => {
+    TestBed.configureTestingModule({});
+    const m = TestBed.inject(MotionAndSoundService);
+    expect(m.hapticsEnabled()).toBe(true);
+    m.setHapticsPref('off');
+    expect(m.hapticsEnabled()).toBe(false);
+    expect(localStorage.getItem('codify.haptics')).toBe('off');
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({});
+    expect(TestBed.inject(MotionAndSoundService).hapticsEnabled()).toBe(false);
+  });
+
+  it('HapticsService.impact is a no-op when haptics are off', async () => {
+    const impact = jest.fn();
+    TestBed.configureTestingModule({
+      providers: [{ provide: HAPTICS_ADAPTER, useValue: { impact } }],
+    });
+    TestBed.inject(MotionAndSoundService).setHapticsPref('off');
+    await TestBed.inject(HapticsService).impact('heavy');
+    expect(impact).not.toHaveBeenCalled();
+  });
+});
+
 describe('HapticsService', () => {
   afterEach(() => {
     delete (globalThis as { Capacitor?: unknown }).Capacitor;
