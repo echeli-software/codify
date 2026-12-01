@@ -119,23 +119,20 @@ describe('AvatarRenderer SVG composite (docs/08 §4)', () => {
     return fixture;
   }
 
-  it('draws the base body from the config (skin, eyes, hair)', () => {
+  it('draws the base body from the config (skin, hair colour)', () => {
     const f = render({
       config: {
-        skinTone: 'deep',
-        eyeColor: '#3d6a9e',
-        baseHairStyle: 'curly',
-        baseHairColor: '#b8432f',
+        v: 2,
+        skinColor: '#4a2c1c',
+        hair: 'short03',
+        hairColor: '#b8432f',
       },
     });
     const el = f.nativeElement as HTMLElement;
     expect(el.querySelector('[data-part="head"]')?.getAttribute('fill')).toBe(
       '#4a2c1c',
     );
-    expect(el.querySelector('[data-part="iris"]')?.getAttribute('fill')).toBe(
-      '#3d6a9e',
-    );
-    expect(el.querySelector('g[data-part="hair"]')?.getAttribute('fill')).toBe(
+    expect(el.querySelector('[data-part="hair"]')?.getAttribute('fill')).toBe(
       '#b8432f',
     );
   });

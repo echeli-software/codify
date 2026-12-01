@@ -8,11 +8,7 @@ import {
   signal,
 } from '@angular/core';
 import { TranslatePipe } from '@codify/i18n';
-import {
-  normalizeAvatarConfig,
-  SKIN_TONE_HEX,
-  type AvatarPose,
-} from '@codify/ui-core';
+import { normalizeAvatarConfig } from '@codify/ui-core';
 import { SPRITE_URL_RESOLVER } from '../../atoms/item-sprite/sprite-url-resolver.js';
 
 export type AvatarSlot =
@@ -37,15 +33,24 @@ export interface AvatarSprite {
   rarity?: string;
 }
 
-/** AvatarConfig as stored (docs/08 §5); every field optional / tolerant. */
+/** AvatarConfig v2 as stored; every field optional / tolerant. */
 export interface AvatarConfigLike {
-  baseBodyId?: string;
-  skinTone?: string;
-  baseHairStyle?: string;
-  baseHairColor?: string;
-  eyeColor?: string;
-  pose?: string;
+  v?: number;
+  seed?: string;
+  skinColor?: string;
+  hair?: string;
+  hairColor?: string;
+  eyes?: string;
+  eyebrows?: string;
+  mouth?: string;
+  glasses?: string;
+  earrings?: string;
+  features?: string[];
+  shirtColor?: string;
 }
+
+/** Poses of the legacy vector body (replaced by the Adventurer head). */
+export type AvatarPose = 'idle' | 'wave' | 'cheer' | 'study';
 
 type SpriteKind = 'emoji' | 'color' | 'image';
 
@@ -659,7 +664,7 @@ export class AvatarRenderer {
   readonly size = input<number>(160);
   readonly level = input<number | null>(null);
   readonly showLevelRing = input<boolean>(false);
-  /** Overrides `config.pose` (e.g. `cheer` while celebrating). */
+  /** Body pose (e.g. `cheer` while celebrating). */
   readonly pose = input<AvatarPose | null>(null);
   /** Idle breathing / cheer bounce (never with prefers-reduced-motion). */
   readonly animate = input<boolean>(false);
@@ -705,17 +710,26 @@ export class AvatarRenderer {
     this.avatarClick.emit();
   }
 
-  /** Normalized base look (unknown / missing values → defaults). */
-  protected readonly look = computed(() =>
-    normalizeAvatarConfig(this.config() ?? null),
-  );
+  /**
+   * Temporary adapter (Avatar 2.0 Task 2): maps the v2 config onto the
+   * legacy vector drawing (skin + hair colour, short/long hair). The
+   * Adventurer head renderer replaces this.
+   */
+  protected readonly look = computed(() => {
+    const c = normalizeAvatarConfig(this.config() ?? null);
+    return {
+      baseBodyId: 'classic',
+      skinColor: c.skinColor,
+      baseHairStyle: c.hair.startsWith('long') ? 'long' : 'short',
+      baseHairColor: c.hairColor,
+      eyeColor: '#3b2a20',
+    };
+  });
   protected readonly poseName = computed<AvatarPose>(
-    () => this.pose() ?? this.look().pose,
+    () => this.pose() ?? 'idle',
   );
-  protected readonly skin = computed(() => SKIN_TONE_HEX[this.look().skinTone]);
-  protected readonly half = computed(
-    () => BODY_HALF[this.look().baseBodyId] ?? BODY_HALF['classic'],
-  );
+  protected readonly skin = computed(() => this.look().skinColor);
+  protected readonly half = computed(() => BODY_HALF['classic']);
 
   protected readonly torsoPath = computed(() => {
     const l = 128 - this.half();

@@ -26,15 +26,10 @@ import {
   type ShopItem as UiShopItem,
 } from '@codify/ui-ionic';
 import {
-  BASE_BODIES,
-  EYE_COLORS,
   HAIR_COLORS,
-  HAIR_STYLES,
-  SKIN_TONES,
-  SKIN_TONE_HEX,
+  SKIN_COLORS,
   normalizeAvatarConfig,
   type AvatarConfig,
-  type AvatarPose,
 } from '@codify/ui-core';
 import {
   ItemsClient,
@@ -165,7 +160,6 @@ const LOOK_AUTOSAVE_MS = 3000;
               [autosaveMs]="3000"
               (save)="save($event)"
               (randomize)="randomize()"
-              (poseChange)="setLook({ pose: $event })"
               (browseShop)="browseShop($event)"
             />
           </section>
@@ -193,58 +187,19 @@ const LOOK_AUTOSAVE_MS = 3000;
               aria-labelledby="av-tone"
               data-testid="skin-tones"
             >
-              @for (tone of skinTones; track tone) {
+              @for (c of skinColors; track c; let i = $index) {
                 <button
                   type="button"
                   role="radio"
                   class="av__swatch"
-                  [style.background]="skinHex[tone]"
-                  [attr.aria-checked]="look().skinTone === tone"
-                  [attr.aria-label]="'student.avatar.tones.' + tone | translate"
-                  [attr.data-tone]="tone"
-                  (click)="setLook({ skinTone: tone })"
+                  [style.background]="c"
+                  [attr.aria-checked]="look().skinColor === c"
+                  [attr.aria-label]="
+                    'student.avatar.tones.' + toneNames[i] | translate
+                  "
+                  [attr.data-tone]="toneNames[i]"
+                  (click)="setLook({ skinColor: c })"
                 ></button>
-              }
-            </div>
-
-            <h3 id="av-body">{{ 'student.avatar.body' | translate }}</h3>
-            <div
-              class="av__chips"
-              role="radiogroup"
-              aria-labelledby="av-body"
-              data-testid="body-picker"
-            >
-              @for (b of bodies; track b) {
-                <button
-                  type="button"
-                  role="radio"
-                  class="av__chip"
-                  [attr.aria-checked]="look().baseBodyId === b"
-                  (click)="setLook({ baseBodyId: b })"
-                >
-                  {{ 'student.avatar.bodies.' + b | translate }}
-                </button>
-              }
-            </div>
-
-            <h3 id="av-hair">{{ 'student.avatar.hairStyle' | translate }}</h3>
-            <div
-              class="av__chips"
-              role="radiogroup"
-              aria-labelledby="av-hair"
-              data-testid="hair-picker"
-            >
-              @for (h of hairStyles; track h) {
-                <button
-                  type="button"
-                  role="radio"
-                  class="av__chip"
-                  [attr.aria-checked]="look().baseHairStyle === h"
-                  [attr.data-hair]="h"
-                  (click)="setLook({ baseHairStyle: h })"
-                >
-                  {{ 'student.avatar.hair.' + h | translate }}
-                </button>
               }
             </div>
 
@@ -263,33 +218,11 @@ const LOOK_AUTOSAVE_MS = 3000;
                   role="radio"
                   class="av__swatch"
                   [style.background]="c"
-                  [attr.aria-checked]="look().baseHairColor === c"
+                  [attr.aria-checked]="look().hairColor === c"
                   [attr.aria-label]="
                     'student.avatar.hairColors.c' + i | translate
                   "
-                  (click)="setLook({ baseHairColor: c })"
-                ></button>
-              }
-            </div>
-
-            <h3 id="av-eyes">{{ 'student.avatar.eyeColor' | translate }}</h3>
-            <div
-              class="av__swatches"
-              role="radiogroup"
-              aria-labelledby="av-eyes"
-              data-testid="eye-colors"
-            >
-              @for (c of eyeColors; track c; let i = $index) {
-                <button
-                  type="button"
-                  role="radio"
-                  class="av__swatch"
-                  [style.background]="c"
-                  [attr.aria-checked]="look().eyeColor === c"
-                  [attr.aria-label]="
-                    'student.avatar.eyeColors.c' + i | translate
-                  "
-                  (click)="setLook({ eyeColor: c })"
+                  (click)="setLook({ hairColor: c })"
                 ></button>
               }
             </div>
@@ -439,12 +372,19 @@ export class AvatarPage {
   protected readonly reducedMotion = inject(MotionAndSoundService)
     .reducedMotion;
 
-  protected readonly skinTones = SKIN_TONES;
-  protected readonly skinHex = SKIN_TONE_HEX;
-  protected readonly bodies = BASE_BODIES;
-  protected readonly hairStyles = HAIR_STYLES;
+  protected readonly skinColors = SKIN_COLORS;
+  /** i18n names of `SKIN_COLORS`, in order (temporary until Task 7). */
+  protected readonly toneNames = [
+    'porcelain',
+    'fair',
+    'light',
+    'tan',
+    'olive',
+    'brown',
+    'dark',
+    'deep',
+  ];
   protected readonly hairColors = HAIR_COLORS;
-  protected readonly eyeColors = EYE_COLORS;
   protected readonly online = this.network.online;
   protected readonly loading = signal(true);
   protected readonly saving = signal(false);
@@ -675,7 +615,7 @@ export class AvatarPage {
   }
 
   /** Base-look edit: preview now, save 3 s after the last change. */
-  protected setLook(patch: Partial<AvatarConfig> | { pose: AvatarPose }): void {
+  protected setLook(patch: Partial<AvatarConfig>): void {
     this.lookDraft.update((d) => ({ ...d, ...patch }));
     if (this.lookTimer) clearTimeout(this.lookTimer);
     this.lookTimer = setTimeout(() => {

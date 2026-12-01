@@ -9,7 +9,7 @@ const meta: Meta<AvatarBuilder> = {
   component: AvatarBuilder,
   args: {
     items: OWNED,
-    config: { skinTone: 'brown', baseHairStyle: 'curly' },
+    config: { skinColor: '#93603b', hair: 'long05' },
     autosaveMs: 3000,
   },
 };
@@ -34,11 +34,6 @@ export const EmptySlot: Story = {
 export const Randomizing: Story = {
   args: { equipped: { HAT: 'i1' }, randomizing: true, autosaveMs: 0 },
 };
-/** Pose picker preset to "cheer" (the celebrate pose). */
-export const Cheering: Story = {
-  args: {
-    equipped: { HAT: 'i2' },
-    config: { skinTone: 'tan', pose: 'cheer' },
-    animate: true,
-  },
+export const Animated: Story = {
+  args: { equipped: { HAT: 'i2' }, animate: true },
 };

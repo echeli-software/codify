@@ -1,43 +1,58 @@
 /**
- * AvatarConfig (docs/08 §5): the free base look stored as JSON on
- * `User.avatarConfig`. Shared by the API (validation) and the renderers
- * (palettes), so both agree on the allowed values.
+ * AvatarConfig v2: the free base look stored as JSON on `User.avatarConfig`.
+ * The look is a set of allow-listed DiceBear Adventurer options. Shared by
+ * the API (validation) and the client renderer, so both agree on the
+ * allowed values. The API stores options only, never SVG.
  */
 
-export const SKIN_TONES = [
-  'porcelain',
-  'fair',
-  'light',
-  'tan',
-  'olive',
-  'brown',
-  'dark',
-  'deep',
-] as const;
-export type SkinTone = (typeof SKIN_TONES)[number];
+const pad = (n: number): string => String(n).padStart(2, '0');
+const range = (prefix: string, from: number, to: number): string[] =>
+  Array.from({ length: to - from + 1 }, (_, i) => `${prefix}${pad(from + i)}`);
 
-/** Fill colour per skin tone (descriptive labels live in i18n). */
-export const SKIN_TONE_HEX: Readonly<Record<SkinTone, string>> = {
-  porcelain: '#fbe4d5',
-  fair: '#f3d0b5',
-  light: '#e8b996',
-  tan: '#d39a6a',
-  olive: '#b9875a',
-  brown: '#93603b',
-  dark: '#6b4128',
-  deep: '#4a2c1c',
-};
+/** Friendly Adventurer option allow-lists (curated 2026-12-01). */
+export const ADVENTURER = {
+  mouth: [
+    'variant01',
+    'variant05',
+    'variant20',
+    'variant21',
+    'variant22',
+    'variant23',
+    'variant25',
+    'variant26',
+    'variant29',
+    'variant30',
+  ],
+  eyes: [
+    'variant02',
+    'variant03',
+    'variant05',
+    'variant09',
+    'variant10',
+    'variant11',
+    'variant13',
+    'variant20',
+    'variant23',
+    'variant24',
+  ],
+  eyebrows: ['variant03', 'variant04', 'variant05', 'variant13', 'variant14'],
+  hair: [...range('short', 1, 19), ...range('long', 1, 26)],
+  glasses: ['none', ...range('variant', 1, 5)],
+  earrings: ['none', ...range('variant', 1, 6)],
+  features: ['blush', 'freckles', 'birthmark', 'mustache'],
+} as const;
 
-export const HAIR_STYLES = [
-  'short',
-  'medium',
-  'long',
-  'curly',
-  'coily',
-  'bald',
-  'covered',
+/** The 8 skin tones (descriptive labels live in i18n). */
+export const SKIN_COLORS = [
+  '#fbe4d5',
+  '#f3d0b5',
+  '#e8b996',
+  '#d39a6a',
+  '#b9875a',
+  '#93603b',
+  '#6b4128',
+  '#4a2c1c',
 ] as const;
-export type BaseHairStyle = (typeof HAIR_STYLES)[number];
 
 /** Curated hair palette (docs/08 §14: curated to avoid contrast traps). */
 export const HAIR_COLORS = [
@@ -51,125 +66,202 @@ export const HAIR_COLORS = [
   '#6d5bd0',
 ] as const;
 
-/** Curated eye palette. */
-export const EYE_COLORS = [
-  '#3b2a20',
-  '#6b4a2b',
-  '#3f6e4a',
-  '#3d6a9e',
-  '#6b7280',
-  '#8a6d3b',
+/** Bust colours for the default top. */
+export const SHIRT_COLORS = [
+  '#6a2bff',
+  '#14b8a6',
+  '#ef4444',
+  '#f59e0b',
+  '#3b82f6',
+  '#22c55e',
+  '#ec4899',
+  '#64748b',
 ] as const;
 
-/** Vector base bodies the renderer draws (no external art). */
-export const BASE_BODIES = ['classic', 'broad', 'slim'] as const;
-export type BaseBodyId = (typeof BASE_BODIES)[number];
-
-/** Renderer poses (docs/08 §4). `cheer` is the celebrate pose. */
-export const AVATAR_POSES = ['idle', 'wave', 'cheer', 'study'] as const;
-export type AvatarPose = (typeof AVATAR_POSES)[number];
-
 export interface AvatarConfig {
-  baseBodyId: BaseBodyId;
-  skinTone: SkinTone;
-  baseHairStyle: BaseHairStyle;
-  baseHairColor: string;
-  eyeColor: string;
-  /** Preferred pose for profile / dressing room previews. */
-  pose: AvatarPose;
+  v: 2;
+  /** Adventurer seed (stable identity for any option left unset). */
+  seed: string;
+  skinColor: string;
+  hair: string;
+  hairColor: string;
+  eyes: string;
+  eyebrows: string;
+  mouth: string;
+  glasses: string;
+  earrings: string;
+  features: string[];
+  shirtColor: string;
 }
 
 export const DEFAULT_AVATAR_CONFIG: Readonly<AvatarConfig> = {
-  baseBodyId: 'classic',
-  skinTone: 'tan',
-  baseHairStyle: 'short',
-  baseHairColor: HAIR_COLORS[1],
-  eyeColor: EYE_COLORS[0],
-  pose: 'idle',
+  v: 2,
+  seed: 'codify',
+  skinColor: SKIN_COLORS[3],
+  hair: 'short01',
+  hairColor: HAIR_COLORS[1],
+  eyes: 'variant02',
+  eyebrows: 'variant03',
+  mouth: 'variant01',
+  glasses: 'none',
+  earrings: 'none',
+  features: [],
+  shirtColor: SHIRT_COLORS[0],
 };
 
-type FieldRule = { values: readonly string[]; caseInsensitive?: boolean };
+const MAX_SEED = 64;
 
-const RULES: Readonly<Record<keyof AvatarConfig, FieldRule>> = {
-  baseBodyId: { values: BASE_BODIES },
-  skinTone: { values: SKIN_TONES },
-  baseHairStyle: { values: HAIR_STYLES },
-  baseHairColor: { values: HAIR_COLORS, caseInsensitive: true },
-  eyeColor: { values: EYE_COLORS, caseInsensitive: true },
-  pose: { values: AVATAR_POSES },
+type ScalarKey = Exclude<keyof AvatarConfig, 'v' | 'seed' | 'features'>;
+
+const SCALAR_RULES: Readonly<Record<ScalarKey, readonly string[]>> = {
+  skinColor: SKIN_COLORS,
+  hair: ADVENTURER.hair,
+  hairColor: HAIR_COLORS,
+  eyes: ADVENTURER.eyes,
+  eyebrows: ADVENTURER.eyebrows,
+  mouth: ADVENTURER.mouth,
+  glasses: ADVENTURER.glasses,
+  earrings: ADVENTURER.earrings,
+  shirtColor: SHIRT_COLORS,
 };
+const SCALAR_KEYS = Object.keys(SCALAR_RULES) as ScalarKey[];
 
-export const AVATAR_CONFIG_KEYS = Object.keys(RULES) as (keyof AvatarConfig)[];
+export const AVATAR_CONFIG_KEYS = [
+  'v',
+  'seed',
+  ...SCALAR_KEYS,
+  'features',
+] as (keyof AvatarConfig)[];
 
 export type AvatarConfigValidation =
   | { ok: true; value: Partial<AvatarConfig> }
   | { ok: false; errors: string[] };
 
-function match(rule: FieldRule, v: unknown): string | null {
+/** Allow-list lookup, case-insensitive (colours come back canonical). */
+function match(values: readonly string[], v: unknown): string | null {
   if (typeof v !== 'string') return null;
-  const hit = rule.values.find((x) =>
-    rule.caseInsensitive ? x.toLowerCase() === v.toLowerCase() : x === v,
-  );
-  return hit ?? null;
+  const l = v.toLowerCase();
+  return values.find((x) => x.toLowerCase() === l) ?? null;
 }
+
+function matchFeatures(v: unknown): string[] | null {
+  if (!Array.isArray(v)) return null;
+  const out: string[] = [];
+  for (const f of v) {
+    const hit = match(ADVENTURER.features, f);
+    if (hit === null) return null;
+    if (!out.includes(hit)) out.push(hit);
+  }
+  return out;
+}
+
+const validSeed = (v: unknown): v is string =>
+  typeof v === 'string' && v.length > 0 && v.length <= MAX_SEED;
 
 /**
  * Validate a (partial) config patch: only known keys, each one of its
- * curated values. Colours match case-insensitively and come back in the
- * palette's spelling. Errors are `field: message` strings.
+ * allow-listed values. Errors are `field: message` strings.
  */
 export function validateAvatarConfig(input: unknown): AvatarConfigValidation {
   if (!input || typeof input !== 'object' || Array.isArray(input))
     return { ok: false, errors: ['config: must be an object'] };
   const errors: string[] = [];
-  const value: Partial<Record<keyof AvatarConfig, string>> = {};
+  const value: Record<string, unknown> = {};
   for (const [key, v] of Object.entries(input as Record<string, unknown>)) {
-    const rule = RULES[key as keyof AvatarConfig];
-    if (!rule) {
+    if (key === 'v') {
+      if (v === 2) value['v'] = 2;
+      else errors.push('v: must be 2');
+    } else if (key === 'seed') {
+      if (validSeed(v)) value['seed'] = v;
+      else errors.push(`seed: must be a string of 1-${MAX_SEED} characters`);
+    } else if (key === 'features') {
+      const hit = matchFeatures(v);
+      if (hit === null)
+        errors.push(
+          `features: must be a list of ${ADVENTURER.features.join(', ')}`,
+        );
+      else value['features'] = hit;
+    } else if (key in SCALAR_RULES) {
+      const values = SCALAR_RULES[key as ScalarKey];
+      const hit = match(values, v);
+      if (hit === null)
+        errors.push(`${key}: must be one of ${values.join(', ')}`);
+      else value[key] = hit;
+    } else {
       errors.push(`${key}: unknown avatar setting`);
-      continue;
     }
-    const hit = match(rule, v);
-    if (hit === null)
-      errors.push(`${key}: must be one of ${rule.values.join(', ')}`);
-    else value[key as keyof AvatarConfig] = hit;
   }
   return errors.length
     ? { ok: false, errors }
     : { ok: true, value: value as Partial<AvatarConfig> };
 }
 
-/**
- * A complete config from whatever is stored (null, legacy `{ skinTone }`
- * only, or values that are no longer in a palette): valid fields are kept,
- * the rest take the defaults.
- */
-export function normalizeAvatarConfig(stored: unknown): AvatarConfig {
-  const out: AvatarConfig = { ...DEFAULT_AVATAR_CONFIG };
-  if (!stored || typeof stored !== 'object' || Array.isArray(stored))
-    return out;
-  const rec = stored as Record<string, unknown>;
-  for (const key of AVATAR_CONFIG_KEYS) {
-    const hit = match(RULES[key], rec[key]);
-    if (hit !== null) (out as unknown as Record<string, string>)[key] = hit;
+/** Small deterministic PRNG seeded from a string (FNV-1a + mulberry32). */
+function seededRng(seed: string): () => number {
+  let h = 2166136261;
+  for (let i = 0; i < seed.length; i++) {
+    h ^= seed.charCodeAt(i);
+    h = Math.imul(h, 16777619);
   }
+  let a = h >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/**
+ * A complete v2 config from whatever is stored. A v2 object keeps its valid
+ * fields and re-rolls the invalid or missing ones; anything else (null,
+ * garbage, v1) becomes a fresh look, deterministic for the same seed
+ * (`fallbackSeed`, else the stored seed, else 'codify').
+ */
+export function normalizeAvatarConfig(
+  stored: unknown,
+  fallbackSeed?: string,
+): AvatarConfig {
+  const rec =
+    stored && typeof stored === 'object' && !Array.isArray(stored)
+      ? (stored as Record<string, unknown>)
+      : null;
+  const seed =
+    fallbackSeed ?? (rec && validSeed(rec['seed']) ? rec['seed'] : 'codify');
+  const base = randomAvatarConfig(seededRng(seed), { seed });
+  if (!rec || rec['v'] !== 2) return base;
+  const out: AvatarConfig = { ...base };
+  if (validSeed(rec['seed'])) out.seed = rec['seed'];
+  for (const key of SCALAR_KEYS) {
+    const hit = match(SCALAR_RULES[key], rec[key]);
+    if (hit !== null) out[key] = hit;
+  }
+  const features = matchFeatures(rec['features']);
+  if (features !== null) out.features = features;
   return out;
 }
 
-/** A random base look (the dressing room's "Random"); `rng` ∈ [0, 1). */
+/** A random look (the dressing room's "Random"); `rng` in [0, 1). */
 export function randomAvatarConfig(
   rng: () => number,
   keep: Partial<AvatarConfig> = {},
 ): AvatarConfig {
   const pick = <T>(xs: readonly T[]): T =>
     xs[Math.min(xs.length - 1, Math.floor(rng() * xs.length))];
-  return {
-    baseBodyId: pick(BASE_BODIES),
-    skinTone: pick(SKIN_TONES),
-    baseHairStyle: pick(HAIR_STYLES),
-    baseHairColor: pick(HAIR_COLORS),
-    eyeColor: pick(EYE_COLORS),
-    pose: pick(AVATAR_POSES),
-    ...keep,
+  const out: AvatarConfig = {
+    v: 2,
+    seed: `s${Math.floor(rng() * 36 ** 6).toString(36)}`,
+    skinColor: pick(SKIN_COLORS),
+    hair: pick(ADVENTURER.hair),
+    hairColor: pick(HAIR_COLORS),
+    eyes: pick(ADVENTURER.eyes),
+    eyebrows: pick(ADVENTURER.eyebrows),
+    mouth: pick(ADVENTURER.mouth),
+    glasses: pick(ADVENTURER.glasses),
+    earrings: pick(ADVENTURER.earrings),
+    features: rng() < 0.5 ? [] : [pick(ADVENTURER.features)],
+    shirtColor: pick(SHIRT_COLORS),
   };
+  return { ...out, ...keep };
 }

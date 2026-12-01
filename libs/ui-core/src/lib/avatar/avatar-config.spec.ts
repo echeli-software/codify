@@ -1,72 +1,111 @@
 import {
+  ADVENTURER,
   DEFAULT_AVATAR_CONFIG,
-  EYE_COLORS,
   HAIR_COLORS,
-  SKIN_TONES,
-  SKIN_TONE_HEX,
+  SHIRT_COLORS,
+  SKIN_COLORS,
   normalizeAvatarConfig,
   randomAvatarConfig,
   validateAvatarConfig,
 } from './index.js';
 
-describe('avatar config', () => {
-  it('has all 8 skin tones from docs/08 §5, each with a colour', () => {
-    expect(SKIN_TONES).toHaveLength(8);
-    for (const t of SKIN_TONES) expect(SKIN_TONE_HEX[t]).toMatch(/^#/);
+const isV2 = (c: ReturnType<typeof normalizeAvatarConfig>): boolean =>
+  c.v === 2 &&
+  ADVENTURER.mouth.includes(c.mouth as never) &&
+  ADVENTURER.eyes.includes(c.eyes as never) &&
+  ADVENTURER.eyebrows.includes(c.eyebrows as never) &&
+  ADVENTURER.hair.includes(c.hair as never) &&
+  ADVENTURER.glasses.includes(c.glasses as never) &&
+  ADVENTURER.earrings.includes(c.earrings as never) &&
+  c.features.every((f) => ADVENTURER.features.includes(f as never)) &&
+  (SKIN_COLORS as readonly string[]).includes(c.skinColor) &&
+  (HAIR_COLORS as readonly string[]).includes(c.hairColor) &&
+  (SHIRT_COLORS as readonly string[]).includes(c.shirtColor);
+
+describe('avatar config v2', () => {
+  it('has the expected palettes and allow-list sizes', () => {
+    expect(SKIN_COLORS).toHaveLength(8);
+    expect(HAIR_COLORS).toHaveLength(8);
+    expect(SHIRT_COLORS).toHaveLength(8);
+    expect(ADVENTURER.hair).toHaveLength(45);
+    expect(ADVENTURER.glasses).toHaveLength(6);
+    expect(ADVENTURER.earrings).toHaveLength(7);
+    expect(isV2(DEFAULT_AVATAR_CONFIG as never)).toBe(true);
   });
 
-  it('accepts a valid partial patch and normalizes colour case', () => {
-    const res = validateAvatarConfig({
-      skinTone: 'olive',
-      baseHairColor: HAIR_COLORS[2].toUpperCase(),
-      pose: 'cheer',
-    });
-    expect(res).toEqual({
-      ok: true,
-      value: {
-        skinTone: 'olive',
-        baseHairColor: HAIR_COLORS[2],
-        pose: 'cheer',
-      },
-    });
-  });
-
-  it('rejects unknown keys, bad values and non-objects', () => {
-    const res = validateAvatarConfig({
-      skinTone: 'green',
-      eyeColor: 12,
-      hat: 'x',
-    });
+  it('validate rejects mouth outside allow-list and unknown keys', () => {
+    const res = validateAvatarConfig({ mouth: 'variant12', wings: true });
     expect(res.ok).toBe(false);
     if (!res.ok) {
-      expect(res.errors).toHaveLength(3);
-      expect(res.errors[0]).toMatch(/^skinTone: must be one of porcelain/);
-      expect(res.errors[2]).toBe('hat: unknown avatar setting');
+      expect(res.errors).toHaveLength(2);
+      expect(res.errors[0]).toMatch(/^mouth: must be one of variant01/);
+      expect(res.errors[1]).toBe('wings: unknown avatar setting');
     }
     expect(validateAvatarConfig(null)).toEqual({
       ok: false,
       errors: ['config: must be an object'],
     });
     expect(validateAvatarConfig([1]).ok).toBe(false);
+    expect(validateAvatarConfig({ features: ['horns'] }).ok).toBe(false);
   });
 
-  it('normalizes stored configs, keeping valid fields only', () => {
-    expect(normalizeAvatarConfig(null)).toEqual(DEFAULT_AVATAR_CONFIG);
-    expect(normalizeAvatarConfig(['x'])).toEqual(DEFAULT_AVATAR_CONFIG);
+  it('validate accepts a partial patch {hair:"long05"}', () => {
+    expect(validateAvatarConfig({ hair: 'long05' })).toEqual({
+      ok: true,
+      value: { hair: 'long05' },
+    });
+  });
+
+  it('validate canonicalises colour case and dedupes features', () => {
     expect(
-      normalizeAvatarConfig({ skinTone: 'deep', eyeColor: '#nothex' }),
-    ).toEqual({ ...DEFAULT_AVATAR_CONFIG, skinTone: 'deep' });
+      validateAvatarConfig({
+        hairColor: HAIR_COLORS[2].toUpperCase(),
+        features: ['blush', 'blush', 'freckles'],
+      }),
+    ).toEqual({
+      ok: true,
+      value: { hairColor: HAIR_COLORS[2], features: ['blush', 'freckles'] },
+    });
   });
 
-  it('builds a random config from the rng, honouring kept fields', () => {
-    const lo = randomAvatarConfig(() => 0);
-    expect(lo.skinTone).toBe('porcelain');
-    expect(lo.eyeColor).toBe(EYE_COLORS[0]);
-    const hi = randomAvatarConfig(() => 0.9999, { pose: 'idle' });
-    expect(hi.skinTone).toBe('deep');
-    expect(hi.pose).toBe('idle');
-    // An rng that returns 1 still stays in range.
-    expect(randomAvatarConfig(() => 1).baseBodyId).toBe('slim');
+  it('normalize(v1 object) returns a full v2 config, deterministic per fallbackSeed', () => {
+    const v1 = { skinTone: 'deep', baseHairStyle: 'curly', pose: 'wave' };
+    const a = normalizeAvatarConfig(v1, 'user-1');
+    expect(isV2(a)).toBe(true);
+    expect(a.seed).toBe('user-1');
+    expect(normalizeAvatarConfig(v1, 'user-1')).toEqual(a);
+    expect(normalizeAvatarConfig(v1, 'user-2')).not.toEqual(a);
+  });
+
+  it('normalize(garbage | null | {v:2, mouth:"variant12"}) gives a valid v2', () => {
+    for (const bad of [null, undefined, 'x', 7, ['x'], {}])
+      expect(isV2(normalizeAvatarConfig(bad))).toBe(true);
+    expect(normalizeAvatarConfig(null).seed).toBe('codify');
+    const fixed = normalizeAvatarConfig({
+      v: 2,
+      seed: 'kid',
+      hair: 'long05',
+      mouth: 'variant12',
+    });
+    expect(isV2(fixed)).toBe(true);
+    expect(fixed.mouth).not.toBe('variant12');
+    expect(fixed.hair).toBe('long05');
+    expect(fixed.seed).toBe('kid');
+  });
+
+  it('random only draws allow-listed values over 500 draws', () => {
+    let n = 1;
+    const rng = () => {
+      n = (n * 16807) % 2147483647;
+      return (n - 1) / 2147483646;
+    };
+    for (let i = 0; i < 500; i++) {
+      const c = randomAvatarConfig(rng);
+      expect(isV2(c)).toBe(true);
+      expect(c.features.length).toBeLessThanOrEqual(1);
+    }
+    expect(isV2(randomAvatarConfig(() => 1))).toBe(true);
+    expect(randomAvatarConfig(() => 0, { hair: 'long26' }).hair).toBe('long26');
   });
 });
 
@@ -83,9 +122,7 @@ describe('avatar entry points', () => {
         (direct as Record<string, unknown>)[key],
       );
     }
-    expect(mod.AVATAR_CONFIG_KEYS).toContain('pose');
-    expect(mod.AVATAR_POSES).toContain('cheer');
-    expect(mod.BASE_BODIES).toHaveLength(3);
-    expect(mod.HAIR_STYLES).toContain('covered');
+    expect(mod.AVATAR_CONFIG_KEYS).toContain('mouth');
+    expect(mod.ADVENTURER.hair).toHaveLength(45);
   });
 });

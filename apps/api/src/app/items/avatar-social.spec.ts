@@ -1,6 +1,10 @@
 import { BadRequestException, ConflictException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
-import { DEFAULT_AVATAR_CONFIG } from '@codify/ui-core';
+import {
+  SKIN_COLORS,
+  normalizeAvatarConfig,
+  validateAvatarConfig,
+} from '@codify/ui-core';
 import { ItemsService } from './items.service.js';
 import { StarterPetService, cleanPetName } from './starter-pet.service.js';
 import {
@@ -15,7 +19,7 @@ const uniqueError = () =>
     clientVersion: 'x',
   });
 
-function itemsSetup(stored: unknown = { skinTone: 'deep' }) {
+function itemsSetup(stored: unknown = { v: 2, seed: 'u1', skinColor: SKIN_COLORS[7] }) {
   const prisma = {
     user: {
       findUniqueOrThrow: jest.fn(async () => ({
@@ -47,32 +51,48 @@ function itemsSetup(stored: unknown = { skinTone: 'deep' }) {
 
 describe('ItemsService avatar config (docs/08 §5)', () => {
   it('returns the full normalized config and the pet name', async () => {
-    const { svc } = itemsSetup({ skinTone: 'deep', junk: 1 });
+    const { svc } = itemsSetup({
+      v: 2,
+      seed: 'u1',
+      skinColor: SKIN_COLORS[7],
+      mouth: 'variant12',
+      junk: 1,
+    });
     const av = await svc.getAvatar('u1');
-    expect(av.config).toEqual({ ...DEFAULT_AVATAR_CONFIG, skinTone: 'deep' });
+    expect(av.config).toEqual({
+      ...normalizeAvatarConfig(null, 'u1'),
+      seed: 'u1',
+      skinColor: SKIN_COLORS[7],
+      mouth: normalizeAvatarConfig({ v: 2, seed: 'u1' }, 'u1').mouth,
+    });
+    expect(validateAvatarConfig(av.config).ok).toBe(true);
     expect(av.petName).toBe('Byte');
   });
 
   it('merges a valid patch over the stored config', async () => {
-    const { svc, prisma } = itemsSetup({ skinTone: 'deep' });
-    await svc.saveConfig('u1', { baseHairStyle: 'coily', pose: 'wave' });
+    const { svc, prisma } = itemsSetup({
+      v: 2,
+      seed: 'u1',
+      skinColor: SKIN_COLORS[7],
+    });
+    await svc.saveConfig('u1', { hair: 'long05', features: ['freckles'] });
     const data = (
       prisma.user.update.mock.calls[0][0] as {
         data: { avatarConfig: Record<string, unknown> };
       }
     ).data;
     expect(data.avatarConfig).toEqual({
-      ...DEFAULT_AVATAR_CONFIG,
-      skinTone: 'deep',
-      baseHairStyle: 'coily',
-      pose: 'wave',
+      ...normalizeAvatarConfig({ v: 2, seed: 'u1' }, 'u1'),
+      skinColor: SKIN_COLORS[7],
+      hair: 'long05',
+      features: ['freckles'],
     });
   });
 
   it('rejects unknown keys and off-palette values with problems', async () => {
     const { svc, prisma } = itemsSetup();
     const err = await svc
-      .saveConfig('u1', { skinTone: 'purple', wings: true })
+      .saveConfig('u1', { eyes: 'variant04', wings: true })
       .catch((e: unknown) => e);
     expect(err).toBeInstanceOf(BadRequestException);
     const body = (err as BadRequestException).getResponse() as {
@@ -81,13 +101,14 @@ describe('ItemsService avatar config (docs/08 §5)', () => {
     };
     expect(body.code).toBe('avatar.config_invalid');
     expect(body.errors).toHaveLength(2);
+    expect(body.errors[0]).toMatch(/^eyes: must be one of/);
     expect(prisma.user.update).not.toHaveBeenCalled();
   });
 });
 
 describe('ItemsService.randomize (docs/08 §9)', () => {
   it('equips one owned item per slot and keeps the skin tone', async () => {
-    const { svc, prisma } = itemsSetup({ skinTone: 'olive' });
+    const { svc, prisma } = itemsSetup({ v: 2, seed: 'u1', skinColor: SKIN_COLORS[4] });
     prisma.userItem.findMany.mockResolvedValueOnce([
       { itemId: 'h1', item: { slot: 'HAT' } },
       { itemId: 'h2', item: { slot: 'HAT' } },
@@ -106,8 +127,8 @@ describe('ItemsService.randomize (docs/08 §9)', () => {
         data: { avatarConfig: Record<string, string> };
       }
     ).data.avatarConfig;
-    expect(look['skinTone']).toBe('olive');
-    expect(look['pose']).toBe('study');
+    expect(look['skinColor']).toBe(SKIN_COLORS[4]);
+    expect(look['v']).toBe(2);
     // EMOTE is not shuffled by default.
     const where = (
       prisma.userItem.findMany.mock.calls[0] as unknown as [

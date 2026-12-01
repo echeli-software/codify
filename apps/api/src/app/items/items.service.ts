@@ -545,7 +545,7 @@ export class ItemsService {
     if (map.PET) map.PET.nickname = petName;
     return {
       // The full AvatarConfig: stored values, defaults for missing ones.
-      config: { ...normalizeAvatarConfig(user.avatarConfig) },
+      config: { ...normalizeAvatarConfig(user.avatarConfig, userId) },
       equipped: map,
       petName,
     };
@@ -584,7 +584,7 @@ export class ItemsService {
     });
     // The patch is merged over the stored (normalized) config.
     const merged = {
-      ...normalizeAvatarConfig(stored.avatarConfig),
+      ...normalizeAvatarConfig(stored.avatarConfig, userId),
       ...valid.value,
     };
     await this.prisma.user.update({
@@ -736,7 +736,7 @@ export class ItemsService {
         select: { avatarConfig: true },
       });
       const look = randomAvatarConfig(rng, {
-        skinTone: normalizeAvatarConfig(user.avatarConfig).skinTone,
+        skinColor: normalizeAvatarConfig(user.avatarConfig, userId).skinColor,
       });
       writes.push(
         this.prisma.user.update({

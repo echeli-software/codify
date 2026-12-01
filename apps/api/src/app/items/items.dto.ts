@@ -195,9 +195,9 @@ export class EquipDto {
 
 export class SaveAvatarConfigDto {
   /**
-   * A (partial) AvatarConfig patch (docs/08 §5): `baseBodyId`, `skinTone`,
-   * `baseHairStyle`, `baseHairColor`, `eyeColor`, `pose`, each from its
-   * curated palette (`@codify/ui-core` avatar). Unknown keys / values →
+   * A (partial) AvatarConfig v2 patch: `skinColor`, `hair`, `hairColor`,
+   * `eyes`, `eyebrows`, `mouth`, `glasses`, `earrings`, `features`,
+   * `shirtColor`, each from its allow-list (`@codify/ui-core` avatar). Unknown keys / values →
    * 400 `avatar.config_invalid`. Merged over the stored config.
    */
   @IsObject()

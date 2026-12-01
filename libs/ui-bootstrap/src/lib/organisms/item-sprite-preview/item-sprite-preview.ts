@@ -119,7 +119,9 @@ export class ItemSpritePreview {
   readonly item = input.required<PreviewItem>();
   /** Other equipped items for context (the previewed slot is overridden). */
   readonly baseEquipped = input<Partial<Record<AvatarSlot, AvatarSprite>>>({});
-  readonly config = input<AvatarConfigLike | null>({ skinTone: 'tan' });
+  readonly config = input<AvatarConfigLike | null>({
+    skinColor: '#d39a6a',
+  });
   readonly size = input(200);
 
   protected readonly onAvatar = signal(true);

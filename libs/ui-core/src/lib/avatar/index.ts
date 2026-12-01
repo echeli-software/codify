@@ -1,21 +1,14 @@
-// Avatar config palettes + validation (docs/08 §5).
+// Avatar config v2: Adventurer allow-lists + validation.
 export {
+  ADVENTURER,
   AVATAR_CONFIG_KEYS,
-  AVATAR_POSES,
-  BASE_BODIES,
   DEFAULT_AVATAR_CONFIG,
-  EYE_COLORS,
   HAIR_COLORS,
-  HAIR_STYLES,
-  SKIN_TONES,
-  SKIN_TONE_HEX,
+  SHIRT_COLORS,
+  SKIN_COLORS,
   normalizeAvatarConfig,
   randomAvatarConfig,
   validateAvatarConfig,
   type AvatarConfig,
   type AvatarConfigValidation,
-  type AvatarPose,
-  type BaseBodyId,
-  type BaseHairStyle,
-  type SkinTone,
 } from './avatar-config.js';

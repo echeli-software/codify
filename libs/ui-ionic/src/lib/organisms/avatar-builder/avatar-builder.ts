@@ -12,7 +12,6 @@ import {
   untracked,
 } from '@angular/core';
 import { TranslatePipe } from '@codify/i18n';
-import { AVATAR_POSES, type AvatarPose } from '@codify/ui-core';
 import { AppButton } from '../../atoms/app-button/app-button.js';
 import { Icon } from '../../atoms/icon/icon.js';
 import {
@@ -36,7 +35,7 @@ let builderSeq = 0;
  * it (or none) and the `AvatarRenderer` preview updates live. Changes
  * auto-save 3 s after the last pick (`autosaveMs`, 0 = off) and the
  * explicit Save button is always there. "Random" asks the host to shuffle
- * (`randomize`); the pose picker previews and emits `poseChange`; every
+ * (`randomize`); every
  * slot has a "Browse shop for [slot]" action (`browseShop`).
  *
  *   <cdf-avatar-builder [items]="owned" [equipped]="current"
@@ -53,7 +52,6 @@ let builderSeq = 0;
           [config]="config()"
           [equipped]="previewSprites()"
           [size]="previewSize()"
-          [pose]="poseDraft()"
           [animate]="animate()"
         />
         <p class="cdf-builder__dirty" role="status" aria-live="polite">
@@ -68,25 +66,6 @@ let builderSeq = 0;
             }}
           }
         </p>
-        <div
-          class="cdf-builder__poses"
-          role="radiogroup"
-          [attr.aria-label]="'ui.avatarBuilder.pose' | translate"
-          data-testid="pose-picker"
-        >
-          @for (p of poses; track p) {
-            <button
-              type="button"
-              role="radio"
-              class="cdf-builder__pose"
-              [attr.aria-checked]="poseDraft() === p"
-              [attr.data-pose]="p"
-              (click)="pickPose(p)"
-            >
-              {{ 'ui.avatarBuilder.poses.' + p | translate }}
-            </button>
-          }
-        </div>
       </div>
 
       <div class="cdf-builder__controls">
@@ -228,17 +207,14 @@ export class AvatarBuilder {
   readonly draftChange = output<EquippedMap>();
   /** "Random" pressed — the host shuffles and feeds back `equipped`. */
   readonly randomize = output<void>();
-  readonly poseChange = output<AvatarPose>();
   /** "Browse shop for [slot]". */
   readonly browseShop = output<AvatarSlot>();
 
-  protected readonly poses = AVATAR_POSES;
   protected readonly slots = SLOT_ORDER;
   protected readonly panelId = `cdf-builder-${++builderSeq}-panel`;
   private readonly uid = `cdf-builder-${builderSeq}`;
   protected readonly draft = signal<EquippedMap>({});
   private readonly activeOverride = signal<AvatarSlot | null>(null);
-  private readonly poseOverride = signal<AvatarPose | null>(null);
   private timer: ReturnType<typeof setTimeout> | null = null;
 
   protected readonly activeSlot = computed<AvatarSlot>(
@@ -251,15 +227,6 @@ export class AvatarBuilder {
   protected readonly itemsForSlot = computed(() =>
     this.items().filter((i) => i.slot === this.activeSlot()),
   );
-  protected readonly poseDraft = computed<AvatarPose>(() => {
-    const own = this.poseOverride();
-    if (own) return own;
-    const p = this.config()?.pose;
-    return (AVATAR_POSES as readonly string[]).includes(p ?? '')
-      ? (p as AvatarPose)
-      : 'idle';
-  });
-
   protected readonly previewSprites = computed(() => {
     const byId = new Map(this.items().map((i) => [i.id, i]));
     const out: Partial<Record<AvatarSlot, AvatarSprite>> = {};
@@ -293,11 +260,6 @@ export class AvatarBuilder {
         this.clearTimer();
       });
     });
-    effect(() => {
-      // A new saved pose from the host wins over the local preview.
-      this.config();
-      untracked(() => this.poseOverride.set(null));
-    });
     inject(DestroyRef).onDestroy(() => this.clearTimer());
   }
 
@@ -318,11 +280,6 @@ export class AvatarBuilder {
     this.draft.set(next);
     this.draftChange.emit(next);
     this.scheduleAutosave();
-  }
-
-  protected pickPose(p: AvatarPose): void {
-    this.poseOverride.set(p);
-    this.poseChange.emit(p);
   }
 
   protected reset(): void {

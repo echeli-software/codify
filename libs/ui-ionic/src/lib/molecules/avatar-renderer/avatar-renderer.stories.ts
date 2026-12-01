@@ -1,11 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/angular';
-import {
-  AVATAR_POSES,
-  BASE_BODIES,
-  HAIR_COLORS,
-  HAIR_STYLES,
-  SKIN_TONES,
-} from '@codify/ui-core';
+import { ADVENTURER, HAIR_COLORS, SKIN_COLORS } from '@codify/ui-core';
 import {
   AvatarRenderer,
   type AvatarSlot,
@@ -41,7 +35,7 @@ type Story = StoryObj<AvatarRenderer>;
 
 export const BaseOnly: Story = {
   args: {
-    config: { skinTone: 'tan' },
+    config: { skinColor: SKIN_COLORS[3] },
     equipped: {},
     size: 180,
     level: null,
@@ -52,9 +46,9 @@ export const BaseOnly: Story = {
 export const FullyDressed: Story = {
   args: {
     config: {
-      skinTone: 'light',
-      baseHairStyle: 'long',
-      baseHairColor: HAIR_COLORS[3],
+      skinColor: SKIN_COLORS[2],
+      hair: 'long05',
+      hairColor: HAIR_COLORS[3],
     },
     equipped: FULL,
     size: 180,
@@ -66,7 +60,7 @@ export const FullyDressed: Story = {
 /** Uploaded sprites (API `spriteUrl`) mixed with inline tokens. */
 export const UploadedSprites: Story = {
   args: {
-    config: { skinTone: 'tan' },
+    config: { skinColor: SKIN_COLORS[3] },
     equipped: {
       BACKGROUND: { spriteAssetId: 'color:#e7f5ff', name: 'Sky' },
       HAT: {
@@ -91,14 +85,14 @@ export const UploadedSprites: Story = {
   },
 };
 
-/** All 8 skin tones (docs/08 §5). */
+/** All 8 skin colours. */
 export const SkinTones: Story = {
   render: () => ({
-    props: { tones: SKIN_TONES },
+    props: { tones: SKIN_COLORS },
     template: `
       <div style="display:flex; gap:12px; flex-wrap:wrap;">
         @for (tone of tones; track tone) {
-          <cdf-avatar-renderer [config]="{ skinTone: tone }" [size]="96" />
+          <cdf-avatar-renderer [config]="{ skinColor: tone }" [size]="96" />
         }
       </div>
     `,
@@ -106,15 +100,15 @@ export const SkinTones: Story = {
   }),
 };
 
-/** Base hair styles × base bodies. */
+/** Hair options × hair colours. */
 export const HairAndBodies: Story = {
   render: () => ({
-    props: { styles: HAIR_STYLES, bodies: BASE_BODIES, colors: HAIR_COLORS },
+    props: { styles: ADVENTURER.hair, colors: HAIR_COLORS },
     template: `
       <div style="display:flex; gap:12px; flex-wrap:wrap;">
         @for (h of styles; track h; let i = $index) {
           <cdf-avatar-renderer
-            [config]="{ baseHairStyle: h, baseHairColor: colors[i % colors.length], baseBodyId: bodies[i % bodies.length], skinTone: 'olive' }"
+            [config]="{ hair: h, hairColor: colors[i % colors.length], skinColor: '#b9875a' }"
             [size]="96"
           />
         }
@@ -127,11 +121,11 @@ export const HairAndBodies: Story = {
 /** Poses: idle / wave / cheer (celebrate) / study. */
 export const Poses: Story = {
   render: () => ({
-    props: { poses: AVATAR_POSES, equipped: FULL },
+    props: { poses: ['idle', 'wave', 'cheer', 'study'], equipped: FULL },
     template: `
       <div style="display:flex; gap:12px; flex-wrap:wrap;">
         @for (p of poses; track p) {
-          <cdf-avatar-renderer [config]="{ skinTone: 'brown', baseHairStyle: 'coily' }" [equipped]="equipped" [pose]="p" [size]="120" />
+          <cdf-avatar-renderer [config]="{ skinColor: '#93603b', hair: 'short05' }" [equipped]="equipped" [pose]="p" [size]="120" />
         }
       </div>
     `,
@@ -142,7 +136,7 @@ export const Poses: Story = {
 /** Rarity glow per item (a filter applied by the renderer). */
 export const RarityGlow: Story = {
   args: {
-    config: { skinTone: 'fair', baseHairStyle: 'curly' },
+    config: { skinColor: SKIN_COLORS[1], hair: 'long05' },
     equipped: {
       HAT: { spriteAssetId: 'emoji:👑', name: 'Crown', rarity: 'LEGENDARY' },
       GLASSES: { spriteAssetId: 'emoji:🥽', name: 'Goggles', rarity: 'RARE' },
@@ -157,7 +151,8 @@ export const RarityGlow: Story = {
 /** Tap-to-customize: a focusable button that emits `avatarClick`. */
 export const Interactive: Story = {
   args: {
-    config: { skinTone: 'dark', pose: 'wave' },
+    config: { skinColor: SKIN_COLORS[6] },
+    pose: 'wave',
     equipped: FULL,
     size: 140,
     level: 3,
