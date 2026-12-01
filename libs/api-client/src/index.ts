@@ -482,6 +482,7 @@ export {
   type PetCatalog,
   type PetsErrorCode,
   type AdoptPetResponse,
+  type AdoptedFamilyBadge,
   type PetEvent,
 } from './lib/pets.client.js';
 export {

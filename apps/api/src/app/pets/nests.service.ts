@@ -20,6 +20,7 @@ import { PrismaService } from '../prisma/prisma.service.js';
 import { isUniqueViolation } from '../prisma/prisma-errors.js';
 import { ContentLocalizer } from '../translations/content-localizer.service.js';
 import { PetFamilyBadgesService } from './pet-family-badges.service.js';
+import { PetGrantsService } from './pet-grants.service.js';
 import {
   PetWalletService,
   type LockedPetWallet,
@@ -86,6 +87,7 @@ export class NestsService {
     private readonly config: GamificationConfigService,
     private readonly wallets: PetWalletService,
     private readonly familyBadges: PetFamilyBadgesService,
+    private readonly petGrants: PetGrantsService,
     @Optional() private readonly localizer?: ContentLocalizer,
   ) {}
 
@@ -184,8 +186,10 @@ export class NestsService {
   ): Promise<AdoptPetResponse> {
     const stageXp = await this.config.get('pets.stageXp');
     let adopted: AdoptPetResponse;
+    const owner: { tx?: Tx } = {};
     try {
       adopted = await this.prisma.$transaction(async (tx) => {
+        owner.tx = tx;
         // User → wallet, the lesson-completion order (grantInTx locks the
         // user, then pet grants / events lock the wallet): adopt also
         // writes User.activePetId, so taking the wallet first could deadlock.
@@ -249,6 +253,9 @@ export class NestsService {
         });
       throw err;
     }
+    // After commit: a family badge's reward can cross a level and grant an
+    // invite (unlockBySlug → grantReward(tx)) — announce it like any grant.
+    if (owner.tx) await this.petGrants.flush(owner.tx);
     await this.localizeBadges(adopted);
     return adopted;
   }

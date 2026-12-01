@@ -220,7 +220,8 @@ export class AdminPetsService {
 
   /**
    * Grants invites / treats through the study-grant path: capped by the
-   * wallet max, the student's PET_REWARD notice after commit. The reason key
+   * wallet max, the student's PET_REWARD notice (gift copy: "a gift from
+   * the Codify team") after commit. The reason key
    * is `admin:{actorId}:{Idempotency-Key}` (a fresh UUID without the
    * header), so a retried POST is a replay: nothing granted, no second
    * audit row (`replayed: true`). Audited with what was asked and what the
@@ -265,6 +266,7 @@ export class AdminPetsService {
           userId,
           requested,
           reasonKey,
+          'gift',
         );
         return { before, granted, replayed: false };
       },

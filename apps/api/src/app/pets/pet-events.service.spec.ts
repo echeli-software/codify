@@ -163,6 +163,17 @@ describe('PetEventsService.onLessonComplete', () => {
     expect(db.eventProgress[0].lessons).toBe(10);
   });
 
+  it('locks User before PetWallet (the app-wide lock order)', async () => {
+    const { db, complete } = setup();
+    await complete('2026-12-20T12:00:00Z');
+    expect(db.lockCalls.map((c) => c.sql)[0]).toMatch(
+      /FROM "User".*FOR UPDATE/s,
+    );
+    expect(db.lockCalls.map((c) => c.sql)[1]).toMatch(
+      /FROM "PetWallet".*FOR UPDATE/s,
+    );
+  });
+
   it('lesson completed (client time) inside window but replayed after it still counts', async () => {
     const { db, complete } = setup();
     for (let i = 0; i < 4; i++) await complete('2026-12-25T12:00:00Z');

@@ -1,6 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
 import { GamificationConfigService } from '../gamification/gamification-config.service.js';
+import { lockUserRow } from '../gamification/user-lock.js';
 import {
   NotificationService,
   type NotifyContent,
@@ -28,6 +29,27 @@ export interface PetGrantAmount {
 
 const NONE: PetGrantAmount = { invites: 0, treats: 0 };
 
+/**
+ * Why a grant happened — picks the PET_REWARD body: `study` (the study
+ * triggers), `event`, or `gift` (an admin grant from the Codify team).
+ */
+export type PetGrantSource = 'study' | 'event' | 'gift';
+
+const GRANT_BODY: Record<PetGrantSource, { pt: string; en: string }> = {
+  study: {
+    pt: 'Seus estudos renderam. Abra um ninho quando quiser.',
+    en: 'Your studying paid off. Open a nest whenever you like.',
+  },
+  event: {
+    pt: 'Presente de um evento. Abra um ninho quando quiser.',
+    en: 'A gift from an event. Open a nest whenever you like.',
+  },
+  gift: {
+    pt: 'Um presente da equipe Codify. Abra um ninho quando quiser.',
+    en: 'A gift from the Codify team. Open a nest whenever you like.',
+  },
+};
+
 interface Claim {
   /** False when the reason key was already used (a replay). */
   claimed: boolean;
@@ -42,6 +64,7 @@ interface Claim {
 export function petRewardCopy(
   locale: string,
   g: PetGrantAmount,
+  source: PetGrantSource = 'study',
 ): NotifyContent {
   const pt = locale.startsWith('pt');
   const invites = pt
@@ -64,9 +87,7 @@ export function petRewardCopy(
   return {
     kind: 'PET_REWARD',
     title: pt ? `Você ganhou ${what}` : `You got ${what}`,
-    body: pt
-      ? 'Seus estudos renderam. Abra um ninho quando quiser.'
-      : 'Your studying paid off. Open a nest whenever you like.',
+    body: pt ? GRANT_BODY[source].pt : GRANT_BODY[source].en,
     deepLink: '/pets',
     data: {
       invites: String(g.invites),
@@ -127,7 +148,11 @@ export function eventPetCopy(
 @Injectable()
 export class PetGrantsService {
   private readonly logger = new Logger(PetGrantsService.name);
-  private readonly pending = new WeakMap<object, Map<string, PetGrantAmount>>();
+  /** Per transaction → user → source → amount granted. */
+  private readonly pending = new WeakMap<
+    object,
+    Map<string, Map<PetGrantSource, PetGrantAmount>>
+  >();
   private readonly pendingPets = new WeakMap<
     object,
     Map<string, EventPetAward[]>
@@ -141,16 +166,18 @@ export class PetGrantsService {
 
   /**
    * Grant invites / treats for `reasonKey` (`streak:{days}`, `level5:{n}`,
-   * `course:{courseId}`, `course3:{count}`, `league:{tier}`). Returns what
-   * was actually credited — capped by the wallet max, zero on a replay.
+   * `course:{courseId}`, `course3:{count}`, `league:{tier}`,
+   * `admin:{actorId}:{key}`). Returns what was actually credited — capped by
+   * the wallet max, zero on a replay. `source` picks the notice's copy.
    */
   async grant(
     tx: Tx,
     userId: string,
     amount: { invites?: number; treats?: number },
     reasonKey: string,
+    source: PetGrantSource = 'study',
   ): Promise<PetGrantAmount> {
-    return (await this.claim(tx, userId, amount, reasonKey)).granted;
+    return (await this.claim(tx, userId, amount, reasonKey, source)).granted;
   }
 
   /**
@@ -165,6 +192,8 @@ export class PetGrantsService {
     userId: string,
     courseId: string,
   ): Promise<PetGrantAmount> {
+    // User → wallet, the app-wide lock order.
+    await lockUserRow(tx, userId);
     await this.wallets.lock(tx, userId);
     const courseLessons = { deletedAt: null, module: { courseId } };
     const total = await tx.lesson.count({ where: courseLessons });
@@ -227,8 +256,9 @@ export class PetGrantsService {
 
   /** Everything granted to `userId` so far in `tx` (null when nothing). */
   grantedIn(tx: Tx, userId: string): PetGrantAmount | null {
-    const p = this.pending.get(tx)?.get(userId);
-    return p ? { invites: p.invites, treats: p.treats } : null;
+    const bySource = this.pending.get(tx)?.get(userId);
+    if (!bySource) return null;
+    return [...bySource.values()].reduce(add, NONE);
   }
 
   /**
@@ -246,7 +276,7 @@ export class PetGrantsService {
 
   /**
    * After-commit: send the PET_REWARD notices `tx` collected — one per user
-   * for invites/treats, one per event pet — once. Call it only after
+   * and grant source for invites/treats, one per event pet — once. Call it only after
    * `$transaction` resolved. Never throws.
    */
   async flush(tx: Tx): Promise<void> {
@@ -254,10 +284,13 @@ export class PetGrantsService {
     const pets = this.pendingPets.get(tx);
     this.pending.delete(tx);
     this.pendingPets.delete(tx);
-    for (const [userId, g] of byUser ?? []) {
-      if (g.invites <= 0 && g.treats <= 0) continue;
-      await this.send(userId, ({ locale }) => petRewardCopy(locale, g));
-    }
+    for (const [userId, bySource] of byUser ?? [])
+      for (const [source, g] of bySource) {
+        if (g.invites <= 0 && g.treats <= 0) continue;
+        await this.send(userId, ({ locale }) =>
+          petRewardCopy(locale, g, source),
+        );
+      }
     for (const [userId, awards] of pets ?? [])
       for (const award of awards)
         await this.send(userId, ({ locale }) => eventPetCopy(locale, award));
@@ -282,6 +315,7 @@ export class PetGrantsService {
     userId: string,
     amount: { invites?: number; treats?: number },
     reasonKey: string,
+    source: PetGrantSource = 'study',
   ): Promise<Claim> {
     const want = {
       invites: Math.max(0, Math.trunc(amount.invites ?? 0)),
@@ -290,7 +324,10 @@ export class PetGrantsService {
     if (want.invites === 0 && want.treats === 0)
       return { claimed: false, granted: NONE, wallet: null };
 
-    // Lock first so one user's grants (and nest spends) run one at a time.
+    // Lock first so one user's grants (and nest spends) run one at a time —
+    // User → wallet, the app-wide lock order (re-entrant within the tx; the
+    // idempotency row's FK takes a KEY SHARE lock on User).
+    await lockUserRow(tx, userId);
     const wallet = await this.wallets.lock(tx, userId);
     const key = `${PET_GRANT_SCOPE}:${userId}:${reasonKey}`;
     // skipDuplicates: a replay must not abort the caller's transaction.
@@ -322,7 +359,7 @@ export class PetGrantsService {
           treats: wallet.treats + granted.treats,
         },
       });
-      this.record(tx, userId, granted);
+      this.record(tx, userId, granted, source);
     }
     return {
       claimed: true,
@@ -335,15 +372,24 @@ export class PetGrantsService {
     };
   }
 
-  /** Add to the transaction's pending notice for `userId`. */
-  private record(tx: Tx, userId: string, g: PetGrantAmount): void {
+  /** Add to the transaction's pending notice for `userId` and `source`. */
+  private record(
+    tx: Tx,
+    userId: string,
+    g: PetGrantAmount,
+    source: PetGrantSource,
+  ): void {
     let byUser = this.pending.get(tx);
     if (!byUser) {
       byUser = new Map();
       this.pending.set(tx, byUser);
     }
-    const p = byUser.get(userId) ?? { invites: 0, treats: 0 };
-    byUser.set(userId, add(p, g));
+    let bySource = byUser.get(userId);
+    if (!bySource) {
+      bySource = new Map();
+      byUser.set(userId, bySource);
+    }
+    bySource.set(source, add(bySource.get(source) ?? NONE, g));
   }
 }
 

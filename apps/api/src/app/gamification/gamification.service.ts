@@ -80,6 +80,14 @@ export const LEAGUE_EXCLUDED_XP_SOURCES: ReadonlySet<string> = new Set([
   'ADMIN_GRANT',
 ]);
 
+/**
+ * XP sources the active pet does not grow from: staff grants are not
+ * earned by studying (lessons, badges, leagues… all count).
+ */
+export const PET_EXCLUDED_XP_SOURCES: ReadonlySet<string> = new Set([
+  'ADMIN_GRANT',
+]);
+
 /** Streak row → the pure-rule state (lastActivityDate is a local day at UTC midnight). */
 export function toStreakState(s: {
   currentDays: number;
@@ -498,8 +506,13 @@ export class GamificationService {
       select: { totalXp: true, coins: true },
     });
 
-    // 4a. Pets 2.0: the active pet grows with a share of the XP earned.
-    if (xp > 0 && user.activePetId) {
+    // 4a. Pets 2.0: the active pet grows with a share of all XP earned
+    //     (badge and league XP included); staff grants don't count.
+    if (
+      xp > 0 &&
+      user.activePetId &&
+      !PET_EXCLUDED_XP_SOURCES.has(params.xpSource)
+    ) {
       const share = Math.floor(
         xp * (await this.config.get('pets.xpShare', tx)),
       );

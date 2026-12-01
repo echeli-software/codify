@@ -259,9 +259,9 @@ emoji pets, `User.petName` and the starter kitten are gone.
   an owned pet or a duplicate; an empty tier falls to the nearest lower tier,
   then higher. Closing keeps the nest. **One free reroll** per nest
   (`POST /pets/nests/current/reroll`, fresh CSPRNG seed, candidates exclude the
-  current ones when possible). `POST /pets/nests/current/adopt { key, name? }`
-  creates the `PetInstance` (name max 30 chars; first pet becomes active) and
-  resolves the nest. If everything available is owned, the nest does not open
+  current ones when possible). `POST /pets/nests/current/adopt { key, nickname? }`
+  creates the `PetInstance` (nickname max 30 chars; first pet becomes active)
+  and resolves the nest. If everything available is owned, the nest does not open
   and nothing is spent (409 `pets.collection_complete`). Odds and pity in
   docs/07 §16.
 - **Starter nest.** `POST /pets/starter-nest`: free, once per user
@@ -282,7 +282,8 @@ emoji pets, `User.petName` and the starter kitten are gone.
   admin**. Progress is `PetEventProgress` per (user, event, year). `GET /pets/events`.
   A lesson counts by the time it was completed, also for offline replays.
 - **Growth and mood.** The active pet earns `pets.xpShare` (50 %) of the XP the
-  user earns; stages at `pets.stageXp` (teen 500, adult 2000). Pets never get
+  user earns — every source (lessons, badges, leagues…) except staff
+  `ADMIN_GRANT` XP; stages at `pets.stageXp` (teen 500, adult 2000). Pets never get
   sad, sick or die: mood is `happy` (studied today) or `sleepy`.
 - **Accessories.** Shop items of slot `PET_ACCESSORY` (category
   `pet-accessories`, seeded by `tools/scripts/seed-shop.mjs`, 150 coins) are

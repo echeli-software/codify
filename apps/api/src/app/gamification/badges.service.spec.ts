@@ -315,6 +315,7 @@ describe('BadgesService.unlockBySlug', () => {
       name: 'Família Selva completa',
       icon: 'paw',
       description: undefined,
+      reward: { xp: 0, coins: 20 },
     });
     expect(gamification.grantReward).toHaveBeenCalledWith(
       expect.objectContaining({

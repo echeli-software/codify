@@ -466,7 +466,9 @@ Collecting is driven by **study**, never by money. Mechanics and API: docs/08 §
 | Every 3rd completed course              | 1 treat  | `course3:{count}`   |
 | First promotion into each league tier   | 1 treat  | `league:{tier}`     |
 
-`streak:{days}` is once per user **forever** (like the coin milestones, so breaking and restarting a streak cannot farm invites): a user who loses a streak earns again only past their previous best. Events award a specific pet instead (docs/08 §10). Family badges pay 0 XP and 0 coins. Admins can grant invites and treats (audited, capped, idempotent).
+`streak:{days}` is once per user **forever** (like the coin milestones, so breaking and restarting a streak cannot farm invites): a user who loses a streak earns again only past their previous best. Events award a specific pet instead (docs/08 §10). Family badges pay 0 XP and 0 coins. Admins can grant invites and treats (audited, capped, idempotent; the student's notice reads as a gift from the Codify team, not a study reward).
+
+**Pet growth** (`pets.xpShare`, 0.5): the active pet earns that share of **all** XP the user earns — lessons, badges, league rewards — except staff `ADMIN_GRANT` XP (`PET_EXCLUDED_XP_SOURCES`), which is not earned by studying.
 
 **Odds** (config `pets.odds.*`, always shown in the nest UI):
 

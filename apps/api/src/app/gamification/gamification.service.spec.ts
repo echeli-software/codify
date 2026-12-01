@@ -733,6 +733,35 @@ describe('GamificationService pet growth (Pets 2.0)', () => {
     );
     expect(pets.map((p) => p.xp)).toEqual([15, 0]);
   });
+
+  it('every earned XP source feeds the pet (badges, leagues); staff ADMIN_GRANT XP does not', async () => {
+    const { svc, pets } = setup({
+      users: [
+        { id: 'u1', coins: 0, totalXp: 0, timezone: 'UTC', activePetId: 'p1' },
+      ],
+      pets: [{ id: 'p1', userId: 'u1', xp: 0 }],
+    });
+    await svc.grantReward(
+      lesson({
+        baseXp: 500,
+        xpSource: 'ADMIN_GRANT',
+        coinSource: 'ADMIN_GRANT',
+        idempotencyKey: 'staff',
+        flat: true,
+      }),
+    );
+    expect(pets[0].xp).toBe(0);
+    await svc.grantReward(
+      lesson({
+        baseXp: 20,
+        xpSource: 'BADGE_UNLOCK',
+        coinSource: 'BADGE_UNLOCK',
+        idempotencyKey: 'badge',
+        flat: true,
+      }),
+    );
+    expect(pets[0].xp).toBe(10);
+  });
 });
 
 describe('GamificationService staff grants', () => {

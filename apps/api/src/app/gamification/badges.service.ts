@@ -33,6 +33,11 @@ export interface UnlockedBadge {
   description?: string;
 }
 
+/** A badge unlocked by slug, with the flat reward it paid (XP / coins). */
+export interface RewardedBadge extends UnlockedBadge {
+  reward: { xp: number; coins: number };
+}
+
 export interface BadgeInput {
   slug: string;
   name: string;
@@ -289,7 +294,7 @@ export class BadgesService {
     tx: Tx,
     userId: string,
     slug: string,
-  ): Promise<UnlockedBadge | null> {
+  ): Promise<RewardedBadge | null> {
     const badge = await tx.badge.findUnique({ where: { slug } });
     if (!badge?.isActive) return null;
     // skipDuplicates: an already-owned badge must not abort the caller's tx.
@@ -298,7 +303,14 @@ export class BadgesService {
       skipDuplicates: true,
     });
     if (count === 0) return null;
-    return this.rewardUnlock(tx, userId, badge);
+    const unlocked = await this.rewardUnlock(tx, userId, badge);
+    return {
+      ...unlocked,
+      reward: {
+        xp: Math.max(0, badge.xpReward),
+        coins: Math.max(0, badge.coinReward),
+      },
+    };
   }
 
   /** The badge's flat reward (if any) and its celebration payload. */

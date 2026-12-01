@@ -14,7 +14,7 @@ import type {
   PetOdds,
   PetRarity,
 } from '@codify/domain';
-import type { UnlockedBadge } from '../gamification/badges.service.js';
+import type { RewardedBadge } from '../gamification/badges.service.js';
 
 // ─── Requests ────────────────────────────────────────────────────────────
 
@@ -86,8 +86,11 @@ export interface PublicPet {
 
 /** POST /pets/nests/current/adopt. */
 export interface AdoptPetResponse extends PetView {
-  /** `pet-family-<family>` when this adoption completed the family. */
-  badgesUnlocked: UnlockedBadge[];
+  /**
+   * `pet-family-<family>` when this adoption completed the family, with the
+   * flat reward it paid (for the badge overlay's counters).
+   */
+  badgesUnlocked: RewardedBadge[];
 }
 
 export interface NestCandidateView {

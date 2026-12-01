@@ -849,7 +849,7 @@
         "pets_pityThreshold": "Nests before a guaranteed rare pet",
         "pets_maxInvites": "Most pet invites held",
         "pets_maxTreats": "Most pet treats held",
-        "pets_xpShare": "Share of lesson XP the active pet earns",
+        "pets_xpShare": "Share of earned XP the active pet also gets (staff grants excluded)",
         "pets_stageXp": "Pet XP per growth stage"
       },
       "rewardFields": {

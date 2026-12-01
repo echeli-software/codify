@@ -178,6 +178,29 @@ describe('PetGrantsService.lessonCompleted', () => {
   });
 });
 
+describe('PetGrantsService lock order', () => {
+  const order = (db: ReturnType<typeof makeFakePetsDb>) =>
+    db.lockCalls.map((c) =>
+      /FROM "User"/.test(c.sql)
+        ? 'User'
+        : /FROM "PetWallet"/.test(c.sql)
+          ? 'PetWallet'
+          : c.sql,
+    );
+
+  it('grant (e.g. a league promotion with no XP) locks User before PetWallet', async () => {
+    const { db, svc, tx } = setup();
+    await tx((t) => svc.promotedInto(t, 'u1', 'GOLD'));
+    expect(order(db).slice(0, 2)).toEqual(['User', 'PetWallet']);
+  });
+
+  it('lessonCompleted locks User before PetWallet', async () => {
+    const { db, svc, tx } = setup({ courses: { c1: 2 } });
+    await tx((t) => svc.lessonCompleted(t, 'u1', 'c1'));
+    expect(order(db).slice(0, 2)).toEqual(['User', 'PetWallet']);
+  });
+});
+
 describe('PetGrantsService.courseCompleted', () => {
   it('completing the last lesson of a course grants an invite; every 3rd course also a treat', async () => {
     const { db, svc, tx } = setup();
@@ -243,9 +266,43 @@ describe('petRewardCopy', () => {
         { invites: 0, treats: 1 },
         { invites: 2, treats: 1 },
       ]) {
-        const c = petRewardCopy(locale, g);
-        expect(`${c.title} ${c.body}`).not.toMatch(/expir|venc|expira/i);
-        expect(c.deepLink).toBe('/pets');
+        for (const source of ['study', 'event', 'gift'] as const) {
+          const c = petRewardCopy(locale, g, source);
+          expect(`${c.title} ${c.body}`).not.toMatch(/expir|venc|expira/i);
+          expect(c.deepLink).toBe('/pets');
+        }
       }
+  });
+
+  it('study copy by default; a gift from the Codify team for admin grants', () => {
+    const g = { invites: 1, treats: 0 };
+    expect(petRewardCopy('pt-BR', g).body).toBe(
+      'Seus estudos renderam. Abra um ninho quando quiser.',
+    );
+    expect(petRewardCopy('pt-BR', g, 'gift').body).toBe(
+      'Um presente da equipe Codify. Abra um ninho quando quiser.',
+    );
+    expect(petRewardCopy('en-US', g, 'gift').body).toBe(
+      'A gift from the Codify team. Open a nest whenever you like.',
+    );
+  });
+
+  it('one transaction granting from two sources sends one notice per source', async () => {
+    const { svc, notify, tx } = setup();
+    await tx(async (t) => {
+      await svc.grant(t, 'u1', { invites: 1 }, 'streak:7');
+      await svc.grant(t, 'u1', { treats: 1 }, 'admin:a:k', 'gift');
+      expect(svc.grantedIn(t, 'u1')).toEqual({ invites: 1, treats: 1 });
+    });
+    const bodies = (notify.mock.calls as unknown[][]).map(
+      (c) =>
+        (c[1] as (ctx: { locale: string }) => { body: string })({
+          locale: 'en-US',
+        }).body,
+    );
+    expect(bodies).toEqual([
+      'Your studying paid off. Open a nest whenever you like.',
+      'A gift from the Codify team. Open a nest whenever you like.',
+    ]);
   });
 });

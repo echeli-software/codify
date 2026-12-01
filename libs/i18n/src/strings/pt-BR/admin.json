@@ -849,7 +849,7 @@
         "pets_pityThreshold": "Ninhos até um pet raro garantido",
         "pets_maxInvites": "Máximo de convites de pet guardados",
         "pets_maxTreats": "Máximo de petiscos guardados",
-        "pets_xpShare": "Parte do XP da lição que o pet ativo ganha",
+        "pets_xpShare": "Parte do XP ganho que o pet ativo também ganha (exceto concessões da equipe)",
         "pets_stageXp": "XP do pet por fase de crescimento"
       },
       "rewardFields": {

@@ -1,6 +1,7 @@
 import { PET_CATALOG, PET_CATALOG_VERSION, petEntry } from '@codify/domain';
 import { NestsService } from './nests.service.js';
 import { PetFamilyBadgesService } from './pet-family-badges.service.js';
+import { PetGrantsService } from './pet-grants.service.js';
 import { PetWalletService } from './pet-wallet.service.js';
 import { catalogRowsFromCode, makeFakePetsDb } from './testing/fake-pets-db.js';
 
@@ -13,11 +14,21 @@ function setup(opts: Parameters<typeof makeFakePetsDb>[0] = {}) {
     db.configService as never,
   );
   const owned = new Set<string>();
+  const notify = jest.fn(async () => ({ status: 'ok' }));
+  const grants = new PetGrantsService(db.configService as never, wallets, {
+    notify,
+  } as never);
   const badges = {
     unlockBySlug: jest.fn(async (_tx: object, userId: string, slug: string) => {
       if (owned.has(`${userId}:${slug}`)) return null;
       owned.add(`${userId}:${slug}`);
-      return { id: `badge-${slug}`, slug, name: slug, icon: 'paw' };
+      return {
+        id: `badge-${slug}`,
+        slug,
+        name: slug,
+        icon: 'paw',
+        reward: { xp: 0, coins: 0 },
+      };
     }),
   };
   const svc = new NestsService(
@@ -25,8 +36,9 @@ function setup(opts: Parameters<typeof makeFakePetsDb>[0] = {}) {
     db.configService as never,
     wallets,
     new PetFamilyBadgesService(badges as never),
+    grants,
   );
-  return { db, svc, badges };
+  return { db, svc, badges, grants, notify };
 }
 
 async function expectError(p: Promise<unknown>, status: number, code: string) {
@@ -412,6 +424,40 @@ describe('NestsService', () => {
       expect.objectContaining({ slug: 'pet-family-jungle' }),
     ]);
     expect(badges.unlockBySlug).toHaveBeenCalledTimes(1);
+  });
+
+  it('pet notices granted inside the adoption (a badge reward crossing a level) are sent after commit', async () => {
+    const jungle = catalogRowsFromCode().filter((r) => r.family === 'jungle');
+    const last = jungle.find((r) => r.availability === 'NEST')?.key ?? '';
+    const { db, svc, badges, grants, notify } = setup({
+      catalog: jungle,
+      wallets: [{ userId: 'u1', invites: 1 }],
+    });
+    own(
+      db,
+      jungle.map((r) => r.key).filter((k) => k !== last),
+    );
+    // The badge's reward crosses level 5 inside the adoption's transaction.
+    badges.unlockBySlug.mockImplementationOnce(
+      async (tx: object, userId: string, slug: string) => {
+        await grants.grant(tx as never, userId, { invites: 1 }, 'level5:5');
+        expect(notify).not.toHaveBeenCalled(); // not before commit
+        return {
+          id: `badge-${slug}`,
+          slug,
+          name: slug,
+          icon: 'paw',
+          reward: { xp: 120, coins: 0 },
+        };
+      },
+    );
+    await svc.open('u1', {});
+    const pet = await svc.adopt('u1', { key: last });
+    expect(pet.badgesUnlocked).toEqual([
+      expect.objectContaining({ reward: { xp: 120, coins: 0 } }),
+    ]);
+    expect(db.wallet().invites).toBe(1);
+    expect(notify).toHaveBeenCalledTimes(1);
   });
 
   it('an adoption that leaves the family incomplete unlocks nothing', async () => {

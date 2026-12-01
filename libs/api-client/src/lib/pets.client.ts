@@ -43,10 +43,15 @@ export interface PetView {
   accessoryItemId: string | null;
 }
 
+/** A family badge an adoption unlocked, with the flat reward it paid. */
+export interface AdoptedFamilyBadge extends UnlockedBadge {
+  reward?: { xp: number; coins: number };
+}
+
 /** Adoption result: the new pet, plus a family badge it completed. */
 export interface AdoptPetResponse extends PetView {
   /** `pet-family-<family>` when this adoption completed the family. */
-  badgesUnlocked: UnlockedBadge[];
+  badgesUnlocked: AdoptedFamilyBadge[];
 }
 
 /** An active or upcoming (≤ 30 days) pet event occurrence (GET /pets/events). */

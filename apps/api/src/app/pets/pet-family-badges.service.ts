@@ -3,7 +3,7 @@ import type { Prisma } from '@prisma/client';
 import { petEntry } from '@codify/domain';
 import {
   BadgesService,
-  type UnlockedBadge,
+  type RewardedBadge,
 } from '../gamification/badges.service.js';
 import { effectiveAvailability } from './pet-views.js';
 
@@ -33,7 +33,7 @@ export class PetFamilyBadgesService {
     tx: Tx,
     userId: string,
     entryKey: string,
-  ): Promise<UnlockedBadge[]> {
+  ): Promise<RewardedBadge[]> {
     const family = petEntry(entryKey)?.family;
     if (!family) return [];
     const rows = await tx.petCatalogEntry.findMany({

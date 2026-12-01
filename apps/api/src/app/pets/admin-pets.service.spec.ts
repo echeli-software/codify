@@ -20,6 +20,9 @@ function setup(opts: Parameters<typeof makeFakePetsDb>[0] = {}) {
     db.configService as never,
     wallets,
     new PetFamilyBadgesService({ unlockBySlug: async () => null } as never),
+    new PetGrantsService(db.configService as never, wallets, {
+      notify: async () => undefined,
+    } as never),
   );
   const pets = new PetsService(
     db.prisma as never,
@@ -299,8 +302,19 @@ describe('AdminPetsService user pets', () => {
       before: { invites: 2, treats: 0 },
       after: { invites: 3, treats: 1 },
     });
-    // The student hears about it (after commit), like any pet grant.
+    // The student hears about it (after commit), like any pet grant — as a
+    // gift from the team, not as a study reward.
     expect(notify).toHaveBeenCalledTimes(1);
+    const build = (notify.mock.calls[0] as unknown[])[1] as (ctx: {
+      locale: string;
+    }) => { title: string; body: string };
+    expect(build({ locale: 'pt-BR' })).toMatchObject({
+      title: 'Você ganhou um convite de adoção 🪺 e um petisco ✨',
+      body: 'Um presente da equipe Codify. Abra um ninho quando quiser.',
+    });
+    expect(build({ locale: 'en-US' }).body).toBe(
+      'A gift from the Codify team. Open a nest whenever you like.',
+    );
 
     // Each admin action is its own reason key: a second grant is not a replay.
     await svc.grantWallet(ADMIN, 'u1', { treats: 1 });

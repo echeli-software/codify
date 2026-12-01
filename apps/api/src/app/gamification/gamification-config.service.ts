@@ -85,7 +85,10 @@ export interface GamificationConfigValues {
   'pets.maxInvites': number;
   /** Most treats a wallet can hold. */
   'pets.maxTreats': number;
-  /** Share of lesson XP the active pet earns (0–1). */
+  /**
+   * Share of the XP the user earns that the active pet earns too (0–1):
+   * every source (lessons, badges, leagues…) except staff ADMIN_GRANT.
+   */
   'pets.xpShare': number;
   /** Pet XP needed for the teen and adult stages. */
   'pets.stageXp': { teen: number; adult: number };

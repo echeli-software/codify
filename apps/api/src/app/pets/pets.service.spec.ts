@@ -1,6 +1,7 @@
 import { PET_CATALOG, PET_CATALOG_VERSION, petEntry } from '@codify/domain';
 import { NestsService } from './nests.service.js';
 import { PetFamilyBadgesService } from './pet-family-badges.service.js';
+import { PetGrantsService } from './pet-grants.service.js';
 import { PetWalletService } from './pet-wallet.service.js';
 import { petStage } from './pet-views.js';
 import { PetsService } from './pets.service.js';
@@ -18,6 +19,9 @@ function setup(opts: Parameters<typeof makeFakePetsDb>[0] = {}) {
     wallets,
     new PetFamilyBadgesService({
       unlockBySlug: async () => null,
+    } as never),
+    new PetGrantsService(db.configService as never, wallets, {
+      notify: async () => undefined,
     } as never),
   );
   const svc = new PetsService(

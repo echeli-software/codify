@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
 import { PET_EVENT_NAMES, petEntry, type PetEventKey } from '@codify/domain';
 import type { UnlockedBadge } from '../gamification/badges.service.js';
+import { lockUserRow } from '../gamification/user-lock.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { PetFamilyBadgesService } from './pet-family-badges.service.js';
 import { PetGrantsService } from './pet-grants.service.js';
@@ -118,7 +119,9 @@ export class PetEventsService {
     });
     if (open.length === 0) return out;
 
-    // One user's event progress and awards (and nests) run one at a time.
+    // One user's event progress and awards (and nests) run one at a time;
+    // User → wallet, the app-wide lock order (re-entrant within the tx).
+    await lockUserRow(tx, userId);
     await this.wallets.lock(tx, userId);
     for (const { ev, w } of open) {
       const id = {
