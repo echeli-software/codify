@@ -353,6 +353,15 @@ const STAT_TILES: {
               <li>
                 {{ 'student.profile.credits.adventurer' | translate }}
                 <a
+                  href="https://creativecommons.org/licenses/by/4.0/"
+                  target="_blank"
+                  rel="noopener"
+                  data-testid="adventurer-license-link"
+                  >{{
+                    'student.profile.credits.adventurerLicense' | translate
+                  }}</a
+                >.
+                <a
                   href="https://www.figma.com/community/file/1184595184137881796"
                   target="_blank"
                   rel="noopener"

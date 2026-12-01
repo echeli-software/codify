@@ -80,5 +80,12 @@ describe('ProfilePage', () => {
     );
     expect(a?.rel).toBe('noopener');
     expect(a?.target).toBe('_blank');
+    const licence = el.querySelector<HTMLAnchorElement>(
+      '[data-testid="adventurer-license-link"]',
+    );
+    expect(licence?.textContent?.trim()).toBe('CC BY 4.0');
+    expect(licence?.href).toBe('https://creativecommons.org/licenses/by/4.0/');
+    expect(licence?.rel).toBe('noopener');
+    expect(licence?.target).toBe('_blank');
   });
 });

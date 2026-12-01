@@ -859,7 +859,8 @@
       },
       "credits": {
         "title": "Art & licenses",
-        "adventurer": "Avatar faces: Adventurer by Lisa Wischofsky, licensed CC BY 4.0.",
+        "adventurer": "Avatar faces: Adventurer by Lisa Wischofsky, licensed",
+        "adventurerLicense": "CC BY 4.0",
         "dicebear": "Avatars are rendered with DiceBear (MIT).",
         "kenney": "Sounds and pet references: Kenney (CC0).",
         "fonts": "Fonts: Inter and JetBrains Mono (SIL OFL).",

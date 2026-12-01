@@ -859,7 +859,8 @@
       },
       "credits": {
         "title": "Arte e licenças",
-        "adventurer": "Rostos dos avatares: Adventurer, de Lisa Wischofsky, licença CC BY 4.0.",
+        "adventurer": "Rostos dos avatares: Adventurer, de Lisa Wischofsky, licença",
+        "adventurerLicense": "CC BY 4.0",
         "dicebear": "Os avatares são renderizados com DiceBear (MIT).",
         "kenney": "Sons e referências de pets: Kenney (CC0).",
         "fonts": "Fontes: Inter e JetBrains Mono (SIL OFL).",
