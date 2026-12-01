@@ -21,6 +21,7 @@
     "@angular/common": "^21.0.0",
     "@angular/core": "^21.0.0",
     "@codify/auth": "workspace:*",
+    "@codify/domain": "workspace:*",
     "@codify/i18n": "workspace:*"
   },
   "dependencies": {

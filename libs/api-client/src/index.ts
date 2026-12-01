@@ -470,3 +470,20 @@ export type {
   ReviewQueue,
   ReviewResult,
 } from './lib/mastery.client.js';
+// Pets 2.0: collection, codex catalog, adoption nests.
+export {
+  PetsClient,
+  type PetSource,
+  type PetStage,
+  type PetMood,
+  type NestKind,
+  type PetNames,
+  type PetView,
+  type NestCandidate,
+  type NestView,
+  type PetWalletView,
+  type PetsOverview,
+  type PetCatalogEntry,
+  type PetCatalog,
+  type PetsErrorCode,
+} from './lib/pets.client.js';

@@ -336,9 +336,24 @@ export function validateConfigValue(
       return null;
     }
     case 'pets.odds.invite':
+      return (
+        petOddsError(value) ??
+        ((value as PetOdds).LEGENDARY > 0
+          ? 'LEGENDARY must be 0 (legendaries come only from treat nests)'
+          : null)
+      );
     case 'pets.odds.treat':
-    case 'pets.odds.starter':
       return petOddsError(value);
+    case 'pets.odds.starter': {
+      const err = petOddsError(value);
+      if (err) return err;
+      const o = value as PetOdds;
+      if (o.RARE > 0)
+        return 'RARE must be 0 (the starter nest is COMMON/UNCOMMON)';
+      if (o.LEGENDARY > 0)
+        return 'LEGENDARY must be 0 (the starter nest is COMMON/UNCOMMON)';
+      return null;
+    }
     case 'pets.pityThreshold':
       return isInt(value, 1, 100)
         ? null

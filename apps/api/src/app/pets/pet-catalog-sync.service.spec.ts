@@ -20,10 +20,21 @@ function makePrisma(seed: Row[] = []) {
   const prisma = {
     petCatalogEntry: {
       findMany: async () => [...rows.values()].map((r) => ({ ...r })),
-      createMany: async ({ data }: { data: Partial<Row>[] }) => {
+      createMany: async ({
+        data,
+        skipDuplicates,
+      }: {
+        data: Partial<Row>[];
+        skipDuplicates?: boolean;
+      }) => {
+        let count = 0;
         for (const d of data) {
           const key = String(d.key);
-          if (rows.has(key)) throw new Error(`duplicate ${key}`);
+          if (rows.has(key)) {
+            if (skipDuplicates) continue;
+            throw new Error(`duplicate ${key}`);
+          }
+          count++;
           rows.set(key, {
             availabilityOverride: null,
             codexOrderOverride: null,
@@ -32,7 +43,7 @@ function makePrisma(seed: Row[] = []) {
           } as Row);
           writes.created++;
         }
-        return { count: data.length };
+        return { count };
       },
       update: async ({
         where,
@@ -121,9 +132,44 @@ describe('PetCatalogSyncService', () => {
       codexOrderOverride: 3,
     });
 
+    // Availability drift from code is synced back; the override still wins at read time.
+    row('capivara.base').availability = 'TREAT_ONLY';
+    expect(await svc.sync()).toEqual({ inserted: 0, updated: 1, retired: 0 });
+    expect(row('capivara.base').availability).toBe('NEST');
+    expect(row('morcego.event.bruxa').availabilityOverride).toBe('RETIRED');
+
     // Idempotent: nothing left to write.
     const before = { ...writes };
     expect(await svc.sync()).toEqual({ inserted: 0, updated: 0, retired: 0 });
     expect(writes).toEqual(before);
+  });
+
+  it('tolerates a row inserted concurrently between read and insert (skipDuplicates)', async () => {
+    const { prisma, rows } = makePrisma();
+    const findMany = prisma.petCatalogEntry.findMany;
+    prisma.petCatalogEntry.findMany = async () => {
+      const snapshot = await findMany();
+      // Another instance inserts one entry after our read.
+      const e = PET_CATALOG[0];
+      rows.set(e.key, {
+        key: e.key,
+        no: e.no,
+        rarity: e.rarity,
+        availability: e.availability,
+        family: e.family,
+        eventKey: e.event ?? null,
+        codexOrder: e.no,
+        availabilityOverride: null,
+        codexOrderOverride: null,
+      });
+      return snapshot;
+    };
+    const svc = new PetCatalogSyncService(prisma as never);
+    await expect(svc.sync()).resolves.toEqual({
+      inserted: 199,
+      updated: 0,
+      retired: 0,
+    });
+    expect(rows.size).toBe(200);
   });
 });

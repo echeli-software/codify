@@ -147,6 +147,42 @@ describe('pet config', () => {
       validateConfigValue('pets.stageXp', { teen: 2000, adult: 500 }),
     ).not.toBeNull();
   });
+
+  it('rejects LEGENDARY in invite odds and RARE+ in starter odds', () => {
+    expect(
+      validateConfigValue('pets.odds.invite', {
+        COMMON: 0.6,
+        UNCOMMON: 0.28,
+        RARE: 0.07,
+        LEGENDARY: 0.05,
+      }),
+    ).toMatch(/LEGENDARY/);
+    expect(
+      validateConfigValue('pets.odds.starter', {
+        COMMON: 0.7,
+        UNCOMMON: 0.25,
+        RARE: 0.05,
+        LEGENDARY: 0,
+      }),
+    ).toMatch(/RARE/);
+    expect(
+      validateConfigValue('pets.odds.starter', {
+        COMMON: 0.7,
+        UNCOMMON: 0.25,
+        RARE: 0,
+        LEGENDARY: 0.05,
+      }),
+    ).toMatch(/LEGENDARY/);
+    // LEGENDARY stays allowed in treat odds.
+    expect(
+      validateConfigValue('pets.odds.treat', {
+        COMMON: 0.35,
+        UNCOMMON: 0.4,
+        RARE: 0.2,
+        LEGENDARY: 0.05,
+      }),
+    ).toBeNull();
+  });
 });
 
 describe('GamificationConfigService', () => {

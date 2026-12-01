@@ -1,0 +1,196 @@
+import { Injectable, inject } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { firstValueFrom } from 'rxjs';
+import type {
+  PetArtDef,
+  PetAvailability,
+  PetEventKey,
+  PetFamily,
+  PetLocale,
+  PetOdds,
+  PetRarity,
+} from '@codify/domain';
+import { API_CLIENT_CONFIG } from './api-config.js';
+import { withIdempotency } from './idempotency.js';
+
+export type PetSource = 'STARTER_NEST' | 'NEST' | 'EVENT' | 'ADMIN_GRANT';
+export type PetStage = 'baby' | 'teen' | 'adult';
+export type PetMood = 'happy' | 'sleepy';
+export type NestKind = 'starter' | 'invite' | 'treat';
+export type PetNames = Record<PetLocale, string>;
+
+export interface PetView {
+  key: string;
+  nickname: string | null;
+  source: PetSource;
+  adoptedAt: string;
+  stage: PetStage;
+  xp: number;
+  /** Catalog art, with the equipped accessory applied. */
+  art: PetArtDef;
+  rarity: PetRarity;
+  family: PetFamily;
+  names: PetNames;
+  accessoryItemId: string | null;
+}
+
+export interface NestCandidate {
+  key: string;
+  rarity: PetRarity;
+  names: PetNames;
+  art: PetArtDef;
+}
+
+export interface NestView {
+  id: string;
+  kind: NestKind;
+  /** Always revealed (no closed-box visuals). */
+  candidates: NestCandidate[];
+  rerollUsed: boolean;
+  /** Odds are always shown to the student. */
+  odds: PetOdds;
+  pity: { count: number; threshold: number };
+}
+
+export interface PetWalletView {
+  invites: number;
+  treats: number;
+  maxInvites: number;
+  maxTreats: number;
+}
+
+export interface PetsOverview {
+  active: PetView | null;
+  owned: PetView[];
+  wallet: PetWalletView;
+  codex: {
+    total: number;
+    owned: number;
+    families: { family: PetFamily; total: number; owned: number }[];
+  };
+  starter: { eligible: boolean; used: boolean };
+  openNest: NestView | null;
+  mood: PetMood;
+}
+
+export interface PetCatalogEntry {
+  key: string;
+  no: number;
+  rarity: PetRarity;
+  availability: PetAvailability;
+  family: PetFamily;
+  event?: PetEventKey;
+  /** Returned for unowned entries too; hiding them ("???") is a UI rule. */
+  names: PetNames;
+  /** Returned for every entry; the client renders silhouettes for unowned ones. */
+  art: PetArtDef;
+  codexOrder: number;
+  owned: boolean;
+}
+
+export interface PetCatalog {
+  version: number;
+  entries: PetCatalogEntry[];
+}
+
+/** `code` of a 4xx from the pets endpoints (ProblemDetails `code`). */
+export type PetsErrorCode =
+  | 'pets.nest_open'
+  | 'pets.no_invite'
+  | 'pets.no_treat'
+  | 'pets.collection_complete'
+  | 'pets.starter_used'
+  | 'pets.starter_ineligible'
+  | 'pets.no_open_nest'
+  | 'pets.reroll_used'
+  | 'pets.not_a_candidate'
+  | 'pets.already_owned'
+  | 'pets.not_owned';
+
+/**
+ * Typed client for Pets 2.0 (student). Nest actions, adoption, naming and
+ * the active pet are online-only.
+ */
+@Injectable({ providedIn: 'root' })
+export class PetsClient {
+  private readonly http = inject(HttpClient);
+  private readonly config = inject(API_CLIENT_CONFIG);
+  private get base() {
+    return `${this.config.baseUrl}/pets`;
+  }
+
+  overview(): Promise<PetsOverview> {
+    return firstValueFrom(this.http.get<PetsOverview>(this.base));
+  }
+
+  catalog(): Promise<PetCatalog> {
+    return firstValueFrom(this.http.get<PetCatalog>(`${this.base}/catalog`));
+  }
+
+  /** Spends an invite (and a treat with `useTreat`). */
+  openNest(opts: { useTreat?: boolean } = {}): Promise<NestView> {
+    return firstValueFrom(
+      this.http.post<NestView>(
+        `${this.base}/nests`,
+        opts.useTreat ? { useTreat: true } : {},
+        { context: withIdempotency() },
+      ),
+    );
+  }
+
+  /** The free starter nest (once, after the first completed lesson). */
+  openStarterNest(): Promise<NestView> {
+    return firstValueFrom(
+      this.http.post<NestView>(
+        `${this.base}/starter-nest`,
+        {},
+        { context: withIdempotency() },
+      ),
+    );
+  }
+
+  currentNest(): Promise<NestView | null> {
+    return firstValueFrom(
+      this.http.get<NestView | null>(`${this.base}/nests/current`),
+    );
+  }
+
+  /** One free reroll per nest. */
+  reroll(): Promise<NestView> {
+    return firstValueFrom(
+      this.http.post<NestView>(
+        `${this.base}/nests/current/reroll`,
+        {},
+        { context: withIdempotency() },
+      ),
+    );
+  }
+
+  adopt(key: string, nickname?: string | null): Promise<PetView> {
+    return firstValueFrom(
+      this.http.post<PetView>(
+        `${this.base}/nests/current/adopt`,
+        nickname ? { key, nickname } : { key },
+        { context: withIdempotency() },
+      ),
+    );
+  }
+
+  setActive(key: string): Promise<{ active: PetView }> {
+    return firstValueFrom(
+      this.http.put<{ active: PetView }>(
+        `${this.base}/${encodeURIComponent(key)}/active`,
+        {},
+      ),
+    );
+  }
+
+  /** Trimmed to 30 characters server-side; null or blank clears the name. */
+  rename(key: string, name: string | null): Promise<PetView> {
+    return firstValueFrom(
+      this.http.put<PetView>(`${this.base}/${encodeURIComponent(key)}/name`, {
+        name,
+      }),
+    );
+  }
+}

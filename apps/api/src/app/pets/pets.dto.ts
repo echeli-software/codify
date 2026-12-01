@@ -1,0 +1,129 @@
+import {
+  IsBoolean,
+  IsOptional,
+  IsString,
+  Length,
+  ValidateIf,
+} from 'class-validator';
+import type {
+  PetArtDef,
+  PetAvailability,
+  PetEventKey,
+  PetFamily,
+  PetLocale,
+  PetOdds,
+  PetRarity,
+} from '@codify/domain';
+
+// ─── Requests ────────────────────────────────────────────────────────────
+
+export class OpenNestDto {
+  /** Spend a treat too: invite + treat odds over NEST + TREAT_ONLY entries. */
+  @IsOptional()
+  @IsBoolean()
+  useTreat?: boolean;
+}
+
+export class AdoptPetDto {
+  @IsString()
+  @Length(1, 120)
+  key!: string;
+
+  /** Trimmed to 30 characters; blank means no nickname. */
+  @IsOptional()
+  @ValidateIf((_o, v) => v !== null)
+  @IsString()
+  @Length(0, 200)
+  nickname?: string | null;
+}
+
+export class NamePetDto {
+  /** Trimmed to 30 characters (whitespace collapsed); null or blank clears. */
+  @ValidateIf((_o, v) => v !== null)
+  @IsString()
+  @Length(0, 200)
+  name!: string | null;
+}
+
+// ─── Responses ───────────────────────────────────────────────────────────
+
+export type PetSourceView = 'STARTER_NEST' | 'NEST' | 'EVENT' | 'ADMIN_GRANT';
+export type PetStage = 'baby' | 'teen' | 'adult';
+export type PetMood = 'happy' | 'sleepy';
+export type NestKind = 'starter' | 'invite' | 'treat';
+export type PetNames = Record<PetLocale, string>;
+
+export interface PetView {
+  key: string;
+  nickname: string | null;
+  source: PetSourceView;
+  adoptedAt: string;
+  stage: PetStage;
+  xp: number;
+  art: PetArtDef;
+  rarity: PetRarity;
+  family: PetFamily;
+  names: PetNames;
+  accessoryItemId: string | null;
+}
+
+export interface NestCandidateView {
+  key: string;
+  rarity: PetRarity;
+  names: PetNames;
+  art: PetArtDef;
+}
+
+export interface NestView {
+  id: string;
+  kind: NestKind;
+  candidates: NestCandidateView[];
+  rerollUsed: boolean;
+  odds: PetOdds;
+  pity: { count: number; threshold: number };
+}
+
+export interface PetWalletView {
+  invites: number;
+  treats: number;
+  maxInvites: number;
+  maxTreats: number;
+}
+
+export interface PetsOverview {
+  active: PetView | null;
+  owned: PetView[];
+  wallet: PetWalletView;
+  codex: {
+    total: number;
+    owned: number;
+    families: { family: PetFamily; total: number; owned: number }[];
+  };
+  starter: { eligible: boolean; used: boolean };
+  openNest: NestView | null;
+  mood: PetMood;
+}
+
+export interface PetCatalogEntryView {
+  key: string;
+  no: number;
+  rarity: PetRarity;
+  /** Effective availability (admin override wins). */
+  availability: PetAvailability;
+  family: PetFamily;
+  event?: PetEventKey;
+  names: PetNames;
+  art: PetArtDef;
+  /** Effective codex order (admin override wins). */
+  codexOrder: number;
+  owned: boolean;
+}
+
+export interface PetCatalogResponse {
+  version: number;
+  entries: PetCatalogEntryView[];
+}
+
+export interface SetActivePetResponse {
+  active: PetView;
+}

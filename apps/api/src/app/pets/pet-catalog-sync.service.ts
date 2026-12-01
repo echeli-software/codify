@@ -10,11 +10,12 @@ export interface PetCatalogSyncResult {
 
 /**
  * Mirrors the code catalog (@codify/domain PET_CATALOG) into
- * `PetCatalogEntry` at boot. Code owns rarity, family, eventKey and
- * codexOrder; admins own the `*Override` columns, which are never written
- * here. `no` and `availability` are set on insert only — except that keys
+ * `PetCatalogEntry` at boot. Code owns rarity, availability, family,
+ * eventKey and codexOrder; admins own the `*Override` columns, which are
+ * never written here and win at read time. `no` is set on insert only. Keys
  * no longer in code are marked RETIRED (rows are never deleted: users may
- * own them). Idempotent: a second run writes nothing.
+ * own them). Inserts skip duplicates, so two instances booting at once do
+ * not collide. Idempotent: a second run writes nothing.
  */
 @Injectable()
 export class PetCatalogSyncService implements OnModuleInit {
@@ -29,7 +30,10 @@ export class PetCatalogSyncService implements OnModuleInit {
         `Pet catalog v${PET_CATALOG_VERSION}: ${r.inserted} inserted, ${r.updated} updated, ${r.retired} retired`,
       );
     } catch (err) {
-      this.logger.error(`Pet catalog sync failed: ${(err as Error).message}`);
+      this.logger.error(
+        `Pet catalog sync failed: ${(err as Error).message}`,
+        (err as Error).stack,
+      );
     }
   }
 
@@ -53,12 +57,14 @@ export class PetCatalogSyncService implements OnModuleInit {
       if (!row) return [];
       const want = {
         rarity: e.rarity,
+        availability: e.availability,
         family: e.family,
         eventKey: e.event ?? null,
         codexOrder: e.no,
       };
       const drifted =
         row.rarity !== want.rarity ||
+        row.availability !== want.availability ||
         row.family !== want.family ||
         row.eventKey !== want.eventKey ||
         row.codexOrder !== want.codexOrder;
@@ -68,8 +74,9 @@ export class PetCatalogSyncService implements OnModuleInit {
       .filter((r) => !codeKeys.has(r.key) && r.availability !== 'RETIRED')
       .map((r) => r.key);
 
+    let inserted = 0;
     if (toInsert.length) {
-      await this.prisma.petCatalogEntry.createMany({
+      ({ count: inserted } = await this.prisma.petCatalogEntry.createMany({
         data: toInsert.map((e) => ({
           key: e.key,
           no: e.no,
@@ -79,7 +86,8 @@ export class PetCatalogSyncService implements OnModuleInit {
           eventKey: e.event ?? null,
           codexOrder: e.no,
         })),
-      });
+        skipDuplicates: true,
+      }));
     }
     if (toUpdate.length) {
       await this.prisma.$transaction(
@@ -98,7 +106,7 @@ export class PetCatalogSyncService implements OnModuleInit {
       });
     }
     return {
-      inserted: toInsert.length,
+      inserted,
       updated: toUpdate.length,
       retired: toRetire.length,
     };
