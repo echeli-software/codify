@@ -1,4 +1,4 @@
-@use 'pkg:@codify/ui-tokens' as cdf;
+@use '../../../../../ui-tokens/src/scss/index' as cdf;
 
 :host {
   display: inline-flex;

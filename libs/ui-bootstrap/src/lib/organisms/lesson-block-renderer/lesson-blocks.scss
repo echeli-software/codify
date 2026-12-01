@@ -2,7 +2,7 @@
 // (headings, lists, code, callouts, tables, kbd, mark) is shared with the
 // editor through the global `lesson-prose.scss`.
 
-@use 'pkg:@codify/ui-tokens' as cdf;
+@use '../../../../../ui-tokens/src/scss/index' as cdf;
 
 // ─── Quiz ──────────────────────────────────────────────────────────────────
 .cdf-quiz {
