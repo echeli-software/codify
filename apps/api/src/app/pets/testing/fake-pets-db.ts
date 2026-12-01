@@ -21,6 +21,7 @@ export interface FakeCatalogRow {
   codexOrder: number;
   availabilityOverride: string | null;
   codexOrderOverride: number | null;
+  releasedAt: Date;
 }
 
 export interface FakeWallet {
@@ -116,6 +117,7 @@ export function catalogRowsFromCode(): FakeCatalogRow[] {
     codexOrder: e.no,
     availabilityOverride: null,
     codexOrderOverride: null,
+    releasedAt: new Date('2026-11-01T00:00:00Z'),
   }));
 }
 

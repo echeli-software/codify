@@ -117,6 +117,8 @@ export interface PetsOverview {
   starter: { eligible: boolean; used: boolean };
   openNest: NestView | null;
   mood: PetMood;
+  /** `pets.stageXp`: pet XP where the teen and adult stages start. */
+  stageXp: { teen: number; adult: number };
 }
 
 export interface PetCatalogEntryView {
@@ -131,6 +133,8 @@ export interface PetCatalogEntryView {
   art: PetArtDef;
   /** Effective codex order (admin override wins). */
   codexOrder: number;
+  /** When the entry shipped, ISO (the codex "Novo" badge). */
+  releasedAt: string;
   owned: boolean;
 }
 

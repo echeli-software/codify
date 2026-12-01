@@ -211,6 +211,7 @@ describe('PetsService', () => {
       (e) => e.key !== retiredOwned && e.key !== 'capivara.base',
     )[0].key;
     row(retiredUnowned).availabilityOverride = 'RETIRED';
+    row('capivara.base').releasedAt = new Date('2026-11-28T12:00:00Z');
 
     const c = await svc.catalog('u1');
     expect(c.version).toBe(PET_CATALOG_VERSION);
@@ -230,6 +231,15 @@ describe('PetsService', () => {
       owned: true,
       art: petEntry('capivara.base')?.art,
       names: petEntry('capivara.base')?.names,
+      // The codex "Novo" badge reads the release date.
+      releasedAt: '2026-11-28T12:00:00.000Z',
     });
+  });
+
+  it('overview carries the stage thresholds for the XP bar', async () => {
+    const { svc } = setup({
+      config: { 'pets.stageXp': { teen: 10, adult: 20 } },
+    });
+    expect((await svc.overview('u1')).stageXp).toEqual({ teen: 10, adult: 20 });
   });
 });

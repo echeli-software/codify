@@ -108,6 +108,12 @@ export const NAV: readonly NavEntry[] = [
     primary: false,
   },
   {
+    path: 'pets',
+    labelKey: 'studentPlatform.nav.pets',
+    icon: 'paw',
+    primary: false,
+  },
+  {
     path: 'profile',
     labelKey: 'studentPlatform.nav.profile',
     icon: 'person',

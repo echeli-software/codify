@@ -1340,6 +1340,56 @@
       "askUpdate": "Your device is set to {device}, but your account uses {current}. Update your time zone?",
       "saved": "Time zone set to {zone}.",
       "savedOffline": "Time zone set to {zone} — it will sync when you’re online."
+    },
+    "pets": {
+      "title": "Pets",
+      "tabsLabel": "Pet sections",
+      "tabs": {
+        "mine": "My pets",
+        "codex": "Códex",
+        "nest": "Nest"
+      },
+      "offline": "You're offline — your collection is shown as last saved. Naming and choosing a pet need a connection.",
+      "onlineOnly": "Needs a connection",
+      "loadError": "Couldn't load your pets",
+      "rename": "Rename",
+      "nickname": "Nickname",
+      "save": "Save",
+      "cancel": "Cancel",
+      "stage": {
+        "baby": "Baby",
+        "teen": "Young",
+        "adult": "Adult"
+      },
+      "growthLabel": "Growth to the next stage",
+      "toNext": "{xp} XP to {stage}",
+      "fullyGrown": "Fully grown!",
+      "collection": "{count, plural, one {My pet (#)} other {My pets (#)}}",
+      "use": "Use this one",
+      "active": "Active",
+      "emptyTitle": "No pets yet",
+      "emptyBody": "Open a nest to adopt your first pet.",
+      "goToNest": "Go to the nest",
+      "nestSoon": "Nests are coming soon.",
+      "event": "Event",
+      "hint": {
+        "nest": "appears in nests",
+        "treat": "treat only ✨",
+        "event": "event: {name}",
+        "eventAny": "event",
+        "color": "color variant"
+      },
+      "codex": {
+        "count": "{owned} / {total} discovered",
+        "families": "Families",
+        "allFamilies": "All families",
+        "badgeGoal": "Complete the family to earn a badge",
+        "badgeEarned": "Family badge earned",
+        "rarity": "Rarity",
+        "allRarities": "All",
+        "shown": "{count, plural, one {Showing # pet} other {Showing # pets}}",
+        "new": "New"
+      }
     }
   }
 }

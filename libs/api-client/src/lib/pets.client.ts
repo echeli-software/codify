@@ -106,6 +106,8 @@ export interface PetsOverview {
   starter: { eligible: boolean; used: boolean };
   openNest: NestView | null;
   mood: PetMood;
+  /** Pet XP where the teen and adult stages start (the XP bar). */
+  stageXp: { teen: number; adult: number };
 }
 
 export interface PetCatalogEntry {
@@ -120,6 +122,8 @@ export interface PetCatalogEntry {
   /** Returned for every entry; the client renders silhouettes for unowned ones. */
   art: PetArtDef;
   codexOrder: number;
+  /** When the entry shipped, ISO (the codex "Novo" badge). */
+  releasedAt: string;
   owned: boolean;
 }
 

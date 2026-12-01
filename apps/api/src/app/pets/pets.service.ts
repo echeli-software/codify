@@ -95,6 +95,7 @@ export class PetsService {
       },
       openNest,
       mood,
+      stageXp,
     };
   }
 
@@ -127,6 +128,7 @@ export class PetsService {
         names: def.names,
         art: def.art,
         codexOrder: r.codexOrderOverride ?? r.codexOrder,
+        releasedAt: r.releasedAt.toISOString(),
         owned: owned.has(r.key),
       });
     }

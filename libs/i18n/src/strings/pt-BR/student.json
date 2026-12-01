@@ -1340,6 +1340,56 @@
       "askUpdate": "Seu dispositivo está em {device}, mas sua conta usa {current}. Atualizar o fuso horário?",
       "saved": "Fuso horário definido: {zone}.",
       "savedOffline": "Fuso horário definido: {zone} — vai sincronizar quando você estiver online."
+    },
+    "pets": {
+      "title": "Pets",
+      "tabsLabel": "Seções de pets",
+      "tabs": {
+        "mine": "Meus pets",
+        "codex": "Códex",
+        "nest": "Ninho"
+      },
+      "offline": "Você está offline — sua coleção aparece como foi salva por último. Dar nome e escolher um pet precisam de conexão.",
+      "onlineOnly": "Precisa de conexão",
+      "loadError": "Não foi possível carregar seus pets",
+      "rename": "Renomear",
+      "nickname": "Apelido",
+      "save": "Salvar",
+      "cancel": "Cancelar",
+      "stage": {
+        "baby": "Filhote",
+        "teen": "Jovem",
+        "adult": "Adulto"
+      },
+      "growthLabel": "Crescimento até a próxima fase",
+      "toNext": "{xp} XP para {stage}",
+      "fullyGrown": "Já está adulto!",
+      "collection": "{count, plural, one {Meu pet (#)} other {Meus pets (#)}}",
+      "use": "Usar este",
+      "active": "Ativo",
+      "emptyTitle": "Nenhum pet ainda",
+      "emptyBody": "Abra um ninho para adotar seu primeiro pet.",
+      "goToNest": "Ir para o ninho",
+      "nestSoon": "Os ninhos chegam em breve.",
+      "event": "Evento",
+      "hint": {
+        "nest": "aparece em ninhos",
+        "treat": "só com petisco ✨",
+        "event": "evento: {name}",
+        "eventAny": "evento",
+        "color": "variação de cor"
+      },
+      "codex": {
+        "count": "{owned} / {total} descobertos",
+        "families": "Famílias",
+        "allFamilies": "Todas as famílias",
+        "badgeGoal": "Complete a família para ganhar uma insígnia",
+        "badgeEarned": "Insígnia da família conquistada",
+        "rarity": "Raridade",
+        "allRarities": "Todas",
+        "shown": "{count, plural, one {Mostrando # pet} other {Mostrando # pets}}",
+        "new": "Novo"
+      }
     }
   }
 }
