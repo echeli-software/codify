@@ -12,7 +12,6 @@ import type {
   UserRole,
 } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service.js';
-import { loadEquippedPet, petNameAlias } from '../items/pet-names.js';
 import { ageGroup, birthDateKey } from '@codify/domain';
 import {
   AGE_SELECT,
@@ -43,7 +42,6 @@ const ME_FIELDS = {
   createdAt: true,
   totalXp: true,
   coins: true,
-  petName: true,
   activityFeedOptIn: true,
   theme: true,
   onboardingGoal: true,
@@ -64,11 +62,14 @@ export class UsersService {
       select: ME_FIELDS,
     });
     if (!user) throw new NotFoundException('User not found');
-    return this.withPetName(toMeResponse(user));
+    return toMeResponse(user);
   }
 
   async update(userId: string, patch: UpdateMeDto): Promise<MeResponse> {
-    const { onboarded, petName, ...fields } = patch;
+    // `petName` is still accepted from old clients but ignored: pet names
+    // live on PetInstance since Pets 2.0.
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    const { onboarded, petName: _legacyPetName, ...fields } = patch;
     // docs/14 "Minors": these opt-ins are for known adults only.
     if (fields.activityFeedOptIn || fields.marketingEmailOptIn) {
       const age = (await this.prisma.user.findUnique({
@@ -95,33 +96,12 @@ export class UsersService {
         data: { onboardedAt: new Date() },
       });
     }
-    // Legacy `petName` names the equipped pet (docs/08 §10); User.petName
-    // stays the starter pet's mirror, so it is written only for that pet
-    // (or when no pet is out).
-    let legacyPetName: { petName?: string | null } = {};
-    if (petName !== undefined) {
-      const name = cleanPetName(petName);
-      const pet = await loadEquippedPet(this.prisma, userId);
-      if (pet)
-        await this.prisma.userItem.update({
-          where: { userId_itemId: { userId, itemId: pet.itemId } },
-          data: { nickname: name },
-        });
-      if (!pet || pet.source === 'ONBOARDING')
-        legacyPetName = { petName: name };
-    }
     const user = await this.prisma.user.update({
       where: { id: userId },
-      data: { ...fields, ...legacyPetName },
+      data: fields,
       select: ME_FIELDS,
     });
-    return this.withPetName(toMeResponse(user));
-  }
-
-  /** `petName` = the equipped pet's name (see `petNameAlias`). */
-  private async withPetName(me: MeResponse): Promise<MeResponse> {
-    const pet = await loadEquippedPet(this.prisma, me.id);
-    return { ...me, petName: petNameAlias(pet, me.petName) };
+    return toMeResponse(user);
   }
 
   async listForAdmin(opts: {
@@ -236,7 +216,7 @@ export class UsersService {
     });
     if (!user) throw new NotFoundException('User not found');
     // Staff see the age group, never the date itself (docs/14 "Minors").
-    const detail = await this.withPetName(toMeResponse(user));
+    const detail = toMeResponse(user);
     delete detail.birthDate;
     return detail;
   }
@@ -272,7 +252,7 @@ function toMeResponse(u: Pick<User, keyof typeof ME_FIELDS>): MeResponse {
     createdAt: u.createdAt.toISOString(),
     totalXp: u.totalXp,
     coins: u.coins,
-    petName: u.petName ?? null,
+    petName: null,
     activityFeedOptIn: u.activityFeedOptIn,
     theme: (u.theme as MeResponse['theme']) ?? null,
     onboardingGoal: (u.onboardingGoal as MeResponse['onboardingGoal']) ?? null,
@@ -280,10 +260,4 @@ function toMeResponse(u: Pick<User, keyof typeof ME_FIELDS>): MeResponse {
     ageGroup: ageGroup(u),
     country: u.country ?? null,
   };
-}
-
-/** Collapsed whitespace, max 30 chars; blank → null. */
-function cleanPetName(name: string | null): string | null {
-  const v = (name ?? '').replace(/\s+/g, ' ').trim();
-  return v ? v.slice(0, 30) : null;
 }

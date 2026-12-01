@@ -30,8 +30,8 @@ export function nextDate(date: string): string {
 }
 
 /**
- * The Day-2 push copy (docs/10 §2: "[Pet name] is waiting."): the starter
- * pet's nickname, else the legacy `User.petName`, else "Your pet".
+ * The Day-2 push copy (docs/10 §2: "[Pet name] is waiting."): the pet's
+ * name, else "Your pet".
  */
 export function day2Copy(locale: string, petName: string | null) {
   const pt = locale.startsWith('pt');
@@ -87,13 +87,6 @@ export class Day2PetPushService {
         reminderMinute: true,
         quietHoursStart: true,
         quietHoursEnd: true,
-        petName: true,
-        // The starter pet's own name (docs/08 §10).
-        items: {
-          where: { source: 'ONBOARDING', item: { slot: 'PET' } },
-          select: { nickname: true },
-          take: 1,
-        },
       },
     });
     let candidates = 0;
@@ -125,8 +118,8 @@ export class Day2PetPushService {
       candidates += 1;
       const res = await this.notifications.notify(
         u.id,
-        ({ locale }) =>
-          day2Copy(locale, u.items[0]?.nickname ?? u.petName ?? null),
+        // The legacy pet names are gone; Pets 2.0 names the active pet.
+        ({ locale }) => day2Copy(locale, null),
         { now, respectQuietHours: true },
       );
       if (res.push.status === 'sent') sent += 1;

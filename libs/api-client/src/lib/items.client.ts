@@ -5,7 +5,7 @@ import { API_CLIENT_CONFIG } from './api-config.js';
 import { withIdempotency } from './idempotency.js';
 
 export type ItemSlot =
-  | 'PET'
+  | 'PET_ACCESSORY'
   | 'BACKGROUND'
   | 'TOP'
   | 'HELD'
@@ -71,7 +71,7 @@ export interface EquippedRef {
    * null for inline `emoji:` / `color:` tokens. Optional for older APIs.
    */
   spriteUrl?: string | null;
-  /** The pet's name (PET slot only, docs/08 §10). Optional for older APIs. */
+  /** Legacy pet name; never set since Pets 2.0. Optional for older APIs. */
   nickname?: string | null;
 }
 
@@ -80,7 +80,7 @@ export interface AvatarResponse {
   equipped: Partial<Record<ItemSlot, EquippedRef>>;
   /** A queued (clientTimestamp) write lost to a newer change — nothing changed (docs/16 §8). */
   stale?: boolean;
-  /** The equipped pet's name (alias of `equipped.PET.nickname`). Optional for older APIs. */
+  /** Legacy, always null since Pets 2.0. Optional for older APIs. */
   petName?: string | null;
 }
 

@@ -29,7 +29,7 @@ import {
 } from './avatar-reaction.service.js';
 
 export type AvatarSlot =
-  | 'PET'
+  | 'PET_ACCESSORY'
   | 'BACKGROUND'
   | 'TOP'
   | 'HAT'
@@ -112,7 +112,7 @@ function prefersReducedMotion(): boolean {
  * `safeImageUrl`. The SVG is memoised on the config + equipped art, so
  * change detection never re-renders an unchanged avatar.
  *
- * The PET is drawn beside the composite (emoji or image). An item image
+ * (The Pets 2.0 pet beside the avatar comes with `cdf-pet`.) An item image
  * that fails to load is dropped (the composite re-renders without it).
  * `animate` adds a 2px idle bob; `reaction` (or, while it is `'none'`, the
  * app-wide `AvatarReactionService`) plays a cheer hop or a wave tilt. No
@@ -149,22 +149,6 @@ function prefersReducedMotion(): boolean {
       (keydown.space)="onKeySpace($event)"
     >
       <div class="avatar__art" aria-hidden="true" [innerHTML]="svg()"></div>
-
-      @if (pet(); as p) {
-        <span
-          class="avatar__pet"
-          data-slot="PET"
-          aria-hidden="true"
-          [style.filter]="p.glow"
-          [style.font-size.px]="size() * 0.22"
-        >
-          @if (p.url) {
-            <img [src]="p.url" alt="" />
-          } @else {
-            {{ p.glyph }}
-          }
-        </span>
-      }
 
       @if (showLevelRing() && level() !== null) {
         <span class="avatar__level">{{ level() }}</span>
@@ -258,22 +242,6 @@ function prefersReducedMotion(): boolean {
       }
       :host-context(.cdf-reduced-motion) .avatar {
         animation: none !important;
-      }
-      .avatar__pet {
-        position: absolute;
-        left: 2%;
-        bottom: 2%;
-        width: 28%;
-        height: 28%;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        pointer-events: none;
-      }
-      .avatar__pet img {
-        width: 100%;
-        height: 100%;
-        object-fit: contain;
       }
       .avatar__level {
         position: absolute;
@@ -424,7 +392,7 @@ export class AvatarRenderer {
     return url && !this.failedUrls().has(url) ? url : null;
   }
 
-  /** Equipped items as `renderAvatarSvg` input (no PET: drawn beside). */
+  /** Equipped items as `renderAvatarSvg` input. */
   private readonly art = computed<AvatarEquippedArt>(() => {
     const eq = this.equipped() ?? {};
     const out: AvatarEquippedArt = {};
@@ -468,24 +436,6 @@ export class AvatarRenderer {
         seedFallback: this.seed(),
       }),
     );
-  });
-
-  /** The pet beside the avatar: its image, else its emoji (or a paw). */
-  protected readonly pet = computed(() => {
-    const s = this.equipped()?.['PET'];
-    if (!s) return null;
-    const url = this.imageUrlOf(s);
-    const token = s.spriteAssetId ?? '';
-    const glyph = token.startsWith('emoji:') ? token.slice(6) : '🐾';
-    const glowColor =
-      s.rarity && Object.hasOwn(RARITY_GLOW, s.rarity)
-        ? RARITY_GLOW[s.rarity]
-        : null;
-    return {
-      url,
-      glyph,
-      glow: glowColor ? `drop-shadow(0 0 3px ${glowColor})` : null,
-    };
   });
 
   private readonly frameColor = computed(() => {

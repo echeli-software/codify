@@ -250,7 +250,13 @@
       "EXERCISE": "Exercise",
       "AI_PROMPT": "AI prompt",
       "SCENARIO": "Scenario",
-      "CAPSTONE": "Capstone"
+      "CAPSTONE": "Capstone",
+      "COMMON": "Common",
+      "UNCOMMON": "Uncommon",
+      "RARE": "Rare",
+      "LEGENDARY": "Legendary",
+      "teen": "Teen",
+      "adult": "Adult"
     },
     "courses": {
       "title": "Courses",
@@ -725,7 +731,7 @@
       "deleted": "Item “{name}” deleted.",
       "deleteMessage": "The item disappears from the shop. Students who own it keep it.",
       "slots": {
-        "PET": "Pet",
+        "PET_ACCESSORY": "Pet accessory",
         "BACKGROUND": "Background",
         "TOP": "Top",
         "HAT": "Hat",
@@ -825,7 +831,15 @@
         "league_zones": "League zone sizes",
         "boost_surprise": "Surprise XP boosts",
         "billing_firstPaymentBonusCoins": "First payment bonus (coins)",
-        "billing_refundWindowDays": "Refund window (days)"
+        "billing_refundWindowDays": "Refund window (days)",
+        "pets_odds_invite": "Pet nest odds (invite)",
+        "pets_odds_treat": "Pet nest odds (invite + treat)",
+        "pets_odds_starter": "Starter nest odds",
+        "pets_pityThreshold": "Nests before a guaranteed rare pet",
+        "pets_maxInvites": "Most pet invites held",
+        "pets_maxTreats": "Most pet treats held",
+        "pets_xpShare": "Share of lesson XP the active pet earns",
+        "pets_stageXp": "Pet XP per growth stage"
       },
       "rewardFields": {
         "xp": "XP",

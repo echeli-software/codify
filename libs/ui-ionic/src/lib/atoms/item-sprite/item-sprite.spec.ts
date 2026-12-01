@@ -120,7 +120,7 @@ describe('AvatarRenderer + SPRITE_URL_RESOLVER', () => {
         spriteAssetId: '01960000-0000-7000-8000-000000000001',
         spriteUrl: 'https://cdn.test/hat.png',
       },
-      HELD: { spriteAssetId: 'emoji:☕' }, // emoji: is PET/EMOTE only → skipped
+      HELD: { spriteAssetId: 'emoji:☕' }, // emoji: is EMOTE only → skipped
     });
     fixture.detectChanges();
     const imgs = Array.from(

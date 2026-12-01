@@ -89,10 +89,10 @@ export const SAMPLE_ITEMS: ShopItem[] = [
   },
   {
     id: 'i9',
-    name: 'Robo pup',
-    slot: 'PET',
+    name: 'Party time',
+    slot: 'EMOTE',
     rarity: 'EPIC',
-    spriteAssetId: 'emoji:🐶',
+    spriteAssetId: 'emoji:🎉',
     costCoins: 900,
     requiredLevel: 15,
   },

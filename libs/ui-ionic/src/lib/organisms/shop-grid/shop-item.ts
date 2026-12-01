@@ -20,7 +20,7 @@ export const SLOT_ORDER: readonly AvatarSlot[] = [
   'BACK',
   'ACCESSORY',
   'EMOTE',
-  'PET',
+  'PET_ACCESSORY',
   'BACKGROUND',
   'FRAME',
 ];

@@ -38,12 +38,13 @@ const DEFAULT_TZ = 'America/Sao_Paulo';
  * Exclusive cosmetics for the long streak milestones (docs/10 §1 "Streak
  * milestones at 30/100/365 days → exclusive cosmetics + flair"). Seeded by
  * the `gamification_defaults` migration as inactive items (never sold);
- * granted as UserItem source PROMO (a gift, not a purchase).
+ * granted as UserItem source PROMO (a gift, not a purchase). The 365-day
+ * phoenix PET item was removed by Pets 2.0 (that milestone grants a pet
+ * treat instead).
  */
 export const STREAK_MILESTONE_ITEMS: Record<number, string> = {
   30: 'streak-30-flame-frame',
   100: 'streak-100-blaze-hat',
-  365: 'streak-365-phoenix-pet',
 };
 
 /**

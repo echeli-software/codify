@@ -104,10 +104,7 @@ export class UpdateMeDto {
   @IsBoolean()
   onboarded?: boolean;
 
-  /**
-   * Names the equipped pet (docs/08 §10); null or "" clears it. Legacy —
-   * new clients use PUT /avatar/pets/:itemId/name.
-   */
+  /** Legacy, ignored since Pets 2.0 (pet names live on PetInstance). */
   @IsOptional()
   @ValidateIf((_o, v) => v !== null)
   @IsString()
@@ -152,10 +149,7 @@ export interface MeResponse {
   /** Running gamification totals; cached on the student client. */
   totalXp: number;
   coins: number;
-  /**
-   * The equipped pet's name (docs/08 §10; `UserItem.nickname`, falling back
-   * to the legacy `User.petName`). Each pet's own name: GET /inventory.
-   */
+  /** Legacy, always null since Pets 2.0. */
   petName: string | null;
   /** Friends may see this user's learning activity (docs/10 §5). */
   activityFeedOptIn: boolean;

@@ -17,7 +17,7 @@ import {
 } from 'class-validator';
 
 export const ITEM_SLOTS = [
-  'PET',
+  'PET_ACCESSORY',
   'BACKGROUND',
   'TOP',
   'HELD',
@@ -295,18 +295,13 @@ export interface EquippedRef {
   spriteAssetId: string;
   /** Resolved image URL for an uploaded sprite; null for `emoji:`/`color:` tokens. */
   spriteUrl: string | null;
-  /** The user's name for this pet (PET slot only; docs/08 §10). */
-  nickname?: string | null;
 }
 
 export interface AvatarResponse {
   /** The full AvatarConfig (stored values, defaults for missing ones). */
   config: Record<string, unknown> | null;
   equipped: Partial<Record<(typeof ITEM_SLOTS)[number], EquippedRef>>;
-  /**
-   * The equipped pet's name (alias of `equipped.PET.nickname`, falling back
-   * to the legacy `User.petName`; see `petNameAlias`). Kept for old clients.
-   */
+  /** Legacy, always null since Pets 2.0 (removed with the old pet UI). */
   petName?: string | null;
   /** A `clientTimestamp` write lost to a newer change (LWW); nothing changed. */
   stale?: boolean;

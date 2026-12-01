@@ -250,7 +250,13 @@
       "EXERCISE": "Exercício",
       "AI_PROMPT": "Prompt de IA",
       "SCENARIO": "Cenário",
-      "CAPSTONE": "Projeto final"
+      "CAPSTONE": "Projeto final",
+      "COMMON": "Comum",
+      "UNCOMMON": "Incomum",
+      "RARE": "Raro",
+      "LEGENDARY": "Lendário",
+      "teen": "Jovem",
+      "adult": "Adulto"
     },
     "courses": {
       "title": "Cursos",
@@ -725,7 +731,7 @@
       "deleted": "Item “{name}” excluído.",
       "deleteMessage": "O item some da loja. Quem já tem continua com ele.",
       "slots": {
-        "PET": "Pet",
+        "PET_ACCESSORY": "Acessório de pet",
         "BACKGROUND": "Fundo",
         "TOP": "Parte de cima",
         "HAT": "Chapéu",
@@ -825,7 +831,15 @@
         "league_zones": "Tamanho das zonas da liga",
         "boost_surprise": "Turbos surpresa de XP",
         "billing_firstPaymentBonusCoins": "Bônus do primeiro pagamento (moedas)",
-        "billing_refundWindowDays": "Janela de reembolso (dias)"
+        "billing_refundWindowDays": "Janela de reembolso (dias)",
+        "pets_odds_invite": "Chances do ninho de pet (convite)",
+        "pets_odds_treat": "Chances do ninho de pet (convite + petisco)",
+        "pets_odds_starter": "Chances do ninho inicial",
+        "pets_pityThreshold": "Ninhos até um pet raro garantido",
+        "pets_maxInvites": "Máximo de convites de pet guardados",
+        "pets_maxTreats": "Máximo de petiscos guardados",
+        "pets_xpShare": "Parte do XP da lição que o pet ativo ganha",
+        "pets_stageXp": "XP do pet por fase de crescimento"
       },
       "rewardFields": {
         "xp": "XP",

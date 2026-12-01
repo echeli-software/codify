@@ -58,7 +58,7 @@ import type { HasUnsavedChanges } from '../core/unsaved-changes';
 import { DropWizard } from './drop-wizard.component';
 
 const SLOTS: readonly ItemSlot[] = [
-  'PET',
+  'PET_ACCESSORY',
   'BACKGROUND',
   'TOP',
   'HELD',
@@ -115,7 +115,7 @@ export function partGroupsForSlot(
 export function spriteModesForSlot(slot: ItemSlot): SpriteMode[] {
   const modes: SpriteMode[] = ['asset'];
   if (partGroupsForSlot(slot).length) modes.push('part');
-  if (slot === 'PET' || slot === 'EMOTE') modes.push('emoji');
+  if (slot === 'EMOTE') modes.push('emoji');
   if (slot === 'BACKGROUND' || slot === 'FRAME') modes.push('color');
   return modes;
 }

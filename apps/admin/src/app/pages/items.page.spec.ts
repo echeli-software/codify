@@ -21,7 +21,7 @@ describe('items page part sprites', () => {
     expect(keys).toContain('hat.wizard');
     expect(keys.every((k) => k.startsWith('hat.'))).toBe(true);
     expect(groups.map((g) => g.collection)).toContain('medieval');
-    expect(partGroupsForSlot('PET')).toEqual([]);
+    expect(partGroupsForSlot('PET_ACCESSORY')).toEqual([]);
   });
 
   it('switching slot clears an incompatible part key', () => {
@@ -57,7 +57,7 @@ describe('items page part sprites', () => {
 
   it('offers emoji/color only where valid and round-trips part refs', () => {
     expect(spriteModesForSlot('HAT')).toEqual(['asset', 'part']);
-    expect(spriteModesForSlot('PET')).toEqual(['asset', 'emoji']);
+    expect(spriteModesForSlot('PET_ACCESSORY')).toEqual(['asset']);
     expect(spriteModesForSlot('FRAME')).toEqual(['asset', 'color']);
     const p = parseSpriteRef('part:hat.wizard');
     expect(p).toMatchObject({ mode: 'part', part: 'hat.wizard' });

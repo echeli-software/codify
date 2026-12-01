@@ -84,6 +84,71 @@ describe('validateConfigValue', () => {
   });
 });
 
+describe('pet config', () => {
+  it('config defaults expose pet odds summing to 1', () => {
+    for (const k of [
+      'pets.odds.invite',
+      'pets.odds.treat',
+      'pets.odds.starter',
+    ] as const) {
+      const o = GAMIFICATION_CONFIG_DEFAULTS[k];
+      const sum = o.COMMON + o.UNCOMMON + o.RARE + o.LEGENDARY;
+      expect(sum).toBeCloseTo(1, 10);
+    }
+    expect(GAMIFICATION_CONFIG_DEFAULTS['pets.odds.invite']).toEqual({
+      COMMON: 0.65,
+      UNCOMMON: 0.28,
+      RARE: 0.07,
+      LEGENDARY: 0,
+    });
+    expect(GAMIFICATION_CONFIG_DEFAULTS['pets.odds.treat']).toEqual({
+      COMMON: 0.35,
+      UNCOMMON: 0.4,
+      RARE: 0.2,
+      LEGENDARY: 0.05,
+    });
+    expect(GAMIFICATION_CONFIG_DEFAULTS['pets.odds.starter']).toEqual({
+      COMMON: 0.75,
+      UNCOMMON: 0.25,
+      RARE: 0,
+      LEGENDARY: 0,
+    });
+    expect(GAMIFICATION_CONFIG_DEFAULTS['pets.pityThreshold']).toBe(8);
+    expect(GAMIFICATION_CONFIG_DEFAULTS['pets.maxInvites']).toBe(3);
+    expect(GAMIFICATION_CONFIG_DEFAULTS['pets.maxTreats']).toBe(3);
+    expect(GAMIFICATION_CONFIG_DEFAULTS['pets.xpShare']).toBe(0.5);
+    expect(GAMIFICATION_CONFIG_DEFAULTS['pets.stageXp']).toEqual({
+      teen: 500,
+      adult: 2000,
+    });
+  });
+
+  it('rejects malformed pet values', () => {
+    expect(
+      validateConfigValue('pets.odds.invite', {
+        COMMON: 0.5,
+        UNCOMMON: 0.2,
+        RARE: 0.1,
+        LEGENDARY: 0,
+      }),
+    ).not.toBeNull();
+    expect(
+      validateConfigValue('pets.odds.treat', {
+        COMMON: 1.2,
+        UNCOMMON: -0.2,
+        RARE: 0,
+        LEGENDARY: 0,
+      }),
+    ).not.toBeNull();
+    expect(validateConfigValue('pets.pityThreshold', 0)).not.toBeNull();
+    expect(validateConfigValue('pets.maxInvites', 1.5)).not.toBeNull();
+    expect(validateConfigValue('pets.xpShare', 2)).not.toBeNull();
+    expect(
+      validateConfigValue('pets.stageXp', { teen: 2000, adult: 500 }),
+    ).not.toBeNull();
+  });
+});
+
 describe('GamificationConfigService', () => {
   it('falls back to the default when a row is missing or invalid', async () => {
     const { prisma } = makePrisma({ 'multiplier.cap': 'nonsense' });

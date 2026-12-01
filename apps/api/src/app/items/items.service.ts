@@ -46,7 +46,6 @@ import type {
   UpdateItemDto,
 } from './items.dto.js';
 import { ItemDropsService, renderDropCopy } from './item-drops.service.js';
-import { loadEquippedPet, petNameAlias } from './pet-names.js';
 import {
   isAssetSpriteRef,
   loadSpriteUrls,
@@ -63,7 +62,6 @@ const RARITY_ORDER: Record<string, number> = {
 };
 /** Slots "Random" shuffles by default (EMOTE is a one-shot, docs/08 §2). */
 const RANDOM_SLOTS: ItemSlot[] = [
-  'PET',
   'BACKGROUND',
   'TOP',
   'HELD',
@@ -515,16 +513,15 @@ export class ItemsService {
   }
 
   async getAvatar(userId: string): Promise<AvatarResponse> {
-    const [user, equipped, pet] = await Promise.all([
+    const [user, equipped] = await Promise.all([
       this.prisma.user.findUniqueOrThrow({
         where: { id: userId },
-        select: { avatarConfig: true, petName: true },
+        select: { avatarConfig: true },
       }),
       this.prisma.equippedItem.findMany({
         where: { userId },
         include: { item: true },
       }),
-      loadEquippedPet(this.prisma, userId),
     ]);
     const urls = await this.spriteUrls(equipped.map((e) => e.item));
     const map: AvatarResponse['equipped'] = {};
@@ -541,13 +538,11 @@ export class ItemsService {
       } satisfies EquippedRef;
     }
     await this.localizeEquipped(map);
-    const petName = petNameAlias(pet, user.petName);
-    if (map.PET) map.PET.nickname = petName;
     return {
       // The full AvatarConfig: stored values, defaults for missing ones.
       config: { ...normalizeAvatarConfig(user.avatarConfig, userId) },
       equipped: map,
-      petName,
+      petName: null,
     };
   }
 
@@ -934,7 +929,7 @@ export function dropCopy(
 
 /**
  * The sprite must suit the item's slot: a `part:` key of that slot, `emoji:`
- * only on PET/EMOTE, `color:` only on BACKGROUND/FRAME (uploads fit any).
+ * only on EMOTE, `color:` only on BACKGROUND/FRAME (uploads fit any).
  */
 function assertSpriteFitsSlot(spriteAssetId: string, slot: ItemSlot): void {
   if (!isValidSpriteForSlot(spriteAssetId, slot))

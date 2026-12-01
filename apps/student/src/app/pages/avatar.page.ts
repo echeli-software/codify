@@ -40,7 +40,6 @@ import {
   type AvatarResponse,
   type ItemSlot,
   type InventoryItem,
-  type PetNameResponse,
   type ShopItem,
 } from '@codify/api-client';
 import { MotionAndSoundService } from '@codify/gamification-engine';
@@ -56,7 +55,6 @@ import {
   toUiItem,
 } from './shared/avatar.js';
 import { OfflineSyncService } from '../offline/offline-sync.service.js';
-import { PetNames } from '../components/pet-names.component.js';
 
 /** Look changes are saved 3 s after the last tap (docs/08 §9). */
 const LOOK_AUTOSAVE_MS = 3000;
@@ -166,7 +164,6 @@ const LOOK_SECTIONS: readonly LookSection[] = [
     AvatarRenderer,
     Icon,
     Inventory,
-    PetNames,
     TranslatePipe,
   ],
   template: `
@@ -303,13 +300,6 @@ const LOOK_SECTIONS: readonly LookSection[] = [
               }
             </div>
           </section>
-
-          <cdf-pet-names
-            class="av__section"
-            [inventory]="inventory()"
-            [disabled]="!online()"
-            (renamed)="onPetRenamed($event)"
-          />
 
           <section aria-labelledby="av-inventory" class="av__section">
             <div class="av__head">
@@ -742,16 +732,6 @@ export class AvatarPage {
     } finally {
       this.lookSaving.set(false);
     }
-  }
-
-  /** A pet was (re)named: keep the avatar and the inventory row in step. */
-  protected onPetRenamed(res: PetNameResponse): void {
-    this.setAvatar(res.avatar);
-    this.inventory.update((list) =>
-      list.map((i) =>
-        i.item.id === res.itemId ? { ...i, nickname: res.nickname } : i,
-      ),
-    );
   }
 
   private async refreshInventory(): Promise<void> {

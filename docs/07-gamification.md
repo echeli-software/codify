@@ -406,10 +406,11 @@ retake: true`.
   a 15-minute 2x XP boost, at most 2 per rolling 7 days; never listed by
   `/multipliers*`. The breakdown lists each factor with `appliesTo`
   (`xp` / `coins` / `both`).
-- **Streak cosmetics**: reaching 30 / 100 / 365 days grants
-  `streak-30-flame-frame`, `streak-100-blaze-hat`, `streak-365-phoenix-pet`
-  (category `streak-rewards`, inactive = never sold) as `UserItem` source
-  `PROMO`; the milestone in the reward carries the item.
+- **Streak cosmetics**: reaching 30 / 100 days grants
+  `streak-30-flame-frame`, `streak-100-blaze-hat` (category
+  `streak-rewards`, inactive = never sold) as `UserItem` source `PROMO`;
+  the milestone in the reward carries the item. (The 365-day
+  `streak-365-phoenix-pet` was removed with the PET slot by Pets 2.0.)
 - **Badges** `where` filters: `scorePct` (numeric predicate; ai_prompt_pass,
   quiz_pass, exercise_pass) and `afterStreakLost: true` (any lesson event;
   counted at most once). Unknown filters / misuse are listed as validation

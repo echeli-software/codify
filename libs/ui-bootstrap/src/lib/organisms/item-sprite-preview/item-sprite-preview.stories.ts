@@ -47,13 +47,13 @@ export const ColorBackground: Story = {
     },
   },
 };
-export const Pet: Story = {
+export const Emote: Story = {
   args: {
     item: {
-      name: 'Robo pup',
-      slot: 'PET',
+      name: 'Party time',
+      slot: 'EMOTE',
       rarity: 'UNCOMMON',
-      spriteAssetId: 'emoji:🐶',
+      spriteAssetId: 'emoji:🎉',
     },
   },
 };

@@ -7,7 +7,6 @@ import {
 } from '@codify/ui-core';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { loadSpriteUrls, spriteUrlFor } from '../items/sprite-urls.js';
-import { loadEquippedPet, petNameAlias } from '../items/pet-names.js';
 import { ContentLocalizer } from '../translations/content-localizer.service.js';
 import { coursesCompleted } from './learner-stats.js';
 import { toStreakState } from '../gamification/gamification.service.js';
@@ -18,7 +17,7 @@ export interface PublicProfile {
   level: number;
   tier: string;
   totalXp: number;
-  /** The equipped pet's name (docs/08 §10; see `petNameAlias`). */
+  /** Legacy, always null since Pets 2.0. */
   petName: string | null;
   avatar: {
     config: Record<string, unknown> | null;
@@ -29,8 +28,6 @@ export interface PublicProfile {
         name: string;
         spriteAssetId: string;
         spriteUrl: string | null;
-        /** The pet's name (PET slot only). */
-        nickname?: string | null;
       }
     >;
   };
@@ -71,7 +68,6 @@ export class ProfileService {
         displayName: true,
         totalXp: true,
         avatarConfig: true,
-        petName: true,
         timezone: true,
         birthDate: true,
       },
@@ -88,7 +84,6 @@ export class ProfileService {
       friendsB,
       courses,
       itemsOwned,
-      pet,
     ] = await Promise.all([
       this.prisma.equippedItem.findMany({
         where: { userId },
@@ -107,7 +102,6 @@ export class ProfileService {
       this.prisma.userItem.count({
         where: { userId, item: { deletedAt: null } },
       }),
-      loadEquippedPet(this.prisma, userId),
     ]);
 
     const spriteUrls = await loadSpriteUrls(
@@ -147,9 +141,6 @@ export class ProfileService {
       if (ref && tr) ref.name = tr.text('ITEM', e.itemId, 'name', ref.name);
     }
 
-    const petName = petNameAlias(pet, user.petName);
-    if (equippedMap['PET']) equippedMap['PET'].nickname = petName;
-
     const level = levelFromXp(user.totalXp);
     const liveStreak = effectiveStreak(
       streak ? toStreakState(streak) : null,
@@ -161,7 +152,7 @@ export class ProfileService {
       level,
       tier: tierForLevel(level),
       totalXp: user.totalXp,
-      petName,
+      petName: null,
       avatar: {
         // Same user-id seed as GET /avatar; null keeps the initials fallback.
         config:

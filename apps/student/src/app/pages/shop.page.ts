@@ -53,7 +53,7 @@ const SLOT_FILTERS: (ItemSlot | null)[] = [
   'HELD',
   'BACK',
   'ACCESSORY',
-  'PET',
+  'PET_ACCESSORY',
   'BACKGROUND',
   'FRAME',
   'EMOTE',

@@ -22,10 +22,8 @@ import { PetNamesService } from './pet-names.service.js';
 import { validateClientTimestamp } from '../progress/progress.service.js';
 import {
   CreateItemCategoryDto,
-  ClaimStarterPetDto,
   CreateItemDto,
   EquipDto,
-  NamePetDto,
   RandomizeAvatarDto,
   PurchaseDto,
   SaveAvatarConfigDto,
@@ -150,36 +148,26 @@ export class ItemsController {
     });
   }
 
-  /** The onboarding starter pet: claimed / eligible (docs/10 §2). */
+  /** Legacy onboarding starter pet — never eligible since Pets 2.0. */
   @Roles('STUDENT')
   @Get('avatar/starter-pet')
-  starterPet(@CurrentUser() actor: ApiUser): Promise<StarterPetStatus> {
-    return this.starterPets.status(actor.userId);
+  starterPet(): Promise<StarterPetStatus> {
+    return this.starterPets.status();
   }
 
-  /** Open the starter-pet gift (idempotent) and optionally name it. */
+  /** Legacy starter-pet gift — 404 `starter_pet.unavailable` since Pets 2.0. */
   @Roles('STUDENT')
   @Post('avatar/starter-pet')
   @HttpCode(200)
-  claimStarterPet(
-    @CurrentUser() actor: ApiUser,
-    @Body() body: ClaimStarterPetDto,
-  ): Promise<ClaimStarterPetResponse> {
-    return this.starterPets.claim(actor.userId, { petName: body?.petName });
+  claimStarterPet(): Promise<ClaimStarterPetResponse> {
+    return this.starterPets.claim();
   }
 
-  /**
-   * Name an owned pet (docs/08 §10); null / "" clears the name. 404
-   * `pet.not_owned`, 400 `pet.not_a_pet`.
-   */
+  /** Legacy PET-item naming — 404 `pet.not_owned` since Pets 2.0. */
   @Roles('STUDENT')
   @Put('avatar/pets/:itemId/name')
-  namePet(
-    @CurrentUser() actor: ApiUser,
-    @Param('itemId') itemId: string,
-    @Body() body: NamePetDto,
-  ): Promise<PetNameResponse> {
-    return this.petNames.rename(actor.userId, itemId, body.name);
+  namePet(): Promise<PetNameResponse> {
+    return this.petNames.rename();
   }
 
   // ─── Admin ─────────────────────────────────────────────────────────────

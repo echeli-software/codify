@@ -109,7 +109,7 @@ export function partKeyOf(spriteAssetId: string): string | null {
 /**
  * Whether a sprite ref may be used by an item in `slot`:
  *   - `part:<key>` — the key exists and its slot matches;
- *   - `emoji:` — PET and EMOTE only;
+ *   - `emoji:` — EMOTE only;
  *   - `color:` — BACKGROUND and FRAME only;
  *   - anything else (uploaded asset id or URL) — any slot.
  */
@@ -123,8 +123,7 @@ export function isValidSpriteForSlot(
       key && Object.hasOwn(AVATAR_PARTS, key) ? AVATAR_PARTS[key] : null;
     return info?.slot === slot;
   }
-  if (spriteAssetId.startsWith('emoji:'))
-    return slot === 'PET' || slot === 'EMOTE';
+  if (spriteAssetId.startsWith('emoji:')) return slot === 'EMOTE';
   if (spriteAssetId.startsWith('color:'))
     return slot === 'BACKGROUND' || slot === 'FRAME';
   return true;

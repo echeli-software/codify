@@ -5,6 +5,7 @@ import {
   DEFAULT_LEAGUE_ZONES,
   validateLeagueZones,
   type LeagueZoneConfig,
+  type PetOdds,
 } from '@codify/domain';
 import { PrismaService } from '../prisma/prisma.service.js';
 
@@ -72,6 +73,22 @@ export interface GamificationConfigValues {
     minutes: number;
     maxPerWeek: number;
   };
+  /** Nest tier odds with an invite only (Pets 2.0 §7.3). Must sum to 1. */
+  'pets.odds.invite': PetOdds;
+  /** Nest tier odds with an invite plus a treat. Must sum to 1. */
+  'pets.odds.treat': PetOdds;
+  /** The free starter nest's tier odds. Must sum to 1. */
+  'pets.odds.starter': PetOdds;
+  /** Nests in a row without RARE+ after which the next nest holds one. */
+  'pets.pityThreshold': number;
+  /** Most invites a wallet can hold. */
+  'pets.maxInvites': number;
+  /** Most treats a wallet can hold. */
+  'pets.maxTreats': number;
+  /** Share of lesson XP the active pet earns (0–1). */
+  'pets.xpShare': number;
+  /** Pet XP needed for the teen and adult stages. */
+  'pets.stageXp': { teen: number; adult: number };
 }
 
 export type GamificationConfigKey = keyof GamificationConfigValues;
@@ -103,6 +120,24 @@ export const GAMIFICATION_CONFIG_DEFAULTS: GamificationConfigValues = {
   'coins.weeklyPoolCap': 500,
   'league.zones': { ...DEFAULT_LEAGUE_ZONES },
   'boost.surprise': { chancePct: 10, value: 2, minutes: 15, maxPerWeek: 2 },
+  'pets.odds.invite': {
+    COMMON: 0.65,
+    UNCOMMON: 0.28,
+    RARE: 0.07,
+    LEGENDARY: 0,
+  },
+  'pets.odds.treat': {
+    COMMON: 0.35,
+    UNCOMMON: 0.4,
+    RARE: 0.2,
+    LEGENDARY: 0.05,
+  },
+  'pets.odds.starter': { COMMON: 0.75, UNCOMMON: 0.25, RARE: 0, LEGENDARY: 0 },
+  'pets.pityThreshold': 8,
+  'pets.maxInvites': 3,
+  'pets.maxTreats': 3,
+  'pets.xpShare': 0.5,
+  'pets.stageXp': { teen: 500, adult: 2000 },
 };
 
 /** CoinSources a daily cap may name (earn sources; spends are never capped). */
@@ -159,6 +194,29 @@ function isReward(v: unknown, extra: string[] = []): boolean {
     isInt(o['coins'], 0, MAX_REWARD) &&
     extra.every((k) => isInt(o[k], 0, 10))
   );
+}
+
+const PET_TIERS = ['COMMON', 'UNCOMMON', 'RARE', 'LEGENDARY'] as const;
+
+/** Error message for a `PetOdds` value, or null: four tiers in [0, 1] summing to 1. */
+function petOddsError(v: unknown): string | null {
+  const msg = `must be { ${PET_TIERS.join(', ')} } with numbers in [0, 1] summing to 1`;
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return msg;
+  const o = v as Record<string, unknown>;
+  const keys = Object.keys(o);
+  if (
+    keys.length !== PET_TIERS.length ||
+    keys.some((k) => !PET_TIERS.includes(k as never))
+  )
+    return msg;
+  let sum = 0;
+  for (const t of PET_TIERS) {
+    const n = o[t];
+    if (typeof n !== 'number' || !Number.isFinite(n) || n < 0 || n > 1)
+      return msg;
+    sum += n;
+  }
+  return Math.abs(sum - 1) < 1e-6 ? null : msg;
 }
 
 /** Returns an error message, or null when `value` is valid for `key`. */
@@ -275,6 +333,35 @@ export function validateConfigValue(
         return 'minutes must be an integer between 1 and 120';
       if (!isInt(o['maxPerWeek'], 0, 7))
         return 'maxPerWeek must be an integer between 0 and 7';
+      return null;
+    }
+    case 'pets.odds.invite':
+    case 'pets.odds.treat':
+    case 'pets.odds.starter':
+      return petOddsError(value);
+    case 'pets.pityThreshold':
+      return isInt(value, 1, 100)
+        ? null
+        : 'must be an integer between 1 and 100';
+    case 'pets.maxInvites':
+    case 'pets.maxTreats':
+      return isInt(value, 1, 99) ? null : 'must be an integer between 1 and 99';
+    case 'pets.xpShare':
+      return typeof value === 'number' &&
+        Number.isFinite(value) &&
+        value >= 0 &&
+        value <= 1
+        ? null
+        : 'must be a number between 0 and 1';
+    case 'pets.stageXp': {
+      if (!value || typeof value !== 'object' || Array.isArray(value))
+        return 'must be { teen, adult }';
+      const o = value as Record<string, unknown>;
+      if (Object.keys(o).some((k) => k !== 'teen' && k !== 'adult'))
+        return 'only teen, adult are allowed';
+      if (!isInt(o['teen'], 1, MAX_REWARD) || !isInt(o['adult'], 1, MAX_REWARD))
+        return `teen and adult must be integers between 1 and ${MAX_REWARD}`;
+      if (o['adult'] <= o['teen']) return 'adult must be greater than teen';
       return null;
     }
     default:

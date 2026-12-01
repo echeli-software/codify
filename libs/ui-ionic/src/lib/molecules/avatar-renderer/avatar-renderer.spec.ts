@@ -308,12 +308,4 @@ describe('AvatarRenderer (Avatar 2.0)', () => {
     expect(renderSpy).toHaveBeenCalledTimes(2);
     expect(renderSpy.mock.calls[1][1]['HAT']?.imageUrl).toBeNull();
   });
-
-  it('draws the PET beside the composite (emoji), not inside renderAvatarSvg', () => {
-    const { el } = mount({
-      equipped: { PET: { spriteAssetId: 'emoji:🐈', name: 'Cat' } },
-    });
-    expect(el.querySelector('.avatar__pet')?.textContent?.trim()).toBe('🐈');
-    expect(renderSpy.mock.calls[0][1]['PET']).toBeUndefined();
-  });
 });

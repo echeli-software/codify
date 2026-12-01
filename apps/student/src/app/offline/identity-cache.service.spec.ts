@@ -54,7 +54,7 @@ describe('IdentityCacheService — native sprites', () => {
           id: 'i2',
           slug: 'pet',
           name: 'Pet',
-          slot: 'PET',
+          slot: 'GLASSES',
           rarity: 'RARE',
           spriteAssetId: 'a2',
           spriteUrl: PET,

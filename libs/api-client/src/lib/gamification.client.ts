@@ -171,6 +171,22 @@ export interface GamificationConfigValues {
     minutes: number;
     maxPerWeek: number;
   };
+  'pets.odds.invite': PetTierOdds;
+  'pets.odds.treat': PetTierOdds;
+  'pets.odds.starter': PetTierOdds;
+  'pets.pityThreshold': number;
+  'pets.maxInvites': number;
+  'pets.maxTreats': number;
+  'pets.xpShare': number;
+  'pets.stageXp': { teen: number; adult: number };
+}
+
+/** `pets.odds.*`: nest tier odds, summing to 1. */
+export interface PetTierOdds {
+  COMMON: number;
+  UNCOMMON: number;
+  RARE: number;
+  LEGENDARY: number;
 }
 
 /** `league.zones`: promotion / relegation zone sizes (docs/07 §9). */

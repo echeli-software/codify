@@ -5,7 +5,8 @@
  */
 
 export type ItemSlot =
-  | 'PET'
+  /** Worn by the active pet (Pets 2.0), not the avatar. */
+  | 'PET_ACCESSORY'
   | 'BACKGROUND'
   | 'TOP'
   | 'HAT'

@@ -67,8 +67,6 @@ model User {
 
   /// Staff UI preference (docs/04 §7): light | dark | system | high-contrast.
   theme             String?
-  /// Name of the starter pet given during onboarding (docs/10 §2, docs/08).
-  petName           String?
   /// Opt-in: friends may see this user's learning activity (docs/05 Today).
   activityFeedOptIn Boolean   @default(false)
   /// Last-write-wins clock for avatarConfig (docs/16 §8).
@@ -95,6 +93,10 @@ model User {
 
   /// AvatarConfig JSON (base body, skin tone, hair). See 08-avatar-and-shop.md.
   avatarConfig Json?
+
+  /// The pet shown beside the avatar (Pets 2.0). Null = none chosen.
+  activePetId String?      @unique
+  activePet   PetInstance? @relation("ActivePet", fields: [activePetId], references: [id], onDelete: SetNull)
 
   auditedActions       AuditLog[]
   authoredCourses      Course[]                 @relation("CourseAuthor")
@@ -135,6 +137,10 @@ model User {
   promoRedemptions     PromoCodeRedemption[]
   coinBonusPools       CoinBonusPool[]
   multipliers          Multiplier[]
+  pets                 PetInstance[]
+  petWallet            PetWallet?
+  petNests             PetNest[]
+  petEventProgress     PetEventProgress[]
 
   @@index([role])
   @@index([lastSeenAt])
@@ -693,7 +699,8 @@ model GamificationConfig {
 // ─────────────────────────────────────────────────────────────────────
 
 enum ItemSlot {
-  PET
+  /// Worn by the active pet, not the avatar (Pets 2.0).
+  PET_ACCESSORY
   BACKGROUND
   TOP
   HAT
@@ -750,7 +757,7 @@ model Item {
   dropStartsAt     DateTime?
   dropEndsAt       DateTime?
   /// Sprite ref: "part:<key>" (an AVATAR_PARTS key of the same slot),
-  /// "emoji:…" (PET/EMOTE only), "color:#hex" (BACKGROUND/FRAME only), or an
+  /// "emoji:…" (EMOTE only), "color:#hex" (BACKGROUND/FRAME only), or an
   /// uploaded Asset id/URL. See 08-avatar-and-shop.md §3.
   spriteAssetId    String
   thumbnailAssetId String?
@@ -774,7 +781,7 @@ model UserItem {
   item       Item                  @relation(fields: [itemId], references: [id])
   source     ItemAcquisitionSource
   acquiredAt DateTime              @default(now())
-  /// The user's own name for this item — pets (docs/08 §10).
+  /// Legacy per-item nickname (was used for PET items). Unused since Pets 2.0.
   nickname   String?
 
   @@unique([userId, itemId])
@@ -1488,4 +1495,133 @@ model GuardianConsent {
   confirmedAt   DateTime @default(now())
 
   @@index([userId, confirmedAt])
+}
+
+// ─────────────────────────────────────────────────────────────────────
+// Pets 2.0 — collectible pets. The 200-entry catalog lives in code
+// (@codify/domain PET_CATALOG); PetCatalogEntry mirrors it for joins and
+// admin overrides and is synced at API boot (PetCatalogSyncService).
+// ─────────────────────────────────────────────────────────────────────
+
+enum PetRarity {
+  COMMON
+  UNCOMMON
+  RARE
+  LEGENDARY
+}
+
+enum PetAvailability {
+  NEST
+  TREAT_ONLY
+  EVENT
+  RETIRED
+}
+
+enum PetSource {
+  STARTER_NEST
+  NEST
+  EVENT
+  ADMIN_GRANT
+}
+
+enum PetNestStatus {
+  OPEN
+  RESOLVED
+}
+
+model PetCatalogEntry {
+  /// Stable catalog key, e.g. `capivara.base` or `monstro.<name>`.
+  key                  String           @id
+  /// Codex number (1-based). Fixed once inserted.
+  no                   Int              @unique
+  rarity               PetRarity
+  /// From code; RETIRED when the key disappears from the code catalog.
+  availability         PetAvailability
+  family               String
+  /// PetEventKey for event entries.
+  eventKey             String?
+  codexOrder           Int
+  releasedAt           DateTime         @default(now())
+  /// Admin overrides — never written by the catalog sync.
+  availabilityOverride PetAvailability?
+  codexOrderOverride   Int?
+
+  instances PetInstance[]
+}
+
+model PetInstance {
+  id              String          @id @default(dbgenerated("uuid_generate_v7()"))
+  userId          String
+  entryKey        String
+  nickname        String?
+  adoptedAt       DateTime        @default(now())
+  source          PetSource
+  xp              Int             @default(0)
+  /// PET_ACCESSORY item worn by this pet.
+  accessoryItemId String?
+  user            User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  entry           PetCatalogEntry @relation(fields: [entryKey], references: [key])
+  activeFor       User?           @relation("ActivePet")
+
+  @@unique([userId, entryKey])
+  @@index([userId])
+}
+
+model PetWallet {
+  userId             String   @id
+  user               User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  invites            Int      @default(0)
+  treats             Int      @default(0)
+  /// Pity counter: nests resolved in a row without a RARE+ candidate.
+  nestsSinceRarePlus Int      @default(0)
+  /// League tiers already promoted into (first promotion grants a treat).
+  promotedTiers      String[] @default([])
+  coursesCompleted   Int      @default(0)
+  starterNestUsed    Boolean  @default(false)
+  updatedAt          DateTime @updatedAt
+}
+
+/// At most one OPEN nest per user: enforced by the partial unique index
+/// "PetNest_one_open" (raw SQL in 20261202100000_pets_v2 — Prisma cannot
+/// express partial indexes).
+model PetNest {
+  id               String        @id @default(dbgenerated("uuid_generate_v7()"))
+  userId           String
+  user             User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// 'starter' | 'invite' | 'treat'
+  kind             String
+  /// Catalog keys offered, revealed.
+  candidates       String[]
+  rerollUsed       Boolean       @default(false)
+  status           PetNestStatus @default(OPEN)
+  seed             String
+  dropTableVersion Int
+  chosenKey        String?
+  createdAt        DateTime      @default(now())
+  resolvedAt       DateTime?
+
+  @@index([userId, status])
+}
+
+model PetEvent {
+  /// PetEventKey: bruxa | gorro | cartola | carnaval | fone | folhas.
+  key         String   @id
+  /// The event's catalog entries: the species entry first, then the monster
+  /// entry with the same event key.
+  entryKeys   String[]
+  startsAt    DateTime
+  endsAt      DateTime
+  goalLessons Int      @default(5)
+  isActive    Boolean  @default(true)
+}
+
+model PetEventProgress {
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  eventKey  String
+  year      Int
+  lessons   Int       @default(0)
+  awardedAt DateTime?
+
+  @@id([userId, eventKey, year])
 }

@@ -102,7 +102,7 @@ export interface PublicProfile {
         spriteAssetId: string;
         /** Resolved uploaded-sprite URL; null for `emoji:`/`color:` tokens. */
         spriteUrl?: string | null;
-        /** The pet's name (PET slot only). Optional for older APIs. */
+        /** Legacy pet name; never set since Pets 2.0. Optional for older APIs. */
         nickname?: string | null;
       }
     >;
