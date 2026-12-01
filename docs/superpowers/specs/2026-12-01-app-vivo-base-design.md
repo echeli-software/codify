@@ -81,7 +81,7 @@ A new partial, `libs/ui-tokens/src/scss/_motion-recipes.scss`, holds the shared 
   - **Combo:** 3 or more correct in a row shows a small "3 in a row!" chip, plays the `combo` sound and runs a short confetti burst from the block (the existing `confetti.ts`, 12 particles). This is client-only feedback with no XP. All rewards stay server-authoritative.
 - **Finish:** the footer button becomes "Finish" once every question is checked. It submits all locked answers to `POST /lessons/:id/quiz/attempts`, unchanged. The server's score is authoritative, and if the local check ever disagrees, the server wins (it shouldn't). Retry after a fail behaves as today: all answers are cleared.
 - **Offline:** the same per-question check works offline from the bundle hashes, and submission queues as today.
-- **Completion moment:** the existing done strip becomes a card that enters with the emphasized easing. A cast illustration cheers (§5.5), and the score shows as an animated ring. The `RewardOrchestrator` grant flow is unchanged.
+- **Completion moment:** the existing done strip becomes a card that enters with the emphasized easing. A cast illustration cheers (§5.5), and the score shows as an animated ring. It stays compact in the lesson footer: one row (illustration ~72 px, ring 56 px, status and rewards; ≲ 160 px of footer with the next-lesson button on phones), larger from 768 px. The `RewardOrchestrator` grant flow is unchanged.
 
 ### 5.4 Sound and haptics
 - **Kit:** about 14 cues built from Kenney CC0 packs (UI Audio, Interface Sounds, Digital Audio, Impact Sounds):

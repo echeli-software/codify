@@ -145,7 +145,8 @@ saved at onboarding (localStorage) and sends that up once.
   12-particle burst appears from 3 correct in a row, and **Finish** submits
   the locked answers (the server still re-grades). With no hashes (older
   API) the page falls back to the plain Submit gate. Completing a lesson
-  shows `LessonCompletionCard`: score ring plus the `allDone` pet scene.
+  shows `LessonCompletionCard` in the footer: a compact row (~88 px tall on
+  phones) with the `allDone` pet scene, score ring, status and rewards.
   Non-quiz lessons use "Mark complete" with the `success` cue.
 - _Exercise editor:_ Monaco (lazy chunk, JS / TS / Python / HTML / CSS
   grammars) on devices with a fine pointer; on touch-only devices the native

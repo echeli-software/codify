@@ -33,6 +33,25 @@ describe('LessonCompletionCard', () => {
     expect(el.querySelector('.lcc__pct')?.textContent?.trim()).toBe('80%');
   });
 
+  it('compact row: illustration, ring, then status + rewards grouped', () => {
+    const el = render({ xp: 20, coins: 5, scorePct: 100 });
+    const kids = Array.from(el.children).map((c) =>
+      c.classList.contains('lcc__ring')
+        ? 'ring'
+        : c.classList.contains('lcc__info')
+          ? 'info'
+          : c.tagName.toLowerCase(),
+    );
+    expect(kids).toEqual(['cdf-spot-illustration', 'ring', 'info']);
+    const info = el.querySelector('.lcc__info')!;
+    expect(info.querySelector('.lcc__status')).toBeTruthy();
+    expect(info.querySelector('cdf-xp-badge')).toBeTruthy();
+    expect(info.querySelector('cdf-coin-badge')).toBeTruthy();
+    // Sized by CSS (56 px phone / 80 px tablet); the viewBox stays fixed.
+    const svg = el.querySelector('.lcc__ring svg')!;
+    expect(svg.getAttribute('viewBox')).toBe('0 0 80 80');
+  });
+
   it('has no ring for reading lessons', () => {
     const el = render({ xp: 10, coins: 0 });
     expect(el.querySelector('[data-testid=score-ring]')).toBeNull();

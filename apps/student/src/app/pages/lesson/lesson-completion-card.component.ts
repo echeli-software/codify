@@ -5,12 +5,7 @@ import {
   input,
 } from '@angular/core';
 import { TranslatePipe } from '@codify/i18n';
-import {
-  CoinBadge,
-  Icon,
-  SpotIllustration,
-  XpBadge,
-} from '@codify/ui-ionic';
+import { CoinBadge, Icon, SpotIllustration, XpBadge } from '@codify/ui-ionic';
 
 const RING_RADIUS = 36;
 const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
@@ -20,6 +15,11 @@ const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
  * ring (stroke-dashoffset animated 600 ms, decelerate) and the XP / coin
  * badges. The card fades up over 320 ms (emphasized easing). Reduced motion
  * is handled by the global guard (durations -> 0).
+ *
+ * It lives in the lesson footer, so it is a compact row (illustration 72 px,
+ * ring 56 px, status + rewards) about 88 px tall on phones; from 768 px the
+ * illustration / ring grow (112 / 80 px) and the card stops filling the row,
+ * so the next-lesson button sits beside it when the footer has room.
  */
 @Component({
   selector: 'cdf-lesson-completion-card',
@@ -34,7 +34,7 @@ const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
     <cdf-spot-illustration scene="allDone" />
     @if (ringOffset() !== null) {
       <div class="lcc__ring" data-testid="score-ring-wrap">
-        <svg viewBox="0 0 80 80" width="80" height="80" aria-hidden="true">
+        <svg viewBox="0 0 80 80" aria-hidden="true">
           <circle class="lcc__track" cx="40" cy="40" r="36" />
           <circle
             class="lcc__arc"
@@ -50,22 +50,24 @@ const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
         <span class="lcc__pct">{{ rounded() }}%</span>
       </div>
     }
-    <div class="lcc__status">
-      <cdf-icon name="check-circle" size="md" />
-      <span>{{
-        (queued()
-          ? 'student.lesson.savedOffline'
-          : 'student.lesson.completed'
-        ) | translate
-      }}</span>
-    </div>
-    <div class="lcc__badges">
-      @if (xp()) {
-        <cdf-xp-badge [value]="xp()" size="sm" />
-      }
-      @if (coins()) {
-        <cdf-coin-badge [value]="coins()" size="sm" />
-      }
+    <div class="lcc__info">
+      <div class="lcc__status">
+        <cdf-icon name="check-circle" size="md" />
+        <span>{{
+          (queued()
+            ? 'student.lesson.savedOffline'
+            : 'student.lesson.completed'
+          ) | translate
+        }}</span>
+      </div>
+      <div class="lcc__badges">
+        @if (xp()) {
+          <cdf-xp-badge [value]="xp()" size="sm" />
+        }
+        @if (coins()) {
+          <cdf-coin-badge [value]="coins()" size="sm" />
+        }
+      </div>
     </div>
   `,
   styles: [
@@ -87,21 +89,32 @@ const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
       }
       :host {
         display: flex;
-        flex-direction: column;
         align-items: center;
-        gap: var(--cdf-space-2);
-        padding: var(--cdf-space-3);
+        gap: var(--cdf-space-3);
+        flex: 1 1 100%;
+        max-width: 480px;
+        min-width: 0;
+        padding: var(--cdf-space-2) var(--cdf-space-3);
         border-radius: var(--cdf-radius-lg, 16px);
         background: var(--cdf-color-surface);
         box-shadow: var(--cdf-shadow-2);
         animation: lcc-in 320ms var(--cdf-motion-easing-emphasized) both;
       }
+      cdf-spot-illustration {
+        flex: none;
+        width: 72px;
+        height: 72px;
+      }
       .lcc__ring {
         position: relative;
-        width: 80px;
-        height: 80px;
+        flex: none;
+        width: 56px;
+        height: 56px;
       }
       .lcc__ring svg {
+        display: block;
+        width: 100%;
+        height: 100%;
         transform: rotate(-90deg);
       }
       .lcc__track,
@@ -122,7 +135,15 @@ const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
         inset: 0;
         display: grid;
         place-items: center;
+        font-size: var(--cdf-font-size-sm);
         font-weight: 700;
+      }
+      .lcc__info {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: var(--cdf-space-1);
+        min-width: 0;
       }
       .lcc__status {
         display: inline-flex;
@@ -136,7 +157,26 @@ const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
       }
       .lcc__badges {
         display: inline-flex;
+        flex-wrap: wrap;
         gap: var(--cdf-space-2);
+      }
+      @media (min-width: 768px) {
+        :host {
+          flex: 0 1 auto;
+          padding: var(--cdf-space-3) var(--cdf-space-4);
+          gap: var(--cdf-space-4);
+        }
+        cdf-spot-illustration {
+          width: 112px;
+          height: 112px;
+        }
+        .lcc__ring {
+          width: 80px;
+          height: 80px;
+        }
+        .lcc__pct {
+          font-size: var(--cdf-font-size-md);
+        }
       }
     `,
   ],
@@ -149,9 +189,7 @@ export class LessonCompletionCard {
   readonly scorePct = input<number | null>(null);
 
   protected readonly circumference = RING_CIRCUMFERENCE;
-  protected readonly rounded = computed(() =>
-    Math.round(this.clamped() ?? 0),
-  );
+  protected readonly rounded = computed(() => Math.round(this.clamped() ?? 0));
   private readonly clamped = computed(() => {
     const p = this.scorePct();
     return p === null ? null : Math.min(100, Math.max(0, p));
