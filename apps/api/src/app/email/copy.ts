@@ -275,6 +275,7 @@ const KIND_NAMES: Record<CopyLocale, Record<NotificationKind, string>> = {
     WELCOME: 'boas-vindas',
     WEEKLY_RECAP: 'resumo semanal',
     REACTIVATION: 'lembretes de retorno',
+    PET_REWARD: 'presentes dos pets',
   },
   'en-US': {
     STREAK_REMINDER: 'streak reminder',
@@ -288,6 +289,7 @@ const KIND_NAMES: Record<CopyLocale, Record<NotificationKind, string>> = {
     WELCOME: 'welcome',
     WEEKLY_RECAP: 'weekly recap',
     REACTIVATION: 'come-back reminder',
+    PET_REWARD: 'pet reward',
   },
 };
 

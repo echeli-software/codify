@@ -9,7 +9,12 @@ import {
   Optional,
 } from '@nestjs/common';
 import { levelFromXp } from '@codify/ui-core';
-import { lessonBaseReward, localDateKey, localDayStart } from '@codify/domain';
+import {
+  isCourseComplete,
+  lessonBaseReward,
+  localDateKey,
+  localDayStart,
+} from '@codify/domain';
 import { GamificationConfigService } from '../gamification/gamification-config.service.js';
 import type { RewardResult } from '../gamification/gamification.types.js';
 import { PrismaService } from '../prisma/prisma.service.js';
@@ -19,6 +24,7 @@ import { GamificationService } from '../gamification/gamification.service.js';
 import { QuestsService } from '../gamification/quests.service.js';
 import { BadgesService } from '../gamification/badges.service.js';
 import { ContentLocalizer } from '../translations/content-localizer.service.js';
+import { PetGrantsService } from '../pets/pet-grants.service.js';
 import type { CompletedQuest } from '../gamification/quests.service.js';
 import type { UnlockedBadge } from '../gamification/badges.service.js';
 import type { ApiUser } from '../auth/auth.types.js';
@@ -96,6 +102,7 @@ export class ProgressService {
     private readonly quests: QuestsService,
     private readonly badges: BadgesService,
     private readonly config: GamificationConfigService,
+    private readonly petGrants: PetGrantsService,
     @Optional() private readonly localizer?: ContentLocalizer,
   ) {}
 
@@ -381,6 +388,19 @@ export class ProgressService {
           scorePct: params.quiz?.scorePct ?? null,
           afterStreakLost: granted.streak?.restartedAfterLoss ?? false,
         });
+
+        // Pets 2.0: the lesson that completes a course earns an invite (and
+        // every 3rd course a treat) — once per course, however it got here.
+        const courseLessons = { deletedAt: null, module: { courseId } };
+        const totalLessons = await tx.lesson.count({ where: courseLessons });
+        const doneLessons = await tx.progress.count({
+          where: { userId, lesson: courseLessons },
+        });
+        if (isCourseComplete(totalLessons, doneLessons))
+          await this.petGrants.courseCompleted(tx, userId, courseId);
+        // Every pet grant of this completion (streak, level, course).
+        const petGrants = this.petGrants.grantedIn(tx, userId);
+        if (petGrants) granted.petGrants = petGrants;
 
         granted.questsCompleted = questsCompleted;
         // docs/10 §6: a rare surprise boost for the rest of the session.

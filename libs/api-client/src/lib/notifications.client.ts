@@ -3,7 +3,10 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
 import { API_CLIENT_CONFIG } from './api-config.js';
 
-/** docs/10 §3 notification kinds (+ WELCOME / WEEKLY_RECAP / REACTIVATION). */
+/**
+ * docs/10 §3 notification kinds (+ WELCOME / WEEKLY_RECAP / REACTIVATION,
+ * and PET_REWARD — a pet invite / treat earned by studying).
+ */
 export type NotificationKind =
   | 'STREAK_REMINDER'
   | 'DAILY_QUEST'
@@ -15,7 +18,8 @@ export type NotificationKind =
   | 'SYSTEM'
   | 'WELCOME'
   | 'WEEKLY_RECAP'
-  | 'REACTIVATION';
+  | 'REACTIVATION'
+  | 'PET_REWARD';
 
 /** Inbox quick action, e.g. `{ type: 'nudge_back', ref: '<friend id>' }`. */
 export interface NotificationAction {

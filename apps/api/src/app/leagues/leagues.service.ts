@@ -21,6 +21,7 @@ import { PrismaService } from '../prisma/prisma.service.js';
 import { isUniqueViolation } from '../prisma/prisma-errors.js';
 import { GamificationService } from '../gamification/gamification.service.js';
 import { GamificationConfigService } from '../gamification/gamification-config.service.js';
+import { PetGrantsService } from '../pets/pet-grants.service.js';
 import { UserPushService } from '../gamification/user-push.service.js';
 import { jobsEnabled, ENGAGEMENT_CRONS } from '../gamification/jobs.js';
 import { LeagueAccumulatorService } from './league-accumulator.service.js';
@@ -118,6 +119,7 @@ export class LeaguesService {
     private readonly accumulator: LeagueAccumulatorService,
     private readonly config: GamificationConfigService,
     private readonly push: UserPushService,
+    private readonly petGrants: PetGrantsService,
     @Optional() private readonly localizer?: ContentLocalizer,
   ) {}
 
@@ -431,6 +433,9 @@ export class LeaguesService {
             badgesAwarded += res.count;
           }
           if (r.promoted) promotions += 1;
+          // Pets 2.0: the first promotion into each tier earns a treat.
+          if (r.promoted && r.newTier !== league.tier)
+            await this.petGrants.promotedInto(tx, r.userId, r.newTier);
           rewarded += 1;
         }
       });

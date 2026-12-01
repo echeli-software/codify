@@ -165,6 +165,7 @@ describe('LeaguesService.getHistory', () => {
       {} as never,
       {} as never,
       {} as never,
+      {} as never,
     );
     const res = await svc.getHistory('u1', 500);
     expect(res).toEqual([

@@ -14,6 +14,7 @@ export const KIND_ICONS: Record<NotificationKind, IconName> = {
   WELCOME: 'sparkles',
   WEEKLY_RECAP: 'star',
   REACTIVATION: 'rocket',
+  PET_REWARD: 'paw',
 };
 
 /** Kinds whose push/email can't be turned off (mirrors the API). */
@@ -33,6 +34,7 @@ const ACTION_ROUTES: Record<string, string> = {
   open_shop: '/shop',
   open_subscription: '/subscription',
   open_notification_settings: '/settings/notifications',
+  open_pets: '/pets',
 };
 
 /** Only in-app paths are followed (never an absolute / protocol URL). */

@@ -67,14 +67,18 @@ function setupRollover(memberCount: number) {
   };
   const gamification = { grantReward: jest.fn(async () => ({})) };
   const push = { sendToUser: jest.fn(async () => ({ sent: 1 })) };
+  const petGrants = {
+    promotedInto: jest.fn(async () => ({ invites: 0, treats: 1 })),
+  };
   const svc = new LeaguesService(
     prisma as never,
     gamification as never,
     {} as never,
     config as never,
     push as never,
+    petGrants as never,
   );
-  return { svc, prisma, tx, gamification, push };
+  return { svc, prisma, tx, gamification, push, petGrants };
 }
 
 describe('LeaguesService.runRollover', () => {
@@ -118,6 +122,19 @@ describe('LeaguesService.runRollover', () => {
     expect(gamification.grantReward).toHaveBeenCalledTimes(2);
   });
 
+  it('first promotion into GOLD grants a treat; second GOLD promotion does not', async () => {
+    // The once-per-tier guard lives in PetGrantsService.promotedInto (own
+    // spec); the rollover asks for it once per promoted member, in the tx.
+    const { svc, tx, petGrants } = setupRollover(10);
+    await svc.runRollover('2026-09-28T00:00:00.000Z');
+    expect(petGrants.promotedInto.mock.calls).toEqual([
+      [tx, 'u0', 'GOLD'],
+      [tx, 'u1', 'GOLD'],
+    ]);
+    await svc.runRollover('2026-09-28T00:00:00.000Z');
+    expect(petGrants.promotedInto).toHaveBeenCalledTimes(2);
+  });
+
   it('scheduled run is disabled under jest', async () => {
     const { svc, prisma } = setupRollover(3);
     expect(await svc.runScheduledRollover()).toBeNull();
@@ -137,6 +154,7 @@ describe('LeaguesService.getLastWeek', () => {
       {} as never,
       {} as never,
       config as never,
+      {} as never,
       {} as never,
     );
     const now = new Date('2026-10-07T12:00:00Z');
@@ -300,6 +318,7 @@ describe('LEAGUE_RESULT at Monday 09:00 user-local (ECO-10)', () => {
       {} as never,
       config as never,
       push as never,
+      {} as never,
     );
     // 13:00Z Monday: 10:00 São Paulo (due), 06:00 Los Angeles (not yet).
     const at = new Date('2026-10-05T13:00:00Z');

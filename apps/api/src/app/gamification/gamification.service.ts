@@ -16,6 +16,7 @@ import { levelFromXp, xpForLevel } from '@codify/ui-core';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { AccessService } from '../billing/access.service.js';
 import { LeagueAccumulatorService } from '../leagues/league-accumulator.service.js';
+import { PetGrantsService } from '../pets/pet-grants.service.js';
 import {
   GamificationConfigService,
   type RewardAmount,
@@ -46,6 +47,28 @@ export const STREAK_MILESTONE_ITEMS: Record<number, string> = {
   30: 'streak-30-flame-frame',
   100: 'streak-100-blaze-hat',
 };
+
+/**
+ * Pets 2.0 streak grants (spec §7.3): an adoption invite on every multiple
+ * of 7 days, a treat on these long milestones.
+ */
+export const PET_INVITE_STREAK_EVERY = 7;
+export const PET_TREAT_STREAK_DAYS: ReadonlySet<number> = new Set([
+  30, 100, 365,
+]);
+/** An adoption invite every this many levels (5, 10, 15, …). */
+export const PET_INVITE_LEVEL_EVERY = 5;
+
+/** The pet invites / treats a streak day earns (zeros when none). */
+export function petStreakGrant(days: number): {
+  invites: number;
+  treats: number;
+} {
+  return {
+    invites: days > 0 && days % PET_INVITE_STREAK_EVERY === 0 ? 1 : 0,
+    treats: PET_TREAT_STREAK_DAYS.has(days) ? 1 : 0,
+  };
+}
 
 /**
  * XP sources that never count toward the weekly league (docs/07 §9: the
@@ -103,6 +126,7 @@ export class GamificationService {
     private readonly leagues: LeagueAccumulatorService,
     private readonly config: GamificationConfigService,
     private readonly access: AccessService,
+    private readonly petGrants: PetGrantsService,
   ) {}
 
   /**
@@ -475,6 +499,21 @@ export class GamificationService {
       levelAfter > levelBefore
         ? { newLevel: levelAfter, xpForNextLevel: xpForLevel(levelAfter + 1) }
         : null;
+    // 5a. Pets 2.0: an adoption invite for each multiple of 5 levels crossed
+    //     (once per multiple — reason key `level5:{level}`).
+    for (
+      let n = Math.floor(levelBefore / PET_INVITE_LEVEL_EVERY) + 1;
+      n <= Math.floor(levelAfter / PET_INVITE_LEVEL_EVERY);
+      n++
+    ) {
+      const level = n * PET_INVITE_LEVEL_EVERY;
+      await this.petGrants.grant(
+        tx,
+        params.userId,
+        { invites: 1 },
+        `level5:${level}`,
+      );
+    }
 
     const coinCap: CoinCapInfo | null =
       capped && (capped.pooled > 0 || capped.dropped > 0)
@@ -590,7 +629,23 @@ export class GamificationService {
           item,
         };
       }
+      // Pets 2.0: invite every 7 days, treat at 30/100/365 — once per day
+      // count (reason key `streak:{days}`), like the coin milestone.
+      const pet = petStreakGrant(reachedMilestone);
+      if (pet.invites > 0 || pet.treats > 0) {
+        await this.petGrants.grant(
+          tx,
+          params.userId,
+          pet,
+          `streak:${reachedMilestone}`,
+        );
+      }
     }
+
+    // Everything this transaction granted in pets so far (incl. nested
+    // milestone grants) — the reward toast shows it.
+    const petGrants = this.petGrants.grantedIn(tx, params.userId);
+    if (petGrants) result.petGrants = petGrants;
 
     return result;
   }
@@ -639,10 +694,16 @@ export class GamificationService {
     const todayKey = localDateKey(at, tz);
     const { 'streak.freezeCap': freezeCap, 'streak.milestones': milestones } =
       await this.config.getMany(['streak.freezeCap', 'streak.milestones'], tx);
-    const milestoneFor = (days: number) =>
-      String(days) in milestones || days in STREAK_MILESTONE_ITEMS
+    // A milestone day pays coins/XP, an exclusive cosmetic and/or pet grants.
+    const milestoneFor = (days: number) => {
+      const pet = petStreakGrant(days);
+      return String(days) in milestones ||
+        days in STREAK_MILESTONE_ITEMS ||
+        pet.invites > 0 ||
+        pet.treats > 0
         ? days
         : null;
+    };
 
     const existing = await tx.streak.findUnique({ where: { userId } });
     const next = advanceStreakRule(

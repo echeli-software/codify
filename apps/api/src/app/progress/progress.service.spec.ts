@@ -7,6 +7,7 @@ import type { QuestsService } from '../gamification/quests.service.js';
 import type { BadgesService } from '../gamification/badges.service.js';
 import { GamificationConfigService } from '../gamification/gamification-config.service.js';
 import type { GrantRewardParams } from '../gamification/gamification.types.js';
+import type { PetGrantsService } from '../pets/pet-grants.service.js';
 import {
   containsQuizBlock,
   ProgressService,
@@ -40,6 +41,7 @@ function setup(
     {} as QuestsService,
     {} as BadgesService,
     {} as GamificationConfigService,
+    {} as PetGrantsService,
   );
   const recordCompletion = jest
     .spyOn(service, 'recordCompletion')
@@ -205,11 +207,17 @@ function recordSetup(opts: {
   config?: Record<string, unknown>;
   branchesToday?: number;
   idempotencyDupe?: boolean;
+  /** Published lessons in the course / of those, completed (incl. this one). */
+  course?: { lessons: number; completed: number };
 }) {
   const grants: GrantRewardParams[] = [];
   const idemKeys: string[] = [];
   const tx = {
+    lesson: {
+      count: jest.fn(async () => opts.course?.lessons ?? 5),
+    },
     progress: {
+      count: jest.fn(async () => opts.course?.completed ?? 1),
       create: jest.fn(async () => ({ id: 'p1' })),
       update: jest.fn(async ({ data }: { data: Record<string, number> }) => ({
         lessonId: 'l1',
@@ -290,6 +298,14 @@ function recordSetup(opts: {
   };
   const quests = { onEvent: jest.fn(async () => []) };
   const badges = { evaluate: jest.fn(async () => []) };
+  let petTotal: { invites: number; treats: number } | null = null;
+  const petGrants = {
+    courseCompleted: jest.fn(async () => {
+      petTotal = { invites: 1, treats: 0 };
+      return petTotal;
+    }),
+    grantedIn: jest.fn(() => petTotal),
+  };
   const service = new ProgressService(
     prisma as unknown as PrismaService,
     {} as AccessService,
@@ -297,8 +313,9 @@ function recordSetup(opts: {
     quests as unknown as QuestsService,
     badges as unknown as BadgesService,
     new GamificationConfigService(prisma as unknown as PrismaService),
+    petGrants as unknown as PetGrantsService,
   );
-  return { service, grants, idemKeys, quests, badges, tx };
+  return { service, grants, idemKeys, quests, badges, tx, petGrants };
 }
 
 const params = {
@@ -484,6 +501,37 @@ describe('recordCompletion — repeats (retake / scenario branch)', () => {
     });
     await firstToday.service.recordCompletion(p);
     expect(firstToday.grants).toHaveLength(0);
+  });
+});
+
+describe('recordCompletion — course completion pet grant', () => {
+  it('completing the last lesson of a course grants an invite; every 3rd course also a treat', async () => {
+    const { service, petGrants, tx } = recordSetup({
+      course: { lessons: 4, completed: 4 },
+    });
+    const out = await service.recordCompletion(params);
+    // The 3rd-course treat is PetGrantsService.courseCompleted's job (own spec).
+    expect(petGrants.courseCompleted).toHaveBeenCalledWith(tx, 'u1', 'c1');
+    expect(out.reward?.petGrants).toEqual({ invites: 1, treats: 0 });
+  });
+
+  it('a lesson that leaves the course incomplete grants nothing', async () => {
+    const { service, petGrants } = recordSetup({
+      course: { lessons: 4, completed: 3 },
+    });
+    const out = await service.recordCompletion(params);
+    expect(petGrants.courseCompleted).not.toHaveBeenCalled();
+    expect(out.reward?.petGrants ?? null).toBeNull();
+  });
+
+  it('replaying a lesson / offline replay never double-grants', async () => {
+    const { service, petGrants } = recordSetup({
+      existing: { completedAt: new Date('2026-01-01T00:00:00Z') },
+      course: { lessons: 4, completed: 4 },
+    });
+    const out = await service.recordCompletion(params);
+    expect(out.alreadyCompleted).toBe(true);
+    expect(petGrants.courseCompleted).not.toHaveBeenCalled();
   });
 });
 

@@ -1298,6 +1298,8 @@ enum NotificationKind {
   WELCOME
   WEEKLY_RECAP
   REACTIVATION
+  /// Pets 2.0: an adoption invite and/or treat earned by studying.
+  PET_REWARD
 }
 
 /// One row per notification per channel. IN_APP rows are the inbox (read via

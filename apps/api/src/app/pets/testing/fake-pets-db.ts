@@ -140,6 +140,10 @@ export function makeFakePetsDb(
   );
   const nests: FakeNest[] = [];
   const instances: FakeInstance[] = [];
+  const idempotency = new Map<
+    string,
+    { key: string; scope: string; userId: string | null }
+  >();
   const lessons = opts.lessons ?? {};
   const streaks = opts.streaks ?? {};
   const config = { ...GAMIFICATION_CONFIG_DEFAULTS, ...(opts.config ?? {}) };
@@ -148,7 +152,12 @@ export function makeFakePetsDb(
   let seq = 0;
   const id = () => `id-${++seq}`;
 
-  function models(inTx: boolean) {
+  type IdemRow = { key: string; scope: string; userId: string | null };
+  /**
+   * `staged`: idempotency rows written inside a transaction — visible to it,
+   * and to everyone else only once it commits (rolled back on a throw).
+   */
+  function models(inTx: boolean, staged?: Map<string, IdemRow>) {
     return {
       petCatalogEntry: {
         findMany: async (args?: { where?: Where }) => {
@@ -293,6 +302,32 @@ export function makeFakePetsDb(
           return { ...i };
         },
       },
+      idempotencyRecord: {
+        createMany: async ({
+          data,
+        }: {
+          data: { key: string; scope: string; userId?: string | null }[];
+          skipDuplicates?: boolean;
+        }) => {
+          await tick();
+          let count = 0;
+          for (const d of data) {
+            if (idempotency.has(d.key) || staged?.has(d.key)) continue;
+            (staged ?? idempotency).set(d.key, {
+              key: d.key,
+              scope: d.scope,
+              userId: d.userId ?? null,
+            });
+            count++;
+          }
+          return { count };
+        },
+        findUnique: async ({ where }: { where: { key: string } }) => {
+          await tick();
+          const r = idempotency.get(where.key) ?? staged?.get(where.key);
+          return r ? { ...r } : null;
+        },
+      },
       user: {
         findUnique: async ({ where }: { where: { id: string } }) => {
           await tick();
@@ -359,6 +394,8 @@ export function makeFakePetsDb(
                 treats: w.treats,
                 nestsSinceRarePlus: w.nestsSinceRarePlus,
                 starterNestUsed: w.starterNestUsed,
+                promotedTiers: [...w.promotedTiers],
+                coursesCompleted: w.coursesCompleted,
               },
             ]
           : [];
@@ -372,7 +409,8 @@ export function makeFakePetsDb(
     fn: (tx: ReturnType<typeof models>) => Promise<T>,
   ): Promise<T> {
     let release: (() => void) | null = null;
-    const tx = models(true);
+    const staged = new Map<string, IdemRow>();
+    const tx = models(true, staged);
     const raw = tx.$queryRaw;
     tx.$queryRaw = async (strings, ...values) => {
       const userId = String(values[0]);
@@ -390,7 +428,9 @@ export function makeFakePetsDb(
       return raw(strings, ...values);
     };
     try {
-      return await fn(tx);
+      const out = await fn(tx);
+      for (const [k, r] of staged) idempotency.set(k, r);
+      return out;
     } finally {
       (release as (() => void) | null)?.();
     }
@@ -414,6 +454,7 @@ export function makeFakePetsDb(
     catalog,
     nests,
     instances,
+    idempotency,
     lockCalls,
     wallet: (userId = 'u1') => wallets.get(userId) as FakeWallet,
   };

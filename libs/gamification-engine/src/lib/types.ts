@@ -105,6 +105,12 @@ export interface LevelUpInfo {
   xpForNextLevel?: number;
 }
 
+/** Pets 2.0 invites / treats (after the wallet cap). */
+export interface PetGrants {
+  invites: number;
+  treats: number;
+}
+
 export interface RewardPayload {
   kind: RewardKind;
   canonical: RewardCanonical;
@@ -132,6 +138,8 @@ export interface RewardPayload {
   surpriseBoost?: SurpriseBoostRef | null;
   /** Coins the daily cap moved into the weekly bonus pool. */
   coinsPooled?: number;
+  /** Pets 2.0: adoption invites / treats granted with this reward. */
+  petGrants?: PetGrants | null;
   /**
    * Celebrate only: the server already counted these amounts (e.g. a league
    * reward paid at rollover) — counters do not move.
@@ -198,6 +206,8 @@ export interface RewardToastEvent {
   bonuses: RewardBonusLine[];
   /** Coins the daily cap moved into the weekly bonus pool. */
   coinsPooled: number;
+  /** Pet invites / treats granted in this run (null when none). */
+  petGrants: PetGrants | null;
   /** Ready-made English line, e.g. "+240 XP (×2 premium × 1.2 streak)". */
   text: string;
   levelUp: LevelUpInfo | null;

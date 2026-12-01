@@ -284,6 +284,7 @@ describe('League standings', () => {
       { ensureMembership: jest.fn(async () => undefined) } as never,
       { get: jest.fn(async () => undefined) } as never,
       {} as never,
+      {} as never,
     );
     const res = await svc.getCurrent('me');
     expect(

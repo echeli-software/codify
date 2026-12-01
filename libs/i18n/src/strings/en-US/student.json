@@ -1008,7 +1008,8 @@
         "open_league": "Open league",
         "open_shop": "Open shop",
         "open_subscription": "See plans",
-        "open_notification_settings": "Open settings"
+        "open_notification_settings": "Open settings",
+        "open_pets": "Open pets"
       },
       "kinds": {
         "STREAK_REMINDER": "Streak reminders",
@@ -1021,7 +1022,8 @@
         "SYSTEM": "Account notices",
         "WELCOME": "Welcome",
         "WEEKLY_RECAP": "Weekly recap",
-        "REACTIVATION": "Come-back reminders"
+        "REACTIVATION": "Come-back reminders",
+        "PET_REWARD": "Pet invites and treats"
       },
       "promoPrompt": {
         "title": "Get alerts about bonus events?",
@@ -1060,7 +1062,8 @@
         "SYSTEM": "Important notices about your account.",
         "WELCOME": "Your welcome message.",
         "WEEKLY_RECAP": "A Monday email with last week's progress.",
-        "REACTIVATION": "One gentle note if you've been away for a while."
+        "REACTIVATION": "One gentle note if you've been away for a while.",
+        "PET_REWARD": "When studying earns you an adoption invite or a treat."
       },
       "prefs": {
         "title": "Notification settings",

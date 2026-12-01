@@ -1008,7 +1008,8 @@
         "open_league": "Abrir liga",
         "open_shop": "Abrir loja",
         "open_subscription": "Ver planos",
-        "open_notification_settings": "Abrir preferências"
+        "open_notification_settings": "Abrir preferências",
+        "open_pets": "Abrir pets"
       },
       "kinds": {
         "STREAK_REMINDER": "Lembretes de sequência",
@@ -1021,7 +1022,8 @@
         "SYSTEM": "Avisos da conta",
         "WELCOME": "Boas-vindas",
         "WEEKLY_RECAP": "Resumo semanal",
-        "REACTIVATION": "Lembretes de retorno"
+        "REACTIVATION": "Lembretes de retorno",
+        "PET_REWARD": "Convites e petiscos dos pets"
       },
       "promoPrompt": {
         "title": "Quer receber avisos de eventos bônus?",
@@ -1060,7 +1062,8 @@
         "SYSTEM": "Avisos importantes sobre sua conta.",
         "WELCOME": "Sua mensagem de boas-vindas.",
         "WEEKLY_RECAP": "Um email na segunda com o progresso da semana anterior.",
-        "REACTIVATION": "Um único lembrete gentil se você ficar um tempo sem aparecer."
+        "REACTIVATION": "Um único lembrete gentil se você ficar um tempo sem aparecer.",
+        "PET_REWARD": "Quando estudar te rende um convite de adoção ou um petisco."
       },
       "prefs": {
         "title": "Preferências de notificação",

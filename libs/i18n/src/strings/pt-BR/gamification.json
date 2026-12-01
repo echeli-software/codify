@@ -50,6 +50,8 @@
         "streakMilestone": "Marco de ofensiva"
       },
       "pooled": "{count} moedas guardadas no seu bônus semanal (limite diário atingido)",
+      "petInvite": "{count, plural, one {+# convite 🪺} other {+# convites 🪺}}",
+      "petTreat": "{count, plural, one {+# petisco ✨} other {+# petiscos ✨}}",
       "quest": "Missão diária concluída: {title}",
       "micro": "{count} lições nesta sessão — que ritmo!",
       "boostStarted": "Surpresa! {value}x XP nos próximos {minutes} min",

@@ -6,13 +6,17 @@ import type { PetWalletView } from './pets.dto.js';
 
 type Tx = Prisma.TransactionClient;
 
-/** The wallet columns the nest flow reads. */
+/** The wallet columns the nest and grant flows read. */
 export interface LockedPetWallet {
   userId: string;
   invites: number;
   treats: number;
   nestsSinceRarePlus: number;
   starterNestUsed: boolean;
+  /** League tiers already promoted into (first promotion grants a treat). */
+  promotedTiers: string[];
+  /** Courses completed for the first time (every 3rd grants a treat). */
+  coursesCompleted: number;
 }
 
 const EMPTY = {
@@ -20,12 +24,14 @@ const EMPTY = {
   treats: 0,
   nestsSinceRarePlus: 0,
   starterNestUsed: false,
+  promotedTiers: [] as string[],
+  coursesCompleted: 0,
 };
 
 /**
- * The per-user `PetWallet` row: invites, treats, the pity counter and the
- * starter-nest flag. Created lazily — read paths never write it; the first
- * nest action inserts it.
+ * The per-user `PetWallet` row: invites, treats, the pity counter, the
+ * starter-nest flag and the grant counters. Created lazily — read paths
+ * never write it; the first nest action or grant inserts it.
  */
 @Injectable()
 export class PetWalletService {
@@ -42,7 +48,8 @@ export class PetWalletService {
   async lock(tx: Tx, userId: string): Promise<LockedPetWallet> {
     await tx.petWallet.createMany({ data: [{ userId }], skipDuplicates: true });
     const rows = await tx.$queryRaw<LockedPetWallet[]>`
-      SELECT "userId", "invites", "treats", "nestsSinceRarePlus", "starterNestUsed"
+      SELECT "userId", "invites", "treats", "nestsSinceRarePlus", "starterNestUsed",
+             "promotedTiers", "coursesCompleted"
       FROM "PetWallet" WHERE "userId" = ${userId} FOR UPDATE`;
     if (!rows[0]) throw new Error(`PetWallet row missing for ${userId}`);
     return rows[0];
@@ -58,8 +65,10 @@ export class PetWalletService {
           treats: w.treats,
           nestsSinceRarePlus: w.nestsSinceRarePlus,
           starterNestUsed: w.starterNestUsed,
+          promotedTiers: [...w.promotedTiers],
+          coursesCompleted: w.coursesCompleted,
         }
-      : { userId, ...EMPTY };
+      : { userId, ...EMPTY, promotedTiers: [] };
   }
 
   async view(wallet: LockedPetWallet): Promise<PetWalletView> {

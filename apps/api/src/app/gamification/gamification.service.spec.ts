@@ -4,8 +4,39 @@ import { GamificationConfigService } from './gamification-config.service.js';
 import { makeFakeLedgerDb } from './testing/fake-ledger-db.js';
 import type { GrantRewardParams } from './gamification.types.js';
 
+/**
+ * PetGrantsService stand-in: records each grant (its own spec covers caps,
+ * idempotency and notifications) and sums them per transaction.
+ */
+function fakePetGrants() {
+  const calls: { userId: string; amount: object; key: string }[] = [];
+  const sums = new WeakMap<object, { invites: number; treats: number }>();
+  return {
+    calls,
+    grant: jest.fn(
+      async (
+        tx: object,
+        userId: string,
+        amount: { invites?: number; treats?: number },
+        key: string,
+      ) => {
+        calls.push({ userId, amount, key });
+        const g = { invites: amount.invites ?? 0, treats: amount.treats ?? 0 };
+        const s = sums.get(tx) ?? { invites: 0, treats: 0 };
+        sums.set(tx, {
+          invites: s.invites + g.invites,
+          treats: s.treats + g.treats,
+        });
+        return g;
+      },
+    ),
+    grantedIn: (tx: object) => sums.get(tx) ?? null,
+  };
+}
+
 function setup(opts: Parameters<typeof makeFakeLedgerDb>[0]) {
   const fake = makeFakeLedgerDb(opts);
+  const petGrants = fakePetGrants();
   const leagues = { accumulateXp: jest.fn(async () => undefined) };
   const config = new GamificationConfigService(fake.db as never);
   // Premium resolution is AccessService's job (tested in billing); here
@@ -16,8 +47,9 @@ function setup(opts: Parameters<typeof makeFakeLedgerDb>[0]) {
     leagues as never,
     config,
     access as never,
+    petGrants as never,
   );
-  return { ...fake, svc, leagues, access };
+  return { ...fake, svc, leagues, access, petGrants };
 }
 
 const lesson = (over: Partial<GrantRewardParams> = {}): GrantRewardParams => ({
@@ -115,6 +147,7 @@ describe('GamificationService ledger', () => {
       },
     };
     const svc = new GamificationService(
+      {} as never,
       {} as never,
       {} as never,
       {} as never,
@@ -536,6 +569,95 @@ describe('GamificationService exclusive milestone cosmetics (ECO-8)', () => {
     expect(userItems).toEqual([
       { userId: 'u1', itemId: 'i30', source: 'PROMO' },
     ]);
+  });
+});
+
+describe('GamificationService pet grants (Pets 2.0)', () => {
+  it('streak 7/14/21 grant an invite; 30/100/365 grant a treat (30 also no invite unless multiple of 7)', async () => {
+    const expected: Record<number, object | null> = {
+      7: { invites: 1, treats: 0 },
+      8: null,
+      14: { invites: 1, treats: 0 },
+      21: { invites: 1, treats: 0 },
+      30: { invites: 0, treats: 1 },
+      100: { invites: 0, treats: 1 },
+      364: { invites: 1, treats: 0 },
+      365: { invites: 0, treats: 1 },
+    };
+    for (const [days, amount] of Object.entries(expected)) {
+      const { svc, streaks, petGrants } = setup({
+        users: [{ id: 'u1', coins: 0, totalXp: 0, timezone: 'UTC' }],
+      });
+      streaks.set('u1', {
+        userId: 'u1',
+        currentDays: Number(days) - 1,
+        longestDays: Number(days) - 1,
+        freezesAvailable: 0,
+        lastActivityDate: dayKeyAgo(1),
+      });
+      const r = await svc.grantReward(
+        lesson({ idempotencyKey: 'l1', countsForStreak: true }),
+      );
+      expect(r.streak?.currentDays).toBe(Number(days));
+      expect(petGrants.calls).toEqual(
+        amount ? [{ userId: 'u1', amount, key: `streak:${days}` }] : [],
+      );
+      expect(r.petGrants ?? null).toEqual(amount);
+    }
+  });
+
+  it('a same-day repeat does not re-trigger the streak grant', async () => {
+    const { svc, streaks, petGrants } = setup({
+      users: [{ id: 'u1', coins: 0, totalXp: 0, timezone: 'UTC' }],
+    });
+    streaks.set('u1', {
+      userId: 'u1',
+      currentDays: 7,
+      longestDays: 7,
+      freezesAvailable: 0,
+      lastActivityDate: dayKeyAgo(0),
+    });
+    await svc.grantReward(
+      lesson({ idempotencyKey: 'l1', countsForStreak: true }),
+    );
+    expect(petGrants.calls).toEqual([]);
+  });
+
+  it('every 5th level grants one invite once', async () => {
+    // xpForLevel: L5 = 1100, L10 = 4725, L11 = 5750.
+    const { svc, petGrants } = setup({
+      users: [{ id: 'u1', coins: 0, totalXp: 1000, timezone: 'UTC' }],
+    });
+    const r = await svc.grantReward(
+      lesson({ baseXp: 200, idempotencyKey: 'a', flat: true }),
+    );
+    expect(r.levelUp?.newLevel).toBe(5);
+    expect(r.petGrants).toEqual({ invites: 1, treats: 0 });
+    // Level 5 → 6: no new multiple of 5.
+    const r2 = await svc.grantReward(
+      lesson({ baseXp: 500, idempotencyKey: 'b', flat: true }),
+    );
+    expect(r2.levelUp?.newLevel).toBe(6);
+    expect(r2.petGrants ?? null).toBeNull();
+    // Level 6 → 11 in one reward crosses 10 only.
+    await svc.grantReward(
+      lesson({ baseXp: 4100, idempotencyKey: 'c', flat: true }),
+    );
+    expect(petGrants.calls).toEqual([
+      { userId: 'u1', amount: { invites: 1 }, key: 'level5:5' },
+      { userId: 'u1', amount: { invites: 1 }, key: 'level5:10' },
+    ]);
+  });
+
+  it('a replayed reward never grants pets again', async () => {
+    const { svc, petGrants } = setup({
+      users: [{ id: 'u1', coins: 0, totalXp: 1000, timezone: 'UTC' }],
+    });
+    const p = lesson({ baseXp: 200, idempotencyKey: 'same', flat: true });
+    await svc.grantReward(p);
+    const replay = await svc.grantReward(p);
+    expect(petGrants.calls).toHaveLength(1);
+    expect(replay.petGrants ?? null).toBeNull();
   });
 });
 

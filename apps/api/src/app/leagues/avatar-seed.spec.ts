@@ -99,6 +99,7 @@ async function leagueAvatar(userId: string, stored: unknown) {
     { ensureMembership: jest.fn(async () => undefined) } as never,
     { get: jest.fn(async () => undefined) } as never,
     {} as never,
+    {} as never,
   );
   const res = await svc.getCurrent(userId);
   return res.members[0].avatar.config;
