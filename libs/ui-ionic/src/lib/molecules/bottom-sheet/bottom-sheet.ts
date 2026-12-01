@@ -11,6 +11,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { CdkTrapFocus } from '@angular/cdk/a11y';
+import { SoundService } from '@codify/gamification-engine';
 import { TranslatePipe } from '@codify/i18n';
 import { Icon } from '../../atoms/icon/icon.js';
 
@@ -86,10 +87,17 @@ export class BottomSheet {
 
   protected readonly titleId = `cdf-sheet-title-${++sheetSeq}`;
 
+  private readonly sound = inject(SoundService);
   private readonly portal = viewChild<ElementRef<HTMLDivElement>>('portal');
 
   constructor() {
     const body = inject(DOCUMENT).body;
+    let wasOpen = false;
+    effect(() => {
+      const isOpen = this.open();
+      if (isOpen && !wasOpen) this.sound.playCue('sheetOpen');
+      wasOpen = isOpen;
+    });
     let moved: HTMLElement | null = null;
     const release = () => {
       moved?.remove();

@@ -18,6 +18,7 @@ import {
   STUDENT_PLATFORM_STRINGS,
   STUDENT_STRINGS,
 } from '@codify/i18n/student';
+import { SFX_BASE_URL } from '@codify/gamification-engine';
 import { authInterceptor, provideAuth } from '@codify/auth';
 import {
   SiteConfigClient,
@@ -39,6 +40,7 @@ import { ReportingMissingTranslationHandler } from './platform/missing-translati
 export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
+    { provide: SFX_BASE_URL, useValue: '/assets/sfx/' },
     provideRouter(appRoutes, withComponentInputBinding()),
     provideHttpClient(
       // Order matters: auth first attaches the Bearer token, then the

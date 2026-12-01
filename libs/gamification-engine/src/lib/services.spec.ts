@@ -3,7 +3,13 @@ import { planConfetti, confettiBurst } from './animation/confetti.js';
 import { planCoinFly } from './animation/coin-fly.directive.js';
 import { HAPTICS_ADAPTER, HapticsService } from './haptics.service.js';
 import { MotionAndSoundService } from './motion-and-sound.service.js';
-import { SOUND_CUES, SoundService, cueDuration } from './sound.service.js';
+import {
+  SFX_BASE_URL,
+  SOUND_CUE_NAMES,
+  SOUND_CUES,
+  SoundService,
+  cueDuration,
+} from './sound.service.js';
 import { QuestService } from './state/quest.service.js';
 import { LeagueService, zoneForRank } from './state/league.service.js';
 import { OverlayHostService } from './overlay/overlay-host.service.js';
@@ -56,12 +62,23 @@ describe('SoundService', () => {
         stop: jest.fn(),
       };
     }
+    gains: { gain: FakeParam & { value: number }; connect: jest.Mock }[] = [];
+    sources: { buffer: unknown; connect: jest.Mock; start: jest.Mock }[] = [];
+    resume = jest.fn(() => Promise.resolve());
     createGain() {
-      return { gain: new FakeParam(), connect: jest.fn() };
+      const g = {
+        gain: Object.assign(new FakeParam(), { value: 1 }),
+        connect: jest.fn(),
+      };
+      this.gains.push(g);
+      return g;
     }
-    resume() {
-      return Promise.resolve();
+    createBufferSource() {
+      const s = { buffer: null, connect: jest.fn(), start: jest.fn() };
+      this.sources.push(s);
+      return s;
     }
+    decodeAudioData = jest.fn(() => Promise.resolve({ decoded: true }));
   }
 
   beforeEach(() => {
@@ -103,6 +120,107 @@ describe('SoundService', () => {
     motion.setMotionPref('on');
     TestBed.flushEffects();
     expect(root.classList.contains('cdf-reduced-motion')).toBe(false);
+  });
+
+  describe('samples', () => {
+    const flush = () => new Promise((r) => setTimeout(r, 0));
+    let fetchMock: jest.Mock;
+    let now: jest.SpyInstance;
+    const ctxOf = (s: SoundService) => (s as unknown as { ctx: FakeCtx }).ctx;
+
+    beforeEach(() => {
+      fetchMock = jest.fn(() =>
+        Promise.resolve({
+          ok: true,
+          arrayBuffer: () => Promise.resolve(new ArrayBuffer(1)),
+        }),
+      );
+      (globalThis as unknown as { fetch: unknown }).fetch = fetchMock;
+      now = jest.spyOn(Date, 'now').mockReturnValue(1000);
+      TestBed.resetTestingModule();
+      TestBed.configureTestingModule({
+        providers: [{ provide: SFX_BASE_URL, useValue: '/assets/sfx/' }],
+      });
+    });
+    afterEach(() => {
+      now.mockRestore();
+      delete (globalThis as unknown as { fetch?: unknown }).fetch;
+    });
+
+    it('does not create an AudioContext when muted', async () => {
+      const sound = TestBed.inject(SoundService);
+      sound.setSoundEnabled(false);
+      document.dispatchEvent(new Event('pointerdown'));
+      await sound.preload();
+      sound.playCue('tap');
+      expect(FakeCtx.instances).toBe(0);
+      expect(fetchMock).not.toHaveBeenCalled();
+    });
+
+    it('preload fetches and decodes every cue once, after the first pointerdown', async () => {
+      TestBed.inject(SoundService);
+      await flush();
+      expect(fetchMock).not.toHaveBeenCalled();
+      document.dispatchEvent(new Event('pointerdown'));
+      await flush();
+      expect(fetchMock).toHaveBeenCalledTimes(SOUND_CUE_NAMES.length);
+      expect(fetchMock).toHaveBeenCalledWith('/assets/sfx/tap.mp3');
+      document.dispatchEvent(new Event('pointerdown'));
+      await TestBed.inject(SoundService).preload();
+      expect(fetchMock).toHaveBeenCalledTimes(SOUND_CUE_NAMES.length);
+    });
+
+    it('playCue uses the decoded buffer with per-cue gain × master volume', async () => {
+      const sound = TestBed.inject(SoundService);
+      await sound.preload();
+      sound.playCue('tap');
+      sound.playCue('coin');
+      const ctx = ctxOf(sound);
+      expect(ctx.oscillators).toBe(0);
+      expect(ctx.sources).toHaveLength(2);
+      expect(ctx.sources[0].buffer).toEqual({ decoded: true });
+      expect(ctx.sources[0].start).toHaveBeenCalled();
+      const master = ctx.gains[0];
+      expect(master.gain.value).toBe(0.6);
+      const [tapGain, coinGain] = ctx.gains.slice(1);
+      expect(tapGain.gain.value).toBe(0.5);
+      expect(tapGain.connect).toHaveBeenCalledWith(master);
+      expect(coinGain.gain.value).toBe(1);
+      sound.setVolume(2);
+      expect(master.gain.value).toBe(1);
+      sound.setVolume(-1);
+      expect(master.gain.value).toBe(0);
+    });
+
+    it('throttles the same cue within 60ms but not different cues', () => {
+      const sound = TestBed.inject(SoundService);
+      sound.playCue('tap');
+      sound.playCue('tap');
+      sound.playCue('toggle');
+      expect(ctxOf(sound).oscillators).toBe(2);
+      now.mockReturnValue(1061);
+      sound.playCue('tap');
+      expect(ctxOf(sound).oscillators).toBe(3);
+    });
+
+    it('falls back to synth when the sample failed to load', async () => {
+      fetchMock.mockImplementation(() => Promise.reject(new Error('net')));
+      const sound = TestBed.inject(SoundService);
+      await sound.preload();
+      sound.playCue('correct');
+      const ctx = ctxOf(sound);
+      expect(ctx.sources).toHaveLength(0);
+      expect(ctx.oscillators).toBe(SOUND_CUES.correct.length);
+    });
+
+    it('resumes a suspended context before playing a sample', async () => {
+      const sound = TestBed.inject(SoundService);
+      await sound.preload();
+      ctxOf(sound).state = 'suspended';
+      sound.playCue('reward');
+      expect(ctxOf(sound).resume).toHaveBeenCalled();
+      expect(ctxOf(sound).sources[0].start).toHaveBeenCalled();
+    });
   });
 
   it('cue lengths match docs/10 §4', () => {

@@ -4,6 +4,8 @@ import {
   signal,
 } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { SoundService } from '@codify/gamification-engine';
+import { BottomSheet } from './molecules/bottom-sheet/bottom-sheet.js';
 import { I18nService, provideI18n } from '@codify/i18n';
 import {
   leaderboardZone,
@@ -324,5 +326,27 @@ describe('teardownOverlayOnDestroy', () => {
     TestBed.resetTestingModule();
     expect(dismiss).toHaveBeenCalledWith(undefined, 'destroy');
     expect(overlay.isConnected).toBe(false);
+  });
+});
+
+describe('BottomSheet sound', () => {
+  it('bottom sheet plays sheetOpen once per open', () => {
+    const playCue = jest
+      .spyOn(TestBed.inject(SoundService), 'playCue')
+      .mockImplementation(() => undefined);
+    const fixture = TestBed.createComponent(BottomSheet);
+    fixture.componentRef.setInput('title', 'T');
+    fixture.detectChanges();
+    expect(playCue).not.toHaveBeenCalled();
+    fixture.componentRef.setInput('open', true);
+    fixture.detectChanges();
+    fixture.detectChanges();
+    expect(playCue).toHaveBeenCalledTimes(1);
+    expect(playCue).toHaveBeenCalledWith('sheetOpen');
+    fixture.componentRef.setInput('open', false);
+    fixture.detectChanges();
+    fixture.componentRef.setInput('open', true);
+    fixture.detectChanges();
+    expect(playCue).toHaveBeenCalledTimes(2);
   });
 });

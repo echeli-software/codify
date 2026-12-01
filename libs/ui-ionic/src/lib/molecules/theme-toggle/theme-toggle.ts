@@ -4,6 +4,7 @@ import {
   IonSegmentButton,
   IonLabel,
 } from '@ionic/angular/standalone';
+import { SoundService } from '@codify/gamification-engine';
 import { TranslatePipe } from '@codify/i18n';
 import { Icon } from '../../atoms/icon/icon.js';
 import { ThemeService, type ThemeMode } from './theme.service.js';
@@ -43,6 +44,7 @@ import { ThemeService, type ThemeMode } from './theme.service.js';
 })
 export class ThemeToggle {
   protected readonly theme = inject(ThemeService);
+  private readonly sound = inject(SoundService);
   protected readonly modes = [
     { mode: 'light', icon: 'sun' },
     { mode: 'dark', icon: 'moon' },
@@ -50,7 +52,9 @@ export class ThemeToggle {
   ] as const;
 
   protected set(mode: ThemeMode | string | undefined): void {
-    if (mode === 'light' || mode === 'dark' || mode === 'system')
+    if (mode === 'light' || mode === 'dark' || mode === 'system') {
+      if (mode !== this.theme.mode()) this.sound.playCue('toggle');
       this.theme.setMode(mode);
+    }
   }
 }

@@ -35,7 +35,7 @@ import {
   type ItemSlot,
   type ShopItem,
 } from '@codify/api-client';
-import { RewardOrchestrator } from '@codify/gamification-engine';
+import { RewardOrchestrator, SoundService } from '@codify/gamification-engine';
 import { I18nService, TranslatePipe } from '@codify/i18n';
 import { AppToastService } from '../platform/app-toast.service.js';
 import { OfflineGate } from '../platform/offline-gate.component.js';
@@ -237,48 +237,48 @@ const REASON_KEYS: Record<string, string> = {
             />
           } @else {
             <div class="cdf-fade-in" cdfStagger>
-            @if (limited().length > 0) {
-              <section
-                class="sh__limited"
-                aria-labelledby="sh-limited"
-                data-testid="limited-section"
-              >
-                <h2 id="sh-limited">
-                  <cdf-icon name="flame" size="sm" />
-                  {{ 'student.shop.limitedTitle' | translate }}
-                  @if (countdown(); as c) {
-                    <span class="sh__count" data-testid="limited-countdown">{{
-                      'student.shop.endsIn' | translate: { time: c }
-                    }}</span>
-                  }
-                </h2>
-                <cdf-shop-grid
-                  [items]="limitedUi()"
-                  [balance]="coins()"
-                  [level]="level()"
-                  [isPremium]="isPremium()"
-                  [height]="260"
-                  (buy)="open($event)"
-                  (preview)="open($event)"
-                />
-              </section>
-            }
-            @if (!limitedOnly()) {
-              <section aria-labelledby="sh-all">
-                <h2 id="sh-all" class="sh__sr">
-                  {{ 'student.shop.allItems' | translate }}
-                </h2>
-                <cdf-shop-grid
-                  data-testid="shop-grid"
-                  [items]="regularUi()"
-                  [balance]="coins()"
-                  [level]="level()"
-                  [isPremium]="isPremium()"
-                  (buy)="open($event)"
-                  (preview)="open($event)"
-                />
-              </section>
-            }
+              @if (limited().length > 0) {
+                <section
+                  class="sh__limited"
+                  aria-labelledby="sh-limited"
+                  data-testid="limited-section"
+                >
+                  <h2 id="sh-limited">
+                    <cdf-icon name="flame" size="sm" />
+                    {{ 'student.shop.limitedTitle' | translate }}
+                    @if (countdown(); as c) {
+                      <span class="sh__count" data-testid="limited-countdown">{{
+                        'student.shop.endsIn' | translate: { time: c }
+                      }}</span>
+                    }
+                  </h2>
+                  <cdf-shop-grid
+                    [items]="limitedUi()"
+                    [balance]="coins()"
+                    [level]="level()"
+                    [isPremium]="isPremium()"
+                    [height]="260"
+                    (buy)="open($event)"
+                    (preview)="open($event)"
+                  />
+                </section>
+              }
+              @if (!limitedOnly()) {
+                <section aria-labelledby="sh-all">
+                  <h2 id="sh-all" class="sh__sr">
+                    {{ 'student.shop.allItems' | translate }}
+                  </h2>
+                  <cdf-shop-grid
+                    data-testid="shop-grid"
+                    [items]="regularUi()"
+                    [balance]="coins()"
+                    [level]="level()"
+                    [isPremium]="isPremium()"
+                    (buy)="open($event)"
+                    (preview)="open($event)"
+                  />
+                </section>
+              }
             </div>
           }
         </cdf-offline-gate>
@@ -480,6 +480,7 @@ export class ShopPage {
   private readonly gamification = inject(GamificationClient);
   private readonly billing = inject(BillingClient);
   private readonly orchestrator = inject(RewardOrchestrator);
+  private readonly sound = inject(SoundService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly toast = inject(AppToastService);
@@ -642,9 +643,11 @@ export class ShopPage {
 
   protected async buy(it: ShopItem, equip: boolean): Promise<void> {
     if (this.buying()) return;
+    this.sound.playCue('tap');
     this.buying.set(equip ? 'equip' : 'plain');
     try {
       const res = await this.itemsClient.purchase(it.id, { equip });
+      this.sound.playCue('coin');
       // Coin debit: snap the engine counters to the server's balance.
       this.orchestrator.reconcile({ coins: res.coins });
       this.coins.set(res.coins);

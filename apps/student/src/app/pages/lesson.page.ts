@@ -465,7 +465,7 @@ interface Neighbour {
             type="checkbox"
             data-testid="lesson-sound-toggle"
             [checked]="sound.soundEnabled()"
-            (change)="sound.setSoundEnabled($any($event.target).checked)"
+            (change)="setSound($any($event.target).checked)"
           />
           <span>{{ 'student.lesson.settings.sound' | translate }}</span>
         </label>
@@ -1302,6 +1302,11 @@ export class LessonPage implements ConfirmsExit {
 
   // ─── Reading lessons ───────────────────────────────────────────────────
 
+  protected setSound(on: boolean): void {
+    this.sound.setSoundEnabled(on);
+    if (on) this.sound.playCue('toggle');
+  }
+
   protected async completeLesson(ev?: MouseEvent): Promise<void> {
     const l = this.lesson();
     if (!l || this.completing()) return;
@@ -1364,6 +1369,8 @@ export class LessonPage implements ConfirmsExit {
           sourceEl,
         ),
       );
+    } else {
+      this.sound.playCue('success');
     }
   }
 

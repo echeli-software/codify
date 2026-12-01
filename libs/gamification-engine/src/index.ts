@@ -32,9 +32,13 @@ export {
 export {
   SoundService,
   SOUND_CUES,
+  SOUND_CUE_NAMES,
+  SFX_BASE_URL,
+  SYNTH_FALLBACK,
   CUE_FOR_KIND,
   cueDuration,
   type SoundCue,
+  type SynthCue,
   type SoundNote,
 } from './lib/sound.service.js';
 export {

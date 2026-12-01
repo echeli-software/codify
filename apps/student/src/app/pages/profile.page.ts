@@ -571,6 +571,7 @@ export class ProfilePage {
 
   protected setSound(on: boolean): void {
     this.sound.setSoundEnabled(on);
+    if (on) this.sound.playCue('toggle');
   }
 
   protected setReducedMotion(on: boolean): void {
