@@ -28,7 +28,9 @@ Bottom of stack
 
 `emote` is a special slot — equipping it just plays a one-shot animation (used as profile flair, in chat reactions later).
 
-**As built:** `ItemSlot` has a single `ACCESSORY` (no front/back split): `PET, BACKGROUND, TOP, BOTTOM, SHOES, HAT, HAIR, GLASSES, ACCESSORY, FRAME, EMOTE`. `cdf-avatar-renderer` draws it in the front-accessory position (above `TOP`, below `HAIR`, anchored on the chest), so back items such as backpacks or wings have no slot of their own.
+**As built (Avatar 2.0):** `ItemSlot` is `PET, BACKGROUND, TOP, HAT, HAIR, GLASSES, ACCESSORY, FRAME, EMOTE, HELD, BACK`. The stack above is superseded: `BOTTOM` and `SHOES` are gone (the avatar is a bust; migration `20261201120000_avatar_v2` drops them), `HELD` (the item in the hand, at the bust's hand anchor) and `BACK` (backpack, wings, guitar case) are new. `renderAvatarSvg` paints BACKGROUND, BACK, body (TOP), HAIR, GLASSES, HAT, ACCESSORY, HELD, with the FRAME ring and the pet outside the stack. `ACCESSORY` is a single chest-anchored slot.
+
+**HAIR / GLASSES (spec §8a).** A shop HAIR or GLASSES item replaces the base Adventurer option while it is equipped (the renderer sets `hidesHair` / `hidesGlasses` and omits the head's own layer); the Adventurer hairs and glasses themselves are free in the dressing room. HAT items do not hide hair: accepted decision, tall spiky hair may poke out above a hat.
 
 ## 3. Asset format
 
@@ -55,6 +57,18 @@ student renderers (`cdf-item-sprite`, `cdf-avatar-renderer`) draw the image
 and fall back to the token rendering when there is no URL or it fails to
 load. Equipped + owned sprite URLs are cached in the persistent
 `codify-assets-v1` cache on sign-in so the avatar renders offline (docs/16 §6).
+
+### 3a. Part sprites (`part:<key>`) — as built
+
+Item art for the built-in catalog is `spriteAssetId: "part:<key>"`, an in-repo SVG layer drawn over the head. The 49 keys and their slot and collection are in `libs/domain/src/lib/avatar-parts.ts` (`AVATAR_PARTS`; key names are final, e.g. `hat.wizard`, `held.guitar`, `back.jetpack`); the drawings are in `libs/avatar-art`. `isValidSpriteForSlot(spriteAssetId, slot)` is the single rule, used by the API and the admin:
+
+- `part:<key>` is valid only when the key exists and its slot equals the item's slot;
+- `emoji:` only for PET and EMOTE; `color:` only for BACKGROUND and FRAME;
+- an uploaded asset id or URL is valid for any slot.
+
+Item create/update with a bad combination answers 400 `item.sprite_slot_mismatch`. Art rules: flat fills, outline `#2a2238` width 2.4 in 256 space, round joins, one shade at `mix(base, #1b1030, .25)`, no text or real brands. `color:` on FRAME is drawn by the renderer as a ring. The admin item form has a part-sprite mode (pick a key; legacy sprite mode stays available).
+
+**Collections.** `basics`, `medieval`, `futuristic`, `gamer`, `music`, `world` (one item each country is proud of, never a flag scarf or costume; spec §7.1) and `rewards`. The seed (`tools/scripts/seed-shop.mjs`, key list mirrored in `tools/scripts/avatar-part-keys.json`) creates 48 shop items in 6 collections; the 49th key, `hat.blaze`, is the streak-100 reward hat (not sold). A seed run on an old database needs a DB reset: items whose slug already exists are skipped with a 409.
 
 ## 4. AvatarRenderer component
 
@@ -114,7 +128,22 @@ type AvatarConfig = {
 
 Stored as JSON on `User.avatarConfig`. Customizable in the dressing room without unlocking anything (free).
 
-**As built (AvatarConfig + renderer).** The palettes live in
+**As built — AvatarConfig v2 (Avatar 2.0; supersedes the paragraph below).** The base look is a set of allow-listed DiceBear Adventurer options (`libs/ui-core/src/lib/avatar/avatar-config.ts`): `{ v: 2, seed, skinColor, hair, hairColor, eyes, eyebrows, mouth, glasses, earrings, features[], shirtColor }`. Allow-lists:
+
+| Field                                    | Allowed values                                                     |
+| ---------------------------------------- | ------------------------------------------------------------------ |
+| `mouth`                                  | variant01, 05, 20, 21, 22, 23, 25, 26, 29, 30                      |
+| `eyes`                                   | variant02, 03, 05, 09, 10, 11, 13, 20, 23, 24                      |
+| `eyebrows`                               | variant03, 04, 05, 13, 14                                          |
+| `hair`                                   | all 45 (`short01`-`short19`, `long01`-`long26`)                    |
+| `glasses`                                | `none`, variant01-05                                               |
+| `earrings`                               | `none`, variant01-06                                               |
+| `features`                               | any subset of blush, freckles, birthmark, mustache                 |
+| `skinColor` / `hairColor` / `shirtColor` | the 8-colour `SKIN_COLORS`, `HAIR_COLORS`, `SHIRT_COLORS` palettes |
+
+`PUT /avatar/config` takes a partial v2 patch (400 `avatar.config_invalid` per off-list field); `GET /avatar` returns the normalized full config (v1 stored configs are normalized to v2). The API stores options only; the head is rendered on the client. `POST /avatar/random { slots?, look?, lookOnly? }`: `lookOnly` (the dressing room's "Shuffle look") re-rolls only the base look and touches no equipment; the skin colour is kept. Accepted decisions: the avatar blink was dropped in favour of the idle bob plus reactions; reactions (`cheer`, `wave`) come from `AvatarReactionService`, fed through the `AVATAR_REACTIONS` token by `RewardOrchestrator` (gamification-engine), and the bob and reactions are off under OS reduced motion and `html.cdf-reduced-motion`. The dressing room has option grids for each field plus HELD and BACK tabs. Credits (Adventurer, CC BY 4.0) are in Profile, "Arte e licenças".
+
+**Legacy (pre-Avatar 2.0) text.** The palettes live in
 `@codify/ui-core` (`SKIN_TONES` — all 8 —, `HAIR_STYLES`, `HAIR_COLORS`,
 `EYE_COLORS`, `BASE_BODIES` = `classic | broad | slim`, `AVATAR_POSES` =
 `idle | wave | cheer | study`). `PUT /avatar/config { config }` takes a

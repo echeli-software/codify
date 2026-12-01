@@ -568,15 +568,17 @@ enum ItemSlot {
   PET
   BACKGROUND
   TOP
-  BOTTOM
-  SHOES
   HAT
   HAIR
   GLASSES
   ACCESSORY
   FRAME
   EMOTE
+  HELD // Avatar 2.0: item in the avatar's hand
+  BACK // Avatar 2.0: back item (backpack, wings, case)
 }
+// BOTTOM and SHOES were removed by migration 20261201120000_avatar_v2
+// (existing rows of those slots are dropped; see docs/08 §2).
 
 enum ItemRarity {
   COMMON

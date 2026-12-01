@@ -66,7 +66,7 @@ As built: the partials live in `libs/ui-tokens/src/scss/` (`src/index.ts` is an 
 - `validate/` — zod schemas for primitives reused FE+BE: `Email`, `Slug`, `LocaleCode`, `Currency`, `HexColor`.
 - `color/` — `getContrastingTextColor(hex)`, palette adjusters.
 - `random/` — seeded RNG for reproducible animations (e.g. cohort-deterministic confetti).
-- As built, also `avatar/` — `AvatarConfig` palette (skin tones, hair, eyes, base bodies, poses), `normalizeAvatarConfig` / `validateAvatarConfig` / `randomAvatarConfig`, shared by API and student app. Each module is a secondary entry point `@codify/ui-core/<module>`.
+- As built, also `avatar/` — `AvatarConfig` v2 (the Adventurer allow-lists `ADVENTURER`, `SKIN_COLORS`, `HAIR_COLORS`, `SHIRT_COLORS`), `normalizeAvatarConfig` / `validateAvatarConfig` / `randomAvatarConfig`, shared by API and student app. Each module is a secondary entry point `@codify/ui-core/<module>`.
 
 **Done when**:
 
@@ -259,7 +259,7 @@ See [07-gamification.md](./07-gamification.md) and [10-engagement.md](./10-engag
 
 ## `libs/avatar-art/`
 
-**Purpose**: renders the outlined pets (10 hand-drawn species + modular "monstrinhos") as SVG. A port of the approved prototype in `docs/superpowers/specs/assets/pet-prototype/`; art rules in [the avatar & pets spec §7.4](./superpowers/specs/2026-12-01-avatar-and-pets-design.md).
+**Purpose**: renders the outlined pets (10 hand-drawn species + modular "monstrinhos") and, since Avatar 2.0, the avatar (DiceBear Adventurer head on a drawn bust, plus part layers) as SVG. A port of the approved prototype in `docs/superpowers/specs/assets/pet-prototype/`; art rules in [the avatar & pets spec §7.4](./superpowers/specs/2026-12-01-avatar-and-pets-design.md).
 
 **Exports**:
 
@@ -267,6 +267,7 @@ See [07-gamification.md](./07-gamification.md) and [10-engagement.md](./10-engag
 - `renderPetSvg(art, { outlineWidth = 1.6, idPrefix, seed, mood })` → SVG string. Species use viewBox `-8 -12 136 136`, monstrinhos `-4 -8 128 128`. Internal ids come from `idPrefix` (default: a fresh counter), sparkles/spots/stars from `seed`, so output is deterministic. `mood: 'sleepy'` closes the eyes. Colours must be `#rrggbb` (throws otherwise).
 - `DEFAULT_SCENE_PET` — the capybara used in spot illustrations when the user has no pet.
 - `<cdf-pet [art] [size] [animate] [mood]>` — OnPush component; injects the generated SVG (`bypassSecurityTrustHtml` on our own markup only). Decorative (`aria-hidden`); label the surrounding element when the pet carries meaning.
+- **Avatar API (Avatar 2.0).** `renderAvatarSvg(config, equipped, { idPrefix?, seedFallback?, allowLocalHttp? })` → SVG string (viewBox 0 0 256 256). `config` is any stored value (normalized to AvatarConfig v2); `equipped` maps slot → `{ spriteAssetId, imageUrl?, rarity? }`. It draws the DiceBear head (client-side only; the API stores options, never SVG), the bust, then layers in the order BACKGROUND, BACK, TOP, HAIR, GLASSES, HAT, ACCESSORY, HELD. `part:<key>` sprites come from the part registry (`AVATAR_PART_ART`, `registerAvatarParts`); an equipped HAIR hides the base hair and an equipped GLASSES hides the base glasses (`hidesHair` / `hidesGlasses`); uploaded images go through `safeImageUrl` (http(s) and same-origin paths only; local http only with `allowLocalHttp`); unknown keys, tokens in the wrong slot and unsafe URLs are skipped; `color:` on FRAME is drawn as a ring; rarity (UNCOMMON+) adds a glow from `RARITY_GLOW`. Also exports `AVATAR_ANCHORS`, `safeImageUrl`, and the types `AvatarEquippedArt`, `RenderAvatarOptions`, `AvatarPartDef`, `AvatarPartLayer`, `PartKit`. The part keys and their slots live in `libs/domain` (`AVATAR_PARTS`, docs/08 §3a).
 - `scss/pet-animations` — idle/blink/wing/halo/aura/sparkle/holo/tail/lantern/ball animations and the `#2a2238` outline, scoped by the root `.cdf-pet-art` class. Loaded by `<cdf-pet>`; stilled by `[animate]="false"`, `prefers-reduced-motion` and `html.cdf-reduced-motion`.
 
 **Done when**:

@@ -341,6 +341,31 @@ const STAT_TILES: {
             </p>
           </cdf-app-card>
 
+          <h2 id="pf-credits">
+            {{ 'student.profile.credits.title' | translate }}
+          </h2>
+          <cdf-app-card padding="normal">
+            <ul
+              class="pf__credits"
+              aria-labelledby="pf-credits"
+              data-testid="art-credits"
+            >
+              <li>
+                {{ 'student.profile.credits.adventurer' | translate }}
+                <a
+                  href="https://www.figma.com/community/file/1184595184137881796"
+                  target="_blank"
+                  rel="noopener"
+                  data-testid="adventurer-credit-link"
+                  >{{ 'student.profile.credits.adventurerLink' | translate }}</a
+                >
+              </li>
+              <li>{{ 'student.profile.credits.dicebear' | translate }}</li>
+              <li>{{ 'student.profile.credits.kenney' | translate }}</li>
+              <li>{{ 'student.profile.credits.fonts' | translate }}</li>
+            </ul>
+          </cdf-app-card>
+
           <h2>{{ 'student.profile.session' | translate }}</h2>
           <cdf-app-card padding="normal">
             <p class="pf__muted">
@@ -492,6 +517,13 @@ const STAT_TILES: {
         display: flex;
         flex-direction: column;
         gap: var(--cdf-space-3);
+      }
+      .pf__credits {
+        margin: 0;
+        padding-left: 1.1rem;
+        font-size: var(--cdf-font-size-sm);
+        display: grid;
+        gap: 4px;
       }
       .pf__label {
         margin: 0 0 4px;

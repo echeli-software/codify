@@ -244,6 +244,7 @@ These are the rules that prevent double-counting and weird divergence:
 - Last-write-wins by `clientTimestamp`.
 - Server stores `lastUpdatedAt` for `User.avatarConfig` and `EquippedItem`. If the queued event's `clientTimestamp < server.lastUpdatedAt`, server ignores (a more recent change happened on another device or the server).
 - Client reconciles to server state after flush.
+- **AvatarConfig v2 (Avatar 2.0).** The `avatar_config_update` event's `config` is now a v2 patch (`v: 2`, Adventurer options: `hair`, `eyes`, `mouth`, `skinColor`, ...; docs/08 §5). Queued v1 events (the old `skinTone` / `baseHairStyle` / `pose` shape) fail the same server validation (`avatar.config_invalid`, 400) on flush, so they are rejected rather than merged: the dressing room only builds v2 patches, and a stale v1 event is dropped by the queue's non-retryable-4xx handling. Stored v1 configs are normalized to v2 on read.
 
 ### Streak attribution
 

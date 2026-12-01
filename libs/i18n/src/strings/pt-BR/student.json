@@ -852,6 +852,14 @@
         "support": "Falar com o suporte ({email})",
         "about": "Sobre o Codify",
         "version": "Versão do app {version}"
+      },
+      "credits": {
+        "title": "Arte e licenças",
+        "adventurer": "Rostos dos avatares: Adventurer, de Lisa Wischofsky, licença CC BY 4.0.",
+        "dicebear": "Os avatares são renderizados com DiceBear (MIT).",
+        "kenney": "Sons e referências de pets: Kenney (CC0).",
+        "fonts": "Fontes: Inter e JetBrains Mono (SIL OFL).",
+        "adventurerLink": "Adventurer no Figma"
       }
     },
     "publicProfile": {
