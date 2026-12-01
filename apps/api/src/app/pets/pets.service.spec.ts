@@ -254,17 +254,26 @@ describe('PetsService', () => {
   });
 });
 
+function must<T>(v: T | undefined): T {
+  if (v === undefined) throw new Error('fixture missing');
+  return v;
+}
+
 describe('PetsService pet accessories', () => {
-  const plain = PET_CATALOG.find(
-    (e) => e.art.accessory === 'none' && e.availability === 'NEST',
-  )!;
-  const plain2 = PET_CATALOG.find(
-    (e) =>
-      e.art.accessory === 'none' &&
-      e.availability === 'NEST' &&
-      e.key !== plain.key,
-  )!;
-  const withBuiltIn = PET_CATALOG.find((e) => e.art.accessory !== 'none')!;
+  const plain = must(
+    PET_CATALOG.find(
+      (e) => e.art.accessory === 'none' && e.availability === 'NEST',
+    ),
+  );
+  const plain2 = must(
+    PET_CATALOG.find(
+      (e) =>
+        e.art.accessory === 'none' &&
+        e.availability === 'NEST' &&
+        e.key !== plain.key,
+    ),
+  );
+  const withBuiltIn = must(PET_CATALOG.find((e) => e.art.accessory !== 'none'));
   const items = [
     {
       id: 'bow',
@@ -345,7 +354,7 @@ describe('PetsService pet accessories', () => {
     const { db, svc } = owning('bow');
     adoptDirect(db, plain.key);
     await svc.setAccessory('u1', plain.key, 'bow');
-    db.items.get('bow')!.deletedAt = new Date();
+    must(db.items.get('bow')).deletedAt = new Date();
     const o = await svc.overview('u1');
     expect(o.owned[0].art).toEqual(plain.art);
   });

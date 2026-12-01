@@ -77,7 +77,8 @@ function overview(active: PetView | null, owned: PetView[]): PetsOverview {
   };
 }
 
-const BUILT_IN = PET_CATALOG.find((e) => e.art.accessory !== 'none')!.key;
+const BUILT_IN =
+  PET_CATALOG.find((e) => e.art.accessory !== 'none')?.key ?? 'missing';
 
 function owns(id: string, slot: string, spriteAssetId: string): InventoryItem {
   return {
