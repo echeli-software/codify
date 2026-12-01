@@ -251,6 +251,49 @@ describe('renderAvatarSvg', () => {
     expect(head(neon)).not.toBe(head(bare));
   });
 
+  it('every gamer + music + world key has art and renders', () => {
+    const keys = Object.entries(AVATAR_PARTS)
+      .filter(([, p]) => ['gamer', 'music', 'world'].includes(p.collection))
+      .map(([key]) => key);
+    expect(keys).toHaveLength(24);
+    const bare = renderAvatarSvg(cfg, {}, opts);
+    for (const key of keys) {
+      expect(Object.hasOwn(AVATAR_PART_ART, key)).toBe(true);
+      const slot = AVATAR_PARTS[key].slot;
+      const svg = renderAvatarSvg(
+        cfg,
+        { [slot]: { spriteAssetId: `part:${key}` } },
+        opts,
+      );
+      // Art drawn outside the head (a HAIR part shrinks the head itself).
+      expect(svg.length - head(svg).length).toBeGreaterThan(
+        bare.length - head(bare).length,
+      );
+      expect(svg).not.toMatch(/<text\b/); // art rule: no text
+      expect(count(svg, HEAD)).toBe(1);
+    }
+    expect(AVATAR_PART_ART['glasses.pixel-shades'].hidesGlasses).toBe(true);
+    expect(AVATAR_PART_ART['glasses.star-shades'].hidesGlasses).toBe(true);
+    // The guitar case's strap crosses the chest in front of the TOP.
+    expect(AVATAR_PART_ART['back.guitar-case'].svgFront).toBeDefined();
+    // hair.dyed-mint replaces the DiceBear hair (it is a HAIR item).
+    const mint = renderAvatarSvg(
+      cfg,
+      { HAIR: { spriteAssetId: 'part:hair.dyed-mint' } },
+      opts,
+    );
+    expect(head(mint)).not.toBe(head(bare));
+  });
+
+  it('AVATAR_PART_ART keys === AVATAR_PARTS keys', () => {
+    // Spec-only parts registered by this file are prefixed `test.`.
+    const art = Object.keys(AVATAR_PART_ART)
+      .filter((k) => !k.startsWith('test.'))
+      .sort();
+    expect(art).toEqual(Object.keys(AVATAR_PARTS).sort());
+    expect(art).toHaveLength(49);
+  });
+
   it('every basics + rewards key in AVATAR_PARTS has art and renders', () => {
     const keys = Object.entries(AVATAR_PARTS)
       .filter(

@@ -7,8 +7,11 @@
 import type { AVATAR_ANCHORS } from './avatar-anchors.js';
 import { BASICS_PARTS } from './parts/basics.js';
 import { FUTURISTIC_PARTS } from './parts/futuristic.js';
+import { GAMER_PARTS } from './parts/gamer.js';
 import { MEDIEVAL_PARTS } from './parts/medieval.js';
+import { MUSIC_PARTS } from './parts/music.js';
 import { REWARDS_PARTS } from './parts/rewards.js';
+import { WORLD_PARTS } from './parts/world.js';
 
 /** Composite layer a part is drawn in (see `renderAvatarSvg`). */
 export type AvatarPartLayer =
@@ -65,3 +68,6 @@ registerAvatarParts(BASICS_PARTS);
 registerAvatarParts(REWARDS_PARTS);
 registerAvatarParts(MEDIEVAL_PARTS);
 registerAvatarParts(FUTURISTIC_PARTS);
+registerAvatarParts(GAMER_PARTS);
+registerAvatarParts(MUSIC_PARTS);
+registerAvatarParts(WORLD_PARTS);
