@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Códex de lançamento: 200 pets</title>
+<style>
+  :root{--bg:#f6f3ff;--card:#fff;--ink:#1e1b2e;--mute:#6b6880;--vio:#6a2bff;--line:#e6e1f2;--olw:1.6}
+  *{box-sizing:border-box;min-width:0}
+  body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,sans-serif}
+  .wrap{max-width:1320px;margin:0 auto;padding:24px 20px 60px}
+  h1{font-size:30px;margin:0 0 4px}
+  .sub{color:var(--mute);margin:0 0 16px;max-width:900px}
+  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:12px}
+  .stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+  .stat b{display:block;font-size:24px;line-height:1.1}
+  .stat span{font-size:13px;color:var(--mute)}
+  .fams{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px}
+  .fam{font-size:12px;background:var(--card);border:1px solid var(--line);border-radius:99px;padding:3px 10px;cursor:pointer}
+  .fam.on{background:var(--vio);color:#fff;border-color:var(--vio)}
+  .bar{position:sticky;top:0;z-index:5;background:var(--bg);padding:10px 0;display:flex;flex-wrap:wrap;gap:10px;align-items:center;border-bottom:1px solid var(--line);margin-bottom:14px}
+  .seg{display:inline-flex;border:1.5px solid var(--vio);border-radius:10px;overflow:hidden}
+  .seg button{font:inherit;font-size:13px;font-weight:700;border:0;padding:7px 11px;background:transparent;color:var(--vio);cursor:pointer}
+  .seg button.on{background:var(--vio);color:#fff}
+  input[type=search]{font:inherit;font-size:15px;padding:7px 10px;border:1px solid var(--line);border-radius:10px;min-width:200px}
+  label.t{display:flex;gap:6px;align-items:center;font-size:13px}
+  .count{margin-left:auto;font-size:13px;color:var(--mute)}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:10px}
+  .c{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:6px 6px 10px;text-align:center;position:relative;content-visibility:auto;contain-intrinsic-size:132px 200px}
+  .c svg{width:100%;aspect-ratio:1;display:block}
+  .no{position:absolute;left:8px;top:6px;font-size:11px;color:var(--mute);font-variant-numeric:tabular-nums}
+  .c b{display:block;font-size:13px;line-height:1.2;margin-top:2px}
+  .c small{display:block;font-size:11px;color:var(--mute)}
+  .chip{display:inline-block;font-size:10px;font-weight:800;padding:1px 7px;border-radius:99px;margin-top:4px}
+  .r-comum{background:#e5e7eb;color:#374151}.r-incomum{background:#dcfce7;color:#166534}.r-raro{background:#dbeafe;color:#1e40af}.r-lendario{background:#fef3c7;color:#92400e}.r-evento{background:#fce7f3;color:#9d174d}
+  .c.l-raro{box-shadow:0 0 0 1.5px #93c5fd}.c.l-lendario{box-shadow:0 0 0 2px #f5b301,0 0 14px rgba(245,179,1,.35)}.c.l-evento{box-shadow:0 0 0 1.5px #f9a8d4}
+  .sil svg{filter:brightness(0);opacity:.82}
+  .sil svg *{animation:none!important}
+  .still svg *{animation:none!important}
+  .new{position:absolute;right:8px;top:6px;font-size:10px;font-weight:800;color:#fff;background:#ff5fa2;border-radius:99px;padding:0 6px}
+  .pet-body{animation:idle 2.6s ease-in-out infinite;transform-box:fill-box;transform-origin:50% 100%}
+  .blink{animation:blink 4.2s infinite;transform-box:fill-box;transform-origin:center}
+  .wingL{animation:flapL .9s ease-in-out infinite;transform-box:fill-box;transform-origin:100% 70%}
+  .wingR{animation:flapR .9s ease-in-out infinite;transform-box:fill-box;transform-origin:0% 70%}
+  .halo{animation:halo 2s ease-in-out infinite}
+  .aura{animation:aura 2.2s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+  .spark{animation:spark 1.8s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+  .holo{animation:holo 4s linear infinite}
+  .antball{animation:ant 1.4s ease-in-out infinite;transform-box:fill-box;transform-origin:50% 100%}
+  .tailw{animation:tail 1.3s ease-in-out infinite;transform-box:fill-box;transform-origin:0% 100%}
+  @keyframes idle{0%,100%{transform:scale(1,1)}50%{transform:scale(1.04,.96)}}
+  @keyframes blink{0%,90%,100%{transform:scaleY(1)}94%{transform:scaleY(.08)}}
+  @keyframes flapL{0%,100%{transform:rotate(0)}50%{transform:rotate(14deg)}}
+  @keyframes flapR{0%,100%{transform:rotate(0)}50%{transform:rotate(-14deg)}}
+  @keyframes halo{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+  @keyframes aura{0%,100%{opacity:.55;transform:scale(1)}50%{opacity:.9;transform:scale(1.06)}}
+  @keyframes spark{0%,100%{opacity:0;transform:scale(.4)}50%{opacity:1;transform:scale(1)}}
+  @keyframes holo{to{filter:hue-rotate(360deg)}}
+  @keyframes ant{0%,100%{transform:rotate(-8deg)}50%{transform:rotate(8deg)}}
+  .lantern{animation:swing 2.4s ease-in-out infinite;transform-box:fill-box;transform-origin:50% 0%}
+  .ball{animation:roll 3s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+  @keyframes swing{0%,100%{transform:rotate(-6deg)}50%{transform:rotate(6deg)}}
+  @keyframes roll{0%,100%{transform:translateX(0) rotate(0)}50%{transform:translateX(-3px) rotate(-40deg)}}
+  @keyframes tail{0%,100%{transform:rotate(0)}50%{transform:rotate(10deg)}}
+  .outline .ol{stroke:#2a2238;stroke-width:var(--olw);stroke-linejoin:round;stroke-linecap:round}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Códex de lançamento: 200 pets</h1>
+  <p class="sub">Catálogo internacional, fixo e igual para todos os alunos do mundo. Nomes em inglês (idioma principal) com tradução pt-BR; troque em EN / PT-BR. Pets de países ficam na família "Ao redor do mundo" e podem ser conseguidos em qualquer lugar. Eventos seguem um calendário global.</p>
+  <div class="stats" id="stats"></div>
+  <div class="fams" id="fams"></div>
+  <div class="bar">
+    <span class="seg" id="rar"><button data-r="" class="on">Todas</button><button data-r="comum">Comum</button><button data-r="incomum">Incomum</button><button data-r="raro">Raro</button><button data-r="lendario">Lendário</button><button data-r="evento">Evento</button></span>
+    <span class="seg" id="kind"><button data-k="" class="on">Tudo</button><button data-k="species">Espécies</button><button data-k="monstro">Monstrinhos</button></span>
+    <input type="search" id="q" placeholder="Buscar nome">
+    <label class="t"><input type="checkbox" id="student"> <span id="stuL"></span></label>
+    <span class="seg" id="lang"><button data-l="en" class="on">EN</button><button data-l="pt-BR">PT-BR</button></span>
+    <label class="t"><input type="checkbox" id="anim" checked> Animar</label>
+    <span class="count" id="count"></span>
+  </div>
+  <div class="grid" id="grid"></div>
+</div>
+<script>
+{
+let olw = 1.6;
+const rng = s => () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+const pick = (r, a) => a[Math.floor(r() * a.length)];
+const hex2 = h => [1,3,5].map(i => parseInt(h.slice(i, i+2), 16));
+const mix = (h, to, p) => { const a = hex2(h), b = hex2(to); return '#' + a.map((v,i) => Math.round(v + (b[i]-v)*p).toString(16).padStart(2,'0')).join(''); };
+
+const COLORS = ['#8bd448','#4fb3ff','#ff6f6f','#9b6bff','#ffc83d','#3ddbb0','#ff8fcf','#ff9a3d','#7c8aa5','#5b7cff'];
+const OPTS = {
+  species: {label:'Espécie', v:{monstro:'Monstrinho (modular)', capivara:'Capivara', morcego:'Morcego', gato:'Gato', axolote:'Axolote', pato:'Pato de borracha'}},
+  acc: {label:'Acessório', v:{none:'—', bandana:'Bandana BR', laranja:'Laranja na cabeça', bruxa:'Chapéu de bruxa', gorro:'Gorro de Natal', fone:'Fone gamer'}},
+  body: {label:'Corpo', v:{round:'Redondo', egg:'Ovo', blob:'Bloco', pear:'Pera'}},
+  eyes: {label:'Olhos', v:{two:'Dois', one:'Ciclope', three:'Três', sleepy:'Sonolento'}},
+  mouth: {label:'Boca', v:{smile:'Sorriso', open:'Aberta', fang:'Dentinho', tongue:'Língua'}},
+  ears: {label:'Topo', v:{none:'Nada', cat:'Orelha de gato', round:'Orelha redonda', antenna:'Antena', horns:'Chifrinhos'}},
+  pattern: {label:'Padrão', v:{none:'Liso', belly:'Barriga', spots:'Pintas', stripes:'Listras', patch:'Mancha'}},
+  rare: {label:'Peça rara', v:{none:'—', crystal:'Chifres de cristal', wings:'Asas', halo:'Auréola'}},
+  material: {label:'Material', v:{none:'Cor normal', gold:'Dourado', galaxy:'Galáxia', holo:'Holográfico'}},
+};
+const BODIES = {
+  round:{d:'M22 70a38 38 0 1 0 76 0a38 38 0 1 0 -76 0Z', top:32, eye:64},
+  egg:{d:'M28 66a32 42 0 1 0 64 0a32 42 0 1 0 -64 0Z', top:24, eye:58},
+  blob:{d:'M48 34H72A26 26 0 0 1 98 60V80A26 26 0 0 1 72 106H48A26 26 0 0 1 22 80V60A26 26 0 0 1 48 34Z', top:34, eye:62},
+  pear:{d:'M60 26C84 26 94 52 96 76C98 98 82 108 60 108C38 108 22 98 24 76C26 52 36 26 60 26Z', top:26, eye:60},
+};
+let uid = 0;
+
+function petSVG(g, style){
+  if (g.species && g.species !== 'monstro') return speciesSVG(g, style);
+  const id = 'p' + (++uid), B = BODIES[g.body], r = rng(g.seed);
+  const base = g.c1, shade = mix(g.c1,'#1b1030',.28), light = mix(g.c1,'#ffffff',.5), sec = g.c2;
+  let defs = `<clipPath id="${id}c"><path d="${B.d}"/></clipPath>`;
+  let fill = base, shadeFill = shade, cls = '';
+  if (g.material === 'gold'){ defs += `<linearGradient id="${id}m" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff3b0"/><stop offset=".45" stop-color="#ffd23f"/><stop offset="1" stop-color="#d98b00"/></linearGradient>`; fill = `url(#${id}m)`; shadeFill = '#b86e00'; }
+  if (g.material === 'galaxy'){ defs += `<radialGradient id="${id}m" cx=".35" cy=".3" r=".9"><stop offset="0" stop-color="#7c5cff"/><stop offset=".6" stop-color="#3b1d8f"/><stop offset="1" stop-color="#160b3d"/></radialGradient>`; fill = `url(#${id}m)`; shadeFill = '#120833'; }
+  if (g.material === 'holo'){ defs += `<linearGradient id="${id}m" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff9ad5"/><stop offset=".35" stop-color="#9ad7ff"/><stop offset=".7" stop-color="#b6ffb0"/><stop offset="1" stop-color="#ffe39a"/></linearGradient>`; fill = `url(#${id}m)`; shadeFill = '#9b8cff'; cls = 'holo'; }
+  const ol = 'class="ol"';
+  let back = '', front = '', bodyIn = '';
+
+  if (g.aura) back += `<circle class="aura" cx="60" cy="70" r="54" fill="url(#${id}a)"/>`, defs += `<radialGradient id="${id}a"><stop offset=".55" stop-color="${g.material==='gold'?'#ffd23f':'#b59bff'}" stop-opacity=".55"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>`;
+  if (g.rare === 'wings') back += `<g class="wingL"><path ${ol} d="M30 66C10 50 2 62 6 74C2 82 10 90 20 86C14 96 26 100 34 90Z" fill="#fff"/><path d="M24 70C16 66 12 72 14 76" fill="none" stroke="#dfe7ff" stroke-width="3"/></g><g class="wingR"><path ${ol} d="M90 66C110 50 118 62 114 74C118 82 110 90 100 86C106 96 94 100 86 90Z" fill="#fff"/><path d="M96 70C104 66 108 72 106 76" fill="none" stroke="#dfe7ff" stroke-width="3"/></g>`;
+  // ears / horns behind body
+  const T = B.top;
+  if (g.ears === 'cat') back += `<path ${ol} d="M36 ${T+16}L30 ${T-12}L54 ${T+4}Z" fill="${fill}"/><path d="M37 ${T+8}L34 ${T-4}L46 ${T+4}Z" fill="${light}"/><path ${ol} d="M84 ${T+16}L90 ${T-12}L66 ${T+4}Z" fill="${fill}"/><path d="M83 ${T+8}L86 ${T-4}L74 ${T+4}Z" fill="${light}"/>`;
+  if (g.ears === 'round') back += `<circle ${ol} cx="34" cy="${T+10}" r="13" fill="${fill}"/><circle cx="34" cy="${T+10}" r="6" fill="${light}"/><circle ${ol} cx="86" cy="${T+10}" r="13" fill="${fill}"/><circle cx="86" cy="${T+10}" r="6" fill="${light}"/>`;
+  if (g.ears === 'horns') back += `<path ${ol} d="M42 ${T+8}Q34 ${T-10} 44 ${T-18}Q44 ${T-4} 52 ${T+4}Z" fill="#fff1d6"/><path ${ol} d="M78 ${T+8}Q86 ${T-10} 76 ${T-18}Q76 ${T-4} 68 ${T+4}Z" fill="#fff1d6"/>`;
+  // feet + arms
+  back += `<ellipse ${ol} cx="44" cy="108" rx="11" ry="7" fill="${shadeFill}"/><ellipse ${ol} cx="76" cy="108" rx="11" ry="7" fill="${shadeFill}"/>`;
+  back += `<ellipse ${ol} cx="22" cy="84" rx="7" ry="11" transform="rotate(25 22 84)" fill="${fill}"/><ellipse ${ol} cx="98" cy="84" rx="7" ry="11" transform="rotate(-25 98 84)" fill="${fill}"/>`;
+
+  // body with Kenney-like shading: shade fill, base offset copy, highlight
+  bodyIn += `<path d="${B.d}" fill="${shadeFill}"/><g clip-path="url(#${id}c)"><path d="${B.d}" fill="${fill}" transform="translate(-6 -6)"/>`;
+  if (g.pattern === 'belly') bodyIn += `<ellipse cx="57" cy="94" rx="24" ry="18" fill="${g.material==='none'?light:'#ffffff'}" opacity="${g.material==='none'?1:.35}"/>`;
+  if (g.pattern === 'spots') for (let i=0;i<6;i++) bodyIn += `<circle cx="${30+r()*60}" cy="${T+14+r()*60}" r="${4+r()*6}" fill="${sec}"/>`;
+  if (g.pattern === 'stripes') for (let i=0;i<4;i++) bodyIn += `<rect x="${18+i*24}" y="${T-10}" width="9" height="40" rx="4" fill="${sec}" transform="rotate(${12} 60 ${T})"/>`;
+  if (g.pattern === 'patch') bodyIn += `<ellipse cx="${pick(r,[42,78])}" cy="${B.eye}" rx="18" ry="15" fill="${sec}"/>`;
+  if (g.material === 'galaxy') for (let i=0;i<14;i++) bodyIn += `<circle cx="${24+r()*72}" cy="${T+6+r()*76}" r="${.8+r()*1.6}" fill="#fff" opacity="${.5+r()*.5}"/>`;
+  bodyIn += `<ellipse cx="44" cy="${T+16}" rx="12" ry="7" fill="#fff" opacity=".45" transform="rotate(-25 44 ${T+16})"/><circle cx="34" cy="${T+28}" r="3" fill="#fff" opacity=".45"/></g>`;
+  bodyIn += `<path ${ol} d="${B.d}" fill="none"/>`;
+
+  // face
+  const E = B.eye, eye = (x, y, rr) => `<g class="blink"><circle ${ol} cx="${x}" cy="${y}" r="${rr}" fill="#fff"/><circle cx="${x+rr*.15}" cy="${y+rr*.12}" r="${rr*.55}" fill="#2a2238"/><circle cx="${x+rr*.35}" cy="${y-rr*.2}" r="${rr*.2}" fill="#fff"/></g>`;
+  let face = '';
+  if (g.eyes === 'two') face += eye(46,E,9) + eye(74,E,9);
+  if (g.eyes === 'one') face += eye(60,E,14);
+  if (g.eyes === 'three') face += eye(44,E+2,8) + eye(76,E+2,8) + eye(60,E-12,7);
+  if (g.eyes === 'sleepy') face += `<path d="M38 ${E}Q46 ${E+6} 54 ${E}" fill="none" stroke="#2a2238" stroke-width="${(1.4+olw*.55).toFixed(2)}" stroke-linecap="round"/><path d="M66 ${E}Q74 ${E+6} 82 ${E}" fill="none" stroke="#2a2238" stroke-width="${(1.4+olw*.55).toFixed(2)}" stroke-linecap="round"/>`;
+  const M = E + 19;
+  if (g.mouth === 'smile') face += `<path d="M50 ${M}Q60 ${M+9} 70 ${M}" fill="none" stroke="#2a2238" stroke-width="${(1.4+olw*.55).toFixed(2)}" stroke-linecap="round"/>`;
+  if (g.mouth === 'open') face += `<path d="M48 ${M-2}Q60 ${M-2} 72 ${M-2}Q70 ${M+14} 60 ${M+14}Q50 ${M+14} 48 ${M-2}Z" fill="#2a2238"/><ellipse cx="60" cy="${M+10}" rx="6" ry="3.5" fill="#ff7a9a"/>`;
+  if (g.mouth === 'fang') face += `<path d="M48 ${M}Q60 ${M+8} 72 ${M}" fill="none" stroke="#2a2238" stroke-width="${(1.4+olw*.55).toFixed(2)}" stroke-linecap="round"/><path d="M53 ${M+3}L56 ${M+10}L59 ${M+4.5}Z" fill="#fff" stroke="#2a2238" stroke-width="1.5"/>`;
+  if (g.mouth === 'tongue') face += `<path d="M50 ${M}Q60 ${M+8} 70 ${M}" fill="none" stroke="#2a2238" stroke-width="${(1.4+olw*.55).toFixed(2)}" stroke-linecap="round"/><path d="M58 ${M+4}Q58 ${M+13} 64 ${M+12}Q68 ${M+10} 66 ${M+3}Z" fill="#ff7a9a"/>`;
+  face += `<ellipse cx="${g.eyes==='one'?40:34}" cy="${E+10}" rx="6" ry="3.5" fill="#ff7a9a" opacity=".5"/><ellipse cx="${g.eyes==='one'?80:86}" cy="${E+10}" rx="6" ry="3.5" fill="#ff7a9a" opacity=".5"/>`;
+
+  // front parts
+  if (g.ears === 'antenna') front += `<g class="antball"><path d="M60 ${T+2}Q58 ${T-10} 62 ${T-18}" fill="none" stroke="${shadeFill}" stroke-width="4" stroke-linecap="round"/><circle ${ol} cx="62" cy="${T-20}" r="6" fill="${sec}"/></g>`;
+  if (g.rare === 'crystal') { defs += `<linearGradient id="${id}x" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e0fbff"/><stop offset="1" stop-color="#38bdf8"/></linearGradient>`; front += `<path ${ol} d="M40 ${T+10}L34 ${T-20}L50 ${T+4}Z" fill="url(#${id}x)"/><path d="M38 ${T+4}L35 ${T-12}L42 ${T+2}Z" fill="#fff" opacity=".7"/><path ${ol} d="M80 ${T+10}L86 ${T-20}L70 ${T+4}Z" fill="url(#${id}x)"/><path ${ol} d="M56 ${T+2}L60 ${T-14}L64 ${T+2}Z" fill="url(#${id}x)"/>`; }
+  if (g.rare === 'halo') front += `<g class="halo"><ellipse cx="60" cy="${T-14}" rx="20" ry="6" fill="none" stroke="#ffd23f" stroke-width="5"/><ellipse cx="60" cy="${T-14}" rx="20" ry="6" fill="none" stroke="#fff6c2" stroke-width="1.5"/></g>`;
+  if (g.aura || g.material !== 'none') for (let i=0;i<4;i++){ const x=10+r()*100, y=10+r()*80, s=3+r()*3; front += `<path class="spark" style="animation-delay:${(r()*1.8).toFixed(2)}s" d="M${x} ${y-s*2}L${x+s*.5} ${y-s*.5}L${x+s*2} ${y}L${x+s*.5} ${y+s*.5}L${x} ${y+s*2}L${x-s*.5} ${y+s*.5}L${x-s*2} ${y}L${x-s*.5} ${y-s*.5}Z" fill="#fff6c2"/>`; }
+
+  if (g.acc && g.acc !== 'none' && ACC[g.acc]) front += ACC[g.acc]({ol:'class="ol"', top:T});
+  return `<svg viewBox="-4 -8 128 128" class="${style==='outline'?'outline':''}" role="img" aria-label="pet"><defs>${defs}</defs><ellipse cx="60" cy="114" rx="34" ry="5" fill="#000" opacity=".1"/>${back}<g class="pet-body ${cls}">${bodyIn}${face}</g>${front}</svg>`;
+}
+
+
+const SP = {
+  capivara:{name:'Capivara', c1:'#b5835a', c2:'#7a5233', d:'M30 40H90A22 22 0 0 1 112 62V88A22 22 0 0 1 90 110H30A22 22 0 0 1 8 88V62A22 22 0 0 1 30 40Z', top:40, hl:[34,54],
+    back:k=>`<circle ${k.ol} cx="24" cy="44" r="9" fill="${k.shadeFill}"/><circle ${k.ol} cx="96" cy="44" r="9" fill="${k.shadeFill}"/>`,
+    inner:k=>'',
+    face:k=>`<rect ${k.ol} x="34" y="70" width="52" height="32" rx="15" fill="${k.mixed(.22)}"/><ellipse cx="51" cy="80" rx="3.2" ry="2.2" fill="#2a2238"/><ellipse cx="69" cy="80" rx="3.2" ry="2.2" fill="#2a2238"/><path d="M53 92Q60 97 67 92" fill="none" stroke="#2a2238" stroke-width="${(1.3+olw*.5).toFixed(2)}" stroke-linecap="round"/>`+k.eye(40,60,5.5)+k.eye(80,60,5.5)},
+  morcego:{name:'Morcego', c1:'#6b5aa6', c2:'#ffb347', d:'M28 66a32 42 0 1 0 64 0a32 42 0 1 0 -64 0Z', top:24, hl:[44,40],
+    back:k=>`<g class="wingL"><path ${k.ol} d="M32 62C16 46 0 48 -4 56C4 58 6 64 2 70C10 70 12 76 10 82C18 80 24 84 28 90Z" fill="${k.shadeFill}"/></g><g class="wingR"><path ${k.ol} d="M88 62C104 46 120 48 124 56C116 58 114 64 118 70C110 70 108 76 110 82C102 80 96 84 92 90Z" fill="${k.shadeFill}"/></g><path ${k.ol} d="M38 34L30 2L56 26Z" fill="${k.fill}"/><path d="M39 26L35 10L48 24Z" fill="${k.light}"/><path ${k.ol} d="M82 34L90 2L64 26Z" fill="${k.fill}"/><path d="M81 26L85 10L72 24Z" fill="${k.light}"/>`,
+    inner:k=>`<ellipse cx="57" cy="92" rx="20" ry="16" fill="${k.light}"/>`,
+    face:k=>k.eye(47,56,8.5)+k.eye(73,56,8.5)+`<path d="M50 74Q60 80 70 74" fill="none" stroke="#2a2238" stroke-width="${(1.4+olw*.55).toFixed(2)}" stroke-linecap="round"/><path d="M53 76L55 82L58 77Z M62 77L65 82L67 76Z" fill="#fff" stroke="#2a2238" stroke-width="1.5"/>`},
+  gato:{name:'Gato', c1:'#ffb347', c2:'#e07b1a', d:'M28 66a32 42 0 1 0 64 0a32 42 0 1 0 -64 0Z', top:24, hl:[44,40],
+    back:k=>`<path d="M88 100C112 100 118 74 104 66" fill="none" stroke="#2a2238" stroke-width="${k.outline?7+2*olw:0}" stroke-linecap="round"/><path class="tailw" d="M88 100C112 100 118 74 104 66" fill="none" stroke="${k.shadeFill}" stroke-width="7" stroke-linecap="round"/><path ${k.ol} d="M36 40L30 8L54 28Z" fill="${k.fill}"/><path d="M37 32L34 16L46 28Z" fill="#ff9ab5"/><path ${k.ol} d="M84 40L90 8L66 28Z" fill="${k.fill}"/><path d="M83 32L86 16L74 28Z" fill="#ff9ab5"/>`,
+    inner:k=>`<rect x="40" y="20" width="7" height="22" rx="3.5" fill="${k.sec}"/><rect x="56" y="16" width="7" height="22" rx="3.5" fill="${k.sec}"/><rect x="72" y="20" width="7" height="22" rx="3.5" fill="${k.sec}"/><ellipse cx="57" cy="94" rx="18" ry="14" fill="${k.light}"/>`,
+    face:k=>k.eye(46,58,8.5)+k.eye(74,58,8.5)+`<path d="M57 70L63 70L60 74Z" fill="#ff7a9a"/><path d="M52 76Q56 80 60 76Q64 80 68 76" fill="none" stroke="#2a2238" stroke-width="${(1.3+olw*.5).toFixed(2)}" stroke-linecap="round"/><path d="M30 70H14M30 76L15 80M90 70H106M90 76L105 80" stroke="#2a2238" stroke-width="2" stroke-linecap="round"/>`},
+  axolote:{name:'Axolote', c1:'#ff9ecf', c2:'#ff4f9a', d:'M12 70a48 36 0 1 0 96 0a48 36 0 1 0 -96 0Z', top:34, hl:[34,48],
+    back:k=>{ let o=''; [[22,52,-2,36],[18,64,-6,60],[22,78,0,86]].forEach(([x1,y1,x2,y2])=>{ for (const m of [1,-1]){ const a=m>0?x1:120-x1, b=m>0?x2:120-x2; o+=`<path d="M${a} ${y1}L${b} ${y2}" stroke="#2a2238" stroke-width="${k.outline?7+2*olw:0}" stroke-linecap="round"/><path d="M${a} ${y1}L${b} ${y2}" stroke="${k.sec}" stroke-width="7" stroke-linecap="round"/><circle cx="${(a+b)/2+(m>0?-2:2)}" cy="${(y1+y2)/2-3}" r="3" fill="${k.sec}"/>`; } }); return o; },
+    inner:k=>`<ellipse cx="58" cy="94" rx="26" ry="10" fill="${k.light}"/>`,
+    face:k=>k.eye(36,66,5.5)+k.eye(84,66,5.5)+`<path d="M44 80Q60 92 76 80" fill="none" stroke="#2a2238" stroke-width="${(1.4+olw*.55).toFixed(2)}" stroke-linecap="round"/>`},
+  pato:{name:'Pato de borracha', c1:'#ffd23f', c2:'#ff8a1f', d:'M24 74a36 36 0 1 0 72 0a36 36 0 1 0 -72 0Z', top:38, hl:[42,50],
+    back:k=>`<path ${k.ol} d="M56 40Q52 28 60 26Q58 34 64 30Q64 38 60 40Z" fill="${k.fill}"/>`,
+    inner:k=>`<ellipse cx="90" cy="86" rx="12" ry="8" fill="${k.mixed(-.12)}" transform="rotate(-20 90 86)"/>`,
+    face:k=>k.eye(46,64,7.5)+k.eye(74,64,7.5)+`<path ${k.ol} d="M44 80Q60 70 76 80Q60 94 44 80Z" fill="${k.sec}"/><path d="M48 80Q60 84 72 80" fill="none" stroke="#2a2238" stroke-width="2" stroke-linecap="round"/>`},
+};
+const ACC = {
+  none:'', 
+  bandana:k=>`<path ${k.ol} d="M22 100Q60 114 98 100L98 108Q60 122 22 108Z" fill="#16a34a"/><path d="M28 104L34 110L40 104L46 110L52 104L58 110L64 104L70 110L76 104L82 110L88 104L94 110" fill="none" stroke="#facc15" stroke-width="2.5"/>`,
+  laranja:k=>`<circle ${k.ol} cx="60" cy="${k.top-8}" r="11" fill="#ff9a1f"/><path d="M60 ${k.top-19}Q66 ${k.top-28} 72 ${k.top-22}Q66 ${k.top-18} 60 ${k.top-19}Z" fill="#22c55e" ${k.ol}/>`,
+  bruxa:k=>`<ellipse ${k.ol} cx="60" cy="${k.top+4}" rx="34" ry="7" fill="#2a2238"/><path ${k.ol} d="M42 ${k.top+2}Q50 ${k.top-20} 62 ${k.top-34}Q64 ${k.top-14} 78 ${k.top+2}Z" fill="#3b2a5a"/><rect x="46" y="${k.top-4}" width="30" height="5" fill="#ffb347"/>`,
+  gorro:k=>`<path ${k.ol} d="M30 ${k.top+14}Q32 ${k.top-14} 60 ${k.top-16}Q88 ${k.top-14} 90 ${k.top+14}Z" fill="#ef4444"/><rect ${k.ol} x="28" y="${k.top+8}" width="64" height="10" rx="5" fill="#fff"/><circle ${k.ol} cx="60" cy="${k.top-18}" r="7" fill="#fff"/>`,
+  fone:k=>`<path d="M22 ${k.top+30}Q22 ${k.top-14} 60 ${k.top-14}Q98 ${k.top-14} 98 ${k.top+30}" fill="none" stroke="#2a2238" stroke-width="6"/><rect ${k.ol} x="12" y="${k.top+22}" width="14" height="22" rx="6" fill="#22c55e"/><rect ${k.ol} x="94" y="${k.top+22}" width="14" height="22" rx="6" fill="#22c55e"/>`,
+};
+function speciesSVG(g, style){
+  const S = SP[g.species], id = 's' + (++uid), r = rng(g.seed);
+  const outline = style === 'outline';
+  let defs = `<clipPath id="${id}c"><path d="${S.d}"/></clipPath>`, fill = g.c1, shadeFill = mix(g.c1,'#1b1030',.28), cls = '';
+  if (g.material === 'gold'){ defs += `<linearGradient id="${id}m" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff3b0"/><stop offset=".45" stop-color="#ffd23f"/><stop offset="1" stop-color="#d98b00"/></linearGradient>`; fill = `url(#${id}m)`; shadeFill = '#b86e00'; }
+  if (g.material === 'galaxy'){ defs += `<radialGradient id="${id}m" cx=".35" cy=".3" r=".9"><stop offset="0" stop-color="#7c5cff"/><stop offset=".6" stop-color="#3b1d8f"/><stop offset="1" stop-color="#160b3d"/></radialGradient>`; fill = `url(#${id}m)`; shadeFill = '#120833'; }
+  if (g.material === 'holo'){ defs += `<linearGradient id="${id}m" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff9ad5"/><stop offset=".35" stop-color="#9ad7ff"/><stop offset=".7" stop-color="#b6ffb0"/><stop offset="1" stop-color="#ffe39a"/></linearGradient>`; fill = `url(#${id}m)`; shadeFill = '#9b8cff'; cls = 'holo'; }
+  const k = { g, ol:'class="ol"', outline, fill, shadeFill, sec:g.c2, top:S.top, light: g.material==='none'?mix(g.c1,'#ffffff',.5):'rgba(255,255,255,.35)', mixed:p=>p>0?mix(g.c1,'#ffffff',p):mix(g.c1,'#1b1030',-p),
+    eye:(x,y,rr)=> g.eyes==='sleepy' ? `<path d="M${x-rr} ${y}Q${x} ${y+rr*.7} ${x+rr} ${y}" fill="none" stroke="#2a2238" stroke-width="${(1.3+olw*.55).toFixed(2)}" stroke-linecap="round"/>` : `<g class="blink"><circle class="ol" cx="${x}" cy="${y}" r="${rr}" fill="#fff"/><circle cx="${x+rr*.15}" cy="${y+rr*.12}" r="${rr*.58}" fill="#2a2238"/><circle cx="${x+rr*.35}" cy="${y-rr*.22}" r="${Math.max(1.2,rr*.22)}" fill="#fff"/></g>` };
+  let back = '', front = '';
+  if (g.aura) { defs += `<radialGradient id="${id}a"><stop offset=".55" stop-color="${g.material==='gold'?'#ffd23f':'#b59bff'}" stop-opacity=".55"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>`; back += `<circle class="aura" cx="60" cy="70" r="56" fill="url(#${id}a)"/>`; }
+  if (g.rare === 'wings' && g.species !== 'morcego') back += `<g class="wingL"><path class="ol" d="M30 66C10 50 2 62 6 74C2 82 10 90 20 86C14 96 26 100 34 90Z" fill="#fff"/></g><g class="wingR"><path class="ol" d="M90 66C110 50 118 62 114 74C118 82 110 90 100 86C106 96 94 100 86 90Z" fill="#fff"/></g>`;
+  back += S.back(k);
+  if (!S.noFeet) back += `<ellipse class="ol" cx="42" cy="110" rx="11" ry="6.5" fill="${shadeFill}"/><ellipse class="ol" cx="78" cy="110" rx="11" ry="6.5" fill="${shadeFill}"/>`;
+  let body = `<path d="${S.d}" fill="${shadeFill}"/><g clip-path="url(#${id}c)"><path d="${S.d}" fill="${fill}" transform="translate(-6 -6)"/>${S.inner(k)}`;
+  if (g.material === 'galaxy') for (let i=0;i<16;i++) body += `<circle cx="${14+r()*92}" cy="${S.top+4+r()*70}" r="${.8+r()*1.6}" fill="#fff" opacity="${.5+r()*.5}"/>`;
+  body += `<ellipse cx="${S.hl[0]}" cy="${S.hl[1]}" rx="11" ry="6" fill="#fff" opacity=".45" transform="rotate(-25 ${S.hl[0]} ${S.hl[1]})"/></g><path class="ol" d="${S.d}" fill="none"/>`;
+  const face = S.face(k);
+  if (g.acc && ACC[g.acc]) front += ACC[g.acc](k);
+  if (g.rare === 'halo') front += `<g class="halo"><ellipse cx="60" cy="${S.top-16}" rx="20" ry="6" fill="none" stroke="#ffd23f" stroke-width="5"/></g>`;
+  if (g.rare === 'crystal') { defs += `<linearGradient id="${id}x" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e0fbff"/><stop offset="1" stop-color="#38bdf8"/></linearGradient>`; front += `<path class="ol" d="M44 ${S.top+8}L40 ${S.top-18}L54 ${S.top+4}Z" fill="url(#${id}x)"/><path class="ol" d="M76 ${S.top+8}L80 ${S.top-18}L66 ${S.top+4}Z" fill="url(#${id}x)"/>`; }
+  if (g.aura || g.material !== 'none') for (let i=0;i<4;i++){ const x=10+r()*100, y=10+r()*80, s=3+r()*3; front += `<path class="spark" style="animation-delay:${(r()*1.8).toFixed(2)}s" d="M${x} ${y-s*2}L${x+s*.5} ${y-s*.5}L${x+s*2} ${y}L${x+s*.5} ${y+s*.5}L${x} ${y+s*2}L${x-s*.5} ${y+s*.5}L${x-s*2} ${y}L${x-s*.5} ${y-s*.5}Z" fill="#fff6c2"/>`; }
+  return `<svg viewBox="-8 -12 136 136" class="${outline?'outline':''}" role="img" aria-label="${S.name}"><defs>${defs}</defs><ellipse cx="60" cy="116" rx="38" ry="5" fill="#000" opacity=".1"/>${back}<g class="pet-body ${cls}">${body}${face}</g>${front}</svg>`;
+}
+const SHOWCASE = [
+  {species:'capivara', label:'Capivara', note:'incomum'},
+  {species:'capivara', acc:'laranja', label:'Capivara com laranja', note:'raro'},
+  {species:'capivara', acc:'bandana', label:'Capivara junina', note:'evento junino'},
+  {species:'capivara', c1:'#f3e6d6', c2:'#cbb79e', eyes:'sleepy', label:'Capivara albina', note:'rara'},
+  {species:'morcego', label:'Morcego', note:'incomum'},
+  {species:'morcego', acc:'bruxa', label:'Morcego bruxinho', note:'evento Halloween'},
+  {species:'morcego', material:'galaxy', aura:true, label:'Morcego galáctico', note:'lendário'},
+  {species:'gato', label:'Gato listrado', note:'comum'},
+  {species:'gato', c1:'#3a3550', c2:'#26223a', acc:'gorro', label:'Gato de gorro', note:'evento Natal'},
+  {species:'axolote', label:'Axolote', note:'raro'},
+  {species:'axolote', material:'gold', rare:'halo', label:'Axolote dourado', note:'lendário'},
+  {species:'pato', acc:'fone', label:'Pato de borracha dev', note:'comum'},
+];
+
+
+// ---------- new species ----------
+const LW = () => (1.4 + olw * .55).toFixed(2);
+const EGG = 'M28 66a32 42 0 1 0 64 0a32 42 0 1 0 -64 0Z';
+Object.assign(SP, {
+  robo:{name:'Robô', g:'m', c1:'#9aa8bd', c2:'#4ade80', d:'M30 36H90A16 16 0 0 1 106 52V92A16 16 0 0 1 90 108H30A16 16 0 0 1 14 92V52A16 16 0 0 1 30 36Z', top:36, hl:[30,50],
+    back:k=>`<path d="M60 38V18" stroke="#2a2238" stroke-width="${k.outline?5+2*olw:0}" stroke-linecap="round"/><path d="M60 38V18" stroke="${k.shadeFill}" stroke-width="5" stroke-linecap="round"/><circle class="ol antball" cx="60" cy="15" r="6" fill="${k.sec}"/><rect class="ol" x="6" y="62" width="10" height="20" rx="4" fill="${k.shadeFill}"/><rect class="ol" x="104" y="62" width="10" height="20" rx="4" fill="${k.shadeFill}"/>`,
+    inner:k=>`<rect x="40" y="88" width="40" height="12" rx="4" fill="${k.mixed(.35)}"/><circle cx="50" cy="94" r="3" fill="#ff6f6f"/><circle cx="60" cy="94" r="3" fill="#ffc83d"/><circle cx="70" cy="94" r="3" fill="${k.sec}"/>`,
+    face:k=>`<rect class="ol" x="26" y="48" width="68" height="32" rx="11" fill="#1e1b2e"/>` + (k.g.eyes==='sleepy' ? `<path d="M38 62H50M70 62H82" stroke="${k.sec}" stroke-width="3" stroke-linecap="round"/>` : `<g class="blink"><rect x="38" y="55" width="12" height="12" rx="3" fill="${k.sec}"/><rect x="70" y="55" width="12" height="12" rx="3" fill="${k.sec}"/></g>`) + `<path d="M52 72Q60 76 68 72" fill="none" stroke="${k.sec}" stroke-width="2.5" stroke-linecap="round"/>`},
+  coruja:{name:'Coruja', g:'f', c1:'#a47551', c2:'#ffb347', d:EGG, top:24, hl:[44,40],
+    back:k=>`<path class="ol" d="M34 36L28 10L50 28Z" fill="${k.fill}"/><path class="ol" d="M86 36L92 10L70 28Z" fill="${k.fill}"/><ellipse class="ol" cx="26" cy="82" rx="10" ry="20" fill="${k.shadeFill}" transform="rotate(12 26 82)"/><ellipse class="ol" cx="94" cy="82" rx="10" ry="20" fill="${k.shadeFill}" transform="rotate(-12 94 82)"/>`,
+    inner:k=>`<ellipse cx="57" cy="94" rx="22" ry="18" fill="${k.light}"/><path d="M46 88l4 4 4-4M58 94l4 4 4-4M46 102l4 4 4-4" fill="none" stroke="${k.shadeFill}" stroke-width="2"/>`,
+    face:k=>`<circle class="ol" cx="45" cy="56" r="14" fill="${k.mixed(.6)}"/><circle class="ol" cx="75" cy="56" r="14" fill="${k.mixed(.6)}"/>` + k.eye(45,56,8) + k.eye(75,56,8) + `<path class="ol" d="M55 67L65 67L60 77Z" fill="${k.sec}"/>`},
+  polvo:{name:'Polvo', g:'m', c1:'#b388ff', c2:'#7c4dff', d:'M18 76C18 42 36 22 60 22C84 22 102 42 102 76C102 84 92 88 60 88C28 88 18 84 18 76Z', top:22, hl:[40,40], noFeet:true,
+    back:k=>{ let o=''; [[30,84,20,112],[46,86,40,116],[74,86,80,116],[90,84,100,112]].forEach(([x1,y1,x2,y2])=>{ const d=`M${x1} ${y1}Q${(x1+x2)/2+(x2>60?-10:10)} ${(y1+y2)/2} ${x2} ${y2}`; o+=`<path d="${d}" fill="none" stroke="#2a2238" stroke-width="${k.outline?10+2*olw:0}" stroke-linecap="round"/><path d="${d}" fill="none" stroke="${k.shadeFill}" stroke-width="10" stroke-linecap="round"/>`; }); return o; },
+    inner:k=>`<circle cx="80" cy="42" r="4" fill="${k.sec}" opacity=".6"/><circle cx="88" cy="54" r="3" fill="${k.sec}" opacity=".6"/><circle cx="34" cy="58" r="3.5" fill="${k.sec}" opacity=".6"/>`,
+    face:k=>k.eye(47,56,8)+k.eye(73,56,8)+`<path d="M53 70Q60 76 67 70" fill="none" stroke="#2a2238" stroke-width="${LW()}" stroke-linecap="round"/>`},
+  dragao:{name:'Dragãozinho', g:'m', c1:'#4cc38a', c2:'#ffd23f', d:EGG, top:24, hl:[44,40],
+    back:k=>`<g class="wingL"><path class="ol" d="M32 64C18 44 4 46 4 58C10 58 12 64 8 70C16 70 20 76 30 80Z" fill="${k.sec}"/></g><g class="wingR"><path class="ol" d="M88 64C102 44 116 46 116 58C110 58 108 64 112 70C104 70 100 76 90 80Z" fill="${k.sec}"/></g><path class="ol" d="M44 30Q38 12 46 6Q48 18 54 26Z" fill="#fff1d6"/><path class="ol" d="M76 30Q82 12 74 6Q72 18 66 26Z" fill="#fff1d6"/><path d="M88 104C108 108 116 92 110 84" fill="none" stroke="#2a2238" stroke-width="${k.outline?7+2*olw:0}" stroke-linecap="round"/><path class="tailw" d="M88 104C108 108 116 92 110 84" fill="none" stroke="${k.shadeFill}" stroke-width="7" stroke-linecap="round"/>`,
+    inner:k=>`<ellipse cx="57" cy="94" rx="18" ry="16" fill="${k.mixed(.45)}"/><path d="M44 88H70M44 96H70M46 104H68" stroke="${k.mixed(.15)}" stroke-width="2"/>`,
+    face:k=>k.eye(47,54,8.5)+k.eye(73,54,8.5)+`<circle cx="55" cy="67" r="1.8" fill="#2a2238"/><circle cx="65" cy="67" r="1.8" fill="#2a2238"/><path d="M50 73Q60 79 70 73" fill="none" stroke="#2a2238" stroke-width="${LW()}" stroke-linecap="round"/><path d="M53 75L55 80L57 76Z" fill="#fff" stroke="#2a2238" stroke-width="1.2"/>`},
+  sapo:{name:'Perereca', g:'f', c1:'#6cc644', c2:'#ff8a3d', d:'M14 82a46 30 0 1 0 92 0a46 30 0 1 0 -92 0Z', top:42, hl:[30,70],
+    back:k=>`<circle class="ol" cx="38" cy="56" r="15" fill="${k.fill}"/><circle class="ol" cx="82" cy="56" r="15" fill="${k.fill}"/>`,
+    inner:k=>`<ellipse cx="58" cy="102" rx="28" ry="9" fill="${k.mixed(.45)}"/><circle cx="28" cy="86" r="3.5" fill="${k.sec}" opacity=".75"/><circle cx="90" cy="82" r="4" fill="${k.sec}" opacity=".75"/>`,
+    face:k=>k.eye(38,55,8.5)+k.eye(82,55,8.5)+`<path d="M38 82Q60 96 82 82" fill="none" stroke="#2a2238" stroke-width="${LW()}" stroke-linecap="round"/>`},
+});
+SP.capivara.g='f'; SP.morcego.g='m'; SP.gato.g='m'; SP.axolote.g='m'; SP.pato.g='m';
+
+Object.assign(ACC, {
+  coroa:k=>`<path ${k.ol} d="M42 ${k.top+2}L44 ${k.top-14}L52 ${k.top-4}L60 ${k.top-18}L68 ${k.top-4}L76 ${k.top-14}L78 ${k.top+2}Z" fill="#ffd23f"/><circle cx="60" cy="${k.top-8}" r="2.5" fill="#ff6f6f"/>`,
+  laco:k=>`<path ${k.ol} d="M76 ${k.top+6}L64 ${k.top-4}L64 ${k.top+16}Z" fill="#ff5fa2"/><path ${k.ol} d="M76 ${k.top+6}L88 ${k.top-4}L88 ${k.top+16}Z" fill="#ff5fa2"/><circle ${k.ol} cx="76" cy="${k.top+6}" r="4" fill="#ff8fcf"/>`,
+  flor:k=>{ let o=''; for (let i=0;i<5;i++){ const a=i*Math.PI*2/5; o+=`<circle ${k.ol} cx="${(42+Math.cos(a)*6).toFixed(1)}" cy="${(k.top+6+Math.sin(a)*6).toFixed(1)}" r="4.5" fill="#fff"/>`; } return o+`<circle cx="42" cy="${k.top+6}" r="3.5" fill="#ffc83d"/>`; },
+  estrela:k=>`<path ${k.ol} d="M78 ${k.top-6}L81 ${k.top+1}L88 ${k.top+1}L82.5 ${k.top+5.5}L84.5 ${k.top+12.5}L78 ${k.top+8.5}L71.5 ${k.top+12.5}L73.5 ${k.top+5.5}L68 ${k.top+1}L75 ${k.top+1}Z" fill="#ffd23f"/>`,
+  cartola:k=>`<rect ${k.ol} x="44" y="${k.top-24}" width="32" height="24" rx="3" fill="#2a2238"/><rect x="45" y="${k.top-8}" width="30" height="5" fill="#ffd23f"/><ellipse ${k.ol} cx="60" cy="${k.top+1}" rx="26" ry="5" fill="#2a2238"/>`,
+  carnaval:k=>`<path ${k.ol} d="M60 ${k.top+2}Q48 ${k.top-20} 44 ${k.top-26}Q58 ${k.top-18} 60 ${k.top+2}Z" fill="#22c55e"/><path ${k.ol} d="M60 ${k.top+2}Q58 ${k.top-26} 60 ${k.top-32}Q66 ${k.top-20} 60 ${k.top+2}Z" fill="#facc15"/><path ${k.ol} d="M60 ${k.top+2}Q72 ${k.top-20} 76 ${k.top-26}Q62 ${k.top-18} 60 ${k.top+2}Z" fill="#3b82f6"/><rect ${k.ol} x="40" y="${k.top-1}" width="40" height="6" rx="3" fill="#ff5fa2"/>`,
+});
+
+// ---------- catalog generation ----------
+// ---------- i18n (English source, pt-BR translation) ----------
+const SCARF = (a,b,c) => k => `<path ${k.ol} d="M22 100Q60 114 98 100L98 108Q60 122 22 108Z" fill="${a}"/><path d="M28 104L34 110L40 104L46 110L52 104L58 110L64 104L70 110L76 104L82 110L88 104L94 110" fill="none" stroke="${b}" stroke-width="2.5"/>${c?`<circle cx="60" cy="108" r="3.5" fill="${c}"/>`:''}`;
+Object.assign(ACC, {
+  folhas:k=>`<path ${k.ol} d="M34 ${k.top+8}Q38 ${k.top-6} 50 ${k.top-2}Q44 ${k.top+8} 34 ${k.top+8}Z" fill="#4ade80"/><path ${k.ol} d="M86 ${k.top+8}Q82 ${k.top-6} 70 ${k.top-2}Q76 ${k.top+8} 86 ${k.top+8}Z" fill="#4ade80"/><path ${k.ol} d="M52 ${k.top}Q60 ${k.top-16} 68 ${k.top}Q60 ${k.top+4} 52 ${k.top}Z" fill="#22c55e"/>`,
+  // Brazil: football at its feet
+  c_br:k=>`<g class="ball"><circle ${k.ol} cx="102" cy="104" r="11" fill="#fff"/><path d="M102 98L107 101.5L105 107H99L97 101.5Z" fill="#2a2238"/><path d="M102 93V98M107 101.5L112 99M105 107L108 112M99 107L96 112M97 101.5L92 99" stroke="#2a2238" stroke-width="1.4"/></g>`,
+  // Mexico: cempasúchil (marigold) flower crown
+  c_mx:k=>{ let o=''; [[36,10],[46,3],[60,0],[74,3],[84,10]].forEach(([x,dy])=>{ const y=k.top+6-dy; for (let i=0;i<6;i++){ const a=i*Math.PI/3; o+=`<circle cx="${(x+Math.cos(a)*4).toFixed(1)}" cy="${(y+Math.sin(a)*4).toFixed(1)}" r="3.6" fill="#ff9a1f" ${k.ol}/>`; } o+=`<circle cx="${x}" cy="${y}" r="3" fill="#e8590c"/>`; }); return o; },
+  // Japan: maneki-neko red collar with a golden bell
+  c_jp:k=>`<path ${k.ol} d="M32 90Q60 102 88 90L88 97Q60 109 32 97Z" fill="#dc2626"/><circle ${k.ol} cx="60" cy="104" r="6" fill="#ffd23f"/><path d="M57 105H63M60 105V109" stroke="#2a2238" stroke-width="1.3"/>`,
+  // Greece: olive wreath
+  c_gr:k=>{ let o=`<path d="M34 ${k.top+12}Q40 ${k.top-6} 60 ${k.top-6}Q80 ${k.top-6} 86 ${k.top+12}" fill="none" stroke="#6b7f2a" stroke-width="2"/>`; for (let i=0;i<6;i++){ const t=i/5, xl=34+t*24, yl=k.top+12-Math.sin(t*Math.PI/2)*16; o+=`<ellipse ${k.ol} cx="${xl.toFixed(1)}" cy="${yl.toFixed(1)}" rx="5" ry="2.6" fill="#84a33a" transform="rotate(${(-60+t*55).toFixed(0)} ${xl.toFixed(1)} ${yl.toFixed(1)})"/><ellipse ${k.ol} cx="${(120-xl).toFixed(1)}" cy="${yl.toFixed(1)}" rx="5" ry="2.6" fill="#84a33a" transform="rotate(${(60-t*55).toFixed(0)} ${(120-xl).toFixed(1)} ${yl.toFixed(1)})"/>`; } return o + `<circle cx="60" cy="${k.top-6}" r="3" fill="#4b5320"/>`; },
+  // China: red paper lantern
+  c_cn:k=>`<g class="lantern"><path d="M104 64V76" stroke="#2a2238" stroke-width="1.6"/><rect ${k.ol} x="98" y="74" width="12" height="4" rx="1.5" fill="#ffd23f"/><ellipse ${k.ol} cx="104" cy="88" rx="11" ry="12" fill="#e11d48"/><path d="M98 80Q96 88 98 96M110 80Q112 88 110 96M104 76V100" fill="none" stroke="#9f1239" stroke-width="1.3"/><rect ${k.ol} x="98" y="98" width="12" height="4" rx="1.5" fill="#ffd23f"/><path d="M104 102V110" stroke="#ffd23f" stroke-width="2.5" stroke-linecap="round"/></g>`,
+  // Costa Rica: a cup of Costa Rican coffee
+  c_cr:k=>`<path d="M14 84Q11 80 14 76M20 84Q17 80 20 76" fill="none" stroke="#c9c2d8" stroke-width="2" stroke-linecap="round"/><path ${k.ol} d="M8 88H26L24 104Q17 108 10 104Z" fill="#fff"/><path ${k.ol} d="M26 92Q32 92 31 97Q30 101 25 100" fill="none"/><ellipse cx="17" cy="89" rx="8" ry="1.8" fill="#6f3b1f"/><path d="M11 96H23" stroke="#e11d48" stroke-width="2.5"/>`,
+});
+const T = {
+  en:{ species:{capivara:'Capybara', sapo:'Tree Frog', morcego:'Bat', coruja:'Owl', pato:'Rubber Duck', robo:'Robot', axolote:'Axolotl', polvo:'Octopus', gato:'Cat', dragao:'Little Dragon'},
+    color:{Neve:'Snow', Caramelo:'Caramel', Noite:'Night', Menta:'Mint', Céu:'Sky', Coral:'Coral', Uva:'Grape', Sol:'Sunny', Rosa:'Pink', Lima:'Lime', Ardósia:'Slate', Laranja:'Orange', Azul:'Blue'},
+    acc:{laco:'Bow', flor:'Flower', estrela:'Starry', coroa:'Royal', laranja:'Orange-Hat'},
+    adj:{gold:'Golden', galaxy:'Galactic', holo:'Holographic', wings:'Winged', halo:'Angelic', crystal:'Crystal'},
+    event:{bruxa:'Witchy', gorro:'Holiday', cartola:'New Year', carnaval:'Carnival', fone:'Dev', folhas:'Earth Day'},
+    eventName:{bruxa:'Halloween', gorro:'Winter Holidays', cartola:'New Year', carnaval:'Carnival', fone:"Programmers' Day", folhas:'Earth Day'},
+    country:{c_br:'Brazilian', c_mx:'Mexican', c_jp:'Japanese', c_gr:'Greek', c_cn:'Chinese', c_cr:'Costa Rican'},
+    legend:'Legendary',
+    name:(n, p) => p.kind==='base' ? n : `${p.word} ${n}`,
+    fam:{jungle:'Jungle', night:'Night Owls', dev:'Dev', water:'Ocean', home:'Home', fantasy:'Fantasy', world:'Around the World', fire:'Fire', aqua:'Water', forest:'Forest', sweets:'Sweets', shadow:'Shadow', cosmic:'Cosmic', events:'Events'},
+    rar:{comum:'COMMON', incomum:'UNCOMMON', raro:'RARE ✦', lendario:'LEGENDARY ★', evento:'EVENT'},
+    hint:{comum:'found in nests', incomum:'found in nests', raro:'rare in nests', lendario:'shiny treat only ✨', evento:'event'},
+    ui:{entries:'entries', unique:'unique visuals', sp:'species variants (10 species)', mon:'monsters', comum:'common', incomum:'uncommon', raro:'rare', lendario:'legendary', evento:'event', found:'found', pets:'pets', student:'Student view (37 found)'} },
+  'pt-BR':{ species:{capivara:'Capivara', sapo:'Perereca', morcego:'Morcego', coruja:'Coruja', pato:'Pato de borracha', robo:'Robô', axolote:'Axolote', polvo:'Polvo', gato:'Gato', dragao:'Dragãozinho'},
+    color:{Neve:'Neve', Caramelo:'Caramelo', Noite:'Noite', Menta:'Menta', Céu:'Céu', Coral:'Coral', Uva:'Uva', Sol:'Sol', Rosa:'Rosa', Lima:'Lima', Ardósia:'Ardósia', Laranja:'Laranja', Azul:'Azul'},
+    acc:{laco:['de Laço','de Laço'], flor:['Florido','Florida'], estrela:['Estrelado','Estrelada'], coroa:['Real','Real'], laranja:['com Laranja','com Laranja']},
+    adj:{gold:['Dourado','Dourada'], galaxy:['Galáctico','Galáctica'], holo:['Holográfico','Holográfica'], wings:['Alado','Alada'], halo:['Angelical','Angelical'], crystal:['de Cristal','de Cristal']},
+    event:{bruxa:['Bruxinho','Bruxinha'], gorro:['Natalino','Natalina'], cartola:['de Ano-Novo','de Ano-Novo'], carnaval:['Folião','Foliã'], fone:['Dev','Dev'], folhas:['do Dia da Terra','do Dia da Terra']},
+    eventName:{bruxa:'Halloween', gorro:'Festas de fim de ano', cartola:'Ano-Novo', carnaval:'Carnaval', fone:'Dia do Programador', folhas:'Dia da Terra'},
+    country:{c_br:['Brasileiro','Brasileira'], c_mx:['Mexicano','Mexicana'], c_jp:['Japonês','Japonesa'], c_gr:['Grego','Grega'], c_cn:['Chinês','Chinesa'], c_cr:['Costa-riquenho','Costa-riquenha']},
+    legend:['Lendário','Lendária'],
+    name:(n, p) => p.kind==='base' ? n : `${n} ${p.word}`,
+    fam:{jungle:'Selva', night:'Noturnos', dev:'Dev', water:'Oceano', home:'Lar', fantasy:'Fantasia', world:'Ao redor do mundo', fire:'Fogo', aqua:'Água', forest:'Floresta', sweets:'Doces', shadow:'Sombra', cosmic:'Cósmicos', events:'Eventos'},
+    rar:{comum:'COMUM', incomum:'INCOMUM', raro:'RARO ✦', lendario:'LENDÁRIO ★', evento:'EVENTO'},
+    hint:{comum:'aparece em ninhos', incomum:'aparece em ninhos', raro:'raro nos ninhos', lendario:'só com petisco ✨', evento:'evento'},
+    ui:{entries:'entradas', unique:'visuais únicos', sp:'variações de espécies (10 espécies)', mon:'monstrinhos', comum:'comuns', incomum:'incomuns', raro:'raros', lendario:'lendários', evento:'de evento', found:'descobertos', pets:'pets', student:'Visão do aluno (37 descobertos)'} },
+};
+const NAMED = {Neve:'#f3e6d6', Caramelo:'#c98a4b', Noite:'#3a3550', Menta:'#3ddbb0', Céu:'#4fb3ff', Coral:'#ff6f6f', Uva:'#9b6bff', Sol:'#ffc83d', Rosa:'#ff8fcf', Lima:'#8bd448', Ardósia:'#7c8aa5', Laranja:'#ff9a3d', Azul:'#5b7cff'};
+const pickWord = (v, f) => Array.isArray(v) ? v[f] : v;
+function entryName(e, loc){
+  const L = T[loc];
+  if (e.species === 'monstro') return e.mname;
+  const f = SP[e.species].g === 'f' ? 1 : 0, n = L.species[e.species], p = e.nm;
+  const word = p.kind==='color' ? L.color[p.key] : p.kind==='acc' ? pickWord(L.acc[p.key], f) : p.kind==='adj' ? pickWord(L.adj[p.key], f) : p.kind==='event' ? pickWord(L.event[p.key], f) : p.kind==='country' ? pickWord(L.country[p.key], f) : p.kind==='legend' ? pickWord(L.legend, f) : '';
+  return L.name(n, {kind:p.kind, word});
+}
+const SPECIES_FAMILY = {capivara:'jungle', sapo:'jungle', morcego:'night', coruja:'night', pato:'dev', robo:'dev', axolote:'water', polvo:'water', gato:'home', dragao:'fantasy'};
+const SPECIES_PLAN = {
+  capivara:{a:'Neve', b:'Caramelo', accA:'laranja', world:'c_br', mat:'gold', rare:'halo', ev:'folhas'},
+  sapo:{a:'Céu', b:'Sol', accA:'flor', world:'c_cr', mat:'holo', rare:'halo', ev:'carnaval'},
+  morcego:{a:'Noite', b:'Rosa', accA:'laco', accB:'estrela', mat:'galaxy', rare:'crystal', ev:'bruxa'},
+  coruja:{a:'Neve', b:'Ardósia', accA:'flor', world:'c_gr', mat:'gold', rare:'crystal', leg:{material:'galaxy', rare:'halo'}},
+  pato:{a:'Rosa', b:'Menta', accA:'estrela', accB:'laco', mat:'gold', rare:'wings', ev:'fone'},
+  robo:{a:'Sol', b:'Ardósia', accA:'estrela', accB:'coroa', mat:'gold', rare:'halo', leg:{material:'holo', rare:'crystal'}},
+  axolote:{a:'Uva', b:'Sol', accA:'laco', world:'c_mx', mat:'holo', rare:'wings', leg:{material:'gold', rare:'halo'}},
+  polvo:{a:'Coral', b:'Menta', accA:'flor', accB:'estrela', mat:'galaxy', rare:'crystal', ev:'cartola'},
+  gato:{a:'Noite', b:'Neve', accA:'laco', world:'c_jp', mat:'holo', rare:'wings', ev:'gorro'},
+  dragao:{a:'Coral', b:'Uva', accA:'estrela', world:'c_cn', mat:'galaxy', rare:'halo', leg:{material:'gold', rare:'crystal'}},
+};
+const BASE = {body:'round', eyes:'two', mouth:'smile', ears:'none', pattern:'none', rare:'none', material:'none', aura:false, acc:'none'};
+function speciesEntries(){
+  const out = [];
+  for (const [sp, p] of Object.entries(SPECIES_PLAN)){
+    const S = SP[sp], fam = SPECIES_FAMILY[sp];
+    const e = (nm, rarity, x) => out.push(Object.assign({}, BASE, {species:sp, c1:S.c1, c2:S.c2, nm, rarity, family:fam}, x));
+    e({kind:'base'}, 'comum', {});
+    e({kind:'color', key:p.a}, 'comum', {c1:NAMED[p.a]});
+    e({kind:'color', key:p.b}, 'incomum', {c1:NAMED[p.b]});
+    e({kind:'acc', key:p.accA}, 'incomum', {acc:p.accA});
+    if (p.world) e({kind:'country', key:p.world}, 'incomum', {acc:p.world, family:'world'});
+    else e({kind:'acc', key:p.accB}, 'incomum', {acc:p.accB, c1:NAMED[p.a], eyes:'sleepy'});
+    e({kind:'adj', key:p.mat}, 'raro', {material:p.mat});
+    e({kind:'adj', key:p.rare}, 'raro', {rare:p.rare, c1:NAMED[p.b]});
+    if (p.ev) e({kind:'event', key:p.ev}, 'evento', {acc:p.ev, event:p.ev});
+    else e({kind:'legend'}, 'lendario', {material:p.leg.material, rare:p.leg.rare, aura:true});
+  }
+  return out;
+}
+const MONSTER_FAMILY = c => ({'#ff6f6f':'fire','#ff9a3d':'fire','#ffc83d':'fire','#4fb3ff':'aqua','#5b7cff':'aqua','#3ddbb0':'aqua','#8bd448':'forest','#9b6bff':'sweets','#ff8fcf':'sweets','#7c8aa5':'shadow'})[c] || 'shadow';
+const BANNED = new Set(['pato','gato','bobo','pipi','popo','cuca','bunda','bicha','mimi','pica','piru','toba','xixi','memi','kaka','kaki','dado','tatu','bebe','bibi','moto','bolo','lulu','nunu','meme','papa','mama','titi','nene','poop','pipo','kiki','fufu','dumb']);
+const SYL = ['bo','lu','zi','pi','ka','mo','nu','fi','gu','te','ri','xu','po','bi','da','me','to','vi','ju','ne','ba','lo','zu','pa','fu','ki','mi','no','ta'];
+const EVENT_KEYS = ['bruxa','gorro','cartola','carnaval','fone','folhas'];
+function monsterEntries(seen){
+  const r = rng(424242), out = [], names = new Set();
+  const name = () => { for (;;) { const n = pick(r,SYL) + pick(r,SYL) + (r() < .3 ? pick(r,['x','ck','m','li','po']) : ''); const N = n[0].toUpperCase() + n.slice(1); if (!names.has(N) && !BANNED.has(n)) { names.add(N); return N; } } };
+  const want = {comum:60, incomum:30, raro:16, lendario:8, evento:6};
+  for (const [rar, n] of Object.entries(want)){
+    let made = 0, guard = 0;
+    while (made < n && guard++ < 5000){
+      const c1 = pick(r, COLORS); let c2 = pick(r, COLORS); if (c2 === c1) c2 = mix(c1,'#1b1030',.35);
+      const g = Object.assign({}, BASE, {species:'monstro', body:pick(r,Object.keys(BODIES)), eyes:pick(r,['two','two','one','three','sleepy']), mouth:pick(r,['smile','open','fang','tongue']), ears:pick(r,['none','cat','round','antenna','horns']), c1, c2, rarity:rar});
+      if (rar === 'incomum'){ if (r() < .65) g.pattern = pick(r,['belly','spots','stripes','patch']); else g.acc = pick(r,['laco','flor','estrela']); }
+      if (rar === 'raro'){ if (r() < .5) g.rare = pick(r,['crystal','wings','halo']); else g.material = pick(r,['gold','galaxy','holo']); if (r() < .4) g.pattern = pick(r,['belly','spots','patch']); }
+      if (rar === 'lendario'){ g.material = pick(r,['gold','galaxy','holo']); g.rare = pick(r,['crystal','wings','halo']); g.aura = true; if (g.rare === 'crystal' && g.ears === 'horns') g.ears = 'none'; }
+      if (rar === 'evento'){ g.acc = EVENT_KEYS[made]; g.event = g.acc; if (g.ears !== 'none') g.ears = 'round'; }
+      const sig = sigOf(g); if (seen.has(sig)) continue; seen.add(sig);
+      g.mname = name();
+      g.family = rar === 'lendario' ? 'cosmic' : rar === 'evento' ? 'events' : MONSTER_FAMILY(c1);
+      out.push(g); made++;
+    }
+  }
+  return out;
+}
+const sigOf = g => JSON.stringify([g.species,g.body,g.eyes,g.mouth,g.ears,g.pattern,g.rare,g.material,g.aura,g.acc,g.c1,g.pattern==='none'?'':g.c2]);
+function buildCatalog(){
+  const seen = new Set(), sp = speciesEntries(); sp.forEach(e => seen.add(sigOf(e)));
+  const all = sp.concat(monsterEntries(seen));
+  const famOrder = ['world','jungle','night','dev','water','home','fantasy','fire','aqua','forest','sweets','shadow','cosmic','events'];
+  const rOrder = {comum:0, incomum:1, raro:2, lendario:3, evento:4};
+  all.sort((a,b) => famOrder.indexOf(a.family) - famOrder.indexOf(b.family) || (a.species==='monstro') - (b.species==='monstro') || rOrder[a.rarity] - rOrder[b.rarity] || entryName(a,'en').localeCompare(entryName(b,'en')));
+  all.forEach((e,i) => { e.no = i + 1; e.seed = 9000 + i; });
+  return {all, unique: new Set(all.map(sigOf)).size, famOrder};
+}
+
+let loc = 'en';
+const {all, unique, famOrder} = buildCatalog();
+const $ = s => document.querySelector(s);
+const svgs = all.map(e => petSVG(e, 'outline'));
+const owned = new Set(); { const r = rng(777); while (owned.size < 37) { const i = Math.floor(r()*all.length); if (all[i].rarity !== 'lendario' || r() < .2) owned.add(i); } }
+const cnt = k => all.filter(e => e.rarity === k).length;
+const spN = all.filter(e => e.species !== 'monstro').length;
+let fam = '', rar = '', kind = '', q = '';
+function head(){
+  const L = T[loc], U = L.ui;
+  $('#stats').innerHTML = [[all.length, U.entries], [(unique === all.length ? '✓ ' : '⚠ ') + unique, U.unique], [spN, U.sp], [all.length - spN, U.mon], [cnt('comum'), U.comum], [cnt('incomum'), U.incomum], [cnt('raro'), U.raro], [cnt('lendario'), U.lendario], [cnt('evento'), U.evento]].map(([n,l]) => `<div class="stat"><b>${n}</b><span>${l}</span></div>`).join('');
+  $('#fams').innerHTML = famOrder.map(f => `<span class="fam${fam===f?' on':''}" data-f="${f}">${L.fam[f]} · ${all.filter(e => e.family === f).length}</span>`).join('');
+  $('#stuL').textContent = U.student;
+}
+function draw(){
+  const L = T[loc], student = $('#student').checked;
+  const list = all.map((e,i) => [e,i]).filter(([e]) => (!fam || e.family === fam) && (!rar || e.rarity === rar) && (!kind || (kind === 'monstro' ? e.species === 'monstro' : e.species !== 'monstro')) && (!q || entryName(e,loc).toLowerCase().includes(q)));
+  $('#grid').className = 'grid' + ($('#anim').checked ? '' : ' still');
+  $('#grid').innerHTML = list.map(([e,i]) => {
+    const hide = student && !owned.has(i);
+    const sub = e.event ? L.eventName[e.event] : L.fam[e.family];
+    const hint = e.event ? L.eventName[e.event] : e.family === 'world' ? L.fam.world : L.hint[e.rarity];
+    return `<div class="c l-${e.rarity}${hide ? ' sil' : ''}"><span class="no">#${String(e.no).padStart(3,'0')}</span>${svgs[i]}<b>${hide ? '???' : entryName(e,loc)}</b><small>${hide ? hint : sub}</small><span class="chip r-${e.rarity}">${L.rar[e.rarity]}</span></div>`;
+  }).join('');
+  $('#count').textContent = student ? `${list.filter(([,i]) => owned.has(i)).length} / ${list.length} ${L.ui.found}` : `${list.length} ${L.ui.pets}`;
+}
+$('#fams').onclick = e => { const f = e.target.dataset.f; if (f === undefined) return; fam = fam === f ? '' : f; head(); draw(); };
+$('#rar').onclick = e => { if (e.target.dataset.r === undefined) return; rar = e.target.dataset.r; document.querySelectorAll('#rar button').forEach(b => b.classList.toggle('on', b === e.target)); draw(); };
+$('#kind').onclick = e => { if (e.target.dataset.k === undefined) return; kind = e.target.dataset.k; document.querySelectorAll('#kind button').forEach(b => b.classList.toggle('on', b === e.target)); draw(); };
+$('#lang').onclick = e => { const l = e.target.dataset.l; if (!l) return; loc = l; document.querySelectorAll('#lang button').forEach(b => b.classList.toggle('on', b === e.target)); head(); draw(); };
+$('#q').oninput = e => { q = e.target.value.trim().toLowerCase(); draw(); };
+$('#student').onchange = draw; $('#anim').onchange = draw;
+head(); draw();
+}
+</script>
+</body>
+</html>
