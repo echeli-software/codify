@@ -3,7 +3,7 @@
 // rare → rarePart, acc → accessory, olw → outlineWidth.
 
 import { renderAccessory } from './accessories.js';
-import { mix, pick } from './color.js';
+import { mix, pick, scaleAroundFeet } from './color.js';
 import { auraGradient, crystalGradient, materialPaint, sparkles } from './materials.js';
 import type { MonstroArt } from './pet-art.types.js';
 
@@ -27,10 +27,14 @@ export interface MonstroRenderContext {
   olw: number;
   r: () => number;
   sleepy: boolean;
+  /** Eye-radius multiplier (growth stage). */
+  eyeScale?: number;
+  /** Body scale around the feet (growth stage). */
+  bodyScale?: number;
 }
 
 /** Returns the monstro's inner markup (everything inside `<svg>`). */
-export function renderMonstroBody(g: MonstroArt, { id, olw, r, sleepy }: MonstroRenderContext): string {
+export function renderMonstroBody(g: MonstroArt, { id, olw, r, sleepy, eyeScale = 1, bodyScale = 1 }: MonstroRenderContext): string {
   const B = BODIES[g.body];
   const light = mix(g.c1, '#ffffff', 0.5),
     sec = g.c2;
@@ -82,8 +86,10 @@ export function renderMonstroBody(g: MonstroArt, { id, olw, r, sleepy }: Monstro
 
   // face
   const E = B.eye,
-    eye = (x: number, y: number, rr: number) =>
-      `<g class="blink"><circle ${ol} cx="${x}" cy="${y}" r="${rr}" fill="#fff"/><circle cx="${x + rr * 0.15}" cy="${y + rr * 0.12}" r="${rr * 0.55}" fill="#2a2238"/><circle cx="${x + rr * 0.35}" cy="${y - rr * 0.2}" r="${rr * 0.2}" fill="#fff"/></g>`;
+    eye = (x: number, y: number, r0: number) => {
+      const rr = r0 * eyeScale;
+      return `<g class="blink"><circle ${ol} cx="${x}" cy="${y}" r="${rr}" fill="#fff"/><circle cx="${x + rr * 0.15}" cy="${y + rr * 0.12}" r="${rr * 0.55}" fill="#2a2238"/><circle cx="${x + rr * 0.35}" cy="${y - rr * 0.2}" r="${rr * 0.2}" fill="#fff"/></g>`;
+    };
   let face = '';
   if (eyes === 'two') face += eye(46, E, 9) + eye(74, E, 9);
   if (eyes === 'one') face += eye(60, E, 14);
@@ -113,5 +119,5 @@ export function renderMonstroBody(g: MonstroArt, { id, olw, r, sleepy }: Monstro
   if (g.aura || g.material !== 'none') front += sparkles(r);
 
   front += renderAccessory(g.accessory, { ol, top: T });
-  return `<defs>${defs}</defs><ellipse cx="60" cy="114" rx="34" ry="5" fill="#000" opacity=".1"/>${back}<g class="pet-body ${cls}">${bodyIn}${face}</g>${front}`;
+  return `<defs>${defs}</defs><ellipse cx="60" cy="114" rx="34" ry="5" fill="#000" opacity=".1"/>${scaleAroundFeet(`${back}<g class="pet-body ${cls}">${bodyIn}${face}</g>${front}`, bodyScale)}`;
 }

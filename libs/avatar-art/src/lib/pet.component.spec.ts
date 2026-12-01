@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import type { PetArt } from './pet-art.types.js';
@@ -6,13 +8,16 @@ import { DEFAULT_SCENE_PET } from './render-pet.js';
 
 @Component({
   imports: [PetComponent],
-  template: `<cdf-pet [art]="art()" [size]="size()" [animate]="animate()" [mood]="mood()" />`,
+  template: `<cdf-pet [art]="art()" [size]="size()" [animate]="animate()" [mood]="mood()" [stage]="stage()" [reaction]="reaction()" [silhouette]="silhouette()" />`,
 })
 class HostComponent {
   art = signal<PetArt>(DEFAULT_SCENE_PET);
   size = signal(64);
   animate = signal(true);
   mood = signal<'happy' | 'sleepy' | undefined>(undefined);
+  stage = signal<'baby' | 'teen' | 'adult'>('adult');
+  reaction = signal<'none' | 'hop'>('none');
+  silhouette = signal(false);
 }
 
 function setup() {
@@ -50,5 +55,52 @@ describe('PetComponent', () => {
     fixture.componentInstance.animate.set(false);
     fixture.detectChanges();
     expect(host.classList.contains('cdf-pet--still')).toBe(true);
+  });
+
+  it('renders the stage', () => {
+    const { fixture, host } = setup();
+    expect(host.querySelector('.pet-stage')).toBeNull();
+    fixture.componentInstance.stage.set('baby');
+    fixture.detectChanges();
+    expect(host.querySelector('.pet-stage')).not.toBeNull();
+  });
+
+  it('silhouette adds the class and no animation', () => {
+    const { fixture, host } = setup();
+    fixture.componentInstance.silhouette.set(true);
+    fixture.componentInstance.reaction.set('hop');
+    fixture.detectChanges();
+    expect(host.classList.contains('cdf-pet--silhouette')).toBe(true);
+    expect(host.classList.contains('cdf-pet--hop')).toBe(false);
+    // Jest doesn't load component styles: assert on the stylesheet source.
+    const scss = readFileSync(join(__dirname, 'pet-animations.scss'), 'utf8');
+    expect(scss).toMatch(/\.cdf-pet--silhouette\s*\{[^}]*\{[^}]*brightness\(0\)[^}]*opacity: 0\.85/);
+    expect(scss).toMatch(/\.cdf-pet--still,\s*\.cdf-pet--silhouette\s*\{\s*@include cdf-pet-still/);
+  });
+
+  describe('hop', () => {
+    afterEach(() => {
+      jest.useRealTimers();
+      document.documentElement.classList.remove('cdf-reduced-motion');
+    });
+
+    it('hops for 400ms', () => {
+      jest.useFakeTimers();
+      const { fixture, host } = setup();
+      fixture.componentInstance.reaction.set('hop');
+      fixture.detectChanges();
+      expect(host.classList.contains('cdf-pet--hop')).toBe(true);
+      jest.advanceTimersByTime(400);
+      fixture.detectChanges();
+      expect(host.classList.contains('cdf-pet--hop')).toBe(false);
+    });
+
+    it('hop under reduced motion does nothing', () => {
+      document.documentElement.classList.add('cdf-reduced-motion');
+      const { fixture, host } = setup();
+      fixture.componentInstance.reaction.set('hop');
+      fixture.detectChanges();
+      expect(host.classList.contains('cdf-pet--hop')).toBe(false);
+    });
   });
 });

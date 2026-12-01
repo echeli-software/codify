@@ -69,7 +69,21 @@ export interface RenderPetOptions {
   seed?: number;
   /** `sleepy` renders closed eyes regardless of the art's eyes. */
   mood?: 'happy' | 'sleepy';
+  /** Growth stage. `baby`/`teen` shrink the pet around its feet and enlarge the eyes. Default `adult` (unchanged output). */
+  stage?: PetStage;
 }
+
+export type PetStage = 'baby' | 'teen' | 'adult';
+
+/** Body scale (around the feet) and eye-radius multiplier per growth stage. */
+export const PET_STAGE_SCALE: Record<PetStage, { body: number; eyes: number }> = {
+  baby: { body: 0.82, eyes: 1.25 },
+  teen: { body: 0.91, eyes: 1.1 },
+  adult: { body: 1, eyes: 1 },
+};
+
+/** Accessories sold in the pet shop (`petacc:<key>`). */
+export const PET_SHOP_ACCESSORIES = ['laco', 'flor', 'estrela', 'coroa'] as const;
 
 export const SPECIES_KEYS: readonly SpeciesKey[] = [
   'capivara',

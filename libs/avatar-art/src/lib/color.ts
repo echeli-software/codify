@@ -34,3 +34,11 @@ export const mix = (h: string, to: string, p: number): string => {
 
 /** The dark tone every pet's shading mixes towards. */
 export const SHADE_TO = '#1b1030';
+
+/** Shrinks markup around the feet (60, 112); adult (1) returns it untouched. */
+export function scaleAroundFeet(markup: string, scale: number): string {
+  if (scale === 1) return markup;
+  const tx = +(60 * (1 - scale)).toFixed(2);
+  const ty = +(112 * (1 - scale)).toFixed(2);
+  return `<g class="pet-stage" transform="translate(${tx} ${ty}) scale(${scale})">${markup}</g>`;
+}
