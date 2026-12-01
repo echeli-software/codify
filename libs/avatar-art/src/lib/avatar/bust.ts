@@ -15,28 +15,45 @@ export const shadeOf = (hex: string): string => mix(hex, SHADE_TO, 0.25);
 
 const stroke = `stroke="${PART_OUTLINE}" stroke-width="${PART_OUTLINE_WIDTH}" stroke-linejoin="round" stroke-linecap="round"`;
 
+/** Neck half-width; the neckline dips between `cx ± (NECK_HALF + 2)`. */
+export const NECK_HALF = 17;
+
+const [CX, CHIN_Y] = AVATAR_ANCHORS.chin;
+const [LX, LY] = AVATAR_ANCHORS.shoulderL;
+const [RX, RY] = AVATAR_ANCHORS.shoulderR;
+/** Shoulder line where it meets the neck. */
+export const NECK_BASE_Y = LY - 10;
+
+/**
+ * The torso silhouette (shoulders, arms and chest down past the canvas
+ * edge). TOP parts fill this path so they follow the bust exactly.
+ */
+export const TORSO_D =
+  `M${LX - 26} 258C${LX - 24} ${LY + 16} ${LX - 14} ${LY + 2} ${LX} ${LY}` +
+  `C${LX + 12} ${NECK_BASE_Y + 2} ${CX - NECK_HALF - 12} ${NECK_BASE_Y} ${CX - NECK_HALF - 2} ${NECK_BASE_Y}` +
+  `Q${CX} ${NECK_BASE_Y + 22} ${CX + NECK_HALF + 2} ${NECK_BASE_Y}` +
+  `C${CX + NECK_HALF + 12} ${NECK_BASE_Y} ${RX - 12} ${NECK_BASE_Y + 2} ${RX} ${RY}` +
+  `C${RX + 14} ${RY + 2} ${RX + 24} ${RY + 16} ${RX + 26} 258Z`;
+
+/** Armpit folds (shade tone), so the arms read against the chest. */
+export function torsoFoldsSvg(color: string): string {
+  const f = `fill="none" stroke="${shadeOf(color)}" stroke-width="${PART_OUTLINE_WIDTH * 1.5}" stroke-linecap="round"`;
+  return (
+    `<path d="M${LX + 6} 258C${LX + 4} ${LY + 30} ${LX + 6} ${LY + 22} ${LX + 10} ${LY + 16}" ${f}/>` +
+    `<path d="M${RX - 6} 258C${RX - 4} ${RY + 30} ${RX - 6} ${RY + 22} ${RX - 10} ${RY + 16}" ${f}/>`
+  );
+}
+
 /** Neck (skin) and shoulders + torso (shirt). */
 export function bustSvg(skin: string, shirt: string): string {
-  const [cx, chinY] = AVATAR_ANCHORS.chin;
-  const [lx, ly] = AVATAR_ANCHORS.shoulderL;
-  const [rx, ry] = AVATAR_ANCHORS.shoulderR;
-  const nw = 17; // neck half-width
-  const top = ly - 10; // shoulder line where it meets the neck
+  const nw = NECK_HALF;
+  // The neck runs down into the neckline dip, so no gap shows under it.
   const neck =
-    `<path d="M${cx - nw} ${chinY - 14}V${top + 8}h${nw * 2}V${chinY - 14}Z" fill="${skin}" ${stroke}/>` +
+    `<path d="M${CX - nw} ${CHIN_Y - 14}V${NECK_BASE_Y + 14}h${nw * 2}V${CHIN_Y - 14}Z" fill="${skin}" ${stroke}/>` +
     // shadow the chin casts on the neck
-    `<path d="M${cx - nw + 1.2} ${chinY - 4}Q${cx} ${chinY + 14} ${cx + nw - 1.2} ${chinY - 4}V${chinY + 6}Q${cx} ${chinY + 20} ${cx - nw + 1.2} ${chinY + 6}Z" fill="${shadeOf(skin)}"/>`;
-  const torso =
-    `<path d="M${lx - 26} 258C${lx - 24} ${ly + 16} ${lx - 14} ${ly + 2} ${lx} ${ly}` +
-    `C${lx + 12} ${top + 2} ${cx - nw - 12} ${top} ${cx - nw - 2} ${top}` +
-    `Q${cx} ${top + 22} ${cx + nw + 2} ${top}` +
-    `C${cx + nw + 12} ${top} ${rx - 12} ${top + 2} ${rx} ${ry}` +
-    `C${rx + 14} ${ry + 2} ${rx + 24} ${ry + 16} ${rx + 26} 258Z" fill="${shirt}" ${stroke}/>`;
-  // armpit folds in the shade tone, so the arms read against the chest
-  const folds =
-    `<path d="M${lx + 6} 258C${lx + 4} ${ly + 30} ${lx + 6} ${ly + 22} ${lx + 10} ${ly + 16}" fill="none" stroke="${shadeOf(shirt)}" stroke-width="${PART_OUTLINE_WIDTH * 1.5}" stroke-linecap="round"/>` +
-    `<path d="M${rx - 6} 258C${rx - 4} ${ry + 30} ${rx - 6} ${ry + 22} ${rx - 10} ${ry + 16}" fill="none" stroke="${shadeOf(shirt)}" stroke-width="${PART_OUTLINE_WIDTH * 1.5}" stroke-linecap="round"/>`;
-  return `<g data-layer="bust">${neck}${torso}${folds}</g>`;
+    `<path d="M${CX - nw + 1.2} ${CHIN_Y - 4}Q${CX} ${CHIN_Y + 14} ${CX + nw - 1.2} ${CHIN_Y - 4}V${CHIN_Y + 6}Q${CX} ${CHIN_Y + 20} ${CX - nw + 1.2} ${CHIN_Y + 6}Z" fill="${shadeOf(skin)}"/>`;
+  const torso = `<path d="${TORSO_D}" fill="${shirt}" ${stroke}/>`;
+  return `<g data-layer="bust">${neck}${torso}${torsoFoldsSvg(shirt)}</g>`;
 }
 
 /** The small holding hand at `AVATAR_ANCHORS.hand` (only with HELD). */

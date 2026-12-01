@@ -1,5 +1,9 @@
+import { AVATAR_PARTS } from '@codify/domain';
 import { DEFAULT_AVATAR_CONFIG } from '@codify/ui-core';
-import { registerAvatarParts } from './avatar-parts.registry.js';
+import {
+  AVATAR_PART_ART,
+  registerAvatarParts,
+} from './avatar-parts.registry.js';
 import { renderAvatarSvg, type AvatarEquippedArt } from './render-avatar.js';
 
 // Two throwaway parts; markers make each layer findable in the output.
@@ -170,5 +174,25 @@ describe('renderAvatarSvg', () => {
     expect(renderAvatarSvg(cfg, equipped, { idPrefix: 'p' })).toBe(
       renderAvatarSvg(cfg, equipped, { idPrefix: 'p' }),
     );
+  });
+
+  it('every basics + rewards key in AVATAR_PARTS has art and renders', () => {
+    const keys = Object.entries(AVATAR_PARTS)
+      .filter(([, p]) => p.collection === 'basics' || p.collection === 'rewards')
+      .map(([key]) => key);
+    expect(keys).toContain('hat.blaze');
+    for (const key of keys) {
+      expect(Object.hasOwn(AVATAR_PART_ART, key)).toBe(true);
+      const slot = AVATAR_PARTS[key].slot;
+      const svg = renderAvatarSvg(
+        cfg,
+        { [slot]: { spriteAssetId: `part:${key}` } },
+        opts,
+      );
+      const bare = renderAvatarSvg(cfg, {}, opts);
+      expect(svg.length).toBeGreaterThan(bare.length);
+      expect(svg).not.toMatch(/<text\b/); // art rule: no text
+      expect(count(svg, HEAD)).toBe(1);
+    }
   });
 });

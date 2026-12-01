@@ -1,9 +1,12 @@
 /**
  * Registry of in-repo avatar part art, keyed by the `part:<key>` ids of
- * `AVATAR_PARTS` (@codify/domain). Part files (Tasks 4–6) call
- * `registerAvatarParts` once at module load.
+ * `AVATAR_PARTS` (@codify/domain). Part files (Tasks 4–6) export a record
+ * of defs and are registered at the bottom of this file, so anything that
+ * reads `AVATAR_PART_ART` sees every collection.
  */
 import type { AVATAR_ANCHORS } from './avatar-anchors.js';
+import { BASICS_PARTS } from './parts/basics.js';
+import { REWARDS_PARTS } from './parts/rewards.js';
 
 /** Composite layer a part is drawn in (see `renderAvatarSvg`). */
 export type AvatarPartLayer =
@@ -50,3 +53,6 @@ export function registerAvatarParts(
       throw new Error(`avatar part "${key}" is already registered`);
   Object.assign(registry, parts);
 }
+
+registerAvatarParts(BASICS_PARTS);
+registerAvatarParts(REWARDS_PARTS);
