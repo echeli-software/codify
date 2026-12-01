@@ -1388,7 +1388,8 @@
         "rarity": "Rarity",
         "allRarities": "All",
         "shown": "{count, plural, one {Showing # pet} other {Showing # pets}}",
-        "new": "New"
+        "new": "New",
+        "undiscovered": "Undiscovered pet"
       }
     }
   }

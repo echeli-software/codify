@@ -223,9 +223,21 @@ export function isNewEntry(
             [silhouette]="!c.entry.owned"
           />
           <span class="codex__no">#{{ c.no }}</span>
-          <strong class="codex__name" data-testid="codex-name">
-            {{ c.name ?? '???' }}
-          </strong>
+          @if (c.name) {
+            <strong class="codex__name" data-testid="codex-name">
+              {{ c.name }}
+            </strong>
+          } @else {
+            <strong
+              class="codex__name"
+              data-testid="codex-name"
+              aria-hidden="true"
+              >???</strong
+            >
+            <span class="codex__sr" data-testid="codex-undiscovered">
+              {{ 'student.pets.codex.undiscovered' | translate }}
+            </span>
+          }
           @if (c.nickname) {
             <span class="codex__nick">“{{ c.nickname }}”</span>
           }
@@ -243,6 +255,9 @@ export function isNewEntry(
     `
       :host {
         display: block;
+      }
+      :host([hidden]) {
+        display: none;
       }
       .codex__count {
         margin: 0 0 var(--cdf-space-2);

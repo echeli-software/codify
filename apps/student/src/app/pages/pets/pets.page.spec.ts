@@ -163,6 +163,14 @@ describe('PetsPage', () => {
     expect(text(missing?.querySelector('[data-testid="codex-name"]'))).toBe(
       '???',
     );
+    // Screen readers hear "Undiscovered pet", not "question mark" ×3.
+    expect(
+      missing?.querySelector('[data-testid="codex-name"]')?.getAttribute('aria-hidden'),
+    ).toBe('true');
+    expect(text(missing?.querySelector('[data-testid="codex-undiscovered"]'))).toBe(
+      'Undiscovered pet',
+    );
+    expect(owned?.querySelector('[data-testid="codex-undiscovered"]')).toBeNull();
     expect(text(missing?.querySelector('cdf-pet-rarity-chip'))).toBe('Common');
     const hint = (key: string) =>
       text(cell(key)?.querySelector('[data-testid="codex-hint"]'));
@@ -349,6 +357,46 @@ describe('PetsPage', () => {
     );
     await tab('codex');
     expect(el.querySelectorAll('[data-testid="codex-cell"]')).toHaveLength(200);
+  });
+
+  it('the Códex stays mounted after the first visit', async () => {
+    const { el, tab } = await mount();
+    expect(el.querySelector('cdf-codex-grid')).toBeNull();
+    await tab('codex');
+    const grid = el.querySelector('cdf-codex-grid');
+    expect(grid).not.toBeNull();
+    await tab('mine');
+    expect(el.querySelector('cdf-codex-grid')).toBe(grid);
+    expect((grid as HTMLElement).hidden).toBe(true);
+    await tab('codex');
+    expect(el.querySelector('cdf-codex-grid')).toBe(grid);
+    expect((grid as HTMLElement).hidden).toBe(false);
+  });
+
+  it('set active and save name never run at once', async () => {
+    const { el, pets, fixture } = await mount();
+    let finishRename: (v: PetView) => void = () => undefined;
+    pets.rename.mockImplementationOnce(
+      () => new Promise<PetView>((r) => (finishRename = r)),
+    );
+    el.querySelector<HTMLButtonElement>('[data-testid="pets-rename"]')?.click();
+    fixture.detectChanges();
+    el.querySelector('[data-testid="pets-rename-form"]')?.dispatchEvent(
+      new Event('submit'),
+    );
+    fixture.detectChanges();
+    const use = () =>
+      el.querySelector(
+        'cdf-pet-card[data-key="gato.base"] [data-testid="pet-use"] ion-button',
+      ) as (HTMLElement & { disabled: boolean }) | null;
+    expect(use()?.disabled).toBe(true);
+    // Even a forced call is ignored while the name is saving.
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    await (fixture.componentInstance as any).setActive('gato.base');
+    expect(pets.setActive).not.toHaveBeenCalled();
+    finishRename(view('capivara.base', { nickname: 'Capi' }));
+    await settle(fixture);
+    expect(use()?.disabled).toBe(false);
   });
 
   it('the Ninho tab has the nest panel slot', async () => {

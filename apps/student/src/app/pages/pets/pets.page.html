@@ -71,7 +71,7 @@
                         type="button"
                         class="pets__icon-btn"
                         data-testid="pets-rename"
-                        [disabled]="!online()"
+                        [disabled]="!online() || !!settingKey()"
                         [attr.aria-label]="'student.pets.rename' | translate"
                         [attr.title]="
                           (online()
@@ -182,21 +182,12 @@
                     [pet]="p"
                     [locale]="locale()"
                     [active]="p.key === active()?.key"
-                    [online]="online()"
+                    [canUse]="online() && !savingName() && !settingKey()"
                     [busy]="settingKey() === p.key"
                     (use)="setActive($event)"
                   />
                 }
               </div>
-            }
-          }
-          @case ('codex') {
-            @if (catalog(); as c) {
-              <cdf-codex-grid
-                [entries]="c.entries"
-                [locale]="locale()"
-                [nicknames]="nicknames()"
-              />
             }
           }
           @case ('nest') {
@@ -205,6 +196,15 @@
               {{ 'student.pets.nestSoon' | translate }}
             </p>
           }
+        }
+        <!-- Kept mounted after the first visit: its 200 pets render once. -->
+        @if (codexVisited() && catalog(); as c) {
+          <cdf-codex-grid
+            [hidden]="tab() !== 'codex'"
+            [entries]="c.entries"
+            [locale]="locale()"
+            [nicknames]="nicknames()"
+          />
         }
       }
     </section>

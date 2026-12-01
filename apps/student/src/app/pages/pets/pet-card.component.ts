@@ -44,7 +44,7 @@ import { PetRarityChip, petChipKind } from './pet-rarity-chip.component.js';
         size="sm"
         [sentence]="true"
         data-testid="pet-use"
-        [disabled]="!online() || busy()"
+        [disabled]="!canUse() || busy()"
         [loading]="busy()"
         (buttonClick)="use.emit(pet().key)"
       >
@@ -95,8 +95,8 @@ export class PetCard {
   readonly pet = input.required<PetView>();
   readonly locale = input.required<PetLocale>();
   readonly active = input(false);
-  /** Setting the active pet is online-only. */
-  readonly online = input(true);
+  /** False offline (online-only) or while another pet change is in flight. */
+  readonly canUse = input(true);
   readonly busy = input(false);
   /** The pet key to make active. */
   readonly use = output<string>();

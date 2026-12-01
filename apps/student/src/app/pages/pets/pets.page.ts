@@ -102,6 +102,8 @@ export class PetsPage {
   protected readonly tabs = TABS;
   protected readonly nameMax = NAME_MAX;
   readonly tab = signal<PetsTab>('mine');
+  /** The Códex stays mounted once opened (no rebuild on tab switches). */
+  protected readonly codexVisited = signal(false);
 
   protected readonly online = this.network.online;
   protected readonly locale = computed<PetLocale>(() =>
@@ -173,6 +175,7 @@ export class PetsPage {
 
   protected selectTab(tab: PetsTab): void {
     this.tab.set(tab);
+    if (tab === 'codex') this.codexVisited.set(true);
   }
 
   /** Roving focus between the tabs (WAI-ARIA tabs pattern). */
@@ -190,13 +193,15 @@ export class PetsPage {
               : -1;
     if (next < 0) return;
     ev.preventDefault();
-    this.tab.set(TABS[next]);
+    this.selectTab(TABS[next]);
     document.getElementById(`pets-tab-${TABS[next]}`)?.focus();
   }
 
   /** PUT /pets/:key/active, then the hero and the avatar everywhere. */
   protected async setActive(key: string): Promise<void> {
-    if (!this.network.online() || this.settingKey()) return;
+    // One pet change at a time: not while a nickname is being saved.
+    if (!this.network.online() || this.settingKey() || this.savingName())
+      return;
     this.settingKey.set(key);
     try {
       const { active } = await this.pets.setActive(key);
@@ -228,6 +233,8 @@ export class PetsPage {
     const pet = this.active();
     const draft = this.draft();
     if (!pet || draft === null || !this.network.online()) return;
+    // One pet change at a time: not while the active pet is changing.
+    if (this.savingName() || this.settingKey()) return;
     const name = draft.trim() || null;
     this.savingName.set(true);
     try {
