@@ -81,7 +81,7 @@ describe('pure helpers', () => {
   it('groupBySlot follows the slot display order', () => {
     expect(
       groupBySlot(SAMPLE_ITEMS.filter((i) => i.owned)).map((g) => g.slot),
-    ).toEqual(['HAT', 'TOP', 'BOTTOM', 'BACKGROUND']);
+    ).toEqual(['HAT', 'TOP', 'HELD', 'BACKGROUND']);
   });
 
   it('confettiPieces is deterministic per seed', () => {

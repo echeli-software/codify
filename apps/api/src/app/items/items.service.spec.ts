@@ -300,3 +300,80 @@ describe('ItemsService content translations (docs/11 §3)', () => {
     expect(build({ locale: 'en-US' }).title).toContain('Coroa');
   });
 });
+
+describe('ItemsService sprite/slot validation', () => {
+  const input = (over: Record<string, unknown> = {}) => ({
+    slug: 'wizard-hat',
+    name: 'Wizard Hat',
+    slot: 'HAT' as const,
+    categorySlug: 'hats',
+    spriteAssetId: 'part:hat.wizard',
+    ...over,
+  });
+  function withCatalog() {
+    const ctx = setup();
+    const prisma = ctx.prisma as typeof ctx.prisma & Record<string, unknown>;
+    Object.assign(prisma.item, {
+      findUnique: jest.fn(async () => null),
+      create: jest.fn(async ({ data }: { data: Record<string, unknown> }) =>
+        item(data),
+      ),
+      update: jest.fn(async ({ data }: { data: Record<string, unknown> }) =>
+        item(data),
+      ),
+    });
+    prisma.itemCategory = {
+      findUnique: jest.fn(async () => ({ slug: 'hats' })),
+    };
+    return ctx;
+  }
+
+  it('createItem rejects part:hat.wizard in slot TOP with 400', async () => {
+    const { svc } = withCatalog();
+    const err = await svc
+      .createItem(input({ slot: 'TOP' }) as never)
+      .catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(BadRequestException);
+    expect((err as BadRequestException).getResponse()).toMatchObject({
+      code: 'item.sprite_slot_mismatch',
+    });
+  });
+
+  it('createItem accepts part:held.guitar in HELD', async () => {
+    const { svc } = withCatalog();
+    const res = await svc.createItem(
+      input({
+        slug: 'guitar',
+        slot: 'HELD',
+        spriteAssetId: 'part:held.guitar',
+      }) as never,
+    );
+    expect(res).toMatchObject({
+      slot: 'HELD',
+      spriteAssetId: 'part:held.guitar',
+    });
+  });
+
+  it('updateItem rejects a slot change that no longer fits the sprite', async () => {
+    const { svc, prisma } = withCatalog();
+    prisma.item.findFirst.mockResolvedValueOnce(
+      item({ spriteAssetId: 'part:hat.wizard' }),
+    );
+    const err = await svc
+      .updateItem('i1', { slot: 'HELD' } as never)
+      .catch((e: unknown) => e);
+    expect((err as BadRequestException).getResponse()).toMatchObject({
+      code: 'item.sprite_slot_mismatch',
+    });
+  });
+
+  it('updateItem rejects an emoji sprite on a HAT', async () => {
+    const { svc, prisma } = withCatalog();
+    prisma.item.findFirst.mockResolvedValueOnce(
+      item({ spriteAssetId: 'part:hat.wizard' }),
+    );
+    await expect(
+      svc.updateItem('i1', { spriteAssetId: 'emoji:🎩' }),
+    ).rejects.toBeInstanceOf(BadRequestException);
+  });
+});

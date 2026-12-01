@@ -727,14 +727,14 @@
         "PET": "Pet",
         "BACKGROUND": "Fundo",
         "TOP": "Parte de cima",
-        "BOTTOM": "Parte de baixo",
-        "SHOES": "Calçados",
         "HAT": "Chapéu",
         "HAIR": "Cabelo",
         "GLASSES": "Óculos",
         "ACCESSORY": "Acessório",
         "FRAME": "Moldura",
-        "EMOTE": "Emote"
+        "EMOTE": "Emote",
+        "HELD": "Na mão",
+        "BACK": "Costas"
       },
       "rarities": {
         "COMMON": "Comum",

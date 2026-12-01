@@ -727,14 +727,14 @@
         "PET": "Pet",
         "BACKGROUND": "Background",
         "TOP": "Top",
-        "BOTTOM": "Bottom",
-        "SHOES": "Shoes",
         "HAT": "Hat",
         "HAIR": "Hair",
         "GLASSES": "Glasses",
         "ACCESSORY": "Accessory",
         "FRAME": "Frame",
-        "EMOTE": "Emote"
+        "EMOTE": "Emote",
+        "HELD": "In hand",
+        "BACK": "Back"
       },
       "rarities": {
         "COMMON": "Common",

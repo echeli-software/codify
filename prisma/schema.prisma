@@ -696,14 +696,14 @@ enum ItemSlot {
   PET
   BACKGROUND
   TOP
-  BOTTOM
-  SHOES
   HAT
   HAIR
   GLASSES
   ACCESSORY
   FRAME
   EMOTE
+  HELD
+  BACK
 }
 
 enum ItemRarity {
@@ -749,8 +749,9 @@ model Item {
   isLimitedDrop    Boolean      @default(false)
   dropStartsAt     DateTime?
   dropEndsAt       DateTime?
-  /// Placeholder sprite token until the SVG/R2 pipeline lands — e.g.
-  /// "emoji:🎩" or "color:#88ccff". See 08-avatar-and-shop.md §3.
+  /// Sprite ref: "part:<key>" (an AVATAR_PARTS key of the same slot),
+  /// "emoji:…" (PET/EMOTE only), "color:#hex" (BACKGROUND/FRAME only), or an
+  /// uploaded Asset id/URL. See 08-avatar-and-shop.md §3.
   spriteAssetId    String
   thumbnailAssetId String?
   isActive         Boolean      @default(true)

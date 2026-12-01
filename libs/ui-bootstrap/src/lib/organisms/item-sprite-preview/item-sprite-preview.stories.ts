@@ -3,8 +3,8 @@ import { ItemSpritePreview, type PreviewItem } from './item-sprite-preview.js';
 
 const OUTFIT = {
   TOP: { spriteAssetId: 'emoji:👕', name: 'Tee' },
-  BOTTOM: { spriteAssetId: 'emoji:👖', name: 'Jeans' },
-  SHOES: { spriteAssetId: 'emoji:👟', name: 'Sneakers' },
+  HELD: { spriteAssetId: 'emoji:☕', name: 'Mug' },
+  BACK: { spriteAssetId: 'emoji:🦸', name: 'Cape' },
 };
 
 const HAT: PreviewItem = {

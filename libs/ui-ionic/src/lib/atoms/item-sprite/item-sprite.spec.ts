@@ -99,7 +99,7 @@ describe('AvatarRenderer + SPRITE_URL_RESOLVER', () => {
     const fixture = TestBed.createComponent(AvatarRenderer);
     fixture.componentRef.setInput('equipped', {
       HAT: { spriteAssetId: 'emoji:🎩', spriteUrl: 'https://cdn.test/hat.png' },
-      SHOES: { spriteAssetId: 'emoji:👟' },
+      HELD: { spriteAssetId: 'emoji:☕' },
     });
     fixture.detectChanges();
     const imgs = Array.from(

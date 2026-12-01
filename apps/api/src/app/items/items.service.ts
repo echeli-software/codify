@@ -12,6 +12,7 @@ import type { Item, ItemSlot, Prisma } from '@prisma/client';
 import {
   evaluatePurchase,
   isItemAvailable,
+  isValidSpriteForSlot,
   validateDropWindow,
 } from '@codify/domain';
 import {
@@ -65,8 +66,8 @@ const RANDOM_SLOTS: ItemSlot[] = [
   'PET',
   'BACKGROUND',
   'TOP',
-  'BOTTOM',
-  'SHOES',
+  'HELD',
+  'BACK',
   'HAT',
   'HAIR',
   'GLASSES',
@@ -137,6 +138,7 @@ export class ItemsService {
       where: { slug: input.categorySlug },
     });
     if (!cat) throw new BadRequestException('Unknown category');
+    assertSpriteFitsSlot(input.spriteAssetId, input.slot);
     await this.assertSpriteAssets(input.spriteAssetId, input.thumbnailAssetId);
     assertDropWindow({
       isLimitedDrop: input.isLimitedDrop ?? false,
@@ -177,6 +179,12 @@ export class ItemsService {
       where: { id, deletedAt: null },
     });
     if (!target) throw new NotFoundException('Item not found');
+    // Only when the patch touches the pair, so legacy rows stay editable.
+    if (patch.spriteAssetId !== undefined || patch.slot !== undefined)
+      assertSpriteFitsSlot(
+        patch.spriteAssetId ?? target.spriteAssetId,
+        patch.slot ?? target.slot,
+      );
     await this.assertSpriteAssets(patch.spriteAssetId, patch.thumbnailAssetId);
     if (
       patch.categorySlug !== undefined &&
@@ -919,4 +927,16 @@ export function dropCopy(
     body,
     data: { itemId: item.id, route: '/shop' },
   };
+}
+
+/**
+ * The sprite must suit the item's slot: a `part:` key of that slot, `emoji:`
+ * only on PET/EMOTE, `color:` only on BACKGROUND/FRAME (uploads fit any).
+ */
+function assertSpriteFitsSlot(spriteAssetId: string, slot: ItemSlot): void {
+  if (!isValidSpriteForSlot(spriteAssetId, slot))
+    throw new BadRequestException({
+      code: 'item.sprite_slot_mismatch',
+      message: `Sprite ${spriteAssetId} does not fit the ${slot} slot`,
+    });
 }

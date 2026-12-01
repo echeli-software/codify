@@ -19,14 +19,14 @@ export type AvatarSlot =
   | 'PET'
   | 'BACKGROUND'
   | 'TOP'
-  | 'BOTTOM'
-  | 'SHOES'
   | 'HAT'
   | 'HAIR'
   | 'GLASSES'
   | 'ACCESSORY'
   | 'FRAME'
-  | 'EMOTE';
+  | 'EMOTE'
+  | 'HELD'
+  | 'BACK';
 
 export interface AvatarSprite {
   /** Placeholder token ("emoji:🧢" / "color:#88ccff") or an uploaded Asset id. */
@@ -72,8 +72,7 @@ const ANCHORS: Record<
   { x: number; y: number; w: number; h: number }
 > = {
   BACKGROUND: { x: 0, y: 0, w: 256, h: 256 },
-  SHOES: { x: 88, y: 222, w: 80, h: 34 },
-  BOTTOM: { x: 90, y: 196, w: 76, h: 48 },
+  BACK: { x: 64, y: 120, w: 128, h: 110 },
   TOP: { x: 80, y: 140, w: 96, h: 76 },
   ACCESSORY: { x: 104, y: 140, w: 48, h: 44 },
   HAIR: { x: 72, y: 30, w: 112, h: 92 },
@@ -82,13 +81,14 @@ const ANCHORS: Record<
   EMOTE: { x: 182, y: 24, w: 52, h: 52 },
   FRAME: { x: 0, y: 0, w: 256, h: 256 },
   PET: { x: 186, y: 182, w: 66, h: 66 },
+  HELD: { x: 30, y: 168, w: 56, h: 56 },
 };
 
 /** Item slots stacked over the body, bottom → top (docs/08 §2). */
 const STACK_ORDER: AvatarSlot[] = [
-  'SHOES',
-  'BOTTOM',
+  'BACK',
   'TOP',
+  'HELD',
   'ACCESSORY',
   'HAIR',
   'GLASSES',
@@ -117,7 +117,7 @@ let rendererSeq = 0;
  * (docs/08 §2), the pet beside the avatar and the frame on top. Items
  * render as their uploaded image when the API resolved a `spriteUrl`,
  * else as their inline token — `emoji:` glyphs, and `color:` tokens that
- * tint the matching vector part (shirt, trousers, shoes, cap, frames…).
+ * tint the matching vector part (shirt, cap, frames…).
  * A broken image falls back to the token. RARE+ items get a rarity glow
  * filter. `animate` adds a tiny idle "breathing" loop, off for
  * `prefers-reduced-motion`. With `interactive` the avatar is a button that
@@ -254,7 +254,7 @@ let rendererSeq = 0;
               [attr.width]="(half() - 12) * 2"
               height="34"
               rx="8"
-              [attr.fill]="tint('BOTTOM', defaultBottom)"
+              [attr.fill]="defaultBottom"
             />
             <ellipse
               data-part="shoe"
@@ -262,7 +262,7 @@ let rendererSeq = 0;
               cy="243"
               rx="20"
               ry="9"
-              [attr.fill]="tint('SHOES', defaultShoes)"
+              [attr.fill]="defaultShoes"
             />
             <ellipse
               data-part="shoe"
@@ -270,7 +270,7 @@ let rendererSeq = 0;
               cy="243"
               rx="20"
               ry="9"
-              [attr.fill]="tint('SHOES', defaultShoes)"
+              [attr.fill]="defaultShoes"
             />
 
             <!-- Arms (behind the torso when down) -->
@@ -497,7 +497,7 @@ let rendererSeq = 0;
                       />
                     }
                     @default {
-                      <!-- TOP / BOTTOM / SHOES tint the vector parts. -->
+                      <!-- TOP tints the vector shirt. -->
                     }
                   }
                 }
@@ -786,7 +786,7 @@ export class AvatarRenderer {
     return { slot, ...p, ...ANCHORS[slot], glow: this.glowFor(s.rarity) };
   }
 
-  /** `color:` tokens on TOP / BOTTOM / SHOES tint the vector clothes. */
+  /** `color:` tokens on TOP tint the vector shirt. */
   protected tint(slot: AvatarSlot, fallback: string): string {
     const s = this.equipped()[slot];
     if (!s) return fallback;

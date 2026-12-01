@@ -8,14 +8,14 @@ export type ItemSlot =
   | 'PET'
   | 'BACKGROUND'
   | 'TOP'
-  | 'BOTTOM'
-  | 'SHOES'
   | 'HAT'
   | 'HAIR'
   | 'GLASSES'
   | 'ACCESSORY'
   | 'FRAME'
-  | 'EMOTE';
+  | 'EMOTE'
+  | 'HELD'
+  | 'BACK';
 
 export type ItemRarity = 'COMMON' | 'UNCOMMON' | 'RARE' | 'EPIC' | 'LEGENDARY';
 

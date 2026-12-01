@@ -18,7 +18,7 @@ const FULL: Partial<Record<AvatarSlot, AvatarSprite>> = {
   HAT: { spriteAssetId: 'emoji:🧢', name: 'Cap' },
   GLASSES: { spriteAssetId: 'emoji:🕶️', name: 'Sunglasses' },
   TOP: { spriteAssetId: 'color:#e4572e', name: 'Red tee' },
-  BOTTOM: { spriteAssetId: 'color:#264653', name: 'Jeans' },
+  HELD: { spriteAssetId: 'emoji:☕', name: 'Mug' },
   PET: { spriteAssetId: 'emoji:🐈', name: 'Cat' },
   FRAME: { spriteAssetId: 'color:#ffd700', name: 'Gold Frame' },
 };

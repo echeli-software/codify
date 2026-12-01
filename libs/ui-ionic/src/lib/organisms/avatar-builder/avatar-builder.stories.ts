@@ -17,7 +17,7 @@ export default meta;
 type Story = StoryObj<AvatarBuilder>;
 
 export const Default: Story = {
-  args: { equipped: { HAT: 'i2', TOP: 'i5', BOTTOM: 'i6' } },
+  args: { equipped: { HAT: 'i2', TOP: 'i5', HELD: 'i6' } },
 };
 export const Naked: Story = { args: { equipped: {} } };
 export const Saving: Story = {

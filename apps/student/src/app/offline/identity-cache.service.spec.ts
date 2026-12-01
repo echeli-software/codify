@@ -103,7 +103,7 @@ describe('IdentityCacheService — native sprites', () => {
               config: {},
               equipped: {
                 HAT: { itemId: 'i1', spriteAssetId: 'a1', spriteUrl: HAT },
-                SHOES: { itemId: 'i9', spriteAssetId: 'emoji:👟' },
+                HELD: { itemId: 'i9', spriteAssetId: 'emoji:☕' },
               },
             }),
             inventory,
