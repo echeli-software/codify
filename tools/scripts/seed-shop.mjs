@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 /**
  * Seed the shop catalog via the admin API: the Avatar 2.0 part items (48,
- * six collections, en-US source + pt-BR translations), plus the legacy
+ * six collections, en-US source + pt-BR translations), the Pets 2.0 pet
+ * accessories (`petacc:<key>`, category `pet-accessories`), plus the legacy
  * FRAME items. (The emoji PET items were removed by Pets 2.0.)
  * Idempotent: items/categories that 409 are skipped; translations are
  * upserts.
@@ -58,7 +59,69 @@ const CATEGORIES = [
   { slug: 'gamer', name: 'Gamer', ptBR: 'Gamer' },
   { slug: 'music', name: 'Music', ptBR: 'Música' },
   { slug: 'world', name: 'Around the World', ptBR: 'Ao redor do mundo' },
+  {
+    slug: 'pet-accessories',
+    name: 'Pet accessories',
+    ptBR: 'Acessórios de pet',
+  },
 ];
+
+// Pets 2.0 shop accessories, worn by a pet (PUT /pets/:key/accessory), never
+// by the avatar. Keys = PET_SHOP_ACCESSORY_KEYS (@codify/domain), checked by
+// libs/domain/src/lib/avatar-parts.spec.ts.
+// [key, name en-US, name pt-BR, description en-US, description pt-BR]
+const PET_ACCESSORIES = [
+  [
+    'laco',
+    'Bow',
+    'Laço',
+    'A neat bow for your pet.',
+    'Um laço caprichado para o seu pet.',
+  ],
+  [
+    'flor',
+    'Flower',
+    'Flor',
+    'A little flower to wear.',
+    'Uma florzinha para enfeitar.',
+  ],
+  [
+    'estrela',
+    'Star clip',
+    'Presilha de estrela',
+    'A shiny star clip.',
+    'Uma presilha de estrela brilhante.',
+  ],
+  [
+    'coroa',
+    'Tiny crown',
+    'Coroinha',
+    'A tiny crown for a royal pet.',
+    'Uma coroinha para um pet da realeza.',
+  ],
+];
+
+function petAccessoryItems() {
+  return PET_ACCESSORIES.map(
+    ([key, name, namePt, description, descriptionPt]) => ({
+      body: {
+        slug: `pet-acc-${key}`,
+        name,
+        description,
+        slot: 'PET_ACCESSORY',
+        categorySlug: 'pet-accessories',
+        rarity: 'UNCOMMON',
+        costCoins: 150,
+        spriteAssetId: `petacc:${key}`,
+        requiredLevel: 1,
+        isPremiumOnly: false,
+        isLimitedDrop: false,
+      },
+      namePt,
+      descriptionPt,
+    }),
+  );
+}
 
 // Legacy items: the FRAME ring colours.
 // [slug, name, slot, category, rarity, cost, emoji, {opts}]
@@ -577,7 +640,12 @@ async function main() {
   }
 
   const parts = partItems();
-  const all = [...LEGACY_ITEMS.map((i) => ({ body: legacyBody(i) })), ...parts];
+  const petAccessories = petAccessoryItems();
+  const all = [
+    ...LEGACY_ITEMS.map((i) => ({ body: legacyBody(i) })),
+    ...parts,
+    ...petAccessories,
+  ];
   let created = 0;
   let skipped = 0;
   for (const { body } of all) {
@@ -592,7 +660,7 @@ async function main() {
     }
   }
   console.log(
-    `\nItems: ${created} created, ${skipped} skipped (existing/err). Total catalog: ${all.length} (${parts.length} avatar parts).`,
+    `\nItems: ${created} created, ${skipped} skipped (existing/err). Total catalog: ${all.length} (${parts.length} avatar parts, ${petAccessories.length} pet accessories).`,
   );
 
   // pt-BR translations (the en-US text above is the column source).
@@ -608,7 +676,7 @@ async function main() {
         locale: 'pt-BR',
         value: c.ptBR,
       });
-  for (const { body, namePt, descriptionPt } of parts) {
+  for (const { body, namePt, descriptionPt } of [...parts, ...petAccessories]) {
     const id = idBySlug.get(body.slug);
     if (!id) {
       console.error(`  no id for ${body.slug}; translation skipped`);

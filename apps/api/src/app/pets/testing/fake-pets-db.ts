@@ -60,6 +60,21 @@ export interface FakeInstance {
   accessoryItemId: string | null;
 }
 
+export interface FakeItem {
+  id: string;
+  slot: string;
+  spriteAssetId: string;
+  deletedAt: Date | null;
+}
+
+export interface FakeUserItem {
+  userId: string;
+  itemId: string;
+}
+
+/** `include: { accessoryItem }` on a PetInstance query. */
+type InstanceInclude = { accessoryItem?: unknown };
+
 export interface FakePetEvent {
   key: string;
   entryKeys: string[];
@@ -134,6 +149,10 @@ export function makeFakePetsDb(
     streaks?: Record<string, Date>;
     config?: Record<string, unknown>;
     events?: Partial<FakePetEvent>[];
+    /** Shop items (PET_ACCESSORY ones are worn by pets). */
+    items?: FakeItem[];
+    /** Owned items. */
+    userItems?: FakeUserItem[];
     /** When false, `FOR UPDATE` is a no-op (to show the index guard). */
     locking?: boolean;
   } = {},
@@ -183,6 +202,17 @@ export function makeFakePetsDb(
         r.year === w.userId_eventKey_year.year,
     );
   const instances: FakeInstance[] = [];
+  const items = new Map((opts.items ?? []).map((i) => [i.id, { ...i }]));
+  const userItems: FakeUserItem[] = [...(opts.userItems ?? [])];
+  /** A copy of the row, with `accessoryItem` when the query includes it. */
+  const instanceOut = (r: FakeInstance, include?: InstanceInclude) => {
+    if (!include?.accessoryItem) return { ...r };
+    const item = r.accessoryItemId ? items.get(r.accessoryItemId) : undefined;
+    return {
+      ...r,
+      accessoryItem: item ? { spriteAssetId: item.spriteAssetId } : null,
+    };
+  };
   const idempotency = new Map<
     string,
     { key: string; scope: string; userId: string | null }
@@ -300,16 +330,21 @@ export function makeFakePetsDb(
         },
       },
       petInstance: {
-        findMany: async (args?: { where?: Where }) => {
+        findMany: async (args?: {
+          where?: Where;
+          include?: InstanceInclude;
+        }) => {
           await tick();
           return instances
             .filter((r) => matches(r, args?.where))
-            .map((r) => ({ ...r }));
+            .map((r) => instanceOut(r, args?.include));
         },
         findUnique: async ({
           where,
+          include,
         }: {
           where: { userId_entryKey: { userId: string; entryKey: string } };
+          include?: InstanceInclude;
         }) => {
           await tick();
           const i = instances.find(
@@ -317,7 +352,7 @@ export function makeFakePetsDb(
               r.userId === where.userId_entryKey.userId &&
               r.entryKey === where.userId_entryKey.entryKey,
           );
-          return i ? { ...i } : null;
+          return i ? instanceOut(i, include) : null;
         },
         create: async ({ data }: { data: Partial<FakeInstance> }) => {
           await tick();
@@ -341,15 +376,33 @@ export function makeFakePetsDb(
         update: async ({
           where,
           data,
+          include,
         }: {
           where: { id: string };
           data: Partial<FakeInstance>;
+          include?: InstanceInclude;
         }) => {
           await tick();
           const i = instances.find((r) => r.id === where.id);
           if (!i) throw new Error('instance not found');
           Object.assign(i, data);
-          return { ...i };
+          return instanceOut(i, include);
+        },
+      },
+      userItem: {
+        findUnique: async ({
+          where,
+        }: {
+          where: { userId_itemId: { userId: string; itemId: string } };
+          include?: { item?: unknown };
+        }) => {
+          await tick();
+          const { userId, itemId } = where.userId_itemId;
+          const owned = userItems.find(
+            (u) => u.userId === userId && u.itemId === itemId,
+          );
+          const item = items.get(itemId);
+          return owned && item ? { ...owned, item: { ...item } } : null;
         },
       },
       petEvent: {
@@ -591,6 +644,8 @@ export function makeFakePetsDb(
     catalog,
     nests,
     instances,
+    items,
+    userItems,
     petEvents,
     eventProgress,
     idempotency,

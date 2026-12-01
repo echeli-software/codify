@@ -5,6 +5,7 @@ import { provideRouter } from '@angular/router';
 import { provideIonicAngular } from '@ionic/angular/standalone';
 import { AuthService } from '@codify/auth';
 import {
+  ItemsClient,
   PetsClient,
   type AdoptPetResponse,
   type NestView,
@@ -148,6 +149,7 @@ async function mount(
       provideIonicAngular(),
       provideI18n(),
       { provide: PetsClient, useValue: pets },
+      { provide: ItemsClient, useValue: { inventory: async () => [] } },
       { provide: AuthService, useValue: { user: signal({ id: 'u1' }) } },
       { provide: NetworkStatusService, useValue: { online } },
       { provide: ActivePetService, useValue: activePet },

@@ -1,4 +1,9 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import {
   PET_CATALOG_VERSION,
   PET_FAMILY_ORDER,
@@ -14,6 +19,7 @@ import { PetWalletService } from './pet-wallet.service.js';
 import {
   cleanPetName,
   effectiveAvailability,
+  PET_INSTANCE_INCLUDE,
   toPetView,
   type PetInstanceRow,
 } from './pet-views.js';
@@ -52,7 +58,10 @@ export class PetsService {
           where: { id: userId },
           select: { activePetId: true },
         }),
-        this.prisma.petInstance.findMany({ where: { userId } }),
+        this.prisma.petInstance.findMany({
+          where: { userId },
+          include: PET_INSTANCE_INCLUDE,
+        }),
         this.wallets.snapshot(userId),
         this.config.getMany([
           'pets.stageXp',
@@ -164,6 +173,48 @@ export class PetsService {
     const updated = await this.prisma.petInstance.update({
       where: { id: instance.id },
       data: { nickname: cleanPetName(name) },
+      include: PET_INSTANCE_INCLUDE,
+    });
+    return this.view(updated);
+  }
+
+  /**
+   * PUT /pets/:key/accessory: the pet wears an owned PET_ACCESSORY item, or
+   * none with null. Only pets whose catalog art has no built-in accessory
+   * can wear one (400 `pets.accessory_slot_taken`). The item is never
+   * equipped on the avatar; the same item may be worn by several pets.
+   */
+  async setAccessory(
+    userId: string,
+    key: string,
+    itemId: string | null,
+  ): Promise<PetView> {
+    const instance = await this.findOwned(userId, key);
+    if (itemId) {
+      if (petEntry(key)?.art.accessory !== 'none')
+        throw new BadRequestException({
+          code: 'pets.accessory_slot_taken',
+          message: 'This pet already wears its own accessory',
+        });
+      const owned = await this.prisma.userItem.findUnique({
+        where: { userId_itemId: { userId, itemId } },
+        include: { item: true },
+      });
+      if (!owned)
+        throw new ForbiddenException({
+          code: 'pets.accessory_not_owned',
+          message: 'You do not own this accessory',
+        });
+      if (owned.item.slot !== 'PET_ACCESSORY' || owned.item.deletedAt)
+        throw new BadRequestException({
+          code: 'pets.not_an_accessory',
+          message: 'This item is not a pet accessory',
+        });
+    }
+    const updated = await this.prisma.petInstance.update({
+      where: { id: instance.id },
+      data: { accessoryItemId: itemId },
+      include: PET_INSTANCE_INCLUDE,
     });
     return this.view(updated);
   }
@@ -196,6 +247,7 @@ export class PetsService {
   ): Promise<PetInstanceRow> {
     const instance = await this.prisma.petInstance.findUnique({
       where: { userId_entryKey: { userId, entryKey: key } },
+      include: PET_INSTANCE_INCLUDE,
     });
     if (!instance || !petEntry(key)) throw notOwned();
     return instance;

@@ -148,7 +148,10 @@ export type PetsErrorCode =
   | 'pets.reroll_used'
   | 'pets.not_a_candidate'
   | 'pets.already_owned'
-  | 'pets.not_owned';
+  | 'pets.not_owned'
+  | 'pets.accessory_slot_taken'
+  | 'pets.accessory_not_owned'
+  | 'pets.not_an_accessory';
 
 /**
  * Typed client for Pets 2.0 (student). Nest actions, adoption, naming and
@@ -239,6 +242,19 @@ export class PetsClient {
       this.http.put<PetView>(`${this.base}/${encodeURIComponent(key)}/name`, {
         name,
       }),
+    );
+  }
+
+  /**
+   * The pet wears an owned PET_ACCESSORY item; null takes it off. Only pets
+   * with no built-in accessory (400 `pets.accessory_slot_taken`).
+   */
+  setAccessory(key: string, itemId: string | null): Promise<PetView> {
+    return firstValueFrom(
+      this.http.put<PetView>(
+        `${this.base}/${encodeURIComponent(key)}/accessory`,
+        { itemId },
+      ),
     );
   }
 }

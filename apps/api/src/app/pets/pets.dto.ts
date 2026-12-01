@@ -46,6 +46,14 @@ export class NamePetDto {
   name!: string | null;
 }
 
+export class SetPetAccessoryDto {
+  /** An owned PET_ACCESSORY item id; null takes the accessory off. */
+  @ValidateIf((_o, v) => v !== null)
+  @IsString()
+  @Length(1, 64)
+  itemId!: string | null;
+}
+
 // ─── Responses ───────────────────────────────────────────────────────────
 
 export type PetSourceView = 'STARTER_NEST' | 'NEST' | 'EVENT' | 'ADMIN_GRANT';

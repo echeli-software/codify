@@ -15,4 +15,10 @@ describe('items DTO constants', () => {
     expect(SPRITE_REF.test('part:')).toBe(false);
     expect(SPRITE_REF.test('part:Hat Wizard')).toBe(false);
   });
+
+  it('SPRITE_REF accepts petacc:<key> refs', () => {
+    expect(SPRITE_REF.test('petacc:laco')).toBe(true);
+    expect(SPRITE_REF.test('petacc:')).toBe(false);
+    expect(SPRITE_REF.test('petacc:Laço')).toBe(false);
+  });
 });

@@ -4,6 +4,8 @@ import {
   AVATAR_PARTS,
   isValidSpriteForSlot,
   partKeyOf,
+  petAccessoryKeyOf,
+  PET_SHOP_ACCESSORY_KEYS,
   type AvatarPartSlot,
 } from './avatar-parts.js';
 
@@ -67,6 +69,21 @@ describe('tools/scripts/avatar-part-keys.json (shop seed)', () => {
   });
 });
 
+describe('tools/scripts/seed-shop.mjs (pet accessories)', () => {
+  it('seeds one petacc item per shop accessory key', () => {
+    const seed = readFileSync(
+      resolve(__dirname, '../../../../tools/scripts/seed-shop.mjs'),
+      'utf8',
+    );
+    const block = seed.slice(
+      seed.indexOf('const PET_ACCESSORIES = ['),
+      seed.indexOf('function petAccessoryItems'),
+    );
+    const keys = [...block.matchAll(/\[\s*'([a-z]+)',/g)].map((m) => m[1]);
+    expect(keys).toEqual([...PET_SHOP_ACCESSORY_KEYS]);
+  });
+});
+
 describe('partKeyOf', () => {
   it('extracts the key of a part: ref, null otherwise', () => {
     expect(partKeyOf('part:hat.wizard')).toBe('hat.wizard');
@@ -101,8 +118,30 @@ describe('isValidSpriteForSlot', () => {
     const uuid = '0b6f7c1e-2d3a-4b5c-8d9e-0f1a2b3c4d5e';
     expect(isValidSpriteForSlot(uuid, 'TOP')).toBe(true);
     expect(isValidSpriteForSlot('https://cdn.test/a.png', 'HELD')).toBe(true);
+  });
+
+  it('isValidSpriteForSlot petacc only on PET_ACCESSORY', () => {
+    for (const key of PET_SHOP_ACCESSORY_KEYS)
+      expect(isValidSpriteForSlot(`petacc:${key}`, 'PET_ACCESSORY')).toBe(true);
+    expect(isValidSpriteForSlot('petacc:laco', 'HAT')).toBe(false);
+    expect(isValidSpriteForSlot('petacc:laco', 'ACCESSORY')).toBe(false);
+    // only shop accessories (not built-in catalog ones, not unknown keys)
+    expect(isValidSpriteForSlot('petacc:bruxa', 'PET_ACCESSORY')).toBe(false);
+    expect(isValidSpriteForSlot('petacc:', 'PET_ACCESSORY')).toBe(false);
+    // PET_ACCESSORY accepts nothing else
+    const uuid = '0b6f7c1e-2d3a-4b5c-8d9e-0f1a2b3c4d5e';
+    expect(isValidSpriteForSlot(uuid, 'PET_ACCESSORY')).toBe(false);
     expect(isValidSpriteForSlot('/api/assets/dev/a.png', 'PET_ACCESSORY')).toBe(
-      true,
+      false,
     );
+  });
+});
+
+describe('petAccessoryKeyOf', () => {
+  it('extracts a shop accessory key of a petacc: ref, null otherwise', () => {
+    expect(petAccessoryKeyOf('petacc:coroa')).toBe('coroa');
+    expect(petAccessoryKeyOf('petacc:bruxa')).toBeNull();
+    expect(petAccessoryKeyOf('part:hat.wizard')).toBeNull();
+    expect(petAccessoryKeyOf(null)).toBeNull();
   });
 });

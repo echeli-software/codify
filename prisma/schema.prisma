@@ -768,6 +768,8 @@ model Item {
 
   userItems     UserItem[]
   equippedItems EquippedItem[]
+  /// Pets wearing this PET_ACCESSORY item.
+  petInstances  PetInstance[]
 
   @@index([slot, rarity])
   @@index([dropStartsAt, dropEndsAt])
@@ -1561,6 +1563,7 @@ model PetInstance {
   xp              Int             @default(0)
   /// PET_ACCESSORY item worn by this pet.
   accessoryItemId String?
+  accessoryItem   Item?           @relation(fields: [accessoryItemId], references: [id], onDelete: SetNull)
   user            User            @relation(fields: [userId], references: [id], onDelete: Cascade)
   entry           PetCatalogEntry @relation(fields: [entryKey], references: [key])
   activeFor       User?           @relation("ActivePet")

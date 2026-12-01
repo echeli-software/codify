@@ -353,6 +353,9 @@ export class ItemsService {
     });
     if (!eligibility.canBuy) throw purchaseError(eligibility.reason);
 
+    // Pet accessories are worn by pets (PUT /pets/:key/accessory), never
+    // equipped on the avatar.
+    const equip = !!opts.equip && item.slot !== 'PET_ACCESSORY';
     const coins = await this.prisma.$transaction(async (tx) => {
       // spendCoins row-locks the user, so concurrent purchases serialize here.
       const spend = await this.gamification.spendCoins(
@@ -376,7 +379,7 @@ export class ItemsService {
           throw new ConflictException('You already own this item');
         throw err;
       }
-      if (opts.equip) {
+      if (equip) {
         // Equip in the same transaction — buying and wearing is atomic.
         await tx.equippedItem.upsert({
           where: { userId_slot: { userId, slot: item.slot } },
@@ -388,7 +391,7 @@ export class ItemsService {
     });
     const bought = toItemResponse(item, await this.spriteUrls([item]));
     await this.localizeItems([bought]);
-    return { item: bought, coins, equipped: !!opts.equip };
+    return { item: bought, coins, equipped: equip };
   }
 
   // ─── Limited drops ──────────────────────────────────────────────────────
@@ -617,6 +620,11 @@ export class ItemsService {
     itemId: string | null | undefined,
     clientTimestamp?: string | null,
   ): Promise<AvatarResponse> {
+    if (slot === 'PET_ACCESSORY')
+      throw new BadRequestException({
+        code: 'item.pet_accessory_not_equippable',
+        message: 'Pet accessories are worn by pets (PUT /pets/:key/accessory)',
+      });
     const at = avatarWriteTime(clientTimestamp);
     if (!itemId) return this.unequip(userId, slot, at, !!clientTimestamp);
     if (clientTimestamp) {
@@ -714,7 +722,10 @@ export class ItemsService {
     opts: { slots?: ItemSlot[]; look?: boolean; lookOnly?: boolean } = {},
     rng: () => number = Math.random,
   ): Promise<AvatarResponse> {
-    const slots: ItemSlot[] = opts.slots?.length ? opts.slots : RANDOM_SLOTS;
+    // Pet accessories never go on the avatar.
+    const slots: ItemSlot[] = (
+      opts.slots?.length ? opts.slots : RANDOM_SLOTS
+    ).filter((s) => s !== 'PET_ACCESSORY');
     const owned = opts.lookOnly
       ? []
       : await this.prisma.userItem.findMany({

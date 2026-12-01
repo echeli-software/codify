@@ -39,16 +39,17 @@ export const RARITIES = [
 const SLUG = /^[a-z0-9](?:[a-z0-9-]{0,58}[a-z0-9])?$/;
 /**
  * A sprite/thumbnail reference: an avatar part (`part:hat.wizard`, a key of
- * `AVATAR_PARTS`), a placeholder token (`emoji:🐱`, `color:#88ccff`), an
- * uploaded Asset's id (UUID — responses resolve it to `spriteUrl`), or an
+ * `AVATAR_PARTS`), a pet shop accessory (`petacc:laco`, PET_ACCESSORY only),
+ * a placeholder token (`emoji:🐱`, `color:#88ccff`), an uploaded Asset's id
+ * (UUID — responses resolve it to `spriteUrl`), or an
  * uploaded Asset's URL — an absolute https URL (R2 public URL) or the dev
  * provider's `/api/assets/dev/<key>` path. Which kinds fit which slot is
  * checked by the service (`isValidSpriteForSlot`).
  */
 export const SPRITE_REF =
-  /^(?:part:[a-z0-9.-]+|emoji:\S.*|color:#[0-9a-fA-F]{3,8}|[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}|https:\/\/\S+|http:\/\/(?:localhost|127\.0\.0\.1)(?::\d+)?\/\S+|\/api\/assets\/dev\/\S+)$/u;
+  /^(?:part:[a-z0-9.-]+|petacc:[a-z]+|emoji:\S.*|color:#[0-9a-fA-F]{3,8}|[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}|https:\/\/\S+|http:\/\/(?:localhost|127\.0\.0\.1)(?::\d+)?\/\S+|\/api\/assets\/dev\/\S+)$/u;
 const SPRITE_REF_MESSAGE =
-  'must be a part:<key>, an emoji:/color: placeholder, an uploaded asset id or an uploaded asset URL (https://… or /api/assets/dev/…)';
+  'must be a part:<key>, a petacc:<key>, an emoji:/color: placeholder, an uploaded asset id or an uploaded asset URL (https://… or /api/assets/dev/…)';
 
 export class CreateItemCategoryDto {
   @IsString()
@@ -120,7 +121,7 @@ export class CreateItemDto {
   @IsDateString()
   dropEndsAt?: string | null;
 
-  /** Sprite token (part:/emoji:/color:) or an uploaded Asset's URL. */
+  /** Sprite token (part:/petacc:/emoji:/color:) or an uploaded Asset's URL. */
   @IsString()
   @Length(1, 500)
   @Matches(SPRITE_REF, { message: SPRITE_REF_MESSAGE })

@@ -19,6 +19,7 @@ import {
   type AdoptPetResponse,
   NamePetDto,
   OpenNestDto,
+  SetPetAccessoryDto,
   type NestView,
   type PetCatalogResponse,
   type PetEventView,
@@ -121,5 +122,16 @@ export class PetsController {
     @Body() body: NamePetDto,
   ): Promise<PetView> {
     return this.pets.rename(actor.userId, key, body.name);
+  }
+
+  /** The pet wears an owned shop accessory (null takes it off). */
+  @Roles('STUDENT')
+  @Put(':key/accessory')
+  setAccessory(
+    @CurrentUser() actor: ApiUser,
+    @Param('key') key: string,
+    @Body() body: SetPetAccessoryDto,
+  ): Promise<PetView> {
+    return this.pets.setAccessory(actor.userId, key, body.itemId ?? null);
   }
 }

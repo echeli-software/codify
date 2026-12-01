@@ -715,7 +715,8 @@
         "asset": "Uploaded image",
         "emoji": "Emoji",
         "color": "Color",
-        "part": "App art"
+        "part": "App art",
+        "petacc": "Pet accessory art"
       },
       "emoji": "Emoji",
       "color": "Color",
@@ -780,6 +781,14 @@
       },
       "part": "App art",
       "partPlaceholder": "Choose art…",
+      "petAccessory": "Pet accessory",
+      "petAccessoryPlaceholder": "Choose an accessory…",
+      "petAccessories": {
+        "laco": "Bow",
+        "flor": "Flower",
+        "estrela": "Star clip",
+        "coroa": "Tiny crown"
+      },
       "collections": {
         "basics": "Basics",
         "medieval": "Medieval",

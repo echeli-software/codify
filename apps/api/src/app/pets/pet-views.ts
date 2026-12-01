@@ -1,4 +1,5 @@
 import {
+  petAccessoryKeyOf,
   petEntry,
   type PetArtDef,
   type PetAvailability,
@@ -21,7 +22,14 @@ export interface PetInstanceRow {
   source: string;
   xp: number;
   accessoryItemId: string | null;
+  /** The worn item's sprite (`petacc:<key>`), when the query includes it. */
+  accessoryItem?: { spriteAssetId: string } | null;
 }
+
+/** Prisma `include` that gives a `PetInstance` its worn accessory sprite. */
+export const PET_INSTANCE_INCLUDE = {
+  accessoryItem: { select: { spriteAssetId: true } },
+} as const;
 
 export const NAME_MAX = 30;
 
@@ -44,15 +52,18 @@ export function petStage(
 }
 
 /**
- * The art a pet renders with. Today that is the catalog art; the equipped
- * accessory overlay (`instance.accessoryItemId`) is applied here in Task 11.
+ * The art a pet renders with: the catalog art, wearing the equipped shop
+ * accessory (`petacc:<key>`) when the pet has no built-in one. Every view
+ * of a pet (PetView, the avatar's active pet, public profile, push copy)
+ * goes through here so they all agree.
  */
 export function petViewArt(
   entry: PetCatalogEntryDef,
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars -- Task 11 reads accessoryItemId
-  _instance: PetInstanceRow,
+  instance: Pick<PetInstanceRow, 'accessoryItem'>,
 ): PetArtDef {
-  return entry.art;
+  const worn = petAccessoryKeyOf(instance.accessoryItem?.spriteAssetId);
+  if (!worn || entry.art.accessory !== 'none') return entry.art;
+  return { ...entry.art, accessory: worn };
 }
 
 /** Collapses whitespace and cuts to 30 characters; blank → null. */
@@ -100,6 +111,7 @@ export const ACTIVE_PET_SELECT = {
   nickname: true,
   xp: true,
   accessoryItemId: true,
+  ...PET_INSTANCE_INCLUDE,
 } as const;
 
 export interface ActivePetRow {
@@ -107,6 +119,7 @@ export interface ActivePetRow {
   nickname: string | null;
   xp: number;
   accessoryItemId?: string | null;
+  accessoryItem?: { spriteAssetId: string } | null;
 }
 
 /** The compact active-pet shape; null with no pet or a key gone from the catalog. */
@@ -118,7 +131,7 @@ export function toPublicPet(
   const entry = petEntry(row.entryKey);
   if (!entry) return null;
   return {
-    art: entry.art,
+    art: petViewArt(entry, row),
     stage: petStage(row.xp, stageXp),
     nickname: row.nickname,
     names: entry.names,

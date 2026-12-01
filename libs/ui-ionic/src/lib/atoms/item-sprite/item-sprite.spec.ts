@@ -101,6 +101,22 @@ describe('ItemSprite part: art', () => {
   });
 });
 
+describe('ItemSprite petacc: art', () => {
+  it('item-sprite renders petacc thumbnail', () => {
+    const { el } = mount({ token: 'petacc:laco', size: 64 });
+    const box = el.querySelector<HTMLElement>('.cdf-item-sprite__art');
+    expect(box?.style.width).toBe('64px');
+    expect(box?.querySelector('svg')).not.toBeNull();
+    expect(el.querySelector('.cdf-item-sprite__swatch')).toBeNull();
+  });
+
+  it('keeps the placeholder for an unknown pet accessory', () => {
+    const { el } = mount({ token: 'petacc:bruxa' });
+    expect(el.querySelector('svg')).toBeNull();
+    expect(el.querySelector('.cdf-item-sprite__swatch')).not.toBeNull();
+  });
+});
+
 describe('AvatarRenderer + SPRITE_URL_RESOLVER', () => {
   it('renders equipped sprite images from the resolved URL', () => {
     TestBed.configureTestingModule({

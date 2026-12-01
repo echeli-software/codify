@@ -88,6 +88,34 @@ describe('ItemsService avatar config (docs/08 §5)', () => {
     });
   });
 
+  it('GET /avatar activePet wears the accessory, like the pet view', async () => {
+    const { svc, prisma } = itemsSetup();
+    expect(petEntry('capivara.base')?.art.accessory).toBe('none');
+    prisma.user.findUniqueOrThrow.mockResolvedValueOnce({
+      avatarConfig: null,
+      activePet: {
+        entryKey: 'capivara.base',
+        nickname: null,
+        xp: 0,
+        accessoryItemId: 'bow',
+        accessoryItem: { spriteAssetId: 'petacc:laco' },
+      },
+    } as never);
+    const av = await svc.getAvatar('u1');
+    expect(av.activePet?.art).toEqual({
+      ...petEntry('capivara.base')?.art,
+      accessory: 'laco',
+    });
+    const select = (
+      (prisma.user.findUniqueOrThrow.mock.calls.at(-1) as unknown[])[0] as {
+        select: { activePet: { select: Record<string, unknown> } };
+      }
+    ).select.activePet.select;
+    expect(select['accessoryItem']).toEqual({
+      select: { spriteAssetId: true },
+    });
+  });
+
   it('merges a valid patch over the stored config', async () => {
     const { svc, prisma } = itemsSetup({
       v: 2,

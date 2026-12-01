@@ -89,6 +89,20 @@ async function mount(online = true, current: AvatarResponse = avatar()) {
 describe('AvatarPage dressing room', () => {
   afterEach(() => jest.useRealTimers());
 
+  it('never offers pet accessories (pets wear them, not the avatar)', async () => {
+    const { page } = await mount();
+    const item = (id: string, slot: string, spriteAssetId: string) => ({
+      item: { id, name: id, slot, rarity: 'COMMON', spriteAssetId },
+      equipped: false,
+      acquiredAt: '2026-11-01T00:00:00.000Z',
+    });
+    page.inventory.set([
+      item('bow', 'PET_ACCESSORY', 'petacc:laco'),
+      item('hat', 'HAT', 'part:hat.wizard'),
+    ]);
+    expect(page.owned().map((i: { id: string }) => i.id)).toEqual(['hat']);
+  });
+
   it('shows the look sections in order', async () => {
     const { el, fixture } = await mount();
     const fields = Array.from(

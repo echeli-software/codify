@@ -4,7 +4,9 @@ import { provideRouter } from '@angular/router';
 import { provideIonicAngular } from '@ionic/angular/standalone';
 import { AuthService } from '@codify/auth';
 import {
+  ItemsClient,
   PetsClient,
+  type InventoryItem,
   type PetCatalog,
   type PetView,
   type PetsOverview,
@@ -75,8 +77,40 @@ function overview(active: PetView | null, owned: PetView[]): PetsOverview {
   };
 }
 
+const BUILT_IN = PET_CATALOG.find((e) => e.art.accessory !== 'none')!.key;
+
+function owns(id: string, slot: string, spriteAssetId: string): InventoryItem {
+  return {
+    item: {
+      id,
+      slug: id,
+      name: id === 'bow' ? 'Bow' : id,
+      description: null,
+      slot,
+      categorySlug: 'pet-accessories',
+      rarity: 'UNCOMMON',
+      costCoins: 150,
+      requiredLevel: 1,
+      isPremiumOnly: false,
+      isLimitedDrop: false,
+      dropStartsAt: null,
+      dropEndsAt: null,
+      spriteAssetId,
+      isActive: true,
+    } as InventoryItem['item'],
+    equipped: false,
+    acquiredAt: RELEASED,
+    source: 'PURCHASE',
+  };
+}
+
 async function mount(
-  opts: { online?: boolean; storage?: Record<string, string> } = {},
+  opts: {
+    online?: boolean;
+    storage?: Record<string, string>;
+    extraOwned?: string[];
+    inventory?: InventoryItem[];
+  } = {},
 ) {
   localStorage.clear();
   for (const [k, v] of Object.entries(opts.storage ?? {}))
@@ -84,7 +118,15 @@ async function mount(
   const capi = view('capivara.base', { nickname: 'Capi', xp: 120 });
   const gato = view('gato.base', { stage: 'teen', xp: 800 });
   const pets = {
-    overview: jest.fn().mockResolvedValue(overview(capi, [capi, gato])),
+    overview: jest
+      .fn()
+      .mockResolvedValue(
+        overview(capi, [
+          capi,
+          gato,
+          ...(opts.extraOwned ?? []).map((k) => view(k)),
+        ]),
+      ),
     catalog: jest
       .fn()
       .mockResolvedValue(catalog(['capivara.base', 'gato.base'])),
@@ -97,6 +139,19 @@ async function mount(
         ...capi,
         nickname: name,
       })),
+    setAccessory: jest
+      .fn()
+      .mockImplementation(async (key: string, itemId: string | null) => {
+        const base = key === 'gato.base' ? gato : capi;
+        return {
+          ...base,
+          accessoryItemId: itemId,
+          art: itemId ? { ...base.art, accessory: 'laco' } : base.art,
+        };
+      }),
+  };
+  const items = {
+    inventory: jest.fn().mockResolvedValue(opts.inventory ?? []),
   };
   const online = signal(opts.online ?? true);
   const activePet = {
@@ -111,6 +166,7 @@ async function mount(
       provideIonicAngular(),
       provideI18n(),
       { provide: PetsClient, useValue: pets },
+      { provide: ItemsClient, useValue: items },
       { provide: AuthService, useValue: { user: signal({ id: 'u1' }) } },
       { provide: NetworkStatusService, useValue: { online } },
       { provide: ActivePetService, useValue: activePet },
@@ -125,7 +181,18 @@ async function mount(
     el.querySelector<HTMLButtonElement>(`[data-tab="${t}"]`)?.click();
     await settle(fixture);
   };
-  return { fixture, el, pets, activePet, online, toast, tab, capi, gato };
+  return {
+    fixture,
+    el,
+    pets,
+    items,
+    activePet,
+    online,
+    toast,
+    tab,
+    capi,
+    gato,
+  };
 }
 
 async function settle(fixture: { detectChanges(): void }) {
@@ -419,6 +486,79 @@ describe('PetsPage', () => {
     finishRename(view('capivara.base', { nickname: 'Capi' }));
     await settle(fixture);
     expect(use()?.disabled).toBe(false);
+  });
+
+  it('accessory picker on pets without a built-in one; wearing updates the card and the avatar pet', async () => {
+    const { el, pets, activePet, fixture, capi } = await mount({
+      extraOwned: [BUILT_IN],
+      inventory: [
+        owns('bow', 'PET_ACCESSORY', 'petacc:laco'),
+        owns('hat', 'HAT', 'part:hat.wizard'),
+      ],
+    });
+    const picker = (key: string) =>
+      el.querySelector(
+        `cdf-pet-card[data-key="${key}"] [data-testid="pet-accessories"]`,
+      );
+    const choice = (key: string, id: string) =>
+      picker(key)?.querySelector<HTMLButtonElement>(
+        `[data-accessory="${id}"]`,
+      ) ?? null;
+    // Only PET_ACCESSORY items, plus "none"; not on a pet with a built-in one.
+    expect(
+      Array.from(
+        picker('capivara.base')?.querySelectorAll('[data-accessory]') ?? [],
+      ).map((b) => b.getAttribute('data-accessory')),
+    ).toEqual(['none', 'bow']);
+    expect(picker(BUILT_IN)).toBeNull();
+    expect(choice('capivara.base', 'none')?.getAttribute('aria-pressed')).toBe(
+      'true',
+    );
+
+    choice('capivara.base', 'bow')?.click();
+    await settle(fixture);
+    expect(pets.setAccessory).toHaveBeenCalledWith('capivara.base', 'bow');
+    // The active pet: the avatar pet wears it too.
+    expect(activePet.set).toHaveBeenCalledWith(
+      expect.objectContaining({
+        key: 'capivara.base',
+        accessoryItemId: 'bow',
+        art: { ...capi.art, accessory: 'laco' },
+      }),
+    );
+    expect(choice('capivara.base', 'bow')?.getAttribute('aria-pressed')).toBe(
+      'true',
+    );
+
+    // Another pet: the avatar pet is untouched.
+    activePet.set.mockClear();
+    choice('gato.base', 'bow')?.click();
+    await settle(fixture);
+    expect(pets.setAccessory).toHaveBeenCalledWith('gato.base', 'bow');
+    expect(activePet.set).not.toHaveBeenCalled();
+  });
+
+  it('the accessory picker shows cached offline but is online-only', async () => {
+    const inventory = [owns('bow', 'PET_ACCESSORY', 'petacc:laco')];
+    await mount({ inventory });
+    const saved = { ...localStorage };
+    TestBed.resetTestingModule();
+
+    const { el, items, pets } = await mount({
+      online: false,
+      storage: saved,
+      inventory,
+    });
+    expect(items.inventory).not.toHaveBeenCalled();
+    const buttons = Array.from(
+      el.querySelectorAll<HTMLButtonElement>(
+        'cdf-pet-card[data-key="gato.base"] [data-accessory]',
+      ),
+    );
+    expect(buttons).toHaveLength(2);
+    expect(buttons.every((b) => b.disabled)).toBe(true);
+    buttons[1].click();
+    expect(pets.setAccessory).not.toHaveBeenCalled();
   });
 
   it('the Ninho tab mounts the nest panel', async () => {

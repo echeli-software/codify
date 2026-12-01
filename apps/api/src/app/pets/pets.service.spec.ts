@@ -253,3 +253,105 @@ describe('PetsService', () => {
     expect(o.pityThreshold).toBe(8);
   });
 });
+
+describe('PetsService pet accessories', () => {
+  const plain = PET_CATALOG.find(
+    (e) => e.art.accessory === 'none' && e.availability === 'NEST',
+  )!;
+  const plain2 = PET_CATALOG.find(
+    (e) =>
+      e.art.accessory === 'none' &&
+      e.availability === 'NEST' &&
+      e.key !== plain.key,
+  )!;
+  const withBuiltIn = PET_CATALOG.find((e) => e.art.accessory !== 'none')!;
+  const items = [
+    {
+      id: 'bow',
+      slot: 'PET_ACCESSORY',
+      spriteAssetId: 'petacc:laco',
+      deletedAt: null,
+    },
+    {
+      id: 'crown',
+      slot: 'PET_ACCESSORY',
+      spriteAssetId: 'petacc:coroa',
+      deletedAt: null,
+    },
+    {
+      id: 'hat',
+      slot: 'HAT',
+      spriteAssetId: 'part:hat.wizard',
+      deletedAt: null,
+    },
+  ];
+  const owning = (...ids: string[]) =>
+    setup({
+      items,
+      userItems: ids.map((itemId) => ({ userId: 'u1', itemId })),
+    });
+
+  it('equip accessory on pet without built-in accessory; 400 on pet with one', async () => {
+    const { db, svc } = owning('bow');
+    adoptDirect(db, plain.key);
+    adoptDirect(db, withBuiltIn.key);
+
+    const worn = await svc.setAccessory('u1', plain.key, 'bow');
+    expect(worn.accessoryItemId).toBe('bow');
+    expect(worn.art).toEqual({ ...plain.art, accessory: 'laco' });
+    expect(db.instances[0].accessoryItemId).toBe('bow');
+    // the overview shows the same look
+    const o = await svc.overview('u1');
+    expect(o.owned.find((p) => p.key === plain.key)?.art.accessory).toBe(
+      'laco',
+    );
+
+    await expectError(
+      svc.setAccessory('u1', withBuiltIn.key, 'bow'),
+      400,
+      'pets.accessory_slot_taken',
+    );
+    expect(db.instances[1].accessoryItemId).toBeNull();
+
+    const removed = await svc.setAccessory('u1', plain.key, null);
+    expect(removed.accessoryItemId).toBeNull();
+    expect(removed.art).toEqual(plain.art);
+  });
+
+  it('only an owned PET_ACCESSORY item can be worn', async () => {
+    const { db, svc } = setup({
+      items,
+      userItems: [{ userId: 'u1', itemId: 'hat' }],
+    });
+    adoptDirect(db, plain.key);
+    await expectError(
+      svc.setAccessory('u1', plain.key, 'crown'),
+      403,
+      'pets.accessory_not_owned',
+    );
+    await expectError(
+      svc.setAccessory('u1', plain.key, 'hat'),
+      400,
+      'pets.not_an_accessory',
+    );
+    await expectError(
+      svc.setAccessory('u1', 'gato.base', 'crown'),
+      404,
+      'pets.not_owned',
+    );
+  });
+
+  it('switching active pet switches the look', async () => {
+    const { db, svc } = owning('bow', 'crown');
+    adoptDirect(db, plain.key);
+    adoptDirect(db, plain2.key);
+    await svc.setAccessory('u1', plain.key, 'bow');
+    await svc.setAccessory('u1', plain2.key, 'crown');
+
+    const a = await svc.setActive('u1', plain.key);
+    expect(a.active.art.accessory).toBe('laco');
+    const b = await svc.setActive('u1', plain2.key);
+    expect(b.active.art.accessory).toBe('coroa');
+    expect((await svc.overview('u1')).active?.art.accessory).toBe('coroa');
+  });
+});

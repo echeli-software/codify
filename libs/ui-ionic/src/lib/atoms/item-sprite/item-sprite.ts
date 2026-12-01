@@ -7,15 +7,19 @@ import {
   linkedSignal,
 } from '@angular/core';
 import { DomSanitizer } from '@angular/platform-browser';
-import { renderPartThumbnailSvg } from '@codify/avatar-art';
+import {
+  renderPartThumbnailSvg,
+  renderPetAccessoryThumbnailSvg,
+} from '@codify/avatar-art';
 import { spriteGlyph } from '../../organisms/shop-grid/shop-item.js';
 import { SPRITE_URL_RESOLVER } from './sprite-url-resolver.js';
 
 /**
  * One item sprite (docs/08 §3): the uploaded image when the API resolved a
  * `spriteUrl`, otherwise the inline token — `emoji:🎩` as a glyph,
- * `color:#hex` as a swatch, `part:<key>` as the app's own drawn art. A broken image falls back to the token
- * rendering. Decorative: the caller labels the surrounding control. An
+ * `color:#hex` as a swatch, `part:<key>` as the app's own drawn art and
+ * `petacc:<key>` as a pet wearing that accessory. A broken image falls back
+ * to the token rendering. Decorative: the caller labels the surrounding control. An
  * optional `SPRITE_URL_RESOLVER` may swap the URL for a local copy.
  *
  *   <cdf-item-sprite [token]="item.spriteAssetId" [url]="item.spriteUrl" [size]="48" />
@@ -102,8 +106,8 @@ import { SPRITE_URL_RESOLVER } from './sprite-url-resolver.js';
 })
 export class ItemSprite {
   /**
-   * `Item.spriteAssetId`: `part:<key>` (app-drawn art), `emoji:…`,
-   * `color:…` or an uploaded Asset id.
+   * `Item.spriteAssetId`: `part:<key>` / `petacc:<key>` (app-drawn art),
+   * `emoji:…`, `color:…` or an uploaded Asset id.
    */
   readonly token = input.required<string>();
   /** API-resolved image URL (`spriteUrl`); null/absent for inline tokens. */
@@ -129,11 +133,14 @@ export class ItemSprite {
   });
   private readonly sanitizer = inject(DomSanitizer);
   /**
-   * App-drawn art for `part:` tokens. Trusted: the SVG is built by
-   * `renderPartThumbnailSvg` from registered keys only, never from input.
+   * App-drawn art for `part:` and `petacc:` tokens. Trusted: the SVG is
+   * built by `renderPartThumbnailSvg` / `renderPetAccessoryThumbnailSvg`
+   * from registered keys only, never from input.
    */
   protected readonly partArt = computed(() => {
-    const svg = renderPartThumbnailSvg(this.token());
+    const token = this.token();
+    const svg =
+      renderPartThumbnailSvg(token) ?? renderPetAccessoryThumbnailSvg(token);
     return svg ? this.sanitizer.bypassSecurityTrustHtml(svg) : null;
   });
   protected readonly glyph = computed(() => spriteGlyph(this.token()));

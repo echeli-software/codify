@@ -715,7 +715,8 @@
         "asset": "Imagem enviada",
         "emoji": "Emoji",
         "color": "Cor",
-        "part": "Arte do app"
+        "part": "Arte do app",
+        "petacc": "Acessório de pet"
       },
       "emoji": "Emoji",
       "color": "Cor",
@@ -780,6 +781,14 @@
       },
       "part": "Arte do app",
       "partPlaceholder": "Escolha uma arte…",
+      "petAccessory": "Acessório de pet",
+      "petAccessoryPlaceholder": "Escolha um acessório…",
+      "petAccessories": {
+        "laco": "Laço",
+        "flor": "Flor",
+        "estrela": "Presilha de estrela",
+        "coroa": "Coroinha"
+      },
       "collections": {
         "basics": "Básicos",
         "medieval": "Medieval",

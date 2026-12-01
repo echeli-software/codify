@@ -13,6 +13,7 @@ import {
 } from '@ionic/angular/standalone';
 import { AuthService } from '@codify/auth';
 import {
+  ItemsClient,
   PetsClient,
   type PetCatalog,
   type PetView,
@@ -42,7 +43,7 @@ import {
 import { ActivePetService } from '../../pets/active-pet.service.js';
 import { CodexGrid } from './codex-grid.component.js';
 import { NestPanel } from './nest-panel.component.js';
-import { PetCard } from './pet-card.component.js';
+import { PetCard, type PetAccessoryChoice } from './pet-card.component.js';
 import { PetRarityChip, petChipKind } from './pet-rarity-chip.component.js';
 
 export type PetsTab = 'mine' | 'codex' | 'nest';
@@ -95,6 +96,7 @@ export function stageProgress(
 })
 export class PetsPage {
   private readonly pets = inject(PetsClient);
+  private readonly items = inject(ItemsClient);
   private readonly auth = inject(AuthService);
   private readonly network = inject(NetworkStatusService);
   private readonly toast = inject(AppToastService);
@@ -124,6 +126,14 @@ export class PetsPage {
   /** Nickname draft while editing; null = not editing. */
   protected readonly draft = signal<string | null>(null);
   protected readonly savingName = signal(false);
+  /** Key of the pet whose accessory is changing. */
+  protected readonly dressingKey = signal<string | null>(null);
+  /** Owned pet accessories (PET_ACCESSORY items) the pets can wear. */
+  protected readonly accessories = signal<PetAccessoryChoice[]>([]);
+  /** A pet change (active, name, accessory) is in flight: one at a time. */
+  protected readonly petBusy = computed(
+    () => !!this.settingKey() || this.savingName() || !!this.dressingKey(),
+  );
 
   protected readonly active = computed(() => this.overview()?.active ?? null);
   protected readonly owned = computed(() => this.overview()?.owned ?? []);
@@ -173,6 +183,34 @@ export class PetsPage {
     } finally {
       this.loading.set(false);
     }
+    void this.loadAccessories(userId, online);
+  }
+
+  /** The owned pet accessories (GET /inventory); none when unavailable. */
+  private async loadAccessories(
+    userId: string | undefined,
+    online: boolean,
+  ): Promise<void> {
+    try {
+      const { value } = await withResponseCache(
+        userId,
+        'pets.accessories',
+        online,
+        async () =>
+          (await this.items.inventory())
+            .filter((i) => i.item.slot === 'PET_ACCESSORY')
+            .map(
+              (i): PetAccessoryChoice => ({
+                id: i.item.id,
+                name: i.item.name,
+                token: i.item.spriteAssetId,
+              }),
+            ),
+      );
+      this.accessories.set(value);
+    } catch {
+      this.accessories.set([]);
+    }
   }
 
   protected selectTab(tab: PetsTab): void {
@@ -201,9 +239,8 @@ export class PetsPage {
 
   /** PUT /pets/:key/active, then the hero and the avatar everywhere. */
   protected async setActive(key: string): Promise<void> {
-    // One pet change at a time: not while a nickname is being saved.
-    if (!this.network.online() || this.settingKey() || this.savingName())
-      return;
+    // One pet change at a time.
+    if (!this.network.online() || this.petBusy()) return;
     this.settingKey.set(key);
     try {
       const { active } = await this.pets.setActive(key);
@@ -235,8 +272,8 @@ export class PetsPage {
     const pet = this.active();
     const draft = this.draft();
     if (!pet || draft === null || !this.network.online()) return;
-    // One pet change at a time: not while the active pet is changing.
-    if (this.savingName() || this.settingKey()) return;
+    // One pet change at a time.
+    if (this.petBusy()) return;
     const name = draft.trim() || null;
     this.savingName.set(true);
     try {
@@ -253,6 +290,32 @@ export class PetsPage {
       this.toast.error(err);
     } finally {
       this.savingName.set(false);
+    }
+  }
+
+  /**
+   * PUT /pets/:key/accessory (online-only). On the active pet the avatar's
+   * pet wears it too.
+   */
+  protected async wearAccessory(
+    key: string,
+    itemId: string | null,
+  ): Promise<void> {
+    if (!this.network.online() || this.petBusy()) return;
+    this.dressingKey.set(key);
+    try {
+      const pet = await this.pets.setAccessory(key, itemId);
+      const isActive = this.active()?.key === pet.key;
+      this.patchOverview((o) => ({
+        ...o,
+        active: o.active?.key === pet.key ? pet : o.active,
+        owned: o.owned.map((p) => (p.key === pet.key ? pet : p)),
+      }));
+      if (isActive) await this.activePet.set(pet);
+    } catch (err) {
+      this.toast.error(err);
+    } finally {
+      this.dressingKey.set(null);
     }
   }
 

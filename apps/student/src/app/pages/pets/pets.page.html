@@ -68,7 +68,7 @@
               type="button"
               class="pets__icon-btn"
               data-testid="pets-rename"
-              [disabled]="!online() || !!settingKey()"
+              [disabled]="!online() || petBusy()"
               [attr.aria-label]="'student.pets.rename' | translate"
               [attr.title]="
                           (online()
@@ -163,9 +163,13 @@
           [pet]="p"
           [locale]="locale()"
           [active]="p.key === active()?.key"
-          [canUse]="online() && !savingName() && !settingKey()"
+          [canUse]="online() && !petBusy()"
           [busy]="settingKey() === p.key"
           (use)="setActive($event)"
+          [accessories]="accessories()"
+          [canWear]="online() && !petBusy()"
+          [wearing]="dressingKey() === p.key"
+          (wear)="wearAccessory(p.key, $event)"
         />
         }
       </div>

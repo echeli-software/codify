@@ -440,10 +440,11 @@ export class AvatarPage {
   protected readonly lookShuffling = signal(false);
   private lookTimer: ReturnType<typeof setTimeout> | null = null;
 
+  /** Owned avatar items; pet accessories are worn by pets (Meus pets). */
   protected readonly owned = computed<UiShopItem[]>(() =>
-    this.inventory().map((i) =>
-      toUiItem(i.item, { owned: true, equipped: i.equipped }),
-    ),
+    this.inventory()
+      .filter((i) => i.item.slot !== 'PET_ACCESSORY')
+      .map((i) => toUiItem(i.item, { owned: true, equipped: i.equipped })),
   );
   protected readonly equipped = computed<EquippedMap>(() =>
     equippedMap(this.avatar()),

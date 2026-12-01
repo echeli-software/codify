@@ -101,6 +101,38 @@ describe('ItemsService.purchase', () => {
     ).rejects.toBeInstanceOf(ConflictException);
     expect(tx.equippedItem.upsert).not.toHaveBeenCalled();
   });
+
+  it('purchasing a pet accessory never touches EquippedItem', async () => {
+    const { svc, prisma, tx } = setup();
+    prisma.item.findFirst.mockResolvedValueOnce(
+      item({ slot: 'PET_ACCESSORY', spriteAssetId: 'petacc:laco' }),
+    );
+    const res = await svc.purchase('u1', 'i1', { equip: true });
+    expect(res.equipped).toBe(false);
+    expect(tx.userItem.create).toHaveBeenCalled();
+    expect(tx.equippedItem.upsert).not.toHaveBeenCalled();
+  });
+});
+
+describe('ItemsService pet accessories stay off the avatar', () => {
+  it('equip rejects the PET_ACCESSORY slot', async () => {
+    const { svc } = setup();
+    await expect(svc.equip('u1', 'PET_ACCESSORY', 'i1')).rejects.toMatchObject({
+      status: 400,
+      response: { code: 'item.pet_accessory_not_equippable' },
+    });
+  });
+
+  it('randomize never picks a pet accessory, even when asked', async () => {
+    const { svc, prisma } = setup();
+    await svc.randomize('u1', { slots: ['HAT', 'PET_ACCESSORY'] });
+    const slots = (
+      prisma.userItem.findMany.mock.calls[0] as unknown as [
+        { where: { item: { slot: { in: string[] } } } },
+      ]
+    )[0].where.item.slot.in;
+    expect(slots).toEqual(['HAT']);
+  });
 });
 
 const ASSET = '01960000-0000-7000-8000-0000000000aa';
