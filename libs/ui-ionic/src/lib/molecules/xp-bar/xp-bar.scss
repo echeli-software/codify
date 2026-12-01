@@ -19,7 +19,7 @@
   gap: 2px;
   font-size: var(--cdf-font-size-sm);
   color: var(--cdf-color-text);
-  font-feature-settings: 'tnum';
+  font-variant-numeric: tabular-nums;
 }
 
 .cdf-xp-bar__current {

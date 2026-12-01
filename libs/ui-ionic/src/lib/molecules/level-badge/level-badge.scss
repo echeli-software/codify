@@ -15,7 +15,7 @@
   // stays ≥ 4.5:1 for every tier in both themes.
   color: var(--cdf-color-text);
   font-weight: var(--cdf-font-weight-bold);
-  font-feature-settings: 'tnum';
+  font-variant-numeric: tabular-nums;
   border: 2px solid var(--ring-color);
   position: relative;
   box-shadow: 0 0 0 2px var(--cdf-color-bg);

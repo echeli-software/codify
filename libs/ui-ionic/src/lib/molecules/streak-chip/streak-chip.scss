@@ -17,7 +17,7 @@
   font-weight: var(--cdf-font-weight-semibold);
   font-size: var(--cdf-font-size-sm);
   border: 1px solid var(--border);
-  font-feature-settings: 'tnum';
+  font-variant-numeric: tabular-nums;
 
   cdf-icon {
     color: var(--flame-color);

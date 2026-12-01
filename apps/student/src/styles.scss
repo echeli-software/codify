@@ -20,6 +20,10 @@
 // and the student player so the rendered DOM looks identical.
 @use 'pkg:@codify/ui-bootstrap/scss/lesson-prose';
 
+// Self-hosted variable fonts (OFL 1.1); CSP is font-src 'self' data:.
+@use '@fontsource-variable/inter/wght.css' as inter-font;
+@use '@fontsource-variable/jetbrains-mono/wght.css' as mono-font;
+
 :root {
   @include cdf.theme-light;
 }
@@ -36,6 +40,7 @@
 
 html,
 body {
+  font-feature-settings: "cv11", "ss01";
   margin: 0;
   padding: 0;
   font-family: var(--cdf-font-family-sans);
@@ -55,4 +60,9 @@ a:focus-visible {
   outline: 2px solid var(--cdf-color-primary);
   outline-offset: 2px;
   border-radius: 4px;
+}
+
+// Tabular figures for counters, XP, levels and streaks.
+.cdf-tabular {
+  font-variant-numeric: tabular-nums;
 }
