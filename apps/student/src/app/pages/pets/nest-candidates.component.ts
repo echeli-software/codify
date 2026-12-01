@@ -39,7 +39,23 @@ const NEST_ERROR_KEYS: Record<string, string> = {
   'pets.reroll_used': 'rerollUsed',
   'pets.not_a_candidate': 'notACandidate',
   'pets.no_open_nest': 'noOpenNest',
+  'pets.already_owned': 'alreadyOwned',
 };
+
+/**
+ * Errors meaning the nest on screen is out of date (adopted or changed in
+ * another tab or device): the owner re-reads GET /pets.
+ */
+const STALE_NEST_CODES = new Set([
+  'pets.no_open_nest',
+  'pets.not_a_candidate',
+  'pets.already_owned',
+]);
+
+/** True when `err` says the shown nest is stale (see STALE_NEST_CODES). */
+export function isStaleNestError(err: unknown): boolean {
+  return STALE_NEST_CODES.has(petsErrorCode(err) ?? '');
+}
 
 /** The ProblemDetails `code` of a pets endpoint error, if any. */
 export function petsErrorCode(err: unknown): string | null {
@@ -325,6 +341,11 @@ export class NestCandidates {
   readonly adopted = output<AdoptPetResponse>();
   /** "Continuar" after the celebration. */
   readonly finished = output<void>();
+  /**
+   * The nest changed elsewhere (a lost race: adopted in another tab, pet
+   * already owned): the owner reloads the overview.
+   */
+  readonly stale = output<void>();
 
   protected readonly nameMax = NAME_MAX;
   protected readonly step = signal<Step>('pick');
@@ -367,7 +388,7 @@ export class NestCandidates {
     try {
       this.nestChange.emit(await this.pets.reroll());
     } catch (err) {
-      toastNestError(this.toast, err);
+      this.failed(err);
     } finally {
       this.rerolling.set(false);
     }
@@ -386,10 +407,18 @@ export class NestCandidates {
       this.celebrate(res);
       this.adopted.emit(res);
     } catch (err) {
-      toastNestError(this.toast, err);
+      this.failed(err);
     } finally {
       this.adopting.set(false);
     }
+  }
+
+  /** Toasts the error; a stale nest goes back to the cards and asks for a reload. */
+  private failed(err: unknown): void {
+    toastNestError(this.toast, err);
+    if (!isStaleNestError(err)) return;
+    this.back();
+    this.stale.emit();
   }
 
   /** Hop (the template), confetti and the `success` cue; badges overlay. */
@@ -402,10 +431,13 @@ export class NestCandidates {
       }).catch(() => undefined);
     }
     if (res.badgesUnlocked?.length) {
-      // A completed family: the badge overlay, display-only (no XP/coins).
+      // A completed family: the badge overlay, with the flat reward the
+      // badge paid (none → display-only, the counters stay).
+      const xp = sum(res.badgesUnlocked.map((b) => b.reward?.xp ?? 0));
+      const coins = sum(res.badgesUnlocked.map((b) => b.reward?.coins ?? 0));
       void this.orchestrator.grant({
         kind: 'badgeUnlock',
-        canonical: { xp: 0, coins: 0 },
+        canonical: { xp, coins },
         badgesUnlocked: res.badgesUnlocked.map((b) => ({
           id: b.id,
           slug: b.slug,
@@ -413,8 +445,12 @@ export class NestCandidates {
           icon: b.icon,
           description: b.description,
         })),
-        displayOnly: true,
+        displayOnly: xp === 0 && coins === 0,
       });
     }
   }
+}
+
+function sum(ns: number[]): number {
+  return ns.reduce((a, n) => a + Math.max(0, n), 0);
 }

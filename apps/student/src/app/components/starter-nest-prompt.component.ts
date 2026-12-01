@@ -10,6 +10,7 @@ import {
   PetsClient,
   type AdoptPetResponse,
   type NestView,
+  type PetsOverview,
 } from '@codify/api-client';
 import type { PetLocale } from '@codify/domain';
 import { I18nService, TranslatePipe } from '@codify/i18n';
@@ -51,6 +52,7 @@ const DISMISS_KEY = 'codify.starterNest.later.';
             (nestChange)="nest.set($event)"
             (adopted)="onAdopted($event)"
             (finished)="open.set(false)"
+            (stale)="onStale()"
           />
           @if (!adopted()) {
             <cdf-nest-odds
@@ -116,7 +118,10 @@ export class StarterNestPromptComponent {
 
   /**
    * Eligible (a lesson done, starter unused): opens the free starter nest.
-   * An already-open starter nest (dismissed earlier) is shown again.
+   * An already-open starter nest (dismissed earlier) is shown again. GET
+   * /pets is shared with Today's active-pet refresh (one request per
+   * mount), and skipped when the last overview shows the starter used and
+   * no nest open — the starter can never come back.
    */
   private async check(): Promise<void> {
     if (this.auth.role() !== 'STUDENT' || !this.network.online()) return;
@@ -126,8 +131,10 @@ export class StarterNestPromptComponent {
     } catch {
       /* storage unavailable */
     }
+    if (starterDone(this.activePet.lastOverview())) return;
     try {
-      const o = await this.pets.overview();
+      const o = await this.activePet.overview();
+      if (!o) return;
       let nest: NestView | null = null;
       if (o.openNest?.kind === 'starter') nest = o.openNest;
       else if (o.starter.eligible && !o.openNest)
@@ -138,6 +145,21 @@ export class StarterNestPromptComponent {
     } catch {
       // Not critical: the starter nest is offered again next time.
     }
+  }
+
+  /**
+   * The starter nest was adopted or changed elsewhere (a lost race): re-read
+   * GET /pets — show the starter nest still open, else close the sheet.
+   */
+  protected async onStale(): Promise<void> {
+    const o = await this.activePet.refresh();
+    const nest = o?.openNest?.kind === 'starter' ? o.openNest : null;
+    if (nest && nest.candidates.length > 0) {
+      this.nest.set(nest);
+      return;
+    }
+    this.open.set(false);
+    this.nest.set(null);
   }
 
   protected onOpenChange(open: boolean): void {
@@ -159,4 +181,9 @@ export class StarterNestPromptComponent {
     this.adopted.set(true);
     if (!this.activePet.pet()) await this.activePet.set(adoptedPetView(res));
   }
+}
+
+/** The starter was used and no nest is open: nothing to prompt, ever. */
+function starterDone(o: PetsOverview | null): boolean {
+  return !!o && o.starter.used && !o.openNest;
 }

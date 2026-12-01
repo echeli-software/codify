@@ -179,6 +179,7 @@
         [locale]="locale()"
         (overviewChange)="onNestOverview($event)"
         (adopted)="onAdopted($event)"
+        (refresh)="onNestStale()"
       />
       } } }
       <!-- Kept mounted after the first visit: its 200 pets render once. -->

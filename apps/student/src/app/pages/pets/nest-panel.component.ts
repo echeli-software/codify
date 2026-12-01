@@ -83,6 +83,7 @@ export function adoptedPetView(res: AdoptPetResponse): PetView {
           (nestChange)="onNestChange($event)"
           (adopted)="onAdopted($event)"
           (finished)="celebrating.set(null)"
+          (stale)="refresh.emit()"
         />
       </section>
     } @else if (complete()) {
@@ -177,6 +178,9 @@ export function adoptedPetView(res: AdoptPetResponse): PetView {
         flex-direction: column;
         gap: var(--cdf-space-3);
       }
+      .np__open cdf-app-button {
+        display: block;
+      }
       .np__toggle {
         display: flex;
         align-items: flex-start;
@@ -211,6 +215,8 @@ export class NestPanel {
   readonly overviewChange = output<PetsOverview>();
   /** A pet was adopted (the page adds it to the collection). */
   readonly adopted = output<PetView>();
+  /** The shown nest is stale (a lost race): the page re-reads GET /pets. */
+  readonly refresh = output<void>();
 
   protected readonly online = this.network.online;
   protected readonly useTreat = signal(false);

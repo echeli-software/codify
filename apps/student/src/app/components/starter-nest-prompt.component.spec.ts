@@ -1,4 +1,5 @@
 import { signal } from '@angular/core';
+import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { provideIonicAngular } from '@ionic/angular/standalone';
 import { AuthService } from '@codify/auth';
@@ -58,7 +59,10 @@ function overview(over: Partial<PetsOverview> = {}): PetsOverview {
   };
 }
 
-async function mount(o: PetsOverview, opts: { dismissed?: boolean } = {}) {
+async function mount(
+  o: PetsOverview,
+  opts: { dismissed?: boolean; last?: PetsOverview } = {},
+) {
   sessionStorage.clear();
   if (opts.dismissed)
     sessionStorage.setItem('codify.starterNest.later.u1', '1');
@@ -87,11 +91,16 @@ async function mount(o: PetsOverview, opts: { dismissed?: boolean } = {}) {
       }),
     reroll: jest.fn(),
   };
+  // ActivePetService shares GET /pets: both go through pets.overview here.
   const activePet = {
     pet: signal(null),
     set: jest.fn().mockResolvedValue(undefined),
+    overview: jest.fn(() => pets.overview()),
+    refresh: jest.fn(() => pets.overview()),
+    lastOverview: jest.fn(() => opts.last ?? null),
   };
   const sound = { playCue: jest.fn() };
+  const toast = { show: jest.fn(), error: jest.fn() };
   await TestBed.configureTestingModule({
     imports: [StarterNestPromptComponent],
     providers: [
@@ -104,10 +113,7 @@ async function mount(o: PetsOverview, opts: { dismissed?: boolean } = {}) {
       },
       { provide: NetworkStatusService, useValue: { online: signal(true) } },
       { provide: ActivePetService, useValue: activePet },
-      {
-        provide: AppToastService,
-        useValue: { show: jest.fn(), error: jest.fn() },
-      },
+      { provide: AppToastService, useValue: toast },
       { provide: SoundService, useValue: sound },
       {
         provide: MotionAndSoundService,
@@ -119,7 +125,7 @@ async function mount(o: PetsOverview, opts: { dismissed?: boolean } = {}) {
   const fixture = TestBed.createComponent(StarterNestPromptComponent);
   fixture.detectChanges();
   await settle(fixture);
-  return { fixture, pets, activePet, sound };
+  return { fixture, pets, activePet, sound, toast };
 }
 
 async function settle(fixture: { detectChanges(): void }) {
@@ -218,6 +224,45 @@ describe('StarterNestPromptComponent', () => {
     await click(fixture, '[data-testid="starter-nest-later"]');
     expect(sheet()).toBeNull();
     expect(sessionStorage.getItem('codify.starterNest.later.u1')).toBe('1');
+  });
+
+  it('asks GET /pets through the shared active-pet overview, and not at all once the starter is done', async () => {
+    const shared = await mount(overview());
+    expect(shared.activePet.overview).toHaveBeenCalledTimes(1);
+    expect(shared.pets.overview).toHaveBeenCalledTimes(1);
+    TestBed.resetTestingModule();
+
+    const done = overview({ starter: { eligible: false, used: true } });
+    const skipped = await mount(done, { last: done });
+    expect(skipped.activePet.overview).not.toHaveBeenCalled();
+    expect(skipped.pets.overview).not.toHaveBeenCalled();
+    expect(sheet()).toBeNull();
+  });
+
+  it('a starter nest adopted elsewhere (lost race) refreshes and closes the sheet', async () => {
+    const { fixture, pets, activePet, toast } = await mount(overview());
+    expect(sheet()).not.toBeNull();
+    pets.adopt.mockRejectedValueOnce(
+      new HttpErrorResponse({
+        status: 409,
+        error: { status: 409, code: 'pets.already_owned' },
+      }),
+    );
+    // The refresh finds the nest resolved.
+    pets.overview.mockResolvedValueOnce(
+      overview({ starter: { eligible: false, used: true } }),
+    );
+    await click(
+      fixture,
+      `[data-testid="nest-candidate"][data-key="${KEYS[0]}"] [data-testid="nest-adopt"]`,
+    );
+    await click(fixture, '[data-testid="nest-name-skip"]');
+    expect(toast.show).toHaveBeenCalledWith({
+      message: 'student.pets.nest.error.alreadyOwned',
+      kind: 'error',
+    });
+    expect(activePet.refresh).toHaveBeenCalledTimes(1);
+    expect(sheet()).toBeNull();
   });
 
   it('an open invite nest blocks the starter nest prompt', async () => {

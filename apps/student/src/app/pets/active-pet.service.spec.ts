@@ -1,11 +1,20 @@
 import { TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
-import { PetsClient, type PetView, type PetsOverview } from '@codify/api-client';
+import {
+  PetsClient,
+  type PetView,
+  type PetsOverview,
+} from '@codify/api-client';
 import { DEFAULT_SCENE_PET } from '@codify/avatar-art';
 import { IdentityCacheService } from '../offline/identity-cache.service';
 import type { CachedIdentity } from '../offline/identity-store';
 import { NetworkStatusService } from '../offline/network-status.service';
-import { ActivePetService, type ActivePet } from './active-pet.service';
+import {
+  ActivePetService,
+  currentMood,
+  deviceDay,
+  type ActivePet,
+} from './active-pet.service';
 
 const ART = {
   kind: 'species',
@@ -84,6 +93,7 @@ describe('ActivePetService', () => {
       nickname: 'Bolota',
       names: { 'en-US': 'Capybara', 'pt-BR': 'Capivara' },
       mood: 'happy',
+      moodDate: deviceDay(),
     };
     expect(svc.pet()).toEqual(fresh);
     expect(patch).toHaveBeenCalledWith({ activePet: fresh });
@@ -110,6 +120,55 @@ describe('ActivePetService', () => {
     expect(svc.pet()).toBeNull();
     expect(svc.sceneArt()).toBe(DEFAULT_SCENE_PET);
     expect(patch).toHaveBeenCalledWith({ activePet: null });
+  });
+
+  it('a cached mood from another day shows as sleepy until refreshed', async () => {
+    const yesterday = deviceDay(new Date(Date.now() - 86_400_000));
+    const svc = setup({ ...CACHED, mood: 'happy', moodDate: yesterday });
+    expect(svc.pet()?.mood).toBe('sleepy');
+    // A mood cached before moodDate existed: unknown day → sleepy too.
+    identity.update((i) =>
+      i ? { ...i, activePet: { ...CACHED, mood: 'happy' } } : i,
+    );
+    expect(svc.pet()?.mood).toBe('sleepy');
+    // Today's mood stands.
+    identity.update((i) =>
+      i
+        ? {
+            ...i,
+            activePet: { ...CACHED, mood: 'happy', moodDate: deviceDay() },
+          }
+        : i,
+    );
+    expect(svc.pet()?.mood).toBe('happy');
+    expect(
+      currentMood({ mood: 'happy', moodDate: '2026-11-30' }, '2026-12-01'),
+    ).toBe('sleepy');
+    expect(currentMood({}, '2026-12-01')).toBeUndefined();
+  });
+
+  it('concurrent callers share one GET /pets; overview() reuses a fresh result', async () => {
+    const svc = setup(null);
+    const o = { active: null, mood: 'happy' } as unknown as PetsOverview;
+    let resolve!: (v: unknown) => void;
+    overview.mockReturnValueOnce(new Promise((r) => (resolve = r)));
+    const a = svc.refresh();
+    const b = svc.overview();
+    resolve(o);
+    expect(await a).toBe(o);
+    expect(await b).toBe(o);
+    expect(overview).toHaveBeenCalledTimes(1);
+    // Within the reuse window: no new request.
+    expect(await svc.overview()).toBe(o);
+    expect(svc.lastOverview()).toBe(o);
+    expect(overview).toHaveBeenCalledTimes(1);
+    // A zero max age (or refresh()) asks again.
+    overview.mockResolvedValueOnce(o);
+    await svc.overview(0);
+    expect(overview).toHaveBeenCalledTimes(2);
+    // Another user: nothing cached for them.
+    identity.update((i) => (i ? { ...i, userId: 'u2' } : i));
+    expect(svc.lastOverview()).toBeNull();
   });
 
   it('ignores a response that lands after the user changed', async () => {

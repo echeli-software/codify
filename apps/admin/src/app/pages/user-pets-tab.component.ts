@@ -33,6 +33,14 @@ import { PET_RARITY_VARIANT } from './pets-catalog.page';
 /** Most of each the API accepts per grant (the wallet then caps it). */
 export const PET_GRANT_MAX = 3;
 
+/** The grant form's starting amounts: one invite, no treats. */
+function emptyGrantForm(): {
+  invites: number | string | null;
+  treats: number | string | null;
+} {
+  return { invites: 1, treats: 0 };
+}
+
 /** Whole numbers 0–3, at least one above zero; else the error key. */
 export function petGrantError(
   invites: unknown,
@@ -300,10 +308,7 @@ export class UserPetsTab {
   protected readonly error = signal<unknown>(null);
   protected readonly granting = signal(false);
   protected readonly grantError = signal<string | null>(null);
-  protected form = {
-    invites: 1 as number | string | null,
-    treats: 0 as number | string | null,
-  };
+  protected form = emptyGrantForm();
   protected readonly locale = computed(() =>
     this.i18n.currentLocale() === 'en-US' ? 'en-US' : 'pt-BR',
   );
@@ -370,6 +375,9 @@ export class UserPetsTab {
       });
       this.notifyGrant(res, { invites, treats });
       this.data.update((d) => (d ? { ...d, wallet: res.wallet } : d));
+      // A new grant starts from the defaults, so a second click never
+      // repeats a larger amount by accident.
+      if (!res.replayed) this.form = emptyGrantForm();
     } catch (e) {
       this.errors.toast(e, 'admin.errors.actionFailed');
     } finally {

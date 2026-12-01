@@ -58,6 +58,7 @@ export interface PetAccessoryChoice {
       </span>
     } @else {
       <cdf-app-button
+        class="pet-card__use"
         kind="secondary"
         size="sm"
         [sentence]="true"
@@ -182,6 +183,18 @@ export interface PetAccessoryChoice {
       .pet-card__acc-btn:focus-visible {
         outline: 2px solid var(--cdf-color-primary);
         outline-offset: 2px;
+      }
+      /* "Usar este" on one line, even in a 3-up grid at 430px. */
+      :host ::ng-deep .pet-card__use ion-button.cdf-button--sentence {
+        --padding-start: 10px;
+        --padding-end: 10px;
+        white-space: nowrap;
+      }
+      :host
+        ::ng-deep
+        .pet-card__use
+        ion-button.cdf-button--sentence::part(native) {
+        white-space: nowrap;
       }
       .pet-card__active {
         font-size: var(--cdf-font-size-xs);

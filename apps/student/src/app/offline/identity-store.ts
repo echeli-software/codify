@@ -26,6 +26,11 @@ export interface CachedSubscription {
 /** The active pet (GET /avatar `activePet`, mood from GET /pets). */
 export interface CachedActivePet extends PublicPet {
   mood?: PetMood;
+  /**
+   * Device-local day (YYYY-MM-DD) the mood was read. "happy" means
+   * "studied today", so a mood from another day reads as sleepy.
+   */
+  moodDate?: string;
 }
 
 export interface CachedBadge {

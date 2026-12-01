@@ -254,7 +254,7 @@ describe('NestPanel', () => {
     expect(all(rows[0], 'td').map(text)).toEqual(['65%', '35%']);
     expect(all(rows[3], 'td').map(text)).toEqual(['0%', '5%']);
     expect(text(el.querySelector('[data-testid="nest-pity"]'))).toBe(
-      'Every 8 nests without a rare, the next one guarantees a rare',
+      'Every 8 nests without a rare, the next one brings a rare, if any are left',
     );
   });
 
@@ -266,7 +266,7 @@ describe('NestPanel', () => {
       '🎟️ 2 convites máx. 3',
     );
     expect(text(el.querySelector('[data-testid="nest-pity"]'))).toBe(
-      'A cada 8 ninhos sem raro, o próximo garante um raro',
+      'A cada 8 ninhos sem raro, o próximo traz um raro, se ainda houver',
     );
     expect(text(el.querySelector('[data-testid="nest-reroll"]'))).toBe(
       'Ver outros 3 (grátis 1×)',
@@ -413,6 +413,70 @@ describe('NestPanel', () => {
     expect(
       el.querySelector(`cdf-pet-card[data-key="${FIRST[0]}"]`),
     ).not.toBeNull();
+  });
+
+  it('a family badge with a reward moves the counters (not display-only)', async () => {
+    const { pets, orchestrator, click } = await mount(
+      overview({ openNest: nest(FIRST) }),
+    );
+    pets.adopt.mockImplementationOnce(async (key: string) => ({
+      ...view(key),
+      badgesUnlocked: [
+        {
+          id: 'b1',
+          slug: 'pet-family-world',
+          name: 'World family complete',
+          icon: 'ribbon',
+          reward: { xp: 50, coins: 10 },
+        },
+      ],
+    }));
+    await click(
+      `[data-testid="nest-candidate"][data-key="${FIRST[0]}"] [data-testid="nest-adopt"]`,
+    );
+    await click('[data-testid="nest-name-skip"]');
+    expect(orchestrator.grant).toHaveBeenCalledWith(
+      expect.objectContaining({
+        kind: 'badgeUnlock',
+        canonical: { xp: 50, coins: 10 },
+        displayOnly: false,
+      }),
+    );
+  });
+
+  it.each([
+    ['pets.already_owned', 'alreadyOwned'],
+    ['pets.not_a_candidate', 'notACandidate'],
+    ['pets.no_open_nest', 'noOpenNest'],
+  ])(
+    'a lost adopt race (%s) toasts and re-reads the overview',
+    async (code, key) => {
+      const { el, pets, toast, click } = await mount(
+        overview({ openNest: nest(FIRST) }),
+      );
+      expect(pets.overview).toHaveBeenCalledTimes(1);
+      pets.adopt.mockRejectedValueOnce(conflict(code));
+      // The nest was resolved elsewhere: the reload shows no open nest.
+      pets.overview.mockResolvedValueOnce(overview());
+      await click(
+        `[data-testid="nest-candidate"][data-key="${FIRST[0]}"] [data-testid="nest-adopt"]`,
+      );
+      await click('[data-testid="nest-name-skip"]');
+      expect(toast.show).toHaveBeenCalledWith({
+        message: `student.pets.nest.error.${key}`,
+        kind: 'error',
+      });
+      expect(pets.overview).toHaveBeenCalledTimes(2);
+      expect(el.querySelector('[data-testid="nest-open"]')).toBeNull();
+      expect(el.querySelector('[data-testid="nest-open-btn"]')).not.toBeNull();
+    },
+  );
+
+  it('a reroll on a nest resolved elsewhere re-reads the overview', async () => {
+    const { pets, click } = await mount(overview({ openNest: nest(FIRST) }));
+    pets.reroll.mockRejectedValueOnce(conflict('pets.no_open_nest'));
+    await click('[data-testid="nest-reroll"]');
+    expect(pets.overview).toHaveBeenCalledTimes(2);
   });
 
   it('empty states: no invites (nest scene) and a complete collection', async () => {

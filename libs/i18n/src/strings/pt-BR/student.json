@@ -1415,12 +1415,12 @@
         "reroll": "Ver outros 3 (grátis 1×)",
         "others": "Os outros encontram outro lar",
         "odds": {
-          "title": "Chances por pet",
+          "title": "Chances por vaga",
           "rarity": "Raridade",
           "invite": "Convite 🎟️",
           "treat": "Com petisco ✨",
           "starter": "Ninho inicial",
-          "pity": "A cada {count} ninhos sem raro, o próximo garante um raro"
+          "pity": "A cada {count} ninhos sem raro, o próximo traz um raro, se ainda houver"
         },
         "name": {
           "title": "Dê um nome ao seu pet",
@@ -1446,7 +1446,8 @@
           "noTreat": "Você não tem petiscos agora.",
           "rerollUsed": "A troca grátis deste ninho já foi usada.",
           "notACandidate": "Esse pet não está mais neste ninho.",
-          "noOpenNest": "Não há ninho aberto."
+          "noOpenNest": "Não há ninho aberto.",
+          "alreadyOwned": "Você já tem esse pet. O ninho foi atualizado."
         }
       }
     },

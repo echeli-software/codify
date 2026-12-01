@@ -1415,12 +1415,12 @@
         "reroll": "See 3 others (free, once)",
         "others": "The others will find another home",
         "odds": {
-          "title": "Odds per pet",
+          "title": "Odds per slot",
           "rarity": "Rarity",
           "invite": "Invite 🎟️",
           "treat": "With a treat ✨",
           "starter": "Starter nest",
-          "pity": "Every {count} nests without a rare, the next one guarantees a rare"
+          "pity": "Every {count} nests without a rare, the next one brings a rare, if any are left"
         },
         "name": {
           "title": "Name your pet",
@@ -1446,7 +1446,8 @@
           "noTreat": "You have no treats right now.",
           "rerollUsed": "This nest's free swap was already used.",
           "notACandidate": "That pet is no longer in this nest.",
-          "noOpenNest": "There is no open nest."
+          "noOpenNest": "There is no open nest.",
+          "alreadyOwned": "You already have this pet. The nest was refreshed."
         }
       }
     },

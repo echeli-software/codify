@@ -225,6 +225,11 @@ export class PetsPage {
     this.entered = true;
   }
 
+  /** The nest on screen lost a race (adopted elsewhere): re-read GET /pets. */
+  protected onNestStale(): void {
+    void this.reload();
+  }
+
   /** Quiet refresh (no skeleton); skipped offline or mid pet change. */
   private async reload(): Promise<void> {
     if (!this.network.online() || this.petBusy()) return;

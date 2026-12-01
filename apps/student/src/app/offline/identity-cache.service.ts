@@ -201,10 +201,16 @@ function withLatestPetMood(
   bundle: CachedIdentity,
   latest: CachedIdentity | null,
 ): CachedIdentity {
-  const mood =
-    latest?.userId === bundle.userId ? latest.activePet?.mood : undefined;
-  if (!bundle.activePet || !mood) return bundle;
-  return { ...bundle, activePet: { ...bundle.activePet, mood } };
+  const pet = latest?.userId === bundle.userId ? latest.activePet : undefined;
+  if (!bundle.activePet || !pet?.mood) return bundle;
+  return {
+    ...bundle,
+    activePet: {
+      ...bundle.activePet,
+      mood: pet.mood,
+      ...(pet.moodDate ? { moodDate: pet.moodDate } : {}),
+    },
+  };
 }
 
 function settled<T>(r: PromiseSettledResult<T>): T | null {

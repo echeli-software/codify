@@ -429,6 +429,40 @@ describe('UserDetailPage — Pets tab grant warnings', () => {
     expect(toast.success).not.toHaveBeenCalled();
   });
 
+  it('resets the amounts after a grant, but keeps them on a replay', async () => {
+    const { openTab, click, pets, fixture, el } = await mount();
+    await openTab('pets');
+    const treats = () =>
+      el.querySelector('#pet-grant-treats') as HTMLInputElement;
+    const setTreats = async (v: string) => {
+      treats().value = v;
+      treats().dispatchEvent(new Event('input'));
+      fixture.detectChanges();
+      await fixture.whenStable();
+    };
+    await setTreats('2');
+    await click('[data-testid="pet-grant"] button');
+    expect(pets.grantWallet).toHaveBeenLastCalledWith('u1', {
+      invites: 1,
+      treats: 2,
+    });
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(treats().value).toBe('0');
+
+    await setTreats('2');
+    pets.grantWallet.mockResolvedValueOnce({
+      requested: { invites: 1, treats: 2 },
+      granted: { invites: 0, treats: 0 },
+      replayed: true,
+      wallet: { invites: 1, treats: 2, maxInvites: 3, maxTreats: 3 },
+    });
+    await click('[data-testid="pet-grant"] button');
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(treats().value).toBe('2');
+  });
+
   it('a replayed request says nothing was granted again', async () => {
     const { openTab, click, pets, toast } = await mount();
     pets.grantWallet.mockResolvedValueOnce({
