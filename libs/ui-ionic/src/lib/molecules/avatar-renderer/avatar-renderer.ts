@@ -8,6 +8,7 @@ import {
   signal,
 } from '@angular/core';
 import { TranslatePipe } from '@codify/i18n';
+import { RARITY_GLOW } from '@codify/avatar-art';
 import { normalizeAvatarConfig } from '@codify/ui-core';
 import { SPRITE_URL_RESOLVER } from '../../atoms/item-sprite/sprite-url-resolver.js';
 
@@ -101,13 +102,8 @@ const STACK_ORDER: AvatarSlot[] = [
   'EMOTE',
 ];
 
-/** Glow colours per rarity (docs/08 §3: a filter, not baked into assets). */
-export const RARITY_GLOW: Record<string, string> = {
-  UNCOMMON: '#4ade80',
-  RARE: '#60a5fa',
-  EPIC: '#f5b301',
-  LEGENDARY: '#e879f9',
-};
+/** Glow colours per rarity; lives in avatar-art, re-exported for old imports. */
+export { RARITY_GLOW };
 
 const DEFAULT_TOP = '#9aa4b2';
 const DEFAULT_BOTTOM = '#4b5563';

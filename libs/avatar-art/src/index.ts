@@ -1,5 +1,24 @@
 // Public surface of @codify/avatar-art. See docs/03-shared-libraries.md.
 
 export * from './lib/pet-art.types.js';
-export { renderPetSvg, DEFAULT_SCENE_PET, DEFAULT_OUTLINE_WIDTH } from './lib/render-pet.js';
+export {
+  renderPetSvg,
+  DEFAULT_SCENE_PET,
+  DEFAULT_OUTLINE_WIDTH,
+} from './lib/render-pet.js';
 export { PetComponent } from './lib/pet.component.js';
+
+// Avatar 2.0: DiceBear Adventurer head on a drawn bust, with part layers.
+export { AVATAR_ANCHORS, RARITY_GLOW } from './lib/avatar/avatar-anchors.js';
+export {
+  AVATAR_PART_ART,
+  registerAvatarParts,
+  type AvatarPartDef,
+  type AvatarPartLayer,
+  type PartKit,
+} from './lib/avatar/avatar-parts.registry.js';
+export {
+  renderAvatarSvg,
+  type AvatarEquippedArt,
+  type RenderAvatarOptions,
+} from './lib/avatar/render-avatar.js';

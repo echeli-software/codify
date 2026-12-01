@@ -23,6 +23,10 @@
     "@angular/platform-browser": "^21.0.0"
   },
   "dependencies": {
+    "@codify/domain": "workspace:*",
+    "@codify/ui-core": "workspace:*",
+    "@dicebear/adventurer": "~9.4.3",
+    "@dicebear/core": "~9.4.3",
     "tslib": "^2.3.0"
   }
 }

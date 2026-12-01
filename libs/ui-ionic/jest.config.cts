@@ -16,7 +16,7 @@ module.exports = {
   // can't parse without transformation. Pattern handles pnpm's `.pnpm/`
   // nested layout via leading `.*` wildcards.
   transformIgnorePatterns: [
-    'node_modules/(?!(?:.*\\.mjs$|.*@ionic|.*ionicons|.*@stencil))',
+    'node_modules/(?!(?:.*\\.mjs$|.*@ionic|.*ionicons|.*@stencil|.*@dicebear))',
   ],
   snapshotSerializers: [
     'jest-preset-angular/build/serializers/no-ng-attributes',
