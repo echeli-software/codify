@@ -51,7 +51,7 @@ The goal is to make the whole app feel alive, and to set the motion, sound and i
 ## 5. Design
 
 ### 5.1 Typography
-- Add `@fontsource-variable/inter` and `@fontsource-variable/jetbrains-mono` (both OFL 1.1). Import them in `apps/student/src/styles.scss` and `apps/admin/src/styles.scss`, so the woff2 files are bundled to `/media/` and prefetched by the service worker.
+- Add `@fontsource-variable/inter` and `@fontsource-variable/jetbrains-mono` (both OFL 1.1). Import them in `apps/student/src/styles.scss` and `apps/admin/src/styles.scss` (as built: via `pkg:@codify/ui-tokens/scss/fonts`, which declares only the latin + latin-ext faces), so the woff2 files are bundled to `/media/` and prefetched by the service worker.
 - Use `font-display: swap`. Load only the latin and latin-ext subsets, which cover English and pt-BR.
 - Turn on `font-feature-settings: "cv11", "ss01"` for Inter's straighter digits, plus tabular numbers on counters (XP, coins, timers).
 

@@ -2,9 +2,8 @@
 @use 'pkg:@codify/ui-bootstrap/scss/bootstrap';
 @use 'pkg:@codify/ui-bootstrap/scss/lesson-prose';
 
-// Self-hosted variable fonts (OFL 1.1); CSP is font-src 'self' data:.
-@use '@fontsource-variable/inter/wght.css' as inter-font;
-@use '@fontsource-variable/jetbrains-mono/wght.css' as mono-font;
+// Self-hosted variable fonts, latin + latin-ext only; CSP is font-src 'self' data:.
+@use 'pkg:@codify/ui-tokens/scss/fonts';
 
 :root {
   @include cdf.theme-light;
