@@ -385,7 +385,9 @@ export class LeaguesService {
         },
         rewards['league.zones'],
       );
+      const owner: { tx?: Prisma.TransactionClient } = {};
       await this.prisma.$transaction(async (tx) => {
+        owner.tx = tx;
         for (const r of results) {
           // Conditional stamp: only the run that flips rewardedAt from null
           // pays out, so concurrent rollovers can't double-reward.
@@ -439,6 +441,8 @@ export class LeaguesService {
           rewarded += 1;
         }
       });
+      // After commit: the cohort's PET_REWARD notices (first-tier treats).
+      if (owner.tx) await this.petGrants.flush(owner.tx);
     }
 
     return {

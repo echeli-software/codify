@@ -236,10 +236,20 @@ export class GamificationService {
     return toBoostInfo(row);
   }
 
-  /** Grant a reward. Runs in `tx` if given, else opens its own transaction. */
+  /**
+   * Grant a reward. Runs in `tx` if given — the caller then owns the
+   * after-commit `petGrants.flush(tx)` — else opens its own transaction and
+   * flushes its pet notices once it committed.
+   */
   async grantReward(params: GrantRewardParams, tx?: Tx): Promise<RewardResult> {
     if (tx) return this.grantInTx(tx, params);
-    return this.prisma.$transaction((t) => this.grantInTx(t, params));
+    const owner: { tx?: Tx } = {};
+    const result = await this.prisma.$transaction((t) => {
+      owner.tx = t;
+      return this.grantInTx(t, params);
+    });
+    if (owner.tx) await this.petGrants.flush(owner.tx);
+    return result;
   }
 
   /**

@@ -25,7 +25,7 @@ export type NotificationKind =
 export interface NotificationAction {
   /**
    * open_today | open_daily_quest | nudge_back | open_league | open_shop |
-   * open_subscription | open_notification_settings
+   * open_subscription | open_notification_settings | open_pets
    */
   type: string;
   ref?: string;

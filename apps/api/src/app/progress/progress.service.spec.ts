@@ -213,11 +213,7 @@ function recordSetup(opts: {
   const grants: GrantRewardParams[] = [];
   const idemKeys: string[] = [];
   const tx = {
-    lesson: {
-      count: jest.fn(async () => opts.course?.lessons ?? 5),
-    },
     progress: {
-      count: jest.fn(async () => opts.course?.completed ?? 1),
       create: jest.fn(async () => ({ id: 'p1' })),
       update: jest.fn(async ({ data }: { data: Record<string, number> }) => ({
         lessonId: 'l1',
@@ -299,12 +295,17 @@ function recordSetup(opts: {
   const quests = { onEvent: jest.fn(async () => []) };
   const badges = { evaluate: jest.fn(async () => []) };
   let petTotal: { invites: number; treats: number } | null = null;
+  // PetGrantsService.lessonCompleted (own spec: lock, count, grant) as a
+  // stand-in that "completes" the course when the counts say so.
   const petGrants = {
-    courseCompleted: jest.fn(async () => {
+    lessonCompleted: jest.fn(async () => {
+      const c = opts.course ?? { lessons: 5, completed: 1 };
+      if (c.completed < c.lessons) return { invites: 0, treats: 0 };
       petTotal = { invites: 1, treats: 0 };
       return petTotal;
     }),
     grantedIn: jest.fn(() => petTotal),
+    flush: jest.fn(async () => undefined),
   };
   const service = new ProgressService(
     prisma as unknown as PrismaService,
@@ -510,9 +511,12 @@ describe('recordCompletion — course completion pet grant', () => {
       course: { lessons: 4, completed: 4 },
     });
     const out = await service.recordCompletion(params);
-    // The 3rd-course treat is PetGrantsService.courseCompleted's job (own spec).
-    expect(petGrants.courseCompleted).toHaveBeenCalledWith(tx, 'u1', 'c1');
+    // Counting under the wallet lock and the 3rd-course treat are
+    // PetGrantsService.lessonCompleted's job (own spec).
+    expect(petGrants.lessonCompleted).toHaveBeenCalledWith(tx, 'u1', 'c1');
     expect(out.reward?.petGrants).toEqual({ invites: 1, treats: 0 });
+    // The notice goes out after the transaction resolved.
+    expect(petGrants.flush).toHaveBeenCalledWith(tx);
   });
 
   it('a lesson that leaves the course incomplete grants nothing', async () => {
@@ -520,7 +524,7 @@ describe('recordCompletion — course completion pet grant', () => {
       course: { lessons: 4, completed: 3 },
     });
     const out = await service.recordCompletion(params);
-    expect(petGrants.courseCompleted).not.toHaveBeenCalled();
+    expect(petGrants.lessonCompleted).toHaveBeenCalled();
     expect(out.reward?.petGrants ?? null).toBeNull();
   });
 
@@ -531,7 +535,7 @@ describe('recordCompletion — course completion pet grant', () => {
     });
     const out = await service.recordCompletion(params);
     expect(out.alreadyCompleted).toBe(true);
-    expect(petGrants.courseCompleted).not.toHaveBeenCalled();
+    expect(petGrants.lessonCompleted).not.toHaveBeenCalled();
   });
 });
 

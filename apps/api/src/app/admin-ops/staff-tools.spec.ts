@@ -59,7 +59,11 @@ function grantsCtx(usedToday = { coins: 0, xp: 0 }) {
       return {};
     }),
   };
-  const svc = new StaffGrantsService(prisma as never, gamification as never);
+  const svc = new StaffGrantsService(
+    prisma as never,
+    gamification as never,
+    { flush: jest.fn(async () => undefined) } as never,
+  );
   return { svc, gamification, audits, tx };
 }
 

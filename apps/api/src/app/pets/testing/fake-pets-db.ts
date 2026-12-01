@@ -108,6 +108,8 @@ export function makeFakePetsDb(
     catalog?: FakeCatalogRow[];
     /** userId → completed lesson count */
     lessons?: Record<string, number>;
+    /** courseId → published lesson count */
+    courses?: Record<string, number>;
     /** userId → Streak.lastActivityDate */
     streaks?: Record<string, Date>;
     config?: Record<string, unknown>;
@@ -153,11 +155,18 @@ export function makeFakePetsDb(
   const id = () => `id-${++seq}`;
 
   type IdemRow = { key: string; scope: string; userId: string | null };
+  const courses = opts.courses ?? {};
+  /** `${userId}:${courseId}` → committed completed-lesson count. */
+  const courseProgress = new Map<string, number>();
+  /** Statement log (`lock:<user>`, `count:<user>`) to check ordering. */
+  const events: string[] = [];
+  type Staged = { idem: Map<string, IdemRow>; progress: Map<string, number> };
   /**
    * `staged`: idempotency rows written inside a transaction — visible to it,
    * and to everyone else only once it commits (rolled back on a throw).
    */
-  function models(inTx: boolean, staged?: Map<string, IdemRow>) {
+  function models(inTx: boolean, stagedTx?: Staged) {
+    const staged = stagedTx?.idem;
     return {
       petCatalogEntry: {
         findMany: async (args?: { where?: Where }) => {
@@ -364,10 +373,42 @@ export function makeFakePetsDb(
           return { count };
         },
       },
-      progress: {
-        count: async ({ where }: { where: { userId: string } }) => {
+      lesson: {
+        count: async ({
+          where,
+        }: {
+          where: { module: { courseId: string } };
+        }) => {
           await tick();
-          return lessons[where.userId] ?? 0;
+          return courses[where.module.courseId] ?? 0;
+        },
+      },
+      progress: {
+        /** Fake-only `courseId` on data: which course the lesson is in. */
+        create: async ({
+          data,
+        }: {
+          data: { userId: string; courseId: string };
+        }) => {
+          await tick();
+          const k = `${data.userId}:${data.courseId}`;
+          const into = stagedTx?.progress ?? courseProgress;
+          into.set(k, (into.get(k) ?? 0) + 1);
+          return { id: id() };
+        },
+        count: async ({
+          where,
+        }: {
+          where: { userId: string; lesson?: { module: { courseId: string } } };
+        }) => {
+          await tick();
+          const courseId = where.lesson?.module.courseId;
+          if (!courseId) return lessons[where.userId] ?? 0;
+          events.push(`count:${where.userId}`);
+          const k = `${where.userId}:${courseId}`;
+          return (
+            (courseProgress.get(k) ?? 0) + (stagedTx?.progress.get(k) ?? 0)
+          );
         },
       },
       streak: {
@@ -409,7 +450,7 @@ export function makeFakePetsDb(
     fn: (tx: ReturnType<typeof models>) => Promise<T>,
   ): Promise<T> {
     let release: (() => void) | null = null;
-    const staged = new Map<string, IdemRow>();
+    const staged: Staged = { idem: new Map(), progress: new Map() };
     const tx = models(true, staged);
     const raw = tx.$queryRaw;
     tx.$queryRaw = async (strings, ...values) => {
@@ -424,12 +465,15 @@ export function makeFakePetsDb(
         );
         await prev;
         release = mine;
+        events.push(`lock:${userId}`);
       }
       return raw(strings, ...values);
     };
     try {
       const out = await fn(tx);
-      for (const [k, r] of staged) idempotency.set(k, r);
+      for (const [k, r] of staged.idem) idempotency.set(k, r);
+      for (const [k, n] of staged.progress)
+        courseProgress.set(k, (courseProgress.get(k) ?? 0) + n);
       return out;
     } finally {
       (release as (() => void) | null)?.();
@@ -455,6 +499,8 @@ export function makeFakePetsDb(
     nests,
     instances,
     idempotency,
+    courseProgress,
+    events,
     lockCalls,
     wallet: (userId = 'u1') => wallets.get(userId) as FakeWallet,
   };

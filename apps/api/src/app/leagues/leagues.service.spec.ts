@@ -69,6 +69,7 @@ function setupRollover(memberCount: number) {
   const push = { sendToUser: jest.fn(async () => ({ sent: 1 })) };
   const petGrants = {
     promotedInto: jest.fn(async () => ({ invites: 0, treats: 1 })),
+    flush: jest.fn(async () => undefined),
   };
   const svc = new LeaguesService(
     prisma as never,
@@ -122,15 +123,17 @@ describe('LeaguesService.runRollover', () => {
     expect(gamification.grantReward).toHaveBeenCalledTimes(2);
   });
 
-  it('first promotion into GOLD grants a treat; second GOLD promotion does not', async () => {
-    // The once-per-tier guard lives in PetGrantsService.promotedInto (own
-    // spec); the rollover asks for it once per promoted member, in the tx.
+  it('asks for the promotion pet treat once per promoted member, in the tx, then flushes', async () => {
+    // The once-per-tier guard ("second GOLD promotion grants nothing") lives
+    // in PetGrantsService.promotedInto and is covered by its own spec.
     const { svc, tx, petGrants } = setupRollover(10);
     await svc.runRollover('2026-09-28T00:00:00.000Z');
     expect(petGrants.promotedInto.mock.calls).toEqual([
       [tx, 'u0', 'GOLD'],
       [tx, 'u1', 'GOLD'],
     ]);
+    // After commit: the cohort transaction's notices.
+    expect(petGrants.flush).toHaveBeenCalledWith(tx);
     await svc.runRollover('2026-09-28T00:00:00.000Z');
     expect(petGrants.promotedInto).toHaveBeenCalledTimes(2);
   });

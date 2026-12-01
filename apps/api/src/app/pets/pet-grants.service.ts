@@ -5,7 +5,7 @@ import {
   NotificationService,
   type NotifyContent,
 } from '../notifications/notification.service.js';
-import { PrismaService } from '../prisma/prisma.service.js';
+import { isCourseComplete } from '@codify/domain';
 import {
   PetWalletService,
   type LockedPetWallet,
@@ -22,12 +22,6 @@ export interface PetGrantAmount {
 }
 
 const NONE: PetGrantAmount = { invites: 0, treats: 0 };
-
-/** What a transaction granted one user, for its single PET_REWARD notice. */
-interface PendingNotice extends PetGrantAmount {
-  /** A reason-key row written by that transaction: visible once it commits. */
-  probeKey: string;
-}
 
 interface Claim {
   /** False when the reason key was already used (a replay). */
@@ -89,19 +83,19 @@ export function petRewardCopy(
  * dropped (no expiry, no backlog).
  *
  * One PET_REWARD notification (inbox + push) per transaction per user,
- * naming everything that transaction granted, sent only after it commits
- * (the reason-key row becomes visible) and never when nothing was granted.
+ * naming everything that transaction granted. Grants are collected per
+ * transaction object; the transaction's owner calls `flush(tx)` right after
+ * `$transaction` resolves (after-commit effect, like billing's webhook
+ * `AfterCommit`). A transaction that throws is never flushed — its pending
+ * notices are dropped with the tx object — so a rolled-back attempt and
+ * its retry never both notify. Nothing is sent when nothing was granted.
  */
 @Injectable()
 export class PetGrantsService {
   private readonly logger = new Logger(PetGrantsService.name);
-  private readonly pending = new WeakMap<object, Map<string, PendingNotice>>();
-  private readonly inflight = new Set<Promise<void>>();
-  /** Back-off (ms) while waiting for the granting transaction to commit. */
-  commitPollMs = [50, 250, 1000, 5000, 15000];
+  private readonly pending = new WeakMap<object, Map<string, PetGrantAmount>>();
 
   constructor(
-    private readonly prisma: PrismaService,
     private readonly config: GamificationConfigService,
     private readonly wallets: PetWalletService,
     private readonly notifications: NotificationService,
@@ -119,6 +113,28 @@ export class PetGrantsService {
     reasonKey: string,
   ): Promise<PetGrantAmount> {
     return (await this.claim(tx, userId, amount, reasonKey)).granted;
+  }
+
+  /**
+   * After a lesson's first completion (in its transaction): if that made the
+   * course complete, grant the course reward. The wallet is locked BEFORE
+   * the lessons are counted, so of two concurrent completions of a course's
+   * last lessons the second waits for the first to commit and then counts
+   * both (READ COMMITTED: each statement sees what committed before it).
+   */
+  async lessonCompleted(
+    tx: Tx,
+    userId: string,
+    courseId: string,
+  ): Promise<PetGrantAmount> {
+    await this.wallets.lock(tx, userId);
+    const courseLessons = { deletedAt: null, module: { courseId } };
+    const total = await tx.lesson.count({ where: courseLessons });
+    const done = await tx.progress.count({
+      where: { userId, lesson: courseLessons },
+    });
+    if (!isCourseComplete(total, done)) return NONE;
+    return this.courseCompleted(tx, userId, courseId);
   }
 
   /**
@@ -161,6 +177,7 @@ export class PetGrantsService {
   ): Promise<PetGrantAmount> {
     const c = await this.claim(tx, userId, { treats: 1 }, `league:${tier}`);
     if (!c.claimed || !c.wallet) return NONE;
+    // Bookkeeping only — the `league:{tier}` reason key is the guard.
     if (!c.wallet.promotedTiers.includes(tier)) {
       await tx.petWallet.update({
         where: { userId },
@@ -176,9 +193,27 @@ export class PetGrantsService {
     return p ? { invites: p.invites, treats: p.treats } : null;
   }
 
-  /** Resolves once every scheduled notification settled (tests). */
-  async settled(): Promise<void> {
-    while (this.inflight.size) await Promise.all([...this.inflight]);
+  /**
+   * After-commit: send the PET_REWARD notices `tx` collected (one per user),
+   * once. Call it only after `$transaction` resolved. Never throws.
+   */
+  async flush(tx: Tx): Promise<void> {
+    const byUser = this.pending.get(tx);
+    if (!byUser) return;
+    this.pending.delete(tx);
+    for (const [userId, g] of byUser) {
+      if (g.invites <= 0 && g.treats <= 0) continue;
+      try {
+        await this.notifications.notify(userId, ({ locale }) =>
+          petRewardCopy(locale, g),
+        );
+      } catch (err) {
+        // A notification failure never fails the (committed) grant.
+        this.logger.warn(
+          `PET_REWARD to ${userId} failed: ${(err as Error).message}`,
+        );
+      }
+    }
   }
 
   private async claim(
@@ -226,7 +261,7 @@ export class PetGrantsService {
           treats: wallet.treats + granted.treats,
         },
       });
-      this.record(tx, userId, granted, key);
+      this.record(tx, userId, granted);
     }
     return {
       claimed: true,
@@ -239,61 +274,15 @@ export class PetGrantsService {
     };
   }
 
-  /** Add to the transaction's notice for `userId`; schedule it on first use. */
-  private record(
-    tx: Tx,
-    userId: string,
-    g: PetGrantAmount,
-    probeKey: string,
-  ): void {
+  /** Add to the transaction's pending notice for `userId`. */
+  private record(tx: Tx, userId: string, g: PetGrantAmount): void {
     let byUser = this.pending.get(tx);
     if (!byUser) {
       byUser = new Map();
       this.pending.set(tx, byUser);
     }
-    const p = byUser.get(userId);
-    if (p) {
-      p.invites += g.invites;
-      p.treats += g.treats;
-      return;
-    }
-    const notice: PendingNotice = { ...g, probeKey };
-    byUser.set(userId, notice);
-    const run = this.notifyAfterCommit(userId, notice).finally(() =>
-      this.inflight.delete(run),
-    );
-    this.inflight.add(run);
-  }
-
-  /**
-   * Wait until the granting transaction committed (its reason-key row is
-   * visible outside it), then send one PET_REWARD with its final totals. A
-   * rolled-back transaction never shows the row — nothing is sent.
-   */
-  private async notifyAfterCommit(
-    userId: string,
-    notice: PendingNotice,
-  ): Promise<void> {
-    try {
-      for (const ms of this.commitPollMs) {
-        await new Promise((r) => setTimeout(r, ms));
-        const row = await this.prisma.idempotencyRecord.findUnique({
-          where: { key: notice.probeKey },
-          select: { key: true },
-        });
-        if (!row) continue;
-        const g = { invites: notice.invites, treats: notice.treats };
-        await this.notifications.notify(userId, ({ locale }) =>
-          petRewardCopy(locale, g),
-        );
-        return;
-      }
-    } catch (err) {
-      // A notification failure never fails (or follows) the grant.
-      this.logger.warn(
-        `PET_REWARD to ${userId} failed: ${(err as Error).message}`,
-      );
-    }
+    const p = byUser.get(userId) ?? { invites: 0, treats: 0 };
+    byUser.set(userId, add(p, g));
   }
 }
 

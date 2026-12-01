@@ -31,6 +31,7 @@ function fakePetGrants() {
       },
     ),
     grantedIn: (tx: object) => sums.get(tx) ?? null,
+    flush: jest.fn(async (_tx: object) => undefined),
   };
 }
 
@@ -647,6 +648,23 @@ describe('GamificationService pet grants (Pets 2.0)', () => {
       { userId: 'u1', amount: { invites: 1 }, key: 'level5:5' },
       { userId: 'u1', amount: { invites: 1 }, key: 'level5:10' },
     ]);
+  });
+
+  it('flushes the pet notices after its own transaction commits', async () => {
+    const { svc, petGrants } = setup({
+      users: [{ id: 'u1', coins: 0, totalXp: 1000, timezone: 'UTC' }],
+    });
+    let txSeen: object | null = null;
+    petGrants.grant.mockImplementationOnce(async (tx: object) => {
+      txSeen = tx;
+      expect(petGrants.flush).not.toHaveBeenCalled();
+      return { invites: 1, treats: 0 };
+    });
+    await svc.grantReward(
+      lesson({ baseXp: 200, idempotencyKey: 'a', flat: true }),
+    );
+    expect(txSeen).not.toBeNull();
+    expect(petGrants.flush).toHaveBeenCalledWith(txSeen);
   });
 
   it('a replayed reward never grants pets again', async () => {

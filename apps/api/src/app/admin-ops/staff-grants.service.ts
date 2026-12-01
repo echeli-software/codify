@@ -9,6 +9,7 @@ import type { Prisma } from '@prisma/client';
 import type { ApiUser } from '../auth/auth.types.js';
 import { GamificationService } from '../gamification/gamification.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { PetGrantsService } from '../pets/pet-grants.service.js';
 
 /** docs/14 §2: SUPPORT cannot grant more than 1,000 coins (per grant). */
 export const SUPPORT_MAX_COINS_PER_GRANT = 1_000;
@@ -74,6 +75,7 @@ export class StaffGrantsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly gamification: GamificationService,
+    private readonly petGrants: PetGrantsService,
   ) {}
 
   async grant(
@@ -125,7 +127,11 @@ export class StaffGrantsService {
       Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()),
     );
 
-    return this.prisma.$transaction(async (tx) => {
+    // The transaction, for its after-commit pet notices (an XP grant can
+    // cross a 5-level invite).
+    const owner: { tx?: Prisma.TransactionClient } = {};
+    const result = await this.prisma.$transaction(async (tx) => {
+      owner.tx = tx;
       // Serialize this actor's grants so the limit check holds.
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`staff_grant:${actor.userId}`}))`;
       const used = await usedToday(tx, actor.userId, dayStart);
@@ -192,6 +198,8 @@ export class StaffGrantsService {
         },
       };
     });
+    if (owner.tx) await this.petGrants.flush(owner.tx);
+    return result;
   }
 
   /** What `actor` has granted / may still grant today (for the form). */

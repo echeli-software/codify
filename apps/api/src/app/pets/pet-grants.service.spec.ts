@@ -9,16 +9,22 @@ function setup(opts: Parameters<typeof makeFakePetsDb>[0] = {}) {
     db.configService as never,
   );
   const notify = jest.fn(async () => ({ status: 'ok' }));
-  const svc = new PetGrantsService(
-    db.prisma as never,
-    db.configService as never,
-    wallets,
-    { notify } as never,
-  );
-  // Short back-off in tests (the fake commits within a few ticks).
-  svc.commitPollMs = [0, 5, 20, 100];
-  const tx = <T>(fn: (t: never) => Promise<T>) =>
-    db.prisma.$transaction((t) => fn(t as never));
+  const svc = new PetGrantsService(db.configService as never, wallets, {
+    notify,
+  } as never);
+  /**
+   * Like every real transaction owner: run `fn` in a transaction, then —
+   * only once it committed — flush its pet notices. A throw skips the flush.
+   */
+  const tx = async <T>(fn: (t: never) => Promise<T>) => {
+    const owner: { tx?: object } = {};
+    const out = await db.prisma.$transaction((t) => {
+      owner.tx = t;
+      return fn(t as never);
+    });
+    if (owner.tx) await svc.flush(owner.tx as never);
+    return out;
+  };
   return { db, svc, notify, tx };
 }
 
@@ -49,7 +55,6 @@ describe('PetGrantsService.grant', () => {
     );
     expect(partial).toEqual({ invites: 1, treats: 0 });
     expect(db.wallet().invites).toBe(3);
-    await svc.settled();
     expect(notify).toHaveBeenCalledTimes(1);
 
     notify.mockClear();
@@ -58,7 +63,6 @@ describe('PetGrantsService.grant', () => {
     );
     expect(absorbed).toEqual({ invites: 0, treats: 0 });
     expect(db.wallet()).toMatchObject({ invites: 3, treats: 3 });
-    await svc.settled();
     expect(notify).not.toHaveBeenCalled();
   });
 
@@ -69,8 +73,9 @@ describe('PetGrantsService.grant', () => {
       await svc.grant(t, 'u1', { invites: 1 }, 'level5:5');
       await svc.grant(t, 'u1', { treats: 1 }, 'course3:3');
       expect(svc.grantedIn(t, 'u1')).toEqual({ invites: 2, treats: 1 });
+      // Nothing goes out before the commit.
+      expect(notify).not.toHaveBeenCalled();
     });
-    await svc.settled();
     expect(notify).toHaveBeenCalledTimes(1);
     const [userId, content] = notify.mock.calls[0] as unknown as [
       string,
@@ -92,9 +97,84 @@ describe('PetGrantsService.grant', () => {
         throw new Error('later step failed');
       }),
     ).rejects.toThrow('later step failed');
-    await svc.settled();
     expect(notify).not.toHaveBeenCalled();
     expect(db.idempotency.has('pet_grant:u1:streak:7')).toBe(false);
+  });
+
+  it('a rolled-back attempt and its committed retry notify once, with the retry totals', async () => {
+    const { svc, notify, tx } = setup();
+    let attempt = 0;
+    const run = () =>
+      tx(async (t) => {
+        attempt += 1;
+        await svc.grant(t, 'u1', { invites: 1 }, 'streak:7');
+        if (attempt === 1) {
+          await svc.grant(t, 'u1', { treats: 1 }, 'streak:30');
+          throw new Error('serialization failure');
+        }
+      });
+    await expect(run()).rejects.toThrow('serialization failure');
+    await run();
+    expect(notify).toHaveBeenCalledTimes(1);
+    const content = (
+      notify.mock.calls[0] as unknown as [
+        string,
+        (u: { locale: string }) => { title: string },
+      ]
+    )[1];
+    expect(content({ locale: 'en-US' }).title).toBe(
+      'You got an adoption invite 🪺',
+    );
+  });
+
+  it('flush is once per transaction (a second flush sends nothing)', async () => {
+    const { db, svc, notify } = setup();
+    const owner: { tx?: object } = {};
+    await db.prisma.$transaction(async (t) => {
+      owner.tx = t;
+      await svc.grant(t as never, 'u1', { invites: 1 }, 'streak:7');
+    });
+    await svc.flush(owner.tx as never);
+    await svc.flush(owner.tx as never);
+    expect(notify).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('PetGrantsService.lessonCompleted', () => {
+  it('grants the course invite only when the lesson completed the course', async () => {
+    const { db, svc, tx } = setup({ courses: { c1: 2 } });
+    const first = await tx(async (t) => {
+      await db.prisma.progress.create({
+        data: { userId: 'u1', courseId: 'c1' },
+      });
+      return svc.lessonCompleted(t, 'u1', 'c1');
+    });
+    expect(first).toEqual({ invites: 0, treats: 0 });
+    const last = await tx(async (t) => {
+      await (t as typeof db.prisma).progress.create({
+        data: { userId: 'u1', courseId: 'c1' },
+      });
+      return svc.lessonCompleted(t, 'u1', 'c1');
+    });
+    expect(last).toEqual({ invites: 1, treats: 0 });
+    expect(db.wallet().coursesCompleted).toBe(1);
+  });
+
+  it('locks the wallet before counting, so parallel completions of the last two lessons still grant once', async () => {
+    const { db, svc, tx } = setup({ courses: { c1: 2 } });
+    const complete = () =>
+      tx(async (t) => {
+        // Each tx inserts its Progress row (visible to others on commit)…
+        await (t as typeof db.prisma).progress.create({
+          data: { userId: 'u1', courseId: 'c1' },
+        });
+        return svc.lessonCompleted(t, 'u1', 'c1');
+      });
+    const results = await Promise.all([complete(), complete()]);
+    expect(results).toContainEqual({ invites: 1, treats: 0 });
+    expect(db.wallet()).toMatchObject({ invites: 1, coursesCompleted: 1 });
+    // …and counts only after holding the wallet lock.
+    expect(db.events.slice(0, 2)).toEqual(['lock:u1', 'count:u1']);
   });
 });
 
