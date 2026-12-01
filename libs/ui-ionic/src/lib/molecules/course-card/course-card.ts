@@ -54,7 +54,7 @@ export interface CourseCategoryRef {
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [AppCard, AppChip, AppBadge, Icon, TranslatePipe],
   template: `
-    <cdf-app-card padding="normal">
+    <cdf-app-card padding="normal" interactive>
       @if (coverUrl(); as src) {
         <img
           class="cdf-course-card__cover"

@@ -1,3 +1,5 @@
+@use 'pkg:@codify/ui-tokens' as cdf;
+
 :host {
   display: inline-flex;
 
@@ -7,6 +9,7 @@
     padding: var(--cdf-space-1) var(--cdf-space-2);
     font-size: var(--cdf-font-size-sm);
     font-weight: var(--cdf-font-weight-medium);
+    @include cdf.cdf-press;
   }
 }
 

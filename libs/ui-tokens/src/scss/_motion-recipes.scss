@@ -1,0 +1,45 @@
+// Reusable motion recipes. Durations/easings come from the --cdf-motion-*
+// custom properties (see _motion.scss). The global reduced-motion guard in
+// the app stylesheet zeroes these durations; no per-recipe handling needed.
+
+// Press feedback: scale .97 on :active and on the programmatic `.cdf-pressed`.
+@mixin cdf-press() {
+  transition: transform var(--cdf-motion-duration-fast) var(--cdf-motion-easing-standard);
+
+  &:active,
+  &.cdf-pressed {
+    transform: scale(0.97);
+  }
+}
+
+// Hover lift (pointer devices only): -2px and one elevation step up.
+@mixin cdf-hover-lift() {
+  transition:
+    transform var(--cdf-motion-duration-fast) var(--cdf-motion-easing-standard),
+    box-shadow var(--cdf-motion-duration-fast) var(--cdf-motion-easing-standard);
+
+  @media (hover: hover) {
+    &:hover {
+      transform: translateY(-2px);
+      box-shadow: var(--cdf-shadow-3);
+    }
+  }
+}
+
+// Staggered fade-up (200ms, 8px). Set `--cdf-i` (0..7) per item; the 40ms
+// step is capped at 8 items.
+@mixin cdf-fade-up($i-var: --cdf-i) {
+  @keyframes cdf-fade-up {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  animation: cdf-fade-up var(--cdf-motion-duration-base) var(--cdf-motion-easing-decelerate) both;
+  animation-delay: calc(min(var(#{$i-var}, 0), 7) * 40ms);
+}

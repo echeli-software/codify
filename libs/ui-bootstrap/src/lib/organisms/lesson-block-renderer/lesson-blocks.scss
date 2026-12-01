@@ -2,6 +2,8 @@
 // (headings, lists, code, callouts, tables, kbd, mark) is shared with the
 // editor through the global `lesson-prose.scss`.
 
+@use 'pkg:@codify/ui-tokens' as cdf;
+
 // ─── Quiz ──────────────────────────────────────────────────────────────────
 .cdf-quiz {
   margin: 0;
@@ -43,6 +45,7 @@
   &__option {
     border: 1px solid var(--cdf-color-border);
     border-radius: var(--cdf-radius-sm);
+    @include cdf.cdf-press;
 
     label {
       display: flex;

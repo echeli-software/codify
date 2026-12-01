@@ -55,6 +55,35 @@ body {
   box-sizing: border-box;
 }
 
+// Reduced motion (OS preference or the in-app toggle, mirrored as
+// `html.cdf-reduced-motion` by MotionAndSoundService): all durations drop to 0,
+// except opacity-only fades (`.cdf-fade-only`, <=120ms).
+@mixin cdf-reduced-motion-guard {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0s !important;
+    animation-delay: 0s !important;
+    transition-duration: 0s !important;
+    transition-delay: 0s !important;
+    scroll-behavior: auto !important;
+  }
+
+  .cdf-fade-only,
+  .cdf-fade-only::before,
+  .cdf-fade-only::after {
+    transition: opacity 120ms linear !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  @include cdf-reduced-motion-guard;
+}
+
+html.cdf-reduced-motion {
+  @include cdf-reduced-motion-guard;
+}
+
 // Visible keyboard focus for plain links inside app pages.
 a:focus-visible {
   outline: 2px solid var(--cdf-color-primary);

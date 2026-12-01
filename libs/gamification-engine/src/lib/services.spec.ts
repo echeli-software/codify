@@ -94,6 +94,17 @@ describe('SoundService', () => {
     expect(TestBed.inject(MotionAndSoundService).soundPref()).toBe('on');
   });
 
+  it('mirrors reducedMotion onto <html> as cdf-reduced-motion', () => {
+    const motion = TestBed.inject(MotionAndSoundService);
+    const root = document.documentElement;
+    motion.setMotionPref('off');
+    TestBed.flushEffects();
+    expect(root.classList.contains('cdf-reduced-motion')).toBe(true);
+    motion.setMotionPref('on');
+    TestBed.flushEffects();
+    expect(root.classList.contains('cdf-reduced-motion')).toBe(false);
+  });
+
   it('cue lengths match docs/10 §4', () => {
     expect(cueDuration('reward')).toBeCloseTo(0.4, 1);
     expect(cueDuration('levelUp')).toBeCloseTo(1.2, 1);

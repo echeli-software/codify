@@ -1,3 +1,5 @@
+@use 'pkg:@codify/ui-tokens' as cdf;
+
 :host {
   display: block;
 
@@ -19,3 +21,9 @@
 :host([data-padding='compact']) ion-card-content { padding: var(--cdf-space-3); }
 :host([data-padding='normal']) ion-card-content { padding: var(--cdf-space-4); }
 :host([data-padding='spacious']) ion-card-content { padding: var(--cdf-space-6); }
+
+// Opt-in for clickable cards (e.g. course-card).
+:host([interactive]) ion-card {
+  @include cdf.cdf-press;
+  @include cdf.cdf-hover-lift;
+}

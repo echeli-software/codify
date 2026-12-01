@@ -1,9 +1,12 @@
+@use 'pkg:@codify/ui-tokens' as cdf;
+
 :host {
   display: block;
 
   ion-item {
     --background: var(--cdf-color-surface);
     --color: var(--cdf-color-text);
+    @include cdf.cdf-press;
   }
 
   cdf-icon[slot='start'] {

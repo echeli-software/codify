@@ -1,4 +1,4 @@
-import { Injectable, signal, computed, type Signal } from '@angular/core';
+import { Injectable, signal, computed, effect, type Signal } from '@angular/core';
 
 const MOTION_KEY = 'codify.motion';
 const SOUND_KEY = 'codify.sound';
@@ -43,6 +43,12 @@ export class MotionAndSoundService {
 
   constructor() {
     this.bindOsMediaQuery();
+    // Mirror onto <html> so global CSS can zero durations (OS or user pref).
+    effect(() => {
+      const reduced = this.reducedMotion();
+      if (typeof document === 'undefined') return;
+      document.documentElement.classList.toggle('cdf-reduced-motion', reduced);
+    });
   }
 
   setMotionPref(pref: Pref): void {

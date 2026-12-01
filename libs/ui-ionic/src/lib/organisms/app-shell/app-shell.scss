@@ -1,3 +1,5 @@
+@use 'pkg:@codify/ui-tokens' as cdf;
+
 :host {
   display: block;
   width: 100%;
@@ -130,4 +132,8 @@
   padding: 1px 5px;
   border-radius: var(--cdf-radius-pill);
   line-height: 1.2;
+}
+
+.cdf-shell__tab-bar ion-tab-button {
+  @include cdf.cdf-press;
 }
