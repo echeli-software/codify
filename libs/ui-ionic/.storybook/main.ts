@@ -2,6 +2,10 @@ import type { StorybookConfig } from '@storybook/angular';
 
 const config: StorybookConfig = {
   stories: ['../src/**/*.stories.@(ts|tsx)'],
+  // Recorded SFX for the Demo/SoundBoard story.
+  staticDirs: [
+    { from: '../../../apps/student/public/assets/sfx', to: '/assets/sfx' },
+  ],
   addons: ['@storybook/addon-a11y'],
   framework: {
     name: '@storybook/angular',

@@ -227,6 +227,10 @@ These are the rules that prevent double-counting and weird divergence:
 - The unique constraint prevents cross-device double-counts (Device A and Device B both completed offline → whichever flushes first wins; the other gets `409` and removes from queue).
 - The non-winning device's UI reconciles to the canonical state and may show a brief "Already completed elsewhere" toast.
 
+### Instant quiz checks (online and offline)
+
+`GET /lessons/:id` returns `quizAnswerHashes { algorithm: 'sha256', salt, hashes }` to students for quiz lessons (a fresh random salt per request; same construction as the offline bundle below). The player checks each answer locally against it for instant feedback; offline it uses the hashes in the downloaded bundle. The plain key (`correctOptionIds`, explanation) is still stripped until a passed attempt, and the server re-grades the submission. Without hashes the client falls back to the Submit-only gate.
+
 ### Quiz / scenario re-attempts
 
 - We score every attempt locally and queue the **best** score the user achieved offline since last sync (not every keystroke). One row per `(userId, lessonId, sinceSyncWindow)` in queue; latest write replaces.

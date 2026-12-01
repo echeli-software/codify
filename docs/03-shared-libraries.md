@@ -409,6 +409,10 @@ As built: not strictly admin-only. `LessonBlockRenderer` (with its code block an
 | `CoursePreviewModal` | shows free-lesson list + plans-included                                        |
 | `PaywallSheet`       | for content gated by plan; lists plans-that-include and CTA                    |
 
+### Spot illustrations
+
+`<cdf-spot-illustration [scene]>` renders pet-based scenes (`empty`, `search`, `notFound`, `error`, `offline`, `allDone`, `locked`, `welcome1` to `welcome3`) using `avatar-art` pets with `DEFAULT_SCENE_PET` as fallback. Used by the empty / error / offline states, onboarding and `LessonCompletionCard`.
+
 ### Truly shared visuals (single source)
 
 These ship as framework-agnostic Angular standalone components and are re-exported by both `ui-bootstrap` and `ui-ionic` so they look identical:

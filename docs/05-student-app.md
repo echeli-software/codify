@@ -132,6 +132,20 @@ saved at onboarding (localStorage) and sends that up once.
   remembered per device; sound effects on/off via `SoundService`). Leaving
   with answered-but-unsubmitted quiz questions asks first (route
   `canDeactivate` + `beforeunload`).
+- _As built (quiz lessons):_ each question has a **Check** button. The
+  answer is compared on the device against the lesson's salted hashes
+  (`quizAnswerHashes`, see docs/16) and the question locks with feedback:
+  correct (cue + light haptic) or wrong (shake + cue + medium haptic).
+  Wrong feedback never reveals the right option or the explanation; those
+  arrive only after a passed submit. Locked answers persist per lesson in
+  local storage (`codify.quizChecks.<lessonId>`), so a reload does not
+  allow re-checking; they clear on a passed submit or on Retry. A progress
+  bar (`cdf-lesson-progress`) tracks checked questions, a combo chip with a
+  12-particle burst appears from 3 correct in a row, and **Finish** submits
+  the locked answers (the server still re-grades). With no hashes (older
+  API) the page falls back to the plain Submit gate. Completing a lesson
+  shows `LessonCompletionCard`: score ring plus the `allDone` pet scene.
+  Non-quiz lessons use "Mark complete" with the `success` cue.
 - _Exercise editor:_ Monaco (lazy chunk, JS / TS / Python / HTML / CSS
   grammars) on devices with a fine pointer; on touch-only devices the native
   textarea stays — Monaco lists mobile browsers as unsupported and its

@@ -305,6 +305,16 @@ QUEUE
   with combined visuals and a single SFX/haptic cluster
 ```
 
+### Answer feedback in the timeline
+
+Quiz answer checks run before (and independently of) reward orchestration:
+`correct` / `wrong` fire the moment a question is checked, and a streak of
+3 or more correct answers adds the `combo` cue and a confetti chip. These
+are local feedback only and grant nothing; XP and coins still come solely
+from the server response to Finish (`quizPass`), which then plays through
+the timeline above. The wrong-answer feedback never shows the correct
+option.
+
 ### Reduced-motion / reduced-sound
 
 - `prefers-reduced-motion` → skip all GSAP timelines; counters increment by simple ease in 200ms; no overlays (replace with a simple toast).

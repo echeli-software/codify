@@ -240,6 +240,20 @@ notificationId, data: { …data, url, onActionClick: { default: { operation: 'na
 
 ### Sound design (short, opt-out)
 
+_As built:_ 14 cues (`tap`, `toggle`, `correct`, `wrong`, `combo`, `coin`,
+`xp`, `reward`, `levelUp`, `badge`, `streak`, `chest`, `sheetOpen`,
+`success`) from Kenney CC0 packs, processed by
+`tools/scripts/build-sfx.mjs` (mapping in `sfx-map.json`) into mono 96 kbps
+mp3s in `apps/student/public/assets/sfx/` (sources in its `LICENSES.md`).
+`SoundService` loads them from the `SFX_BASE_URL` token, preloads on the
+first pointerdown, applies master volume 0.6, throttles the same cue to
+60 ms and falls back to a synth cue if a sample fails. Rules: never on
+navigation, scroll, typing or generic buttons; `tap` only on commit actions
+(Check, Finish, Adopt, Buy); wired to bottom sheets (`sheetOpen`), shop Buy
+(`tap` + `coin`), toggles (`toggle`), non-quiz complete (`success`) and the
+lesson (`correct` / `wrong` / `combo`). The Storybook "Demo/SoundBoard"
+story plays every cue.
+
 - Rewards: rising arpeggio (~0.4s).
 - Level up: short fanfare (~1.2s).
 - Badge: distinct chime (~0.6s).
@@ -254,6 +268,10 @@ notificationId, data: { …data, url, onActionClick: { default: { operation: 'na
 - Medium: completions.
 - Heavy: level-up, badge, league.
 - Pattern (chest): rapid light-light-medium for tension.
+- _As built:_ haptics have their own preference, `codify.haptics` (on / off,
+  default on; `MotionAndSoundService.hapticsEnabled` / `setHapticsPref`),
+  separate from sound. Toggles live in Profile and the lesson settings sheet.
+  Answer checks use light (correct) and medium (wrong).
 
 ## 5. Cohort & social
 
