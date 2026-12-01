@@ -41,6 +41,7 @@ export interface FakeNest {
   rerollUsed: boolean;
   status: 'OPEN' | 'RESOLVED';
   seed: string;
+  rerollSeed: string | null;
   dropTableVersion: number;
   chosenKey: string | null;
   createdAt: Date;
@@ -215,6 +216,7 @@ export function makeFakePetsDb(
           const row = {
             id: id(),
             rerollUsed: false,
+            rerollSeed: null,
             status: 'OPEN',
             chosenKey: null,
             createdAt: new Date(),

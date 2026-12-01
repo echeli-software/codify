@@ -1594,7 +1594,10 @@ model PetNest {
   candidates       String[]
   rerollUsed       Boolean       @default(false)
   status           PetNestStatus @default(OPEN)
+  /// Seed of the original roll (kept for audit).
   seed             String
+  /// Fresh seed of the one reroll, null until rerolled.
+  rerollSeed       String?
   dropTableVersion Int
   chosenKey        String?
   createdAt        DateTime      @default(now())

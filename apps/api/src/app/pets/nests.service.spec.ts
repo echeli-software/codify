@@ -191,6 +191,52 @@ describe('NestsService', () => {
     expect(view.candidates.map((c) => c.key).sort()).toEqual([...keep].sort());
   });
 
+  it('a LEGENDARY overridden to NEST is never offered by an invite nest (fallback or pity)', async () => {
+    const legends = PET_CATALOG.filter((e) => e.rarity === 'LEGENDARY').map(
+      (e) => e.key,
+    );
+    const promote = (db: Db) => {
+      for (const k of legends)
+        (
+          db.catalog.get(k) as { availabilityOverride: string | null }
+        ).availabilityOverride = 'NEST';
+    };
+    // Fallback: every NEST entry owned except one COMMON — tiers above fall through.
+    const lastCommon = NEST_KEYS.find(
+      (k) => rarityOf(k) === 'COMMON',
+    ) as string;
+    const a = setup({ wallets: [{ userId: 'u1', invites: 1 }] });
+    promote(a.db);
+    own(
+      a.db,
+      NEST_KEYS.filter((k) => k !== lastCommon),
+    );
+    expect((await a.svc.open('u1', {})).candidates.map((c) => c.key)).toEqual([
+      lastCommon,
+    ]);
+
+    // Pity-forced with every RARE owned: the RARE+ slot cannot reach LEGENDARY.
+    for (let i = 0; i < 10; i++) {
+      const b = setup({
+        wallets: [{ userId: 'u1', invites: 1, nestsSinceRarePlus: 8 }],
+      });
+      promote(b.db);
+      own(
+        b.db,
+        NEST_KEYS.filter((k) => rarityOf(k) === 'RARE'),
+      );
+      const v = await b.svc.open('u1', {});
+      for (const c of v.candidates) expect(c.rarity).not.toBe('LEGENDARY');
+    }
+
+    // Nothing but promoted legendaries left → collection complete, invite kept.
+    const c = setup({ wallets: [{ userId: 'u1', invites: 1 }] });
+    promote(c.db);
+    own(c.db, NEST_KEYS);
+    await expectError(c.svc.open('u1', {}), 409, 'pets.collection_complete');
+    expect(c.db.wallet().invites).toBe(1);
+  });
+
   it('pity forces a RARE+ candidate at threshold', async () => {
     const below = setup({
       wallets: [{ userId: 'u1', invites: 1, nestsSinceRarePlus: 7 }],
@@ -236,9 +282,13 @@ describe('NestsService', () => {
     const before = first.candidates.map((c) => c.key);
     for (const c of second.candidates) expect(before).not.toContain(c.key);
     expect(db.nests[0].candidates).toEqual(second.candidates.map((c) => c.key));
+    expect(db.nests[0].rerollSeed).toMatch(/^[0-9a-f]{32}$/);
+    expect(db.nests[0].rerollSeed).not.toBe(db.nests[0].seed);
+    const originalSeed = db.nests[0].seed;
     expect(db.wallet().invites).toBe(0);
 
     await expectError(svc.reroll('u1'), 409, 'pets.reroll_used');
+    expect(db.nests[0].seed).toBe(originalSeed);
   });
 
   it('reroll keeps current candidates eligible when excluding them leaves fewer', async () => {

@@ -135,7 +135,7 @@ export class NestsService {
           message: 'This nest was already rerolled',
         });
       const kind = nest.kind as NestKind;
-      const seed = `${nest.seed}:reroll`;
+      const seed = randomBytes(16).toString('hex');
       const { pool, owned, odds, force } = await this.rollInput(
         tx,
         userId,
@@ -155,7 +155,7 @@ export class NestsService {
       if (candidates.length < nest.candidates.length) candidates = roll(owned);
       const updated = await tx.petNest.update({
         where: { id: nest.id },
-        data: { candidates, rerollUsed: true },
+        data: { candidates, rerollUsed: true, rerollSeed: seed },
       });
       return this.view(updated, wallet);
     });
@@ -298,7 +298,7 @@ export class NestsService {
    * The roll pool by effective availability (`availabilityOverride ??
    * availability`) — rollNest falls through to higher tiers, so the pool
    * itself must exclude what a nest may never offer:
-   *   invite  → NEST
+   *   invite  → NEST, never LEGENDARY (even if overridden to NEST)
    *   treat   → NEST + TREAT_ONLY
    *   starter → NEST, COMMON/UNCOMMON only (no pity)
    * EVENT and RETIRED never.
@@ -331,14 +331,17 @@ export class NestsService {
     ]);
     const allowed = (a: string) =>
       a === 'NEST' || (kind === 'treat' && a === 'TREAT_ONLY');
+    // Rarity guard independent of availability: an admin may override a
+    // LEGENDARY to NEST, and rollNest's tier fallback / pity would reach it.
+    const rarityAllowed = (r: string) =>
+      kind === 'treat'
+        ? true
+        : kind === 'invite'
+          ? r !== 'LEGENDARY'
+          : r === 'COMMON' || r === 'UNCOMMON';
     const pool = rows
       .filter((r) => allowed(effectiveAvailability(r)))
-      .filter(
-        (r) =>
-          kind !== 'starter' ||
-          r.rarity === 'COMMON' ||
-          r.rarity === 'UNCOMMON',
-      )
+      .filter((r) => rarityAllowed(r.rarity))
       .filter((r) => petEntry(r.key)) // renderable only
       .map((r) => ({ key: r.key, rarity: r.rarity as PetRarity }));
     return {
