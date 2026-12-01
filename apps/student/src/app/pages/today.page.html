@@ -184,7 +184,7 @@
       } @else if (recommendations().length === 0) {
       <p class="muted">{{ 'student.today.noRecommendations' | translate }}</p>
       } @else {
-      <ul class="rec-grid" data-testid="recommendations">
+      <ul class="rec-grid" data-testid="recommendations" cdfStagger>
         @for (c of recommendations(); track c.id) {
         <li>
           <a class="rec-grid__link" [routerLink]="['/courses', c.slug]">

@@ -12,3 +12,14 @@
 :host([data-shape='text']) ion-skeleton-text { border-radius: var(--cdf-radius-sm); }
 :host([data-shape='circle']) ion-skeleton-text { border-radius: var(--cdf-radius-circle); }
 :host([data-shape='pill']) ion-skeleton-text { border-radius: var(--cdf-radius-pill); }
+
+// Crossfade out (160ms, opacity only) when content replaces the skeleton.
+@keyframes cdf-skeleton-leave {
+  to {
+    opacity: 0;
+  }
+}
+
+.cdf-skeleton-leave {
+  animation: cdf-skeleton-leave 160ms linear forwards;
+}

@@ -100,6 +100,12 @@ ion-tabs ion-router-outlet > .ion-page:not(.ion-page-hidden) {
   animation: cdf-tab-fade 120ms linear !important;
 }
 
+// Staggered list entry: `cdfStagger` (ui-ionic) sets --cdf-i on each child and
+// adds `.cdf-stagger` to the host. Global so it reaches projected children.
+.cdf-stagger > * {
+  @include cdf.cdf-fade-up;
+}
+
 // Visible keyboard focus for plain links inside app pages.
 a:focus-visible {
   outline: 2px solid var(--cdf-color-primary);

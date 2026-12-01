@@ -40,6 +40,7 @@ import {
   EmptyState,
   ErrorState,
   SearchBar,
+  Stagger,
 } from '@codify/ui-ionic';
 import { errorMessageKey } from '../platform/app-toast.service.js';
 import { StaleGuard } from './shared/stale-guard.js';
@@ -142,6 +143,7 @@ export function plansForCourse(
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    Stagger,
     RouterLink,
     IonHeader,
     IonToolbar,
@@ -329,7 +331,7 @@ export function plansForCourse(
                 'student.catalog.count' | translate: { count: cards().length }
               }}
             </p>
-            <ul class="catalog__grid" data-testid="catalog-grid">
+            <ul class="catalog__grid" data-testid="catalog-grid" cdfStagger>
               @for (c of cards(); track c.id) {
                 <li>
                   <a

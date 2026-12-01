@@ -202,3 +202,6 @@ export {
   type RubricRow,
   type RubricState,
 } from './lib/organisms/ai-prompt-playground/ai-prompt-playground.js';
+
+// ─── Motion helpers ──────────────────────────────────────────────────────
+export { Stagger } from './lib/internal/stagger.directive.js';

@@ -26,6 +26,7 @@ import {
   AppSkeleton,
   EmptyState,
   ErrorState,
+  Stagger,
 } from '@codify/ui-ionic';
 import { errorMessageKey } from '../platform/app-toast.service.js';
 import { AuthService } from '@codify/auth';
@@ -43,6 +44,7 @@ export function enrollmentProgress(e: Pick<MyEnrollment, 'progress'>): number {
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    Stagger,
     RouterLink,
     IonHeader,
     IonToolbar,
@@ -100,7 +102,7 @@ export function enrollmentProgress(e: Pick<MyEnrollment, 'progress'>): number {
             }}</cdf-app-button>
           </cdf-empty-state>
         } @else {
-          <ul class="mc__list" data-testid="my-courses-list">
+          <ul class="mc__list" data-testid="my-courses-list" cdfStagger>
             @for (e of items(); track e.id) {
               <li [attr.data-course-id]="e.courseId">
                 <cdf-app-card padding="normal">

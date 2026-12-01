@@ -1,3 +1,5 @@
+@use 'pkg:@codify/ui-tokens' as cdf;
+
 :host {
   display: inline-flex;
 
@@ -18,6 +20,7 @@
   font-size: var(--cdf-font-size-sm);
   border: 1px solid var(--border);
   font-variant-numeric: tabular-nums;
+  @include cdf.cdf-pop;
 
   cdf-icon {
     color: var(--flame-color);

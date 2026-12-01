@@ -5,6 +5,7 @@ import {
   input,
 } from '@angular/core';
 import { TranslatePipe } from '@codify/i18n';
+import { popOnChange } from '../../internal/pop-on-change.js';
 import { tierForLevel, type LevelTier } from '@codify/ui-core';
 
 const TIER_CLASS: Record<LevelTier, string> = {
@@ -37,6 +38,8 @@ const TIER_CLASS: Record<LevelTier, string> = {
   template: `
     <span
       class="cdf-level-badge"
+      [class.cdf-pop]="pop()"
+      (animationend)="pop.set(false)"
       role="img"
       [attr.aria-label]="
         'ui.level.aria'
@@ -57,6 +60,8 @@ export class LevelBadge {
   readonly size = input<'sm' | 'md' | 'lg' | 'xl'>('md');
   /** Override the auto-derived tier (rare; usually leave unset). */
   readonly tier = input<LevelTier | null>(null);
+
+  protected readonly pop = popOnChange(this.level);
 
   protected readonly resolvedTier = computed<LevelTier>(
     () => this.tier() ?? tierForLevel(this.level()),

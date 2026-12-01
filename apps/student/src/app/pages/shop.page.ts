@@ -23,6 +23,7 @@ import {
   Icon,
   ShopGrid,
   type ShopItem as UiShopItem,
+  Stagger,
 } from '@codify/ui-ionic';
 import {
   BillingClient,
@@ -86,6 +87,7 @@ const REASON_KEYS: Record<string, string> = {
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    Stagger,
     RouterLink,
     IonHeader,
     IonToolbar,
@@ -234,6 +236,7 @@ const REASON_KEYS: Record<string, string> = {
               [description]="'student.shop.emptyBody' | translate"
             />
           } @else {
+            <div cdfStagger>
             @if (limited().length > 0) {
               <section
                 class="sh__limited"
@@ -276,6 +279,7 @@ const REASON_KEYS: Record<string, string> = {
                 />
               </section>
             }
+            </div>
           }
         </cdf-offline-gate>
       </div>

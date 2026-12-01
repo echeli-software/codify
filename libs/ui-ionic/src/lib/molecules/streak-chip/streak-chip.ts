@@ -5,6 +5,7 @@ import {
   input,
 } from '@angular/core';
 import { TranslatePipe } from '@codify/i18n';
+import { popOnChange } from '../../internal/pop-on-change.js';
 import { Icon } from '../../atoms/icon/icon.js';
 
 /**
@@ -26,6 +27,8 @@ import { Icon } from '../../atoms/icon/icon.js';
   template: `
     <span
       class="cdf-streak"
+      [class.cdf-pop]="pop()"
+      (animationend)="pop.set(false)"
       role="img"
       [attr.aria-label]="
         ((freezes() ?? 0) > 0 ? 'ui.streak.ariaWithFreezes' : 'ui.streak.aria')
@@ -54,6 +57,8 @@ export class StreakChip {
   /** Optional banked-freezes counter from docs/07 §6. */
   readonly freezes = input<number | null>(null);
   readonly showLabel = input(true);
+
+  protected readonly pop = popOnChange(this.days);
 
   protected readonly tierClass = computed(() => {
     const d = this.days();

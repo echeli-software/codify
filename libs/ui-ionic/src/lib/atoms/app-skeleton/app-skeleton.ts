@@ -19,7 +19,11 @@ export type AppSkeletonShape = 'rect' | 'text' | 'circle' | 'pill';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [IonSkeletonText],
   host: { '[attr.data-shape]': 'shape()' },
-  template: `<ion-skeleton-text [animated]="true" [style]="styleMap()" />`,
+  template: `<ion-skeleton-text
+      [animated]="true"
+      [style]="styleMap()"
+      animate.leave="cdf-skeleton-leave"
+    />`,
   styleUrl: './app-skeleton.scss',
 })
 export class AppSkeleton {

@@ -32,6 +32,7 @@ import {
   LeaderboardTable,
   XpBadge,
   type LeaderboardRow,
+  Stagger,
 } from '@codify/ui-ionic';
 import {
   LeaguesClient,
@@ -84,6 +85,7 @@ export function hasAvatar(a: AvatarResponse | null | undefined): boolean {
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    Stagger,
     RouterLink,
     NgTemplateOutlet,
     IonHeader,
@@ -131,6 +133,7 @@ export function hasAvatar(a: AvatarResponse | null | undefined): boolean {
               (retry)="load()"
             />
           } @else if (league(); as lg) {
+            <div cdfStagger>
             <cdf-app-card
               padding="normal"
               class="lg__card"
@@ -238,6 +241,7 @@ export function hasAvatar(a: AvatarResponse | null | undefined): boolean {
                 }
               </ng-template>
             </cdf-leaderboard-table>
+            </div>
           } @else {
             <cdf-empty-state
               icon="podium"

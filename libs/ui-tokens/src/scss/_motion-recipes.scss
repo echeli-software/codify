@@ -43,3 +43,20 @@
   animation: cdf-fade-up var(--cdf-motion-duration-base) var(--cdf-motion-easing-decelerate) both;
   animation-delay: calc(min(var(#{$i-var}, 0), 7) * 40ms);
 }
+
+// Value pop (200ms scale 1 -> 1.15 -> 1, bounce). Toggle `.cdf-pop` on change.
+@mixin cdf-pop() {
+  @keyframes cdf-pop {
+    0%,
+    100% {
+      transform: scale(1);
+    }
+    50% {
+      transform: scale(1.15);
+    }
+  }
+
+  &.cdf-pop {
+    animation: cdf-pop var(--cdf-motion-duration-base) var(--cdf-motion-easing-bounce);
+  }
+}

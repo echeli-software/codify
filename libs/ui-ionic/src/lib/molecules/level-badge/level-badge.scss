@@ -1,3 +1,5 @@
+@use 'pkg:@codify/ui-tokens' as cdf;
+
 :host {
   display: inline-flex;
 
@@ -19,6 +21,7 @@
   border: 2px solid var(--ring-color);
   position: relative;
   box-shadow: 0 0 0 2px var(--cdf-color-bg);
+  @include cdf.cdf-pop;
 
   &__num {
     line-height: 1;

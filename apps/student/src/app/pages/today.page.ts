@@ -35,6 +35,7 @@ import {
   StreakChip,
   XpBar,
   type OnboardingSlide,
+  Stagger,
 } from '@codify/ui-ionic';
 import { ContentTranslatePipe, I18nService, TranslatePipe } from '@codify/i18n';
 import { AuthService } from '@codify/auth';
@@ -220,6 +221,7 @@ export function needsOnboarding(opts: {
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    Stagger,
     PromoBanner,
     RouterLink,
     IonHeader,
