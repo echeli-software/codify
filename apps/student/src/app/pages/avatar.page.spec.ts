@@ -155,11 +155,12 @@ describe('AvatarPage dressing room', () => {
     expect(hint(el, 'eyes')).toBeNull();
     // Above its grid.
     const hair = el.querySelector('[data-testid="look-hidden-hair"]');
-    expect(
-      hair?.compareDocumentPosition(
-        el.querySelector('cdf-avatar-option-grid[data-field="hair"]')!,
-      ),
-    ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    const grid = el.querySelector(
+      'cdf-avatar-option-grid[data-field="hair"]',
+    ) as Element;
+    expect(hair?.compareDocumentPosition(grid)).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    );
     await TestBed.inject(I18nService).setLocale('pt-BR');
     fixture.detectChanges();
     expect(hint(el, 'hair')).toBe('Desequipe o item de cabelo para ver');
