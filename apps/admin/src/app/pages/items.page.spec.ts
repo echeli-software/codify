@@ -74,7 +74,7 @@ describe('items page part sprites', () => {
 });
 
 describe('ItemsPage wiring', () => {
-  async function setup() {
+  async function setup(rows: unknown[] = []) {
     const createItem = jest.fn();
     await TestBed.configureTestingModule({
       imports: [ItemsPage],
@@ -84,7 +84,7 @@ describe('ItemsPage wiring', () => {
         {
           provide: AdminCatalogClient,
           useValue: {
-            listShopItems: jest.fn(async () => []),
+            listShopItems: jest.fn(async () => rows),
             listShopCategories: jest.fn(async () => [
               { slug: 'hats', name: 'Hats' },
             ]),
@@ -115,6 +115,34 @@ describe('ItemsPage wiring', () => {
     Array.from(el.querySelectorAll('#item-part option'))
       .map((o) => (o as HTMLOptionElement).value)
       .filter(Boolean);
+
+  it('list rows show part: art as a cdf-item-sprite thumbnail with the key caption', async () => {
+    const { fixture } = await setup([
+      {
+        id: 'w1',
+        slug: 'wizard-hat',
+        name: 'Wizard hat',
+        slot: 'HAT',
+        rarity: 'EPIC',
+        categorySlug: 'hats',
+        spriteAssetId: 'part:hat.wizard',
+        costCoins: 450,
+        requiredLevel: 8,
+        isPremiumOnly: false,
+        isActive: true,
+        isLimitedDrop: false,
+        dropStartsAt: null,
+        dropEndsAt: null,
+      },
+    ]);
+    const cell = (fixture.nativeElement as HTMLElement).querySelector(
+      'tr[data-item-id="w1"] .sprite-cell',
+    ) as HTMLElement;
+    const sprite = cell.querySelector('cdf-item-sprite');
+    expect(sprite).not.toBeNull();
+    expect(sprite?.querySelector('svg')).not.toBeNull();
+    expect(cell.querySelector('code')?.textContent?.trim()).toBe('hat.wizard');
+  });
 
   it('slot change re-lists part keys; incompatible sprite blocks save', async () => {
     const { fixture, page, createItem } = await setup();

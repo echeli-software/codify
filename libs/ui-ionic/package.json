@@ -22,6 +22,12 @@
       "import": "./src/lib/molecules/avatar-renderer/avatar-renderer.ts",
       "default": "./src/lib/molecules/avatar-renderer/avatar-renderer.ts"
     },
+    "./item-sprite": {
+      "@codify/source": "./src/lib/atoms/item-sprite/item-sprite.ts",
+      "types": "./src/lib/atoms/item-sprite/item-sprite.ts",
+      "import": "./src/lib/atoms/item-sprite/item-sprite.ts",
+      "default": "./src/lib/atoms/item-sprite/item-sprite.ts"
+    },
     "./avatar-reactions": {
       "@codify/source": "./src/lib/molecules/avatar-renderer/avatar-reaction.service.ts",
       "types": "./src/lib/molecules/avatar-renderer/avatar-reaction.service.ts",

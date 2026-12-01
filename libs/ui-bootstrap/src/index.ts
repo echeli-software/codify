@@ -228,6 +228,8 @@ export {
   type AvatarSprite,
   type AvatarConfigLike,
 } from '@codify/ui-ionic/avatar-renderer';
+// Item thumbnails (part: art, emoji, colour, uploads) as in the student app.
+export { ItemSprite } from '@codify/ui-ionic/item-sprite';
 // Authoring (round 3): code-block languages for pickers, lazy highlighted code.
 export {
   CODE_LANGUAGES,

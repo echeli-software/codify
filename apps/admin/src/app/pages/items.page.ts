@@ -23,6 +23,7 @@ import {
   Icon,
   IconButton,
   Input,
+  ItemSprite,
   ItemSpritePreview,
   type PreviewItem,
   RadioGroup,
@@ -212,6 +213,7 @@ export function spriteRefOf(
     Icon,
     IconButton,
     Input,
+    ItemSprite,
     ItemSpritePreview,
     LoadError,
     DropWizard,
@@ -349,7 +351,11 @@ export function spriteRefOf(
                           }}</span>
                         }
                         @case ('part') {
-                          <code class="small">{{
+                          <cdf-item-sprite
+                            [token]="it.spriteAssetId"
+                            [size]="32"
+                          />
+                          <code class="small sprite-key">{{
                             it.spriteAssetId.slice(5)
                           }}</code>
                         }
@@ -724,7 +730,13 @@ export function spriteRefOf(
       }
       .sprite-cell {
         font-size: 24px;
-        width: 48px;
+        width: 72px;
+      }
+      .sprite-key {
+        display: block;
+        font-size: 10px;
+        line-height: 1.2;
+        word-break: break-all;
       }
       .swatch {
         display: inline-block;
