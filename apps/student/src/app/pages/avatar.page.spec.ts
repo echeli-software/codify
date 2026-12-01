@@ -23,9 +23,9 @@ const avatar = (over: Partial<AvatarResponse> = {}): AvatarResponse => ({
   ...over,
 });
 
-async function mount(online = true) {
+async function mount(online = true, current: AvatarResponse = avatar()) {
   const items = {
-    avatar: jest.fn().mockResolvedValue(avatar()),
+    avatar: jest.fn().mockResolvedValue(current),
     inventory: jest.fn().mockResolvedValue([]),
     saveConfig: jest
       .fn()
@@ -118,6 +118,52 @@ describe('AvatarPage dressing room', () => {
     fixture.detectChanges();
     expect(label('hair', 'short03')).toBe('Cabelo 3');
     expect(label('glasses', 'none')).toBe('Nenhum');
+  });
+
+  it('hints that a shop HAIR / GLASSES item hides the base option', async () => {
+    const hint = (el: HTMLElement, field: string) =>
+      el
+        .querySelector(`[data-testid="look-hidden-${field}"]`)
+        ?.textContent?.trim() ?? null;
+    const plain = await mount();
+    expect(hint(plain.el, 'hair')).toBeNull();
+    expect(hint(plain.el, 'glasses')).toBeNull();
+
+    TestBed.resetTestingModule();
+    const ref = (slot: string, key: string) => ({
+      itemId: `i-${slot}`,
+      slug: key,
+      name: key,
+      slot,
+      rarity: 'RARE',
+      spriteAssetId: `part:${key}`,
+      spriteUrl: null,
+    });
+    const { el, fixture } = await mount(
+      true,
+      avatar({
+        equipped: {
+          HAIR: ref('HAIR', 'hair.neon'),
+          GLASSES: ref('GLASSES', 'glasses.visor'),
+        } as AvatarResponse['equipped'],
+      }),
+    );
+    await TestBed.inject(I18nService).setLocale('en-US');
+    fixture.detectChanges();
+    expect(hint(el, 'hair')).toBe('Unequip your hair item to see this');
+    expect(hint(el, 'glasses')).toBe('Unequip your glasses item to see this');
+    expect(hint(el, 'eyes')).toBeNull();
+    // Above its grid.
+    const hair = el.querySelector('[data-testid="look-hidden-hair"]');
+    expect(
+      hair?.compareDocumentPosition(
+        el.querySelector('cdf-avatar-option-grid[data-field="hair"]')!,
+      ),
+    ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    await TestBed.inject(I18nService).setLocale('pt-BR');
+    fixture.detectChanges();
+    expect(hint(el, 'hair')).toBe('Desequipe o item de cabelo para ver');
+    expect(hint(el, 'glasses')).toBe('Desequipe o item de óculos para ver');
   });
 
   it('avatar page setLook debounces then PUTs v2 patch', async () => {

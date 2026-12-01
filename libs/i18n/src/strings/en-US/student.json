@@ -711,6 +711,10 @@
       "look": "Base look (free)",
       "lookSaving": "Saving…",
       "lookPending": "Saving in a moment…",
+      "lookHidden": {
+        "hair": "Unequip your hair item to see this",
+        "glasses": "Unequip your glasses item to see this"
+      },
       "sections": {
         "skin": "Skin",
         "hair": "Hair",

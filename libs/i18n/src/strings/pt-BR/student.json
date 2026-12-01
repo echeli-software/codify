@@ -711,6 +711,10 @@
       "look": "Visual básico (grátis)",
       "lookSaving": "Salvando…",
       "lookPending": "Salvando em instantes…",
+      "lookHidden": {
+        "hair": "Desequipe o item de cabelo para ver",
+        "glasses": "Desequipe o item de óculos para ver"
+      },
       "sections": {
         "skin": "Pele",
         "hair": "Cabelo",

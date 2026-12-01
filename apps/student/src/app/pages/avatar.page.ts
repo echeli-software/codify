@@ -282,6 +282,15 @@ const LOOK_SECTIONS: readonly LookSection[] = [
                   <h3 [id]="'av-look-' + s.field">
                     {{ s.title | translate }}
                   </h3>
+                  @if (hiddenByItem()[s.field]) {
+                    <!-- spec §8a: the shop item replaces the base option. -->
+                    <p
+                      class="av__hint"
+                      [attr.data-testid]="'look-hidden-' + s.field"
+                    >
+                      {{ 'student.avatar.lookHidden.' + s.field | translate }}
+                    </p>
+                  }
                   <cdf-avatar-option-grid
                     [config]="look()"
                     [field]="s.field"
@@ -380,6 +389,11 @@ const LOOK_SECTIONS: readonly LookSection[] = [
         font-weight: 600;
         font-size: var(--cdf-font-size-sm);
       }
+      .av__hint {
+        margin: 0 0 var(--cdf-space-1);
+        color: var(--cdf-color-text-muted);
+        font-size: var(--cdf-font-size-sm);
+      }
       .av__look {
         display: grid;
         grid-template-columns: minmax(0, 1fr);
@@ -444,6 +458,16 @@ export class AvatarPage {
     ...normalizeAvatarConfig(this.avatar()?.config ?? null),
     ...this.lookDraft(),
   }));
+  /**
+   * Base look fields an equipped shop item replaces (spec §8a): picking a
+   * base hair / glasses changes nothing visible until it is unequipped.
+   */
+  protected readonly hiddenByItem = computed<
+    Partial<Record<AvatarOptionField, boolean>>
+  >(() => {
+    const eq = this.equipped();
+    return { hair: !!eq.HAIR, glasses: !!eq.GLASSES };
+  });
   protected readonly lookDirty = computed(
     () => Object.keys(this.lookDraft()).length > 0,
   );
