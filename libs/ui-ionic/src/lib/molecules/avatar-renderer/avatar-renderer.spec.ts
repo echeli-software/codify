@@ -136,6 +136,95 @@ describe('AvatarRenderer (Avatar 2.0)', () => {
     expect(svc.reaction()).toBe('none');
   });
 
+  it('replays a recent cheer once on mount (back on Today after a lesson)', () => {
+    jest.useFakeTimers();
+    TestBed.configureTestingModule({ providers: [provideI18n()] });
+    const svc = TestBed.inject(AvatarReactionService);
+    svc.cheer();
+    jest.advanceTimersByTime(1500); // the lesson flow had no renderer
+    expect(svc.reaction()).toBe('none');
+    expect(svc.isCheerRecent()).toBe(true);
+    const f = TestBed.createComponent(AvatarRenderer);
+    f.detectChanges();
+    const root = (f.nativeElement as HTMLElement).querySelector(
+      '.avatar',
+    ) as HTMLElement;
+    expect(root.classList).toContain('cdf-avatar--cheer');
+    jest.advanceTimersByTime(400);
+    f.detectChanges();
+    expect(root.classList).not.toContain('cdf-avatar--cheer');
+    // Once: more change detection does not replay it.
+    f.detectChanges();
+    expect(root.classList).not.toContain('cdf-avatar--cheer');
+
+    // Too late (> 4s after the cheer): nothing.
+    jest.advanceTimersByTime(3000);
+    const late = TestBed.createComponent(AvatarRenderer);
+    late.detectChanges();
+    expect(
+      (late.nativeElement as HTMLElement).querySelector('.avatar')?.classList,
+    ).not.toContain('cdf-avatar--cheer');
+  });
+
+  it('does not replay a recent cheer under reduced motion', () => {
+    jest.useFakeTimers();
+    TestBed.configureTestingModule({ providers: [provideI18n()] });
+    TestBed.inject(AvatarReactionService).cheer();
+    jest.advanceTimersByTime(1000);
+    document.documentElement.classList.add('cdf-reduced-motion');
+    const f = TestBed.createComponent(AvatarRenderer);
+    f.detectChanges();
+    expect(
+      (f.nativeElement as HTMLElement).querySelector('.avatar')?.classList,
+    ).not.toContain('cdf-avatar--cheer');
+  });
+
+  it('a hidden renderer (cached Ionic page) plays the cheer when it comes back into view', () => {
+    jest.useFakeTimers();
+    const observers: ((e: { isIntersecting: boolean }[]) => void)[] = [];
+    const g = globalThis as { IntersectionObserver?: unknown };
+    const original = g.IntersectionObserver;
+    g.IntersectionObserver = class {
+      constructor(cb: (e: { isIntersecting: boolean }[]) => void) {
+        observers.push(cb);
+      }
+      observe(): void {
+        /* driven by the test */
+      }
+      disconnect(): void {
+        /* nothing to release */
+      }
+    };
+    try {
+      TestBed.configureTestingModule({ providers: [provideI18n()] });
+      const f = TestBed.createComponent(AvatarRenderer);
+      f.detectChanges();
+      const root = (f.nativeElement as HTMLElement).querySelector(
+        '.avatar',
+      ) as HTMLElement;
+      const show = (isIntersecting: boolean) => {
+        for (const cb of observers) cb([{ isIntersecting }]);
+        f.detectChanges();
+      };
+      show(true);
+      show(false); // the lesson page is pushed over Today
+      const svc = TestBed.inject(AvatarReactionService);
+      svc.cheer();
+      f.detectChanges();
+      expect(root.classList).not.toContain('cdf-avatar--cheer');
+      jest.advanceTimersByTime(1500);
+      show(true); // back on Today
+      expect(root.classList).toContain('cdf-avatar--cheer');
+      jest.advanceTimersByTime(400);
+      f.detectChanges();
+      show(false);
+      show(true);
+      expect(root.classList).not.toContain('cdf-avatar--cheer');
+    } finally {
+      g.IntersectionObserver = original;
+    }
+  });
+
   it('seed is passed to renderAvatarSvg as seedFallback', () => {
     mount({ seed: 'user-42' });
     expect(renderSpy).toHaveBeenLastCalledWith(

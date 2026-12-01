@@ -3,6 +3,7 @@ import {
   Component,
   DestroyRef,
   ElementRef,
+  afterNextRender,
   computed,
   effect,
   inject,
@@ -10,6 +11,7 @@ import {
   isDevMode,
   output,
   signal,
+  untracked,
 } from '@angular/core';
 import { DomSanitizer, type SafeHtml } from '@angular/platform-browser';
 import { TranslatePipe } from '@codify/i18n';
@@ -338,20 +340,60 @@ export class AvatarRenderer {
     host.addEventListener('error', onError, true);
 
     let timer: ReturnType<typeof setTimeout> | null = null;
-    effect(() => {
-      const own = this.reaction();
-      const r = own !== 'none' ? own : this.reactions.reaction();
-      if (r === 'none' || prefersReducedMotion()) return;
+    const play = (r: Exclude<AvatarReaction, 'none'>) => {
+      if (prefersReducedMotion()) return;
       if (timer) clearTimeout(timer);
       this.playing.set(r);
       timer = setTimeout(() => {
         timer = null;
         this.playing.set('none');
       }, AVATAR_REACTION_MS[r]);
+    };
+
+    // Visibility: a cached Ionic page (Today under a lesson) stays mounted
+    // but hidden. With IntersectionObserver the first callback says whether
+    // we start on screen; without it (tests, old WebViews) we always are.
+    const canObserve = typeof IntersectionObserver === 'function';
+    let visible = !canObserve;
+    // The app-wide cheer this renderer has shown, so it plays only once.
+    let shownCheerAt: number | null = null;
+    const replayRecentCheer = () => {
+      const at = this.reactions.lastCheerAt();
+      if (at === null || at === shownCheerAt) return;
+      if (!this.reactions.isCheerRecent()) return;
+      shownCheerAt = at;
+      play('cheer');
+    };
+
+    effect(() => {
+      const own = this.reaction();
+      const r = own !== 'none' ? own : this.reactions.reaction();
+      if (r === 'none') return;
+      if (own === 'none' && r === 'cheer') {
+        // Hidden now: replay when it comes back into view instead.
+        if (visible) untracked(replayRecentCheer);
+        return;
+      }
+      play(r);
+    });
+
+    let observer: IntersectionObserver | null = null;
+    if (canObserve) {
+      observer = new IntersectionObserver((entries) => {
+        const now = entries[entries.length - 1]?.isIntersecting ?? visible;
+        if (now && !visible) replayRecentCheer();
+        visible = now;
+      });
+      observer.observe(host);
+    }
+    // Mounted after a cheer nobody saw (the lesson flow has no avatar).
+    afterNextRender(() => {
+      if (visible) replayRecentCheer();
     });
 
     inject(DestroyRef).onDestroy(() => {
       host.removeEventListener('error', onError, true);
+      observer?.disconnect();
       if (timer) clearTimeout(timer);
     });
   }
