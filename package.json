@@ -105,6 +105,7 @@
     "@clerk/clerk-js": "^6.38.0",
     "@codify/api-client": "workspace:*",
     "@codify/auth": "workspace:*",
+    "@codify/avatar-art": "workspace:*",
     "@codify/gamification-engine": "workspace:*",
     "@codify/i18n": "workspace:*",
     "@codify/ui-bootstrap": "workspace:*",

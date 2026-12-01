@@ -114,6 +114,9 @@ importers:
       '@codify/auth':
         specifier: workspace:*
         version: link:libs/auth
+      '@codify/avatar-art':
+        specifier: workspace:*
+        version: link:libs/avatar-art
       '@codify/gamification-engine':
         specifier: workspace:*
         version: link:libs/gamification-engine
@@ -513,6 +516,18 @@ importers:
         specifier: ^2.3.0
         version: 2.9.1
 
+  libs/avatar-art:
+    dependencies:
+      '@angular/core':
+        specifier: ^21.0.0
+        version: 21.2.26(@angular/compiler@21.2.26)(rxjs@7.8.2)(zone.js@0.16.1)
+      '@angular/platform-browser':
+        specifier: ^21.0.0
+        version: 21.2.26(@angular/common@21.2.26(@angular/core@21.2.26(@angular/compiler@21.2.26)(rxjs@7.8.2)(zone.js@0.16.1))(rxjs@7.8.2))(@angular/core@21.2.26(@angular/compiler@21.2.26)(rxjs@7.8.2)(zone.js@0.16.1))
+      tslib:
+        specifier: ^2.3.0
+        version: 2.9.1
+
   libs/billing:
     dependencies:
       tslib:
@@ -599,6 +614,9 @@ importers:
       '@angular/forms':
         specifier: ^21.0.0
         version: 21.2.26(@angular/common@21.2.26(@angular/core@21.2.26(@angular/compiler@21.2.26)(rxjs@7.8.2)(zone.js@0.16.1))(rxjs@7.8.2))(@angular/core@21.2.26(@angular/compiler@21.2.26)(rxjs@7.8.2)(zone.js@0.16.1))(@angular/platform-browser@21.2.26(@angular/common@21.2.26(@angular/core@21.2.26(@angular/compiler@21.2.26)(rxjs@7.8.2)(zone.js@0.16.1))(rxjs@7.8.2))(@angular/core@21.2.26(@angular/compiler@21.2.26)(rxjs@7.8.2)(zone.js@0.16.1)))(rxjs@7.8.2)
+      '@codify/avatar-art':
+        specifier: workspace:*
+        version: link:../avatar-art
       '@ionic/angular':
         specifier: ^8.0.0
         version: 8.8.5(9bf5131b4f21d0388ee985ad20fa6d91)

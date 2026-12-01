@@ -34,7 +34,8 @@
       "@codify/api-client": ["./libs/api-client/src/index.ts"],
       "@codify/domain": ["./libs/domain/src/index.ts"],
       "@codify/lesson-schema": ["./libs/lesson-schema/src/index.ts"],
-      "@codify/gamification-engine": ["./libs/gamification-engine/src/index.ts"]
+      "@codify/gamification-engine": ["./libs/gamification-engine/src/index.ts"],
+      "@codify/avatar-art": ["./libs/avatar-art/src/index.ts"]
     }
   }
 }

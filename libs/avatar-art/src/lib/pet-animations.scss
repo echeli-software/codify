@@ -1,0 +1,217 @@
+// Pet idle animations + outline stroke, ported from the pet prototype
+// (docs/superpowers/specs/assets/pet-prototype/codex-200.html). Every rule is
+// scoped by `.cdf-pet-art` (the root class renderPetSvg emits) so generic
+// part classes like `.halo` or `.ball` never leak into the app.
+//
+// Loaded by <cdf-pet> (ViewEncapsulation.None). Apps that inject
+// renderPetSvg() markup without the component can @use
+// 'pkg:@codify/avatar-art/scss/pet-animations'.
+
+.cdf-pet {
+  display: inline-block;
+  line-height: 0;
+}
+
+.cdf-pet__art,
+.cdf-pet__art > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.cdf-pet-art {
+  &.outline .ol {
+    stroke: #2a2238;
+    stroke-width: var(--olw, 1.6);
+    stroke-linejoin: round;
+    stroke-linecap: round;
+  }
+
+  .pet-body {
+    animation: cdf-pet-idle 2.6s ease-in-out infinite;
+    transform-box: fill-box;
+    transform-origin: 50% 100%;
+  }
+  .blink {
+    animation: cdf-pet-blink 4.2s infinite;
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+  .wingL {
+    animation: cdf-pet-flap-l 0.9s ease-in-out infinite;
+    transform-box: fill-box;
+    transform-origin: 100% 70%;
+  }
+  .wingR {
+    animation: cdf-pet-flap-r 0.9s ease-in-out infinite;
+    transform-box: fill-box;
+    transform-origin: 0% 70%;
+  }
+  .halo {
+    animation: cdf-pet-halo 2s ease-in-out infinite;
+  }
+  .aura {
+    animation: cdf-pet-aura 2.2s ease-in-out infinite;
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+  .spark {
+    animation: cdf-pet-spark 1.8s ease-in-out infinite;
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+  .holo {
+    animation: cdf-pet-holo 4s linear infinite;
+  }
+  .antball {
+    animation: cdf-pet-ant 1.4s ease-in-out infinite;
+    transform-box: fill-box;
+    transform-origin: 50% 100%;
+  }
+  .tailw {
+    animation: cdf-pet-tail 1.3s ease-in-out infinite;
+    transform-box: fill-box;
+    transform-origin: 0% 100%;
+  }
+  .lantern {
+    animation: cdf-pet-swing 2.4s ease-in-out infinite;
+    transform-box: fill-box;
+    transform-origin: 50% 0%;
+  }
+  .ball {
+    animation: cdf-pet-roll 3s ease-in-out infinite;
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+}
+
+@keyframes cdf-pet-idle {
+  0%,
+  100% {
+    transform: scale(1, 1);
+  }
+  50% {
+    transform: scale(1.04, 0.96);
+  }
+}
+@keyframes cdf-pet-blink {
+  0%,
+  90%,
+  100% {
+    transform: scaleY(1);
+  }
+  94% {
+    transform: scaleY(0.08);
+  }
+}
+@keyframes cdf-pet-flap-l {
+  0%,
+  100% {
+    transform: rotate(0);
+  }
+  50% {
+    transform: rotate(14deg);
+  }
+}
+@keyframes cdf-pet-flap-r {
+  0%,
+  100% {
+    transform: rotate(0);
+  }
+  50% {
+    transform: rotate(-14deg);
+  }
+}
+@keyframes cdf-pet-halo {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-3px);
+  }
+}
+@keyframes cdf-pet-aura {
+  0%,
+  100% {
+    opacity: 0.55;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.9;
+    transform: scale(1.06);
+  }
+}
+@keyframes cdf-pet-spark {
+  0%,
+  100% {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+@keyframes cdf-pet-holo {
+  to {
+    filter: hue-rotate(360deg);
+  }
+}
+@keyframes cdf-pet-ant {
+  0%,
+  100% {
+    transform: rotate(-8deg);
+  }
+  50% {
+    transform: rotate(8deg);
+  }
+}
+@keyframes cdf-pet-tail {
+  0%,
+  100% {
+    transform: rotate(0);
+  }
+  50% {
+    transform: rotate(10deg);
+  }
+}
+@keyframes cdf-pet-swing {
+  0%,
+  100% {
+    transform: rotate(-6deg);
+  }
+  50% {
+    transform: rotate(6deg);
+  }
+}
+@keyframes cdf-pet-roll {
+  0%,
+  100% {
+    transform: translateX(0) rotate(0);
+  }
+  50% {
+    transform: translateX(-3px) rotate(-40deg);
+  }
+}
+
+// Still pets: <cdf-pet [animate]="false">, the OS reduced-motion preference,
+// or the in-app toggle (html.cdf-reduced-motion, MotionAndSoundService).
+@mixin cdf-pet-still {
+  .cdf-pet-art,
+  .cdf-pet-art * {
+    animation: none !important;
+  }
+}
+
+.cdf-pet--still {
+  @include cdf-pet-still;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  @include cdf-pet-still;
+}
+
+html.cdf-reduced-motion {
+  @include cdf-pet-still;
+}

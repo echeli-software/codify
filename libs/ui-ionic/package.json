@@ -27,6 +27,9 @@
   "nx": {
     "name": "ui-ionic"
   },
+  "dependencies": {
+    "@codify/avatar-art": "workspace:*"
+  },
   "peerDependencies": {
     "@angular/cdk": "^21.0.0",
     "@angular/common": "^21.0.0",

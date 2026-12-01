@@ -7,6 +7,8 @@ ui-tokens ─┬─► ui-core ─┬─► ui-bootstrap (admin)
            │            ├─► ui-ionic (student)
            │            └─► gamification-engine
            │
+           ├─► avatar-art ───────────► used by ui-ionic (pets, spot illustrations)
+           │
            ├─► lesson-schema ──────► used by ui-bootstrap (editor) + ui-ionic (renderer)
            │
            ├─► auth ─────────────────► used by all apps
@@ -252,6 +254,25 @@ See [09-billing.md](./09-billing.md).
 - ✅ A standalone "RewardOrchestrator demo" page in Storybook plays each reward kind on demand.
 
 See [07-gamification.md](./07-gamification.md) and [10-engagement.md](./10-engagement.md).
+
+---
+
+## `libs/avatar-art/`
+
+**Purpose**: renders the outlined pets (10 hand-drawn species + modular "monstrinhos") as SVG. A port of the approved prototype in `docs/superpowers/specs/assets/pet-prototype/`; art rules in [the avatar & pets spec §7.4](./superpowers/specs/2026-12-01-avatar-and-pets-design.md).
+
+**Exports**:
+
+- Types: `PetArt` (`SpeciesArt | MonstroArt`), `SpeciesKey`, `PetMaterial`, `PetRarePart`, `PetAccessory`, `RenderPetOptions`, plus the key lists `SPECIES_KEYS`, `PET_ACCESSORIES`, `PET_MATERIALS`, `PET_RARE_PARTS`.
+- `renderPetSvg(art, { outlineWidth = 1.6, idPrefix, seed, mood })` → SVG string. Species use viewBox `-8 -12 136 136`, monstrinhos `-4 -8 128 128`. Internal ids come from `idPrefix` (default: a fresh counter), sparkles/spots/stars from `seed`, so output is deterministic. `mood: 'sleepy'` closes the eyes. Colours must be `#rrggbb` (throws otherwise).
+- `DEFAULT_SCENE_PET` — the capybara used in spot illustrations when the user has no pet.
+- `<cdf-pet [art] [size] [animate] [mood]>` — OnPush component; injects the generated SVG (`bypassSecurityTrustHtml` on our own markup only). Decorative (`aria-hidden`); label the surrounding element when the pet carries meaning.
+- `scss/pet-animations` — idle/blink/wing/halo/aura/sparkle/holo/tail/lantern/ball animations and the `#2a2238` outline, scoped by the root `.cdf-pet-art` class. Loaded by `<cdf-pet>`; stilled by `[animate]="false"`, `prefers-reduced-motion` and `html.cdf-reduced-motion`.
+
+**Done when**:
+
+- ✅ Output matches the prototype markup (a parity spec runs the prototype JS against every species × accessory × material × rare part and 600 random monstrinhos).
+- ✅ Storybook "Pets/Gallery" (in `ui-ionic`) shows every species with each material and rare part.
 
 ---
 
