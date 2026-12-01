@@ -1,10 +1,13 @@
 import { BadRequestException, ConflictException } from '@nestjs/common';
+import { plainToInstance } from 'class-transformer';
+import { validateSync } from 'class-validator';
 import { Prisma } from '@prisma/client';
 import {
   SKIN_COLORS,
   normalizeAvatarConfig,
   validateAvatarConfig,
 } from '@codify/ui-core';
+import { RandomizeAvatarDto } from './items.dto.js';
 import { ItemsService } from './items.service.js';
 import { StarterPetService, cleanPetName } from './starter-pet.service.js';
 import {
@@ -19,7 +22,9 @@ const uniqueError = () =>
     clientVersion: 'x',
   });
 
-function itemsSetup(stored: unknown = { v: 2, seed: 'u1', skinColor: SKIN_COLORS[7] }) {
+function itemsSetup(
+  stored: unknown = { v: 2, seed: 'u1', skinColor: SKIN_COLORS[7] },
+) {
   const prisma = {
     user: {
       findUniqueOrThrow: jest.fn(async () => ({
@@ -108,7 +113,11 @@ describe('ItemsService avatar config (docs/08 §5)', () => {
 
 describe('ItemsService.randomize (docs/08 §9)', () => {
   it('equips one owned item per slot and keeps the skin tone', async () => {
-    const { svc, prisma } = itemsSetup({ v: 2, seed: 'u1', skinColor: SKIN_COLORS[4] });
+    const { svc, prisma } = itemsSetup({
+      v: 2,
+      seed: 'u1',
+      skinColor: SKIN_COLORS[4],
+    });
     prisma.userItem.findMany.mockResolvedValueOnce([
       { itemId: 'h1', item: { slot: 'HAT' } },
       { itemId: 'h2', item: { slot: 'HAT' } },
@@ -142,6 +151,35 @@ describe('ItemsService.randomize (docs/08 §9)', () => {
     const { svc, prisma } = itemsSetup();
     await svc.randomize('u1');
     expect(prisma.$transaction).not.toHaveBeenCalled();
+  });
+
+  it('RandomizeAvatarDto validates lookOnly as a boolean', () => {
+    const errs = (body: unknown) =>
+      validateSync(plainToInstance(RandomizeAvatarDto, body)).length;
+    expect(errs({ look: true, lookOnly: true })).toBe(0);
+    expect(errs({ lookOnly: 'yes' })).toBeGreaterThan(0);
+  });
+
+  it('lookOnly shuffles the look and touches no equipment', async () => {
+    const { svc, prisma } = itemsSetup({
+      v: 2,
+      seed: 'u1',
+      skinColor: SKIN_COLORS[2],
+    });
+    prisma.userItem.findMany.mockResolvedValue([
+      { itemId: 'h1', item: { slot: 'HAT' } },
+    ]);
+    await svc.randomize('u1', { look: true, lookOnly: true }, () => 0.5);
+    expect(prisma.userItem.findMany).not.toHaveBeenCalled();
+    expect(prisma.equippedItem.upsert).not.toHaveBeenCalled();
+    const look = (
+      prisma.user.update.mock.calls[0][0] as {
+        data: { avatarConfig: Record<string, string> };
+      }
+    ).data.avatarConfig;
+    expect(look['v']).toBe(2);
+    expect(look['skinColor']).toBe(SKIN_COLORS[2]);
+    expect(prisma.$transaction).toHaveBeenCalledTimes(1);
   });
 });
 

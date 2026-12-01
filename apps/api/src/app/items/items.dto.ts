@@ -224,6 +224,11 @@ export class RandomizeAvatarDto {
   @IsOptional()
   @IsBoolean()
   look?: boolean;
+
+  /** With `look`: shuffle only the look and leave equipment untouched. */
+  @IsOptional()
+  @IsBoolean()
+  lookOnly?: boolean;
 }
 
 /** `POST /avatar/starter-pet` — claim the onboarding gift (docs/10 §2). */

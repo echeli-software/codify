@@ -146,6 +146,7 @@ export class ItemsController {
     return this.items.randomize(actor.userId, {
       slots: body?.slots,
       look: body?.look,
+      lookOnly: body?.lookOnly,
     });
   }
 

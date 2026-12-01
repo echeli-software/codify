@@ -159,14 +159,19 @@ describe('AvatarPage dressing room', () => {
     });
   });
 
-  it('"Shuffle look" posts /avatar/random with look:true and drops pending edits', async () => {
+  it('"Shuffle look" posts /avatar/random look-only and drops pending edits', async () => {
     const { page, items, el, fixture } = await mount();
     page.setLook({ mouth: 'variant05' });
     const btn = el.querySelector<HTMLElement>('[data-testid="look-shuffle"]');
     expect(btn).not.toBeNull();
     await page.shuffleLook();
     fixture.detectChanges();
-    expect(items.randomize).toHaveBeenCalledWith({ look: true });
+    expect(items.randomize).toHaveBeenCalledWith({
+      look: true,
+      lookOnly: true,
+    });
+    // Equipment is untouched, so the inventory isn't re-fetched.
+    expect(items.inventory).toHaveBeenCalledTimes(1);
     expect(page.lookDirty()).toBe(false);
     expect(page.look().mouth).toBe('variant29');
     // The dropped draft never gets saved.

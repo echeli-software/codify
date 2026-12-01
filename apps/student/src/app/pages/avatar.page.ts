@@ -603,7 +603,8 @@ export class AvatarPage {
 
   /**
    * "Shuffle look": the server picks a random base look (keeping the skin
-   * tone). Pending look edits are dropped, the shuffle replaces them.
+   * tone) and leaves equipment alone (`lookOnly`). Pending look edits are
+   * dropped, the shuffle replaces them.
    */
   protected async shuffleLook(): Promise<void> {
     if (!this.online() || this.lookShuffling() || this.lookSaving()) return;
@@ -612,9 +613,10 @@ export class AvatarPage {
     this.lookDraft.set({});
     this.lookShuffling.set(true);
     try {
-      this.setAvatar(await this.items.randomize({ look: true }));
+      this.setAvatar(
+        await this.items.randomize({ look: true, lookOnly: true }),
+      );
       this.telemetry.track('avatar_randomize');
-      await this.refreshInventory();
     } catch (err) {
       this.toast.error(err);
     } finally {

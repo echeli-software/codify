@@ -115,6 +115,59 @@ describe('avatar config v2', () => {
     expect(c.eyes).not.toBe('bad');
   });
 
+  it('validate rejects non-objects and bad v / seed / features', () => {
+    for (const input of [null, undefined, 'x', 3, ['hair']])
+      expect(validateAvatarConfig(input)).toEqual({
+        ok: false,
+        errors: ['config: must be an object'],
+      });
+    const bad = validateAvatarConfig({
+      v: 1,
+      seed: '',
+      features: ['blush', 'tattoo'],
+    });
+    expect(bad.ok).toBe(false);
+    if (bad.ok) return;
+    expect(bad.errors).toEqual([
+      'v: must be 2',
+      'seed: must be a string of 1-64 characters',
+      expect.stringMatching(/^features: must be a list of /),
+    ]);
+    expect(validateAvatarConfig({ seed: 'x'.repeat(65) }).ok).toBe(false);
+    expect(validateAvatarConfig({ features: 'blush' }).ok).toBe(false);
+    expect(
+      validateAvatarConfig({ v: 2, seed: 'abc', features: ['Blush'] }),
+    ).toEqual({
+      ok: true,
+      value: { v: 2, seed: 'abc', features: ['blush'] },
+    });
+  });
+
+  it('normalize uses the stored seed, else "codify", and keeps only valid features', () => {
+    const stored = normalizeAvatarConfig({ seed: 'kid-7', features: 'x' });
+    expect(stored.seed).toBe('kid-7');
+    expect(stored).toEqual(normalizeAvatarConfig({ seed: 'kid-7' }));
+    const fallback = normalizeAvatarConfig({ seed: 42 });
+    expect(fallback).toEqual(normalizeAvatarConfig(null));
+    expect(fallback.seed).toBe('codify');
+    expect(
+      normalizeAvatarConfig({ features: ['Freckles', 'blush'] }).features,
+    ).toEqual(['freckles', 'blush']);
+    expect(normalizeAvatarConfig({ seed: 'kid-7' }, 'other').seed).toBe(
+      'kid-7',
+    );
+  });
+
+  it('random without keep draws every field from rng', () => {
+    const c = randomAvatarConfig(() => 0);
+    expect(c).toMatchObject({
+      v: 2,
+      skinColor: SKIN_COLORS[0],
+      hair: ADVENTURER.hair[0],
+      features: [],
+    });
+  });
+
   it('random ignores undefined entries in keep', () => {
     const c = randomAvatarConfig(() => 0, { hair: undefined });
     expect(c.hair).toBe('short01');

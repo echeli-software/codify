@@ -231,9 +231,12 @@ export class ItemsClient {
     );
   }
 
-  /** "Random": equip a random owned item per slot (`look` also shuffles the base look). */
+  /**
+   * "Random": equip a random owned item per slot (`look` also shuffles the
+   * base look; `lookOnly` shuffles just the look, no equipment).
+   */
   randomize(
-    opts: { slots?: ItemSlot[]; look?: boolean } = {},
+    opts: { slots?: ItemSlot[]; look?: boolean; lookOnly?: boolean } = {},
   ): Promise<AvatarResponse> {
     return firstValueFrom(
       this.http.post<AvatarResponse>(`${this.base}/avatar/random`, opts, {

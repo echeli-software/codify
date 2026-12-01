@@ -700,18 +700,21 @@ export class ItemsService {
    * "Random" (docs/08 §9): equip a random owned item in every slot that has
    * owned items (EMOTE is transient and skipped unless asked for); with
    * `look` also a random base look — the skin tone is personal and kept.
+   * `lookOnly` ("Shuffle look", implies `look`) touches no equipment.
    */
   async randomize(
     userId: string,
-    opts: { slots?: ItemSlot[]; look?: boolean } = {},
+    opts: { slots?: ItemSlot[]; look?: boolean; lookOnly?: boolean } = {},
     rng: () => number = Math.random,
   ): Promise<AvatarResponse> {
     const slots: ItemSlot[] = opts.slots?.length ? opts.slots : RANDOM_SLOTS;
-    const owned = await this.prisma.userItem.findMany({
-      where: { userId, item: { deletedAt: null, slot: { in: slots } } },
-      select: { itemId: true, item: { select: { slot: true } } },
-      orderBy: { acquiredAt: 'asc' },
-    });
+    const owned = opts.lookOnly
+      ? []
+      : await this.prisma.userItem.findMany({
+          where: { userId, item: { deletedAt: null, slot: { in: slots } } },
+          select: { itemId: true, item: { select: { slot: true } } },
+          orderBy: { acquiredAt: 'asc' },
+        });
     const bySlot = new Map<ItemSlot, string[]>();
     for (const o of owned) {
       const list = bySlot.get(o.item.slot) ?? [];
@@ -730,7 +733,7 @@ export class ItemsService {
         });
       },
     );
-    if (opts.look) {
+    if (opts.look || opts.lookOnly) {
       const user = await this.prisma.user.findUniqueOrThrow({
         where: { id: userId },
         select: { avatarConfig: true },
