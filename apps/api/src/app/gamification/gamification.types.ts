@@ -95,6 +95,11 @@ export interface RewardResult {
    * `questsCompleted`), so the client celebration needs only the reward.
    */
   questsCompleted?: CompletedQuest[];
+  /**
+   * Pets 2.0: adoption invites / treats this event's transaction granted
+   * (after the wallet cap). Absent when none.
+   */
+  petGrants?: { invites: number; treats: number } | null;
 }
 
 export interface GrantRewardParams {

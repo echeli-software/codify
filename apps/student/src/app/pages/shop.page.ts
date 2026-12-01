@@ -21,6 +21,7 @@ import {
   CoinCounter,
   EmptyState,
   Icon,
+  ItemSprite,
   ShopGrid,
   type ShopItem as UiShopItem,
   Stagger,
@@ -40,6 +41,7 @@ import { I18nService, TranslatePipe } from '@codify/i18n';
 import { AppToastService } from '../platform/app-toast.service.js';
 import { OfflineGate } from '../platform/offline-gate.component.js';
 import { TelemetryService } from '../telemetry/telemetry.service.js';
+import { ActivePetService } from '../pets/active-pet.service.js';
 import { equippedSprites, toUiItem } from './shared/avatar.js';
 import { formatCountdown } from './shared/countdown.js';
 import { StaleGuard } from './shared/stale-guard.js';
@@ -53,7 +55,7 @@ const SLOT_FILTERS: (ItemSlot | null)[] = [
   'HELD',
   'BACK',
   'ACCESSORY',
-  'PET',
+  'PET_ACCESSORY',
   'BACKGROUND',
   'FRAME',
   'EMOTE',
@@ -82,6 +84,8 @@ const REASON_KEYS: Record<string, string> = {
  * first five are API params), and the virtualized `ShopGrid`. Tapping an item
  * opens its detail sheet with a live try-on, "Try on in the dressing
  * room", and Buy / Buy & wear (`{ equip: true }`, atomic server-side).
+ * Pet accessories show a pet wearing them and are put on a pet in Meus pets
+ * (never worn by the avatar).
  * Every API error is surfaced; online-only.
  */
 @Component({
@@ -97,6 +101,7 @@ const REASON_KEYS: Record<string, string> = {
     AppSkeleton,
     AvatarRenderer,
     BottomSheet,
+    ItemSprite,
     CoinCounter,
     EmptyState,
     Icon,
@@ -295,12 +300,26 @@ const REASON_KEYS: Record<string, string> = {
             data-testid="item-sheet"
             [attr.data-item-id]="it.id"
           >
-            <cdf-avatar-renderer
-              [config]="avatar()?.config ?? null"
-              [equipped]="previewSprites()"
-              [size]="160"
-            />
-            <p class="sh__muted">{{ 'student.shop.tryingOn' | translate }}</p>
+            @if (isPetAccessory(it)) {
+              <cdf-item-sprite
+                data-testid="pet-accessory-preview"
+                [token]="it.spriteAssetId"
+                [size]="160"
+              />
+              <p class="sh__muted">
+                {{ 'student.shop.petAccessoryHint' | translate }}
+              </p>
+            } @else {
+              <cdf-avatar-renderer
+                [config]="avatar()?.config ?? null"
+                [equipped]="previewSprites()"
+                [pet]="activePet.pet()"
+                [size]="160"
+              />
+              <p class="sh__muted">
+                {{ 'student.shop.tryingOn' | translate }}
+              </p>
+            }
             @if (it.description) {
               <p>{{ it.description }}</p>
             }
@@ -318,40 +337,62 @@ const REASON_KEYS: Record<string, string> = {
             }
           </div>
           <div sheetFooter class="sh__actions">
-            <cdf-app-button
-              kind="ghost"
-              (buttonClick)="tryInDressingRoom(it)"
-              data-testid="try-on-room"
-            >
-              {{ 'student.shop.tryInRoom' | translate }}
-            </cdf-app-button>
-            @if (it.owned) {
-              <cdf-app-button
-                kind="secondary"
-                (buttonClick)="equip(it)"
-                data-testid="equip-owned"
-              >
-                {{ 'student.shop.wear' | translate }}
-              </cdf-app-button>
+            @if (isPetAccessory(it)) {
+              @if (it.owned) {
+                <cdf-app-button
+                  kind="primary"
+                  (buttonClick)="goToPets()"
+                  data-testid="put-on-pet"
+                >
+                  {{ 'student.shop.putOnPet' | translate }}
+                </cdf-app-button>
+              } @else {
+                <cdf-app-button
+                  kind="primary"
+                  [disabled]="!it.canBuy"
+                  [loading]="buying() === 'plain'"
+                  (buttonClick)="buy(it, false)"
+                  data-testid="buy-btn"
+                >
+                  {{ 'student.shop.buy' | translate: { cost: it.costCoins } }}
+                </cdf-app-button>
+              }
             } @else {
               <cdf-app-button
-                kind="secondary"
-                [disabled]="!it.canBuy"
-                [loading]="buying() === 'plain'"
-                (buttonClick)="buy(it, false)"
-                data-testid="buy-btn"
+                kind="ghost"
+                (buttonClick)="tryInDressingRoom(it)"
+                data-testid="try-on-room"
               >
-                {{ 'student.shop.buy' | translate: { cost: it.costCoins } }}
+                {{ 'student.shop.tryInRoom' | translate }}
               </cdf-app-button>
-              <cdf-app-button
-                kind="primary"
-                [disabled]="!it.canBuy"
-                [loading]="buying() === 'equip'"
-                (buttonClick)="buy(it, true)"
-                data-testid="buy-equip-btn"
-              >
-                {{ 'student.shop.buyAndWear' | translate }}
-              </cdf-app-button>
+              @if (it.owned) {
+                <cdf-app-button
+                  kind="secondary"
+                  (buttonClick)="equip(it)"
+                  data-testid="equip-owned"
+                >
+                  {{ 'student.shop.wear' | translate }}
+                </cdf-app-button>
+              } @else {
+                <cdf-app-button
+                  kind="secondary"
+                  [disabled]="!it.canBuy"
+                  [loading]="buying() === 'plain'"
+                  (buttonClick)="buy(it, false)"
+                  data-testid="buy-btn"
+                >
+                  {{ 'student.shop.buy' | translate: { cost: it.costCoins } }}
+                </cdf-app-button>
+                <cdf-app-button
+                  kind="primary"
+                  [disabled]="!it.canBuy"
+                  [loading]="buying() === 'equip'"
+                  (buttonClick)="buy(it, true)"
+                  data-testid="buy-equip-btn"
+                >
+                  {{ 'student.shop.buyAndWear' | translate }}
+                </cdf-app-button>
+              }
             }
           </div>
         </cdf-bottom-sheet>
@@ -477,6 +518,7 @@ const REASON_KEYS: Record<string, string> = {
 })
 export class ShopPage {
   private readonly itemsClient = inject(ItemsClient);
+  protected readonly activePet = inject(ActivePetService);
   private readonly gamification = inject(GamificationClient);
   private readonly billing = inject(BillingClient);
   private readonly orchestrator = inject(RewardOrchestrator);
@@ -636,6 +678,15 @@ export class ShopPage {
     return REASON_KEYS[reason] ?? 'student.shop.reason.unavailable';
   }
 
+  protected isPetAccessory(it: ShopItem): boolean {
+    return it.slot === 'PET_ACCESSORY';
+  }
+
+  protected goToPets(): void {
+    this.sheetOpen.set(false);
+    void this.router.navigate(['/pets']);
+  }
+
   protected tryInDressingRoom(it: ShopItem): void {
     this.sheetOpen.set(false);
     void this.router.navigate(['/avatar'], { queryParams: { tryOn: it.id } });
@@ -659,20 +710,25 @@ export class ShopPage {
       });
       if (res.equipped) this.telemetry.track('item_equip', { itemId: it.id });
       this.sheetOpen.set(false);
+      // A pet accessory is put on a pet in Meus pets, never on the avatar.
+      const action = res.equipped
+        ? null
+        : this.isPetAccessory(it)
+          ? {
+              label: 'student.shop.putOnPet',
+              handler: () => this.goToPets(),
+            }
+          : {
+              label: 'student.shop.wear',
+              handler: () => void this.equip(it),
+            };
       this.toast.show({
         message: res.equipped
           ? 'student.shop.boughtAndWearing'
           : 'student.shop.bought',
         kind: 'success',
         params: { name: it.name },
-        ...(res.equipped
-          ? {}
-          : {
-              action: {
-                label: 'student.shop.wear',
-                handler: () => void this.equip(it),
-              },
-            }),
+        ...(action ? { action } : {}),
       });
       const [, av] = await Promise.all([
         this.loadItems(),

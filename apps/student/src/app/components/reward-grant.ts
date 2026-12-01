@@ -13,7 +13,8 @@ import type { RewardKind, RewardPayload } from '@codify/gamification-engine';
  * milestone (and its exclusive cosmetic), the daily quests it completed,
  * what happened to the streak (extended / freeze used / restarted — also
  * drives the analytics events), coins the daily cap moved into the weekly
- * pool, and a surprise boost that just started.
+ * pool, a surprise boost that just started, and the pet invites / treats
+ * it earned.
  */
 export function rewardPayload(
   kind: RewardKind,
@@ -84,6 +85,9 @@ export function rewardPayload(
           }
         : null,
     coinsPooled: reward.coinCap?.pooled ?? 0,
+    petGrants: reward.petGrants
+      ? { invites: reward.petGrants.invites, treats: reward.petGrants.treats }
+      : null,
     surpriseBoost: reward.surpriseBoost
       ? {
           value: reward.surpriseBoost.value,

@@ -25,6 +25,11 @@ import { PrismaService } from '../prisma/prisma.service.js';
 import { avatarWriteTime, isStaleWrite } from './avatar-lww.js';
 import { AccessService } from '../billing/access.service.js';
 import { isUniqueViolation } from '../prisma/prisma-errors.js';
+import {
+  GAMIFICATION_CONFIG_DEFAULTS,
+  GamificationConfigService,
+} from '../gamification/gamification-config.service.js';
+import { ACTIVE_PET_SELECT, toPublicPet } from '../pets/pet-views.js';
 import { GamificationService } from '../gamification/gamification.service.js';
 import { UserPushService } from '../gamification/user-push.service.js';
 import { HAS_PUSH_TARGET } from '../notifications/push.service.js';
@@ -46,7 +51,6 @@ import type {
   UpdateItemDto,
 } from './items.dto.js';
 import { ItemDropsService, renderDropCopy } from './item-drops.service.js';
-import { loadEquippedPet, petNameAlias } from './pet-names.js';
 import {
   isAssetSpriteRef,
   loadSpriteUrls,
@@ -63,7 +67,6 @@ const RARITY_ORDER: Record<string, number> = {
 };
 /** Slots "Random" shuffles by default (EMOTE is a one-shot, docs/08 §2). */
 const RANDOM_SLOTS: ItemSlot[] = [
-  'PET',
   'BACKGROUND',
   'TOP',
   'HELD',
@@ -94,6 +97,7 @@ export class ItemsService {
     private readonly access: AccessService,
     @Optional() private readonly localizer?: ContentLocalizer,
     @Optional() private readonly drops?: ItemDropsService,
+    @Optional() private readonly gamificationConfig?: GamificationConfigService,
   ) {}
 
   // ─── Categories (admin) ─────────────────────────────────────────────────
@@ -349,6 +353,9 @@ export class ItemsService {
     });
     if (!eligibility.canBuy) throw purchaseError(eligibility.reason);
 
+    // Pet accessories are worn by pets (PUT /pets/:key/accessory), never
+    // equipped on the avatar.
+    const equip = !!opts.equip && item.slot !== 'PET_ACCESSORY';
     const coins = await this.prisma.$transaction(async (tx) => {
       // spendCoins row-locks the user, so concurrent purchases serialize here.
       const spend = await this.gamification.spendCoins(
@@ -372,7 +379,7 @@ export class ItemsService {
           throw new ConflictException('You already own this item');
         throw err;
       }
-      if (opts.equip) {
+      if (equip) {
         // Equip in the same transaction — buying and wearing is atomic.
         await tx.equippedItem.upsert({
           where: { userId_slot: { userId, slot: item.slot } },
@@ -384,7 +391,7 @@ export class ItemsService {
     });
     const bought = toItemResponse(item, await this.spriteUrls([item]));
     await this.localizeItems([bought]);
-    return { item: bought, coins, equipped: !!opts.equip };
+    return { item: bought, coins, equipped: equip };
   }
 
   // ─── Limited drops ──────────────────────────────────────────────────────
@@ -508,23 +515,24 @@ export class ItemsService {
         equipped: equippedIds.has(r.itemId),
         acquiredAt: r.acquiredAt.toISOString(),
         source: r.source,
-        nickname: r.nickname ?? null,
       }));
     await this.localizeItems(out.map((o) => o.item));
     return out;
   }
 
   async getAvatar(userId: string): Promise<AvatarResponse> {
-    const [user, equipped, pet] = await Promise.all([
+    const [user, equipped] = await Promise.all([
       this.prisma.user.findUniqueOrThrow({
         where: { id: userId },
-        select: { avatarConfig: true, petName: true },
+        select: {
+          avatarConfig: true,
+          activePet: { select: ACTIVE_PET_SELECT },
+        },
       }),
       this.prisma.equippedItem.findMany({
         where: { userId },
         include: { item: true },
       }),
-      loadEquippedPet(this.prisma, userId),
     ]);
     const urls = await this.spriteUrls(equipped.map((e) => e.item));
     const map: AvatarResponse['equipped'] = {};
@@ -541,13 +549,15 @@ export class ItemsService {
       } satisfies EquippedRef;
     }
     await this.localizeEquipped(map);
-    const petName = petNameAlias(pet, user.petName);
-    if (map.PET) map.PET.nickname = petName;
     return {
       // The full AvatarConfig: stored values, defaults for missing ones.
       config: { ...normalizeAvatarConfig(user.avatarConfig, userId) },
       equipped: map,
-      petName,
+      activePet: toPublicPet(
+        user.activePet,
+        await (this.gamificationConfig?.get('pets.stageXp') ??
+          GAMIFICATION_CONFIG_DEFAULTS['pets.stageXp']),
+      ),
     };
   }
 
@@ -610,6 +620,11 @@ export class ItemsService {
     itemId: string | null | undefined,
     clientTimestamp?: string | null,
   ): Promise<AvatarResponse> {
+    if (slot === 'PET_ACCESSORY')
+      throw new BadRequestException({
+        code: 'item.pet_accessory_not_equippable',
+        message: 'Pet accessories are worn by pets (PUT /pets/:key/accessory)',
+      });
     const at = avatarWriteTime(clientTimestamp);
     if (!itemId) return this.unequip(userId, slot, at, !!clientTimestamp);
     if (clientTimestamp) {
@@ -707,7 +722,10 @@ export class ItemsService {
     opts: { slots?: ItemSlot[]; look?: boolean; lookOnly?: boolean } = {},
     rng: () => number = Math.random,
   ): Promise<AvatarResponse> {
-    const slots: ItemSlot[] = opts.slots?.length ? opts.slots : RANDOM_SLOTS;
+    // Pet accessories never go on the avatar.
+    const slots: ItemSlot[] = (
+      opts.slots?.length ? opts.slots : RANDOM_SLOTS
+    ).filter((s) => s !== 'PET_ACCESSORY');
     const owned = opts.lookOnly
       ? []
       : await this.prisma.userItem.findMany({
@@ -934,7 +952,7 @@ export function dropCopy(
 
 /**
  * The sprite must suit the item's slot: a `part:` key of that slot, `emoji:`
- * only on PET/EMOTE, `color:` only on BACKGROUND/FRAME (uploads fit any).
+ * only on EMOTE, `color:` only on BACKGROUND/FRAME (uploads fit any).
  */
 function assertSpriteFitsSlot(spriteAssetId: string, slot: ItemSlot): void {
   if (!isValidSpriteForSlot(spriteAssetId, slot))

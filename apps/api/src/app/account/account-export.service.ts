@@ -67,6 +67,7 @@ export class AccountExportService {
         deletionRequestedAt: true,
         deletedAt: true,
         birthDate: true,
+        activePetId: true,
         streak: {
           select: {
             currentDays: true,
@@ -365,6 +366,64 @@ export class AccountExportService {
       },
     });
 
+    // Pets 2.0: the collection, the invite/treat wallet, nests (with their
+    // revealed candidates and roll seeds) and event progress.
+    const [pets, petWallet, petNests, petEventProgress] = await Promise.all([
+      p.petInstance.findMany({
+        where,
+        orderBy: { adoptedAt: 'asc' },
+        select: {
+          id: true,
+          entryKey: true,
+          nickname: true,
+          adoptedAt: true,
+          source: true,
+          xp: true,
+          accessoryItemId: true,
+        },
+      }),
+      p.petWallet.findUnique({
+        where,
+        select: {
+          invites: true,
+          treats: true,
+          nestsSinceRarePlus: true,
+          promotedTiers: true,
+          coursesCompleted: true,
+          starterNestUsed: true,
+          updatedAt: true,
+        },
+      }),
+      p.petNest.findMany({
+        where,
+        orderBy: { createdAt: 'asc' },
+        select: {
+          id: true,
+          kind: true,
+          candidates: true,
+          rerollUsed: true,
+          status: true,
+          seed: true,
+          rerollSeed: true,
+          dropTableVersion: true,
+          chosenKey: true,
+          createdAt: true,
+          resolvedAt: true,
+        },
+      }),
+      p.petEventProgress.findMany({
+        where,
+        orderBy: [{ year: 'asc' }, { eventKey: 'asc' }],
+        select: {
+          eventKey: true,
+          year: true,
+          lessons: true,
+          awardedAt: true,
+          awardedEntryKey: true,
+        },
+      }),
+    ]);
+
     const friends = [
       ...friendshipsA.map((f) => ({ ...f.userB, since: f.since })),
       ...friendshipsB.map((f) => ({ ...f.userA, since: f.since })),
@@ -396,6 +455,10 @@ export class AccountExportService {
       certificates,
       analyticsEvents,
       guardianConsents,
+      pets,
+      petWallet,
+      petNests,
+      petEventProgress,
     };
   }
 }

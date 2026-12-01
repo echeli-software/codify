@@ -16,10 +16,14 @@ import {
 import { DomSanitizer, type SafeHtml } from '@angular/platform-browser';
 import { TranslatePipe } from '@codify/i18n';
 import {
+  PetComponent,
   RARITY_GLOW,
   renderAvatarSvg,
   safeImageUrl,
   type AvatarEquippedArt,
+  type PetArt,
+  type PetMood,
+  type PetStage,
 } from '@codify/avatar-art';
 import { SPRITE_URL_RESOLVER } from '../../atoms/item-sprite/sprite-url-resolver.js';
 import {
@@ -29,7 +33,7 @@ import {
 } from './avatar-reaction.service.js';
 
 export type AvatarSlot =
-  | 'PET'
+  | 'PET_ACCESSORY'
   | 'BACKGROUND'
   | 'TOP'
   | 'HAT'
@@ -73,6 +77,13 @@ export interface AvatarConfigLike {
   shirtColor?: string;
 }
 
+/** The pet beside the avatar (the API's `PublicPet`, plus the mood). */
+export interface AvatarPet {
+  art: PetArt;
+  stage?: PetStage;
+  mood?: PetMood;
+}
+
 /** Glow colours per rarity; lives in avatar-art, re-exported for old imports. */
 export { RARITY_GLOW };
 export type { AvatarReaction };
@@ -112,17 +123,20 @@ function prefersReducedMotion(): boolean {
  * `safeImageUrl`. The SVG is memoised on the config + equipped art, so
  * change detection never re-renders an unchanged avatar.
  *
- * The PET is drawn beside the composite (emoji or image). An item image
+ * `pet` draws the learner's `cdf-pet` at the bottom left (30% of the size,
+ * at least 28px on small avatars), inset past the rounded corner and the
+ * level ring, clear of the HELD item at the lower right of the bust. An item image
  * that fails to load is dropped (the composite re-renders without it).
  * `animate` adds a 2px idle bob; `reaction` (or, while it is `'none'`, the
- * app-wide `AvatarReactionService`) plays a cheer hop or a wave tilt. No
- * motion under reduced motion. With `interactive` the avatar is a button
+ * app-wide `AvatarReactionService`) plays a cheer hop or a wave tilt, and
+ * the pet hops along with every cheer (replays included). No motion under
+ * reduced motion. With `interactive` the avatar is a button
  * that emits `avatarClick` (tap-to-customize).
  */
 @Component({
   selector: 'cdf-avatar-renderer',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslatePipe],
+  imports: [TranslatePipe, PetComponent],
   template: `
     <div
       class="avatar"
@@ -151,18 +165,15 @@ function prefersReducedMotion(): boolean {
       <div class="avatar__art" aria-hidden="true" [innerHTML]="svg()"></div>
 
       @if (pet(); as p) {
-        <span
-          class="avatar__pet"
-          data-slot="PET"
-          aria-hidden="true"
-          [style.filter]="p.glow"
-          [style.font-size.px]="size() * 0.22"
-        >
-          @if (p.url) {
-            <img [src]="p.url" alt="" />
-          } @else {
-            {{ p.glyph }}
-          }
+        <span class="avatar__pet" aria-hidden="true">
+          <cdf-pet
+            [art]="p.art"
+            [stage]="p.stage ?? 'adult'"
+            [mood]="p.mood"
+            [size]="petSize()"
+            [animate]="animate()"
+            [reaction]="petReaction()"
+          />
         </span>
       }
 
@@ -259,21 +270,16 @@ function prefersReducedMotion(): boolean {
       :host-context(.cdf-reduced-motion) .avatar {
         animation: none !important;
       }
+      /*
+       * Bottom-left, inset past the 18px rounded corner and the level ring
+       * (the HELD item sits at the lower right of the bust).
+       */
       .avatar__pet {
         position: absolute;
-        left: 2%;
-        bottom: 2%;
-        width: 28%;
-        height: 28%;
-        display: flex;
-        align-items: center;
-        justify-content: center;
+        left: max(6%, 6px);
+        bottom: max(6%, 6px);
+        line-height: 0;
         pointer-events: none;
-      }
-      .avatar__pet img {
-        width: 100%;
-        height: 100%;
-        object-fit: contain;
       }
       .avatar__level {
         position: absolute;
@@ -313,6 +319,8 @@ export class AvatarRenderer {
    * user id so every screen draws the same face as GET /avatar.
    */
   readonly seed = input<string | undefined>(undefined);
+  /** The active pet, drawn beside the avatar; null draws none. */
+  readonly pet = input<AvatarPet | null>(null);
 
   readonly avatarClick = output<void>();
 
@@ -327,6 +335,24 @@ export class AvatarRenderer {
 
   /** The reaction currently playing (class on the root while it runs). */
   protected readonly playing = signal<AvatarReaction>('none');
+
+  /** 30% of the avatar; small avatars get up to 28px (40% at most). */
+  protected readonly petSize = computed(() => {
+    const size = this.size();
+    return Math.max(
+      Math.round(size * 0.3),
+      Math.min(28, Math.round(size * 0.4)),
+    );
+  });
+  /**
+   * The pet hops with every cheer the avatar plays (its own, the app-wide
+   * one and the recent-cheer replay; never under reduced motion, where no
+   * cheer plays). Back to `'none'` when the cheer ends, so the next one
+   * retriggers the hop.
+   */
+  protected readonly petReaction = computed(() =>
+    this.playing() === 'cheer' ? 'hop' : 'none',
+  );
 
   constructor() {
     const host = inject(ElementRef).nativeElement as HTMLElement;
@@ -424,7 +450,7 @@ export class AvatarRenderer {
     return url && !this.failedUrls().has(url) ? url : null;
   }
 
-  /** Equipped items as `renderAvatarSvg` input (no PET: drawn beside). */
+  /** Equipped items as `renderAvatarSvg` input. */
   private readonly art = computed<AvatarEquippedArt>(() => {
     const eq = this.equipped() ?? {};
     const out: AvatarEquippedArt = {};
@@ -468,24 +494,6 @@ export class AvatarRenderer {
         seedFallback: this.seed(),
       }),
     );
-  });
-
-  /** The pet beside the avatar: its image, else its emoji (or a paw). */
-  protected readonly pet = computed(() => {
-    const s = this.equipped()?.['PET'];
-    if (!s) return null;
-    const url = this.imageUrlOf(s);
-    const token = s.spriteAssetId ?? '';
-    const glyph = token.startsWith('emoji:') ? token.slice(6) : '🐾';
-    const glowColor =
-      s.rarity && Object.hasOwn(RARITY_GLOW, s.rarity)
-        ? RARITY_GLOW[s.rarity]
-        : null;
-    return {
-      url,
-      glyph,
-      glow: glowColor ? `drop-shadow(0 0 3px ${glowColor})` : null,
-    };
   });
 
   private readonly frameColor = computed(() => {

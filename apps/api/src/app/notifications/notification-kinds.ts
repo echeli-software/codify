@@ -18,6 +18,7 @@ export const NOTIFICATION_KINDS = [
   'WELCOME',
   'WEEKLY_RECAP',
   'REACTIVATION',
+  'PET_REWARD',
 ] as const satisfies readonly NotificationKind[];
 
 /** Kinds whose push AND email can never be turned off (critical / money). */
@@ -37,6 +38,7 @@ export const PUSH_KINDS: ReadonlySet<NotificationKind> = new Set([
   'BILLING',
   'SYSTEM',
   'REACTIVATION',
+  'PET_REWARD',
 ]);
 
 /** Kinds that use the email channel by default ("email used sparingly"). */
@@ -116,7 +118,7 @@ export function isNotificationKind(v: unknown): v is NotificationKind {
 export interface NotificationAction {
   /**
    * open_today | open_daily_quest | nudge_back | open_league | open_shop |
-   * open_subscription | open_notification_settings
+   * open_subscription | open_notification_settings | open_pets
    */
   type: string;
   /** Target id (e.g. the friend to nudge back). */
@@ -153,6 +155,8 @@ export function defaultLink(kind: NotificationKind): {
     case 'WELCOME':
     case 'REACTIVATION':
       return { deepLink: '/today', action: { type: 'open_today' } };
+    case 'PET_REWARD':
+      return { deepLink: '/pets', action: { type: 'open_pets' } };
     case 'SYSTEM':
       return { deepLink: '/notifications', action: null };
   }

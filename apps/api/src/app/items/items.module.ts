@@ -5,19 +5,11 @@ import { ItemDropsController } from './item-drops.controller.js';
 import { ItemDropsService } from './item-drops.service.js';
 import { ItemsController } from './items.controller.js';
 import { ItemsService } from './items.service.js';
-import { PetNamesService } from './pet-names.service.js';
-import { StarterPetService } from './starter-pet.service.js';
 
 @Module({
   imports: [NotificationsModule],
   controllers: [ItemsController, ItemDropsController],
-  providers: [
-    ItemsService,
-    ItemDropsService,
-    StarterPetService,
-    PetNamesService,
-    Day2PetPushService,
-  ],
+  providers: [ItemsService, ItemDropsService, Day2PetPushService],
   exports: [ItemsService],
 })
 export class ItemsModule {}

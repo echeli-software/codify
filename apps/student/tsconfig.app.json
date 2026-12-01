@@ -15,31 +15,34 @@
   ],
   "references": [
     {
+      "path": "../../libs/avatar-art/tsconfig.lib.json"
+    },
+    {
+      "path": "../../libs/lesson-schema/tsconfig.lib.json"
+    },
+    {
+      "path": "../../libs/billing/tsconfig.lib.json"
+    },
+    {
+      "path": "../../libs/ui-bootstrap/tsconfig.lib.json"
+    },
+    {
       "path": "../../libs/domain/tsconfig.lib.json"
     },
     {
       "path": "../../libs/ui-core/tsconfig.lib.json"
     },
     {
-      "path": "../../libs/gamification-engine/tsconfig.lib.json"
+      "path": "../../libs/api-client/tsconfig.lib.json"
     },
     {
-      "path": "../../libs/lesson-schema/tsconfig.lib.json"
-    },
-    {
-      "path": "../../libs/ui-bootstrap/tsconfig.lib.json"
-    },
-    {
-      "path": "../../libs/billing/tsconfig.lib.json"
+      "path": "../../libs/auth/tsconfig.lib.json"
     },
     {
       "path": "../../libs/ui-ionic/tsconfig.lib.json"
     },
     {
-      "path": "../../libs/api-client/tsconfig.lib.json"
-    },
-    {
-      "path": "../../libs/auth/tsconfig.lib.json"
+      "path": "../../libs/gamification-engine/tsconfig.lib.json"
     },
     {
       "path": "../../libs/i18n/tsconfig.lib.json"

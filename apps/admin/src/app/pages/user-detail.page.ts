@@ -64,6 +64,7 @@ import {
   ageGroupVariant,
 } from './user-age-panel.component';
 import { UserAuditTab } from './user-audit-tab.component';
+import { UserPetsTab } from './user-pets-tab.component';
 
 type Tab =
   | 'profile'
@@ -71,6 +72,7 @@ type Tab =
   | 'enrollments'
   | 'inventory'
   | 'ledger'
+  | 'pets'
   | 'account'
   | 'audit';
 
@@ -110,6 +112,7 @@ export function daysUntil(
     UserAccountPanelComponent,
     UserAgePanelComponent,
     UserAuditTab,
+    UserPetsTab,
     RouterLink,
     Avatar,
     Badge,
@@ -145,7 +148,7 @@ export function daysUntil(
         </header>
 
         <div class="tabs" role="tablist">
-          @for (t of tabs; track t) {
+          @for (t of tabs(); track t) {
             <button
               type="button"
               role="tab"
@@ -961,6 +964,18 @@ export function daysUntil(
               </div>
             </section>
           }
+          @case ('pets') {
+            <section
+              id="upanel-pets"
+              role="tabpanel"
+              aria-labelledby="utab-pets"
+            >
+              <cdf-user-pets-tab
+                [userId]="userId()"
+                [displayName]="u.displayName"
+              />
+            </section>
+          }
           @case ('account') {
             <section
               id="upanel-account"
@@ -1071,16 +1086,18 @@ export class UserDetailPage {
   private readonly itemsClient = inject(ItemsClient);
   private readonly staffTools = inject(StaffToolsClient);
 
-  protected readonly tabs: readonly Tab[] = [
+  protected readonly isAdmin = computed(() => this.auth.role() === 'ADMIN');
+  /** Pets is ADMIN-only (the pets admin API is). */
+  protected readonly tabs = computed<readonly Tab[]>(() => [
     'profile',
     'subscriptions',
     'enrollments',
     'inventory',
     'ledger',
+    ...(this.isAdmin() ? (['pets'] as const) : []),
     'account',
     'audit',
-  ];
-  protected readonly isAdmin = computed(() => this.auth.role() === 'ADMIN');
+  ]);
   /** Staff can't change their own role (403 ROLE_CHANGE_SELF). */
   protected readonly isSelf = computed(() => {
     const me = this.auth.user();
@@ -1238,6 +1255,8 @@ export class UserDetailPage {
 
   /** Select a tab; inventory and ledger load on first open. */
   protected openTab(t: Tab): void {
+    // Pets is ADMIN-only: anyone else falls back to the default tab.
+    if (!this.tabs().includes(t)) t = 'profile';
     this.tab.set(t);
     if (!this.user() || this.loadedTabs.has(t)) return;
     if (t === 'inventory') {

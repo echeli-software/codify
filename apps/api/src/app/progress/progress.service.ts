@@ -19,10 +19,12 @@ import { GamificationService } from '../gamification/gamification.service.js';
 import { QuestsService } from '../gamification/quests.service.js';
 import { BadgesService } from '../gamification/badges.service.js';
 import { ContentLocalizer } from '../translations/content-localizer.service.js';
+import { PetGrantsService } from '../pets/pet-grants.service.js';
+import { PetEventsService } from '../pets/pet-events.service.js';
 import type { CompletedQuest } from '../gamification/quests.service.js';
 import type { UnlockedBadge } from '../gamification/badges.service.js';
 import type { ApiUser } from '../auth/auth.types.js';
-import type { CoinSource, LessonType, XpSource } from '@prisma/client';
+import type { CoinSource, LessonType, Prisma, XpSource } from '@prisma/client';
 import type { QuestEventContext } from '../gamification/quests.service.js';
 import type {
   CompleteLessonResponse,
@@ -96,6 +98,8 @@ export class ProgressService {
     private readonly quests: QuestsService,
     private readonly badges: BadgesService,
     private readonly config: GamificationConfigService,
+    private readonly petGrants: PetGrantsService,
+    private readonly petEvents: PetEventsService,
     @Optional() private readonly localizer?: ContentLocalizer,
   ) {}
 
@@ -286,8 +290,11 @@ export class ProgressService {
     const base = lessonBaseReward(lesson, cfg['earning.byLessonType']);
     const cats = await categoryIds();
 
+    // The transaction, for its after-commit pet notices.
+    const owner: { tx?: Prisma.TransactionClient } = {};
     try {
       const out = await this.prisma.$transaction(async (tx) => {
+        owner.tx = tx;
         // Create the Progress row first so the (userId, lessonId) unique
         // constraint is the authoritative double-award guard — a racing
         // duplicate fails here and the whole tx (including the grant) rolls back.
@@ -382,6 +389,26 @@ export class ProgressService {
           afterStreakLost: granted.streak?.restartedAfterLoss ?? false,
         });
 
+        // Pets 2.0: the lesson that completes a course earns an invite (and
+        // every 3rd course a treat) — once per course, however it got here.
+        await this.petGrants.lessonCompleted(tx, userId, courseId);
+        // Pets 2.0 events: the lesson counts toward any event whose window
+        // holds the moment it was completed — the (clamped) client time of
+        // an offline replay, so a lesson done inside a window still counts
+        // when it syncs after the window closed. An award that completes a
+        // pet family adds its badge to this completion's celebration.
+        const petEvent = await this.petEvents.onLessonComplete(
+          tx,
+          userId,
+          params.clientTimestamp
+            ? new Date(params.clientTimestamp)
+            : new Date(),
+        );
+        badgesUnlocked.push(...petEvent.badgesUnlocked);
+        // Every pet grant of this completion (streak, level, course).
+        const petGrants = this.petGrants.grantedIn(tx, userId);
+        if (petGrants) granted.petGrants = petGrants;
+
         granted.questsCompleted = questsCompleted;
         // docs/10 §6: a rare surprise boost for the rest of the session.
         granted.surpriseBoost = await this.gamification.maybeStartSurpriseBoost(
@@ -412,6 +439,7 @@ export class ProgressService {
           badgesUnlocked,
         };
       });
+      if (owner.tx) await this.petGrants.flush(owner.tx);
       await this.localizeRewards(out.questsCompleted, out.badgesUnlocked);
       return {
         alreadyCompleted: false,
@@ -511,8 +539,10 @@ export class ProgressService {
 
     const r = reward;
     const cats = await ctx.categoryIds();
+    const owner: { tx?: Prisma.TransactionClient } = {};
     try {
       const out = await this.prisma.$transaction(async (tx) => {
+        owner.tx = tx;
         // The record is the once-per-key guard (and the scenario-branch
         // daily counter); a racing duplicate fails here and rolls back.
         await tx.idempotencyRecord.create({
@@ -565,6 +595,7 @@ export class ProgressService {
         granted.questsCompleted = questsCompleted;
         return { granted, questsCompleted, badgesUnlocked };
       });
+      if (owner.tx) await this.petGrants.flush(owner.tx);
       await this.localizeRewards(out.questsCompleted, out.badgesUnlocked);
       return {
         alreadyCompleted: true,

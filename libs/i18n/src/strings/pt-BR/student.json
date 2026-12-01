@@ -671,6 +671,8 @@
       "buy": "Comprar por {cost}",
       "buyAndWear": "Comprar e usar agora",
       "wear": "Usar",
+      "petAccessoryHint": "Acessório para os seus pets: coloque em um deles em Meus pets.",
+      "putOnPet": "Colocar em um pet",
       "bought": "Você comprou {name}!",
       "boughtAndWearing": "Você comprou {name} e já está usando!",
       "wearing": "Agora você está usando {name}.",
@@ -756,14 +758,6 @@
         "c6": "Ruivo",
         "c7": "Roxo"
       },
-      "petTitle": "Seu pet",
-      "petName": "Nome do pet",
-      "petSaved": "Salvo — diga oi para {name}!",
-      "petsTitle": "Seus pets",
-      "petsHint": "Cada pet pode ter o próprio nome.",
-      "petNameFor": "Nome para {item}",
-      "petOut": "Com você agora",
-      "petCleared": "Nome removido.",
       "bulkEquipped": "{count, plural, one {# item equipado.} other {# itens equipados.}}",
       "savedOffline": "Salvo neste aparelho — sincroniza quando você voltar a ficar online."
     },
@@ -1008,7 +1002,8 @@
         "open_league": "Abrir liga",
         "open_shop": "Abrir loja",
         "open_subscription": "Ver planos",
-        "open_notification_settings": "Abrir preferências"
+        "open_notification_settings": "Abrir preferências",
+        "open_pets": "Abrir pets"
       },
       "kinds": {
         "STREAK_REMINDER": "Lembretes de sequência",
@@ -1021,7 +1016,8 @@
         "SYSTEM": "Avisos da conta",
         "WELCOME": "Boas-vindas",
         "WEEKLY_RECAP": "Resumo semanal",
-        "REACTIVATION": "Lembretes de retorno"
+        "REACTIVATION": "Lembretes de retorno",
+        "PET_REWARD": "Convites e petiscos dos pets"
       },
       "promoPrompt": {
         "title": "Quer receber avisos de eventos bônus?",
@@ -1060,7 +1056,8 @@
         "SYSTEM": "Avisos importantes sobre sua conta.",
         "WELCOME": "Sua mensagem de boas-vindas.",
         "WEEKLY_RECAP": "Um email na segunda com o progresso da semana anterior.",
-        "REACTIVATION": "Um único lembrete gentil se você ficar um tempo sem aparecer."
+        "REACTIVATION": "Um único lembrete gentil se você ficar um tempo sem aparecer.",
+        "PET_REWARD": "Quando estudar te rende um convite de adoção ou um petisco."
       },
       "prefs": {
         "title": "Preferências de notificação",
@@ -1221,15 +1218,6 @@
         ]
       }
     },
-    "starterPet": {
-      "title": "Você ganhou seu primeiro pet!",
-      "body": "{pet} quer estudar com você. Que tal dar um nome?",
-      "nameLabel": "Nome do pet",
-      "nameHint": "Dá para mudar quando quiser no provador.",
-      "later": "Agora não",
-      "claim": "Ficar com o pet",
-      "claimed": "{pet} chegou!"
-    },
     "native": {
       "reminderTitle": "Hora da lição de hoje",
       "reminderBody": "Poucos minutos mantêm sua sequência."
@@ -1354,6 +1342,119 @@
       "askUpdate": "Seu dispositivo está em {device}, mas sua conta usa {current}. Atualizar o fuso horário?",
       "saved": "Fuso horário definido: {zone}.",
       "savedOffline": "Fuso horário definido: {zone} — vai sincronizar quando você estiver online."
+    },
+    "pets": {
+      "title": "Pets",
+      "tabsLabel": "Seções de pets",
+      "tabs": {
+        "mine": "Meus pets",
+        "codex": "Códex",
+        "nest": "Ninho"
+      },
+      "offline": "Você está offline — sua coleção aparece como foi salva por último. Dar nome e escolher um pet precisam de conexão.",
+      "onlineOnly": "Precisa de conexão",
+      "loadError": "Não foi possível carregar seus pets",
+      "rename": "Renomear",
+      "nickname": "Apelido",
+      "save": "Salvar",
+      "cancel": "Cancelar",
+      "stage": {
+        "baby": "Filhote",
+        "teen": "Jovem",
+        "adult": "Adulto"
+      },
+      "growthLabel": "Crescimento até a próxima fase",
+      "toNext": "{xp} XP para {stage}",
+      "fullyGrown": "Já está adulto!",
+      "collection": "{count, plural, one {Meu pet (#)} other {Meus pets (#)}}",
+      "use": "Usar este",
+      "active": "Ativo",
+      "accessory": "Acessório",
+      "accessoryFor": "Acessório de {name}",
+      "accessoryNone": "Sem acessório",
+      "emptyTitle": "Nenhum pet ainda",
+      "emptyBody": "Abra um ninho para adotar seu primeiro pet.",
+      "goToNest": "Ir para o ninho",
+      "event": "Evento",
+      "hint": {
+        "nest": "aparece em ninhos",
+        "treat": "só com petisco ✨",
+        "event": "evento: {name}",
+        "eventAny": "evento",
+        "color": "variação de cor"
+      },
+      "codex": {
+        "count": "{owned} / {total} descobertos",
+        "families": "Famílias",
+        "allFamilies": "Todas as famílias",
+        "badgeGoal": "Complete a família para ganhar uma insígnia",
+        "badgeEarned": "Insígnia da família conquistada",
+        "rarity": "Raridade",
+        "allRarities": "Todas",
+        "shown": "{count, plural, one {Mostrando # pet} other {Mostrando # pets}}",
+        "new": "Novo",
+        "undiscovered": "Pet não descoberto"
+      },
+      "nest": {
+        "walletLabel": "Sua carteira de ninhos",
+        "invites": "🎟️ {count, plural, one {# convite} other {# convites}}",
+        "treats": "✨ {count, plural, one {# petisco} other {# petiscos}}",
+        "max": "máx. {max}",
+        "open": "Abrir ninho",
+        "useTreat": "Usar petisco ✨",
+        "useTreatHint": "Melhores chances, e pets lendários podem aparecer.",
+        "kind": {
+          "invite": "Ninho",
+          "treat": "Ninho com petisco ✨",
+          "starter": "Ninho inicial"
+        },
+        "candidates": "Escolha um para adotar",
+        "family": "Família {name}",
+        "adopt": "Adotar",
+        "adoptAria": "Adotar {name}",
+        "reroll": "Ver outros 3 (grátis 1×)",
+        "others": "Os outros encontram outro lar",
+        "odds": {
+          "title": "Chances por vaga",
+          "rarity": "Raridade",
+          "invite": "Convite 🎟️",
+          "treat": "Com petisco ✨",
+          "starter": "Ninho inicial",
+          "pity": "A cada {count} ninhos sem raro, o próximo traz um raro, se ainda houver"
+        },
+        "name": {
+          "title": "Dê um nome ao seu pet",
+          "label": "Apelido (opcional)",
+          "hint": "Até 30 caracteres. Dá para mudar depois.",
+          "skip": "Pular",
+          "confirm": "Adotar",
+          "back": "Voltar"
+        },
+        "done": {
+          "title": "Bem-vindo, {name}!",
+          "body": "{name} agora faz parte da sua coleção.",
+          "continue": "Continuar"
+        },
+        "empty": {
+          "noInvitesTitle": "Nenhum convite por enquanto",
+          "noInvites": "Ganhe convites estudando: sequência de 7 dias, cursos concluídos, a cada 5 níveis",
+          "completeTitle": "Coleção completa!",
+          "complete": "Você já tem todos os pets disponíveis! Novos chegam em breve"
+        },
+        "error": {
+          "noInvite": "Você não tem convites agora.",
+          "noTreat": "Você não tem petiscos agora.",
+          "rerollUsed": "A troca grátis deste ninho já foi usada.",
+          "notACandidate": "Esse pet não está mais neste ninho.",
+          "noOpenNest": "Não há ninho aberto.",
+          "alreadyOwned": "Você já tem esse pet. O ninho foi atualizado."
+        }
+      }
+    },
+    "starterNest": {
+      "title": "Escolha seu primeiro pet!",
+      "body": "Seu primeiro ninho é presente. Escolha um filhote para estudar com você.",
+      "later": "Agora não"
     }
   }
 }

@@ -21,7 +21,7 @@ describe('items page part sprites', () => {
     expect(keys).toContain('hat.wizard');
     expect(keys.every((k) => k.startsWith('hat.'))).toBe(true);
     expect(groups.map((g) => g.collection)).toContain('medieval');
-    expect(partGroupsForSlot('PET')).toEqual([]);
+    expect(partGroupsForSlot('PET_ACCESSORY')).toEqual([]);
   });
 
   it('switching slot clears an incompatible part key', () => {
@@ -57,7 +57,7 @@ describe('items page part sprites', () => {
 
   it('offers emoji/color only where valid and round-trips part refs', () => {
     expect(spriteModesForSlot('HAT')).toEqual(['asset', 'part']);
-    expect(spriteModesForSlot('PET')).toEqual(['asset', 'emoji']);
+    expect(spriteModesForSlot('PET_ACCESSORY')).toEqual(['petacc']);
     expect(spriteModesForSlot('FRAME')).toEqual(['asset', 'color']);
     const p = parseSpriteRef('part:hat.wizard');
     expect(p).toMatchObject({ mode: 'part', part: 'hat.wizard' });
@@ -65,11 +65,51 @@ describe('items page part sprites', () => {
       spriteRefOf({
         spriteMode: 'part',
         part: 'hat.wizard',
+        petacc: '',
         sprite: null,
         emoji: '',
         color: '',
       }),
     ).toBe('part:hat.wizard');
+  });
+});
+
+describe('items page pet accessory sprites', () => {
+  it('PET_ACCESSORY uses the petacc mode and round-trips petacc refs', () => {
+    expect(parseSpriteRef('petacc:laco')).toMatchObject({
+      mode: 'petacc',
+      petacc: 'laco',
+    });
+    const f = {
+      spriteMode: 'petacc' as const,
+      petacc: 'coroa',
+      part: '',
+      sprite: null,
+      emoji: '',
+      color: '',
+    };
+    expect(spriteRefOf(f)).toBe('petacc:coroa');
+    expect(spriteRefOf({ ...f, petacc: '' })).toBe('');
+    expect(spriteErrorKey('petacc:coroa', 'PET_ACCESSORY')).toBeNull();
+    expect(spriteErrorKey('petacc:coroa', 'HAT')).toBe(
+      'admin.items.errors.spriteSlot',
+    );
+    expect(spriteErrorKey('', 'PET_ACCESSORY')).toBe(
+      'admin.items.spriteRequired',
+    );
+  });
+
+  it('switching to PET_ACCESSORY moves to petacc mode, and back off it', () => {
+    const f = {
+      slot: 'PET_ACCESSORY' as const,
+      spriteMode: 'part' as 'part' | 'petacc' | 'asset',
+      part: 'hat.wizard',
+    };
+    reconcileSpriteForSlot(f);
+    expect(f).toMatchObject({ spriteMode: 'petacc', part: '' });
+    const back = { ...f, slot: 'HAT' as const };
+    reconcileSpriteForSlot(back);
+    expect(back.spriteMode).toBe('asset');
   });
 });
 
@@ -142,6 +182,47 @@ describe('ItemsPage wiring', () => {
     expect(sprite).not.toBeNull();
     expect(sprite?.querySelector('svg')).not.toBeNull();
     expect(cell.querySelector('code')?.textContent?.trim()).toBe('hat.wizard');
+  });
+
+  it('PET_ACCESSORY offers the petacc select; list rows draw petacc art', async () => {
+    const { fixture, page } = await setup([
+      {
+        id: 'b1',
+        slug: 'pet-acc-laco',
+        name: 'Bow',
+        slot: 'PET_ACCESSORY',
+        rarity: 'UNCOMMON',
+        categorySlug: 'hats',
+        spriteAssetId: 'petacc:laco',
+        costCoins: 150,
+        requiredLevel: 1,
+        isPremiumOnly: false,
+        isActive: true,
+        isLimitedDrop: false,
+        dropStartsAt: null,
+        dropEndsAt: null,
+      },
+    ]);
+    const el: HTMLElement = fixture.nativeElement;
+    const cell = el.querySelector(
+      'tr[data-item-id="b1"] .sprite-cell',
+    ) as HTMLElement;
+    expect(cell.querySelector('cdf-item-sprite svg')).not.toBeNull();
+    expect(cell.querySelector('code')?.textContent?.trim()).toBe('laco');
+
+    page.startCreate();
+    fixture.detectChanges();
+    const slot = el.querySelector('#item-slot') as HTMLSelectElement;
+    slot.value = 'PET_ACCESSORY';
+    slot.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const opts = Array.from(el.querySelectorAll('#item-petacc option'))
+      .map((o) => (o as HTMLOptionElement).value)
+      .filter(Boolean);
+    expect(opts).toEqual(['laco', 'flor', 'estrela', 'coroa']);
+    expect(el.querySelector('#item-part')).toBeNull();
   });
 
   it('slot change re-lists part keys; incompatible sprite blocks save', async () => {

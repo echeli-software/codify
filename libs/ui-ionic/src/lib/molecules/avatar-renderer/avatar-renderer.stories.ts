@@ -30,7 +30,6 @@ const FULL: Partial<Record<AvatarSlot, AvatarSprite>> = {
   GLASSES: { spriteAssetId: 'part:glasses.round', name: 'Round glasses' },
   TOP: { spriteAssetId: 'part:top.hoodie', name: 'Hoodie' },
   HELD: { spriteAssetId: 'part:held.mug', name: 'Mug' },
-  PET: { spriteAssetId: 'emoji:🐈', name: 'Cat' },
   FRAME: { spriteAssetId: 'color:#ffd700', name: 'Gold Frame' },
 };
 
@@ -196,7 +195,6 @@ export const RarityGlow: Story = {
         name: 'Visor',
         rarity: 'RARE',
       },
-      PET: { spriteAssetId: 'emoji:🐉', name: 'Dragon', rarity: 'EPIC' },
     },
     size: 180,
     level: null,

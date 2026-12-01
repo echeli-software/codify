@@ -13,11 +13,11 @@ import {
   Matches,
   Max,
   Min,
-  ValidateIf,
 } from 'class-validator';
+import type { PublicPet } from '../pets/pets.dto.js';
 
 export const ITEM_SLOTS = [
-  'PET',
+  'PET_ACCESSORY',
   'BACKGROUND',
   'TOP',
   'HELD',
@@ -39,16 +39,17 @@ export const RARITIES = [
 const SLUG = /^[a-z0-9](?:[a-z0-9-]{0,58}[a-z0-9])?$/;
 /**
  * A sprite/thumbnail reference: an avatar part (`part:hat.wizard`, a key of
- * `AVATAR_PARTS`), a placeholder token (`emoji:🐱`, `color:#88ccff`), an
- * uploaded Asset's id (UUID — responses resolve it to `spriteUrl`), or an
+ * `AVATAR_PARTS`), a pet shop accessory (`petacc:laco`, PET_ACCESSORY only),
+ * a placeholder token (`emoji:🐱`, `color:#88ccff`), an uploaded Asset's id
+ * (UUID — responses resolve it to `spriteUrl`), or an
  * uploaded Asset's URL — an absolute https URL (R2 public URL) or the dev
  * provider's `/api/assets/dev/<key>` path. Which kinds fit which slot is
  * checked by the service (`isValidSpriteForSlot`).
  */
 export const SPRITE_REF =
-  /^(?:part:[a-z0-9.-]+|emoji:\S.*|color:#[0-9a-fA-F]{3,8}|[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}|https:\/\/\S+|http:\/\/(?:localhost|127\.0\.0\.1)(?::\d+)?\/\S+|\/api\/assets\/dev\/\S+)$/u;
+  /^(?:part:[a-z0-9.-]+|petacc:[a-z]+|emoji:\S.*|color:#[0-9a-fA-F]{3,8}|[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}|https:\/\/\S+|http:\/\/(?:localhost|127\.0\.0\.1)(?::\d+)?\/\S+|\/api\/assets\/dev\/\S+)$/u;
 const SPRITE_REF_MESSAGE =
-  'must be a part:<key>, an emoji:/color: placeholder, an uploaded asset id or an uploaded asset URL (https://… or /api/assets/dev/…)';
+  'must be a part:<key>, a petacc:<key>, an emoji:/color: placeholder, an uploaded asset id or an uploaded asset URL (https://… or /api/assets/dev/…)';
 
 export class CreateItemCategoryDto {
   @IsString()
@@ -120,7 +121,7 @@ export class CreateItemDto {
   @IsDateString()
   dropEndsAt?: string | null;
 
-  /** Sprite token (part:/emoji:/color:) or an uploaded Asset's URL. */
+  /** Sprite token (part:/petacc:/emoji:/color:) or an uploaded Asset's URL. */
   @IsString()
   @Length(1, 500)
   @Matches(SPRITE_REF, { message: SPRITE_REF_MESSAGE })
@@ -231,23 +232,6 @@ export class RandomizeAvatarDto {
   lookOnly?: boolean;
 }
 
-/** `POST /avatar/starter-pet` — claim the onboarding gift (docs/10 §2). */
-export class ClaimStarterPetDto {
-  @IsOptional()
-  @IsString()
-  @Length(1, 30)
-  petName?: string;
-}
-
-/** `PUT /avatar/pets/:itemId/name` — name an owned pet (docs/08 §10). */
-export class NamePetDto {
-  /** Max 30 chars (whitespace collapsed); null or "" clears the name. */
-  @ValidateIf((_o, v) => v !== null)
-  @IsString()
-  @Length(0, 30)
-  name!: string | null;
-}
-
 export interface ItemResponse {
   id: string;
   slug: string;
@@ -282,8 +266,6 @@ export interface InventoryItem {
   equipped: boolean;
   acquiredAt: string;
   source: string;
-  /** The user's name for this item (pets, docs/08 §10); null when unnamed. */
-  nickname: string | null;
 }
 
 export interface EquippedRef {
@@ -295,43 +277,16 @@ export interface EquippedRef {
   spriteAssetId: string;
   /** Resolved image URL for an uploaded sprite; null for `emoji:`/`color:` tokens. */
   spriteUrl: string | null;
-  /** The user's name for this pet (PET slot only; docs/08 §10). */
-  nickname?: string | null;
 }
 
 export interface AvatarResponse {
   /** The full AvatarConfig (stored values, defaults for missing ones). */
   config: Record<string, unknown> | null;
   equipped: Partial<Record<(typeof ITEM_SLOTS)[number], EquippedRef>>;
-  /**
-   * The equipped pet's name (alias of `equipped.PET.nickname`, falling back
-   * to the legacy `User.petName`; see `petNameAlias`). Kept for old clients.
-   */
-  petName?: string | null;
+  /** The active `PetInstance` (Pets 2.0); null with no active pet. */
+  activePet: PublicPet | null;
   /** A `clientTimestamp` write lost to a newer change (LWW); nothing changed. */
   stale?: boolean;
-}
-
-export interface StarterPetStatus {
-  /** The ONBOARDING gift was already given. */
-  claimed: boolean;
-  /** Not claimed yet and the first lesson is done → the gift can be opened. */
-  eligible: boolean;
-  item: ItemResponse | null;
-  petName: string | null;
-}
-
-export interface ClaimStarterPetResponse extends StarterPetStatus {
-  /** True when this call did nothing new (already claimed earlier). */
-  alreadyClaimed: boolean;
-  avatar: AvatarResponse;
-}
-
-export interface PetNameResponse {
-  itemId: string;
-  /** The stored name; null when cleared. */
-  nickname: string | null;
-  avatar: AvatarResponse;
 }
 
 export interface PurchaseResponse {

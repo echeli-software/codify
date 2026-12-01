@@ -23,7 +23,7 @@ export interface PreviewItem {
   rarity?: ItemRarity;
   /**
    * `Item.spriteAssetId`: "part:<key>" (app-drawn art, docs/08 §3a),
-   * "emoji:🐱" (PET/EMOTE), "color:#hex" (BACKGROUND/FRAME) or an uploaded
+   * "emoji:🎉" (EMOTE), "color:#hex" (BACKGROUND/FRAME) or an uploaded
    * Asset id — docs/08 §3.
    */
   spriteAssetId: string;

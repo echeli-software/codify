@@ -40,7 +40,6 @@ import {
   type AvatarResponse,
   type ItemSlot,
   type InventoryItem,
-  type PetNameResponse,
   type ShopItem,
 } from '@codify/api-client';
 import { MotionAndSoundService } from '@codify/gamification-engine';
@@ -56,7 +55,7 @@ import {
   toUiItem,
 } from './shared/avatar.js';
 import { OfflineSyncService } from '../offline/offline-sync.service.js';
-import { PetNames } from '../components/pet-names.component.js';
+import { ActivePetService } from '../pets/active-pet.service.js';
 
 /** Look changes are saved 3 s after the last tap (docs/08 §9). */
 const LOOK_AUTOSAVE_MS = 3000;
@@ -166,7 +165,6 @@ const LOOK_SECTIONS: readonly LookSection[] = [
     AvatarRenderer,
     Icon,
     Inventory,
-    PetNames,
     TranslatePipe,
   ],
   template: `
@@ -197,6 +195,7 @@ const LOOK_SECTIONS: readonly LookSection[] = [
                 <cdf-avatar-renderer
                   [config]="look()"
                   [equipped]="tryOnSprites()"
+                  [pet]="activePet.pet()"
                   [size]="140"
                 />
                 <div>
@@ -239,6 +238,7 @@ const LOOK_SECTIONS: readonly LookSection[] = [
               [items]="owned()"
               [equipped]="equipped()"
               [config]="look()"
+              [pet]="activePet.pet()"
               [saving]="saving()"
               [randomizing]="randomizing()"
               [animate]="!reducedMotion()"
@@ -303,13 +303,6 @@ const LOOK_SECTIONS: readonly LookSection[] = [
               }
             </div>
           </section>
-
-          <cdf-pet-names
-            class="av__section"
-            [inventory]="inventory()"
-            [disabled]="!online()"
-            (renamed)="onPetRenamed($event)"
-          />
 
           <section aria-labelledby="av-inventory" class="av__section">
             <div class="av__head">
@@ -409,6 +402,7 @@ const LOOK_SECTIONS: readonly LookSection[] = [
 })
 export class AvatarPage {
   private readonly items = inject(ItemsClient);
+  protected readonly activePet = inject(ActivePetService);
   /** Offline edits queue here and sync last-write-wins (docs/16 §3, §8). */
   private readonly offline = inject(OfflineSyncService);
   private readonly downloads = inject(DownloadService);
@@ -446,10 +440,11 @@ export class AvatarPage {
   protected readonly lookShuffling = signal(false);
   private lookTimer: ReturnType<typeof setTimeout> | null = null;
 
+  /** Owned avatar items; pet accessories are worn by pets (Meus pets). */
   protected readonly owned = computed<UiShopItem[]>(() =>
-    this.inventory().map((i) =>
-      toUiItem(i.item, { owned: true, equipped: i.equipped }),
-    ),
+    this.inventory()
+      .filter((i) => i.item.slot !== 'PET_ACCESSORY')
+      .map((i) => toUiItem(i.item, { owned: true, equipped: i.equipped })),
   );
   protected readonly equipped = computed<EquippedMap>(() =>
     equippedMap(this.avatar()),
@@ -571,7 +566,9 @@ export class AvatarPage {
     if (!id) return;
     try {
       const shop = await this.items.shop();
-      this.tryOn.set(shop.find((i) => i.id === id) ?? null);
+      // Pet accessories are worn by pets, never tried on the avatar.
+      const item = shop.find((i) => i.id === id);
+      this.tryOn.set(item && item.slot !== 'PET_ACCESSORY' ? item : null);
     } catch (err) {
       this.toast.error(err);
     }
@@ -742,16 +739,6 @@ export class AvatarPage {
     } finally {
       this.lookSaving.set(false);
     }
-  }
-
-  /** A pet was (re)named: keep the avatar and the inventory row in step. */
-  protected onPetRenamed(res: PetNameResponse): void {
-    this.setAvatar(res.avatar);
-    this.inventory.update((list) =>
-      list.map((i) =>
-        i.item.id === res.itemId ? { ...i, nickname: res.nickname } : i,
-      ),
-    );
   }
 
   private async refreshInventory(): Promise<void> {

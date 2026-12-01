@@ -69,7 +69,7 @@ export class IdentityCacheService {
           this.billing.mySubscription(),
           this.gamification.badges(),
         ]);
-      const bundle = buildBundle(
+      const built = buildBundle(
         authId ?? me.id,
         me,
         settled(summary),
@@ -80,6 +80,7 @@ export class IdentityCacheService {
         cached,
         this.auth.user()?.avatarUrl ?? null,
       );
+      const bundle = withLatestPetMood(built, this._identity());
       await IdentityStore.set(bundle).catch(() => undefined);
       this._identity.set(bundle);
       void this.prefetchAssets(bundle, settled(avatar), settled(inventory));
@@ -191,6 +192,27 @@ export class IdentityCacheService {
   }
 }
 
+/**
+ * GET /avatar has no mood: keep the one GET /pets last wrote — read when
+ * the bundle is written, so a refresh() that landed while prime() was in
+ * flight is not clobbered.
+ */
+function withLatestPetMood(
+  bundle: CachedIdentity,
+  latest: CachedIdentity | null,
+): CachedIdentity {
+  const pet = latest?.userId === bundle.userId ? latest.activePet : undefined;
+  if (!bundle.activePet || !pet?.mood) return bundle;
+  return {
+    ...bundle,
+    activePet: {
+      ...bundle.activePet,
+      mood: pet.mood,
+      ...(pet.moodDate ? { moodDate: pet.moodDate } : {}),
+    },
+  };
+}
+
 function settled<T>(r: PromiseSettledResult<T>): T | null {
   return r.status === 'fulfilled' ? r.value : null;
 }
@@ -229,6 +251,7 @@ function buildBundle(
           equipped: avatar.equipped as Record<string, unknown>,
         }
       : (prev?.avatar ?? null),
+    activePet: avatar ? (avatar.activePet ?? null) : (prev?.activePet ?? null),
     ownedItems: inventory
       ? inventory.map((i) => ({
           id: i.item.id,

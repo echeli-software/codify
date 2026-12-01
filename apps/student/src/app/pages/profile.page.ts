@@ -47,6 +47,7 @@ import { AppSessionService } from '../platform/app-session.service.js';
 import { ProfileCertificatesComponent } from '../components/profile-certificates.component.js';
 import { ReferralCardComponent } from '../components/referral-card.component.js';
 import { equippedSprites } from './shared/avatar.js';
+import { ActivePetService } from '../pets/active-pet.service.js';
 import { PromoCodeRedeem } from '../components/promotions/promo-code-redeem.component.js';
 
 interface NavLink {
@@ -170,6 +171,7 @@ const STAT_TILES: {
                 <cdf-avatar-renderer
                   [config]="avatar()?.config ?? null"
                   [equipped]="sprites()"
+                  [pet]="activePet.pet()"
                   [size]="96"
                   [showLevelRing]="true"
                   [level]="xp.level()"
@@ -178,7 +180,7 @@ const STAT_TILES: {
               <div class="pf__copy">
                 <h1>{{ u.displayName }}</h1>
                 <p class="pf__muted">{{ u.email }}</p>
-                @if (avatar()?.petName; as pet) {
+                @if (activePet.pet()?.nickname; as pet) {
                   <p class="pf__muted" data-testid="profile-pet">
                     {{ 'student.publicProfile.pet' | translate: { name: pet } }}
                   </p>
@@ -546,6 +548,7 @@ export class ProfilePage {
   protected readonly auth = inject(AuthService);
   private readonly me = inject(MeClient);
   private readonly items = inject(ItemsClient);
+  protected readonly activePet = inject(ActivePetService);
   private readonly leagues = inject(LeaguesClient);
   private readonly sound = inject(SoundService);
   private readonly motion = inject(MotionAndSoundService);
@@ -574,6 +577,7 @@ export class ProfilePage {
   protected displayName = this.auth.user()?.displayName ?? '';
 
   constructor() {
+    void this.activePet.refresh();
     void this.loadAvatar();
     void this.loadStats();
   }

@@ -137,7 +137,7 @@
         "LEGENDARY": "Lendário"
       },
       "slot": {
-        "PET": "Pet",
+        "PET_ACCESSORY": "Acessório de pet",
         "BACKGROUND": "Fundo",
         "TOP": "Parte de cima",
         "HAT": "Chapéu",

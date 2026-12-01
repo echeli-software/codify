@@ -17,6 +17,7 @@ import { Icon } from '../../atoms/icon/icon.js';
 import {
   AvatarRenderer,
   type AvatarConfigLike,
+  type AvatarPet,
   type AvatarSlot,
   type AvatarSprite,
 } from '../../molecules/avatar-renderer/avatar-renderer.js';
@@ -53,6 +54,7 @@ let builderSeq = 0;
           [equipped]="previewSprites()"
           [size]="previewSize()"
           [animate]="animate()"
+          [pet]="pet()"
         />
         <p class="cdf-builder__dirty" role="status" aria-live="polite">
           @if (saving()) {
@@ -192,6 +194,8 @@ export class AvatarBuilder {
   /** Currently saved equipment. */
   readonly equipped = input<EquippedMap>({});
   readonly config = input<AvatarConfigLike | null>(null);
+  /** The active pet, drawn beside the preview. */
+  readonly pet = input<AvatarPet | null>(null);
   readonly saving = input(false);
   readonly randomizing = input(false);
   readonly previewSize = input(200);

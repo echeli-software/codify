@@ -15,6 +15,9 @@
   ],
   "references": [
     {
+      "path": "../../libs/avatar-art/tsconfig.lib.json"
+    },
+    {
       "path": "../../libs/ui-core/tsconfig.lib.json"
     },
     {

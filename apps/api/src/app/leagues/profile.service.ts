@@ -7,8 +7,13 @@ import {
 } from '@codify/ui-core';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { loadSpriteUrls, spriteUrlFor } from '../items/sprite-urls.js';
-import { loadEquippedPet, petNameAlias } from '../items/pet-names.js';
 import { ContentLocalizer } from '../translations/content-localizer.service.js';
+import {
+  GAMIFICATION_CONFIG_DEFAULTS,
+  GamificationConfigService,
+} from '../gamification/gamification-config.service.js';
+import { ACTIVE_PET_SELECT, toPublicPet } from '../pets/pet-views.js';
+import type { PublicPet } from '../pets/pets.dto.js';
 import { coursesCompleted } from './learner-stats.js';
 import { toStreakState } from '../gamification/gamification.service.js';
 
@@ -18,8 +23,8 @@ export interface PublicProfile {
   level: number;
   tier: string;
   totalXp: number;
-  /** The equipped pet's name (docs/08 §10; see `petNameAlias`). */
-  petName: string | null;
+  /** The active pet (Pets 2.0); null with none. */
+  pet: PublicPet | null;
   avatar: {
     config: Record<string, unknown> | null;
     equipped: Record<
@@ -29,8 +34,6 @@ export interface PublicProfile {
         name: string;
         spriteAssetId: string;
         spriteUrl: string | null;
-        /** The pet's name (PET slot only). */
-        nickname?: string | null;
       }
     >;
   };
@@ -61,6 +64,7 @@ export class ProfileService {
   constructor(
     private readonly prisma: PrismaService,
     @Optional() private readonly localizer?: ContentLocalizer,
+    @Optional() private readonly config?: GamificationConfigService,
   ) {}
 
   async get(userId: string, viewerId: string): Promise<PublicProfile> {
@@ -71,9 +75,9 @@ export class ProfileService {
         displayName: true,
         totalXp: true,
         avatarConfig: true,
-        petName: true,
         timezone: true,
         birthDate: true,
+        activePet: { select: ACTIVE_PET_SELECT },
       },
     });
     if (!user || !(await this.mayView(user, viewerId)))
@@ -88,7 +92,6 @@ export class ProfileService {
       friendsB,
       courses,
       itemsOwned,
-      pet,
     ] = await Promise.all([
       this.prisma.equippedItem.findMany({
         where: { userId },
@@ -107,7 +110,6 @@ export class ProfileService {
       this.prisma.userItem.count({
         where: { userId, item: { deletedAt: null } },
       }),
-      loadEquippedPet(this.prisma, userId),
     ]);
 
     const spriteUrls = await loadSpriteUrls(
@@ -147,9 +149,6 @@ export class ProfileService {
       if (ref && tr) ref.name = tr.text('ITEM', e.itemId, 'name', ref.name);
     }
 
-    const petName = petNameAlias(pet, user.petName);
-    if (equippedMap['PET']) equippedMap['PET'].nickname = petName;
-
     const level = levelFromXp(user.totalXp);
     const liveStreak = effectiveStreak(
       streak ? toStreakState(streak) : null,
@@ -161,7 +160,11 @@ export class ProfileService {
       level,
       tier: tierForLevel(level),
       totalXp: user.totalXp,
-      petName,
+      pet: toPublicPet(
+        user.activePet,
+        await (this.config?.get('pets.stageXp') ??
+          GAMIFICATION_CONFIG_DEFAULTS['pets.stageXp']),
+      ),
       avatar: {
         // Same user-id seed as GET /avatar; null keeps the initials fallback.
         config:

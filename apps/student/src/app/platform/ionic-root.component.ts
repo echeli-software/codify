@@ -17,7 +17,9 @@ import {
 } from '@ionic/angular/standalone';
 import { initialize, type IonicConfig } from '@ionic/core/components';
 import { MotionAndSoundService } from '@codify/gamification-engine';
+import { SPOT_SCENE_PET } from '@codify/ui-ionic';
 import { provideNativeSprites } from '../offline/native-sprites.js';
+import { ActivePetService } from '../pets/active-pet.service.js';
 import { AppToastHost } from './app-toast-host.component.js';
 import { cdfNavAnimation } from './nav-animation.js';
 
@@ -63,6 +65,11 @@ export function ionicConfig(motion: MotionAndSoundService): IonicConfig {
     PopoverController,
     // Native shell: equipped / owned sprites from their device-local copy.
     provideNativeSprites(),
+    // Spot scenes (empty, offline, all done…) star the learner's own pet.
+    {
+      provide: SPOT_SCENE_PET,
+      useFactory: () => inject(ActivePetService).sceneArt,
+    },
   ],
   template: `<ion-app><ion-router-outlet /><cdf-app-toast-host /></ion-app>`,
 })

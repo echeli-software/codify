@@ -4,7 +4,7 @@
  *
  *   0. Reset dev-student; give them a known coin balance.
  *   1. ADMIN seeds an item category + 3 items: a cheap HAT (affordable), an
- *      expensive FRAME (too pricey), a level-locked PET.
+ *      expensive FRAME (too pricey), a level-locked EMOTE.
  *   2. STUDENT GET /shop → eligibility per item (canBuy + reason).
  *   3. STUDENT buys the HAT → 201, coins debited exactly; ledger drift-free;
  *      re-buy → 409 (already owned), no double charge.
@@ -54,7 +54,7 @@ ok(`reset dev-student (500 coins, level 1)`);
 await api('POST', '/item-categories', { slug: `cat-${tag}`, name: 'Test' });
 const hat = (await api('POST', '/items', { slug: `hat-${tag}`, name: 'Cap', slot: 'HAT', categorySlug: `cat-${tag}`, costCoins: 100, spriteAssetId: 'emoji:🧢' })).body;
 const frame = (await api('POST', '/items', { slug: `frame-${tag}`, name: 'Gold Frame', slot: 'FRAME', categorySlug: `cat-${tag}`, costCoins: 9000, rarity: 'EPIC', spriteAssetId: 'color:#ffd700' })).body;
-const pet = (await api('POST', '/items', { slug: `pet-${tag}`, name: 'Dragon', slot: 'PET', categorySlug: `cat-${tag}`, costCoins: 50, requiredLevel: 20, spriteAssetId: 'emoji:🐉' })).body;
+const pet = (await api('POST', '/items', { slug: `emote-${tag}`, name: 'Dragon', slot: 'EMOTE', categorySlug: `cat-${tag}`, costCoins: 50, requiredLevel: 20, spriteAssetId: 'emoji:🐉' })).body;
 must(hat?.id && frame?.id && pet?.id, 'seeded 3 items', JSON.stringify({ hat: hat?.id }));
 
 // 2. Shop eligibility
@@ -85,7 +85,7 @@ const equip = await api('PUT', '/avatar/equip', { slot: 'HAT', itemId: hat.id },
 must(equip.body?.equipped?.HAT?.itemId === hat.id, 'equip hat → shows in HAT slot', JSON.stringify(equip.body?.equipped?.HAT));
 const unequip = await api('PUT', '/avatar/equip', { slot: 'HAT', itemId: null }, STUDENT);
 must(!unequip.body?.equipped?.HAT, 'unequip → HAT slot empty', JSON.stringify(unequip.body?.equipped));
-const equipUnowned = await api('PUT', '/avatar/equip', { slot: 'PET', itemId: pet.id }, STUDENT);
+const equipUnowned = await api('PUT', '/avatar/equip', { slot: 'EMOTE', itemId: pet.id }, STUDENT);
 must(equipUnowned.status === 403, 'equip unowned item → 403', `${equipUnowned.status}`);
 
 // 6. Inventory

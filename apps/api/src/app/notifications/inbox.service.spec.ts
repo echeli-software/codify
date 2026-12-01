@@ -154,7 +154,7 @@ describe('InboxService', () => {
   it('fills preference defaults (PROMO push off, locked kinds)', async () => {
     const { svc } = setup({ birthDate: ADULT });
     const view = await svc.preferences('u1');
-    expect(view.kinds).toHaveLength(11);
+    expect(view.kinds).toHaveLength(12);
     // PROMO email reads off until marketing-email consent is given.
     expect(view.kinds.find((k) => k.kind === 'PROMO')).toMatchObject({
       pushEnabled: false,

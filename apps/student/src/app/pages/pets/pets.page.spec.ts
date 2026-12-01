@@ -1,0 +1,622 @@
+import { signal } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { provideIonicAngular } from '@ionic/angular/standalone';
+import { AuthService } from '@codify/auth';
+import {
+  ItemsClient,
+  PetsClient,
+  type InventoryItem,
+  type PetCatalog,
+  type PetView,
+  type PetsOverview,
+} from '@codify/api-client';
+import { PET_CATALOG, petEntry } from '@codify/domain';
+import { I18nService, provideI18n } from '@codify/i18n';
+import { NetworkStatusService } from '../../offline/network-status.service';
+import { AppToastService } from '../../platform/app-toast.service';
+import { ActivePetService } from '../../pets/active-pet.service';
+import { isNewEntry } from './codex-grid.component';
+import { PetsPage, stageProgress } from './pets.page';
+
+const RELEASED = '2026-11-01T00:00:00.000Z';
+
+function view(key: string, over: Partial<PetView> = {}): PetView {
+  const e = petEntry(key);
+  if (!e) throw new Error(key);
+  return {
+    key,
+    nickname: null,
+    source: 'NEST',
+    adoptedAt: RELEASED,
+    stage: 'baby',
+    xp: 0,
+    art: e.art,
+    rarity: e.rarity,
+    family: e.family,
+    names: e.names,
+    accessoryItemId: null,
+    ...over,
+  };
+}
+
+function catalog(owned: string[]): PetCatalog {
+  return {
+    version: 1,
+    entries: PET_CATALOG.map((e) => ({
+      key: e.key,
+      no: e.no,
+      rarity: e.rarity,
+      availability: e.availability,
+      family: e.family,
+      ...(e.event ? { event: e.event } : {}),
+      names: e.names,
+      art: e.art,
+      codexOrder: e.no,
+      releasedAt: RELEASED,
+      owned: owned.includes(e.key),
+    })),
+  };
+}
+
+function overview(active: PetView | null, owned: PetView[]): PetsOverview {
+  return {
+    active,
+    owned,
+    wallet: { invites: 0, treats: 0, maxInvites: 3, maxTreats: 3 },
+    codex: { total: PET_CATALOG.length, owned: owned.length, families: [] },
+    starter: { eligible: false, used: true },
+    openNest: null,
+    mood: 'happy',
+    stageXp: { teen: 500, adult: 2000 },
+    odds: {
+      invite: { COMMON: 0.65, UNCOMMON: 0.28, RARE: 0.07, LEGENDARY: 0 },
+      treat: { COMMON: 0.35, UNCOMMON: 0.4, RARE: 0.2, LEGENDARY: 0.05 },
+    },
+    pityThreshold: 8,
+  };
+}
+
+const BUILT_IN =
+  PET_CATALOG.find((e) => e.art.accessory !== 'none')?.key ?? 'missing';
+
+function owns(id: string, slot: string, spriteAssetId: string): InventoryItem {
+  return {
+    item: {
+      id,
+      slug: id,
+      name: id === 'bow' ? 'Bow' : id,
+      description: null,
+      slot,
+      categorySlug: 'pet-accessories',
+      rarity: 'UNCOMMON',
+      costCoins: 150,
+      requiredLevel: 1,
+      isPremiumOnly: false,
+      isLimitedDrop: false,
+      dropStartsAt: null,
+      dropEndsAt: null,
+      spriteAssetId,
+      isActive: true,
+    } as InventoryItem['item'],
+    equipped: false,
+    acquiredAt: RELEASED,
+    source: 'PURCHASE',
+  };
+}
+
+async function mount(
+  opts: {
+    online?: boolean;
+    storage?: Record<string, string>;
+    extraOwned?: string[];
+    inventory?: InventoryItem[];
+  } = {},
+) {
+  localStorage.clear();
+  for (const [k, v] of Object.entries(opts.storage ?? {}))
+    localStorage.setItem(k, v);
+  const capi = view('capivara.base', { nickname: 'Capi', xp: 120 });
+  const gato = view('gato.base', { stage: 'teen', xp: 800 });
+  const pets = {
+    overview: jest
+      .fn()
+      .mockResolvedValue(
+        overview(capi, [
+          capi,
+          gato,
+          ...(opts.extraOwned ?? []).map((k) => view(k)),
+        ]),
+      ),
+    catalog: jest
+      .fn()
+      .mockResolvedValue(catalog(['capivara.base', 'gato.base'])),
+    setActive: jest.fn().mockImplementation(async (key: string) => ({
+      active: key === 'gato.base' ? gato : capi,
+    })),
+    rename: jest
+      .fn()
+      .mockImplementation(async (_key: string, name: string | null) => ({
+        ...capi,
+        nickname: name,
+      })),
+    setAccessory: jest
+      .fn()
+      .mockImplementation(async (key: string, itemId: string | null) => {
+        const base = key === 'gato.base' ? gato : capi;
+        return {
+          ...base,
+          accessoryItemId: itemId,
+          art: itemId ? { ...base.art, accessory: 'laco' } : base.art,
+        };
+      }),
+  };
+  const items = {
+    inventory: jest.fn().mockResolvedValue(opts.inventory ?? []),
+  };
+  const online = signal(opts.online ?? true);
+  const activePet = {
+    pet: signal(null),
+    set: jest.fn().mockResolvedValue(undefined),
+  };
+  const toast = { show: jest.fn(), error: jest.fn() };
+  await TestBed.configureTestingModule({
+    imports: [PetsPage],
+    providers: [
+      provideRouter([]),
+      provideIonicAngular(),
+      provideI18n(),
+      { provide: PetsClient, useValue: pets },
+      { provide: ItemsClient, useValue: items },
+      { provide: AuthService, useValue: { user: signal({ id: 'u1' }) } },
+      { provide: NetworkStatusService, useValue: { online } },
+      { provide: ActivePetService, useValue: activePet },
+      { provide: AppToastService, useValue: toast },
+    ],
+  }).compileComponents();
+  const fixture = TestBed.createComponent(PetsPage);
+  fixture.detectChanges();
+  await settle(fixture);
+  const el = fixture.nativeElement as HTMLElement;
+  const tab = async (t: string) => {
+    el.querySelector<HTMLButtonElement>(`[data-tab="${t}"]`)?.click();
+    await settle(fixture);
+  };
+  return {
+    fixture,
+    el,
+    pets,
+    items,
+    activePet,
+    online,
+    toast,
+    tab,
+    capi,
+    gato,
+  };
+}
+
+async function settle(fixture: { detectChanges(): void }) {
+  for (let i = 0; i < 3; i++) await new Promise((r) => setTimeout(r, 0));
+  fixture.detectChanges();
+}
+
+const text = (el: Element | null | undefined) =>
+  el?.textContent?.replace(/\s+/g, ' ').trim() ?? '';
+
+describe('PetsPage', () => {
+  afterEach(() => localStorage.clear());
+
+  it('codex shows 200 cells, owned in colour, missing as silhouette with ??? and hint', async () => {
+    const { el, tab } = await mount();
+    await tab('codex');
+    const cells = el.querySelectorAll('[data-testid="codex-cell"]');
+    expect(cells).toHaveLength(200);
+    expect(text(el.querySelector('[data-testid="codex-count"]'))).toBe(
+      '2 / 200 discovered',
+    );
+
+    const cell = (key: string) =>
+      el.querySelector(`[data-testid="codex-cell"][data-key="${key}"]`);
+    const owned = cell('capivara.base');
+    expect(owned?.querySelector('cdf-pet')?.classList).not.toContain(
+      'cdf-pet--silhouette',
+    );
+    expect(text(owned?.querySelector('[data-testid="codex-name"]'))).toBe(
+      'Capybara',
+    );
+    expect(text(owned)).toContain('“Capi”');
+    const no = String(petEntry('capivara.base')?.no).padStart(3, '0');
+    expect(text(owned)).toContain(`#${no}`);
+    expect(owned?.querySelector('[data-testid="codex-hint"]')).toBeNull();
+
+    const missing = cell('sapo.base');
+    expect(missing?.querySelector('cdf-pet')?.classList).toContain(
+      'cdf-pet--silhouette',
+    );
+    expect(text(missing?.querySelector('[data-testid="codex-name"]'))).toBe(
+      '???',
+    );
+    // Screen readers hear "Undiscovered pet", not "question mark" ×3.
+    expect(
+      missing
+        ?.querySelector('[data-testid="codex-name"]')
+        ?.getAttribute('aria-hidden'),
+    ).toBe('true');
+    expect(
+      text(missing?.querySelector('[data-testid="codex-undiscovered"]')),
+    ).toBe('Undiscovered pet');
+    expect(
+      owned?.querySelector('[data-testid="codex-undiscovered"]'),
+    ).toBeNull();
+    expect(text(missing?.querySelector('cdf-pet-rarity-chip'))).toBe('Common');
+    const hint = (key: string) =>
+      text(cell(key)?.querySelector('[data-testid="codex-hint"]'));
+    expect(hint('sapo.base')).toBe('appears in nests');
+    expect(hint('coruja.legend')).toBe('treat only ✨');
+    expect(hint('morcego.event.bruxa')).toBe('event: Halloween');
+    expect(
+      text(cell('morcego.event.bruxa')?.querySelector('cdf-pet-rarity-chip')),
+    ).toBe('Event');
+    // A colour variant of an owned species says so; of a missing one, not.
+    const capiColor = PET_CATALOG.find((e) =>
+      e.key.startsWith('capivara.color.'),
+    );
+    const sapoColor = PET_CATALOG.find((e) => e.key.startsWith('sapo.color.'));
+    expect(hint(capiColor?.key ?? '')).toBe('color variant');
+    expect(hint(sapoColor?.key ?? '')).toBe('appears in nests');
+
+    // Every cell is static (no idle animation in a 200-cell grid).
+    expect(
+      Array.from(cells).every((c) =>
+        c.querySelector('cdf-pet')?.classList.contains('cdf-pet--still'),
+      ),
+    ).toBe(true);
+  });
+
+  it('family filter and counts', async () => {
+    const { el, tab, fixture } = await mount();
+    await tab('codex');
+    const visible = () =>
+      Array.from(
+        el.querySelectorAll<HTMLElement>('[data-testid="codex-cell"]'),
+      ).filter((c) => !c.hidden);
+    expect(visible()).toHaveLength(200);
+
+    const jungle = PET_CATALOG.filter((e) => e.family === 'jungle');
+    const jungleOwned = jungle.filter((e) =>
+      ['capivara.base', 'gato.base'].includes(e.key),
+    ).length;
+    const familyBtn = el.querySelector<HTMLButtonElement>(
+      '[data-testid="codex-family"][data-family="jungle"]',
+    );
+    const family = (btn: Element | null) =>
+      `${text(btn?.querySelector('.codex__family-name'))} ${text(
+        btn?.querySelector('.codex__family-count'),
+      )}`;
+    expect(family(familyBtn)).toBe(`Jungle ${jungleOwned}/${jungle.length}`);
+    expect(text(familyBtn)).toContain('Complete the family to earn a badge');
+    familyBtn?.click();
+    fixture.detectChanges();
+    expect(visible()).toHaveLength(jungle.length);
+    expect(
+      visible().every((c) => jungle.some((e) => e.key === c.dataset['key'])),
+    ).toBe(true);
+    expect(text(el.querySelector('[data-testid="codex-shown"]'))).toBe(
+      `Showing ${jungle.length} pets`,
+    );
+
+    // Rarity narrows within the family; EVENT is its own chip.
+    el.querySelector<HTMLButtonElement>(
+      '[data-testid="codex-rarity"][data-kind="COMMON"]',
+    )?.click();
+    fixture.detectChanges();
+    expect(visible()).toHaveLength(
+      jungle.filter((e) => e.rarity === 'COMMON' && e.availability !== 'EVENT')
+        .length,
+    );
+    el.querySelector<HTMLButtonElement>(
+      '[data-testid="codex-family-all"]',
+    )?.click();
+    el.querySelector<HTMLButtonElement>(
+      '[data-testid="codex-rarity"][data-kind="EVENT"]',
+    )?.click();
+    fixture.detectChanges();
+    expect(visible()).toHaveLength(12);
+
+    // Family names follow the locale.
+    await TestBed.inject(I18nService).setLocale('pt-BR');
+    fixture.detectChanges();
+    expect(family(familyBtn)).toBe(`Selva ${jungleOwned}/${jungle.length}`);
+    expect(text(el.querySelector('[data-testid="codex-count"]'))).toBe(
+      '2 / 200 descobertos',
+    );
+  });
+
+  it('set active calls PUT and updates hero', async () => {
+    const { el, pets, activePet, gato, fixture } = await mount();
+    expect(text(el.querySelector('[data-testid="pets-hero-name"]'))).toBe(
+      'Capi',
+    );
+    expect(text(el.querySelector('[data-testid="pets-hero-stage"]'))).toBe(
+      'Baby',
+    );
+    const card = el.querySelector('cdf-pet-card[data-key="gato.base"]');
+    // The active pet has no "Use this one" button.
+    expect(
+      el.querySelector(
+        'cdf-pet-card[data-key="capivara.base"] [data-testid="pet-use"]',
+      ),
+    ).toBeNull();
+    card
+      ?.querySelector<HTMLElement>('[data-testid="pet-use"] ion-button')
+      ?.click();
+    await settle(fixture);
+
+    expect(pets.setActive).toHaveBeenCalledWith('gato.base');
+    expect(activePet.set).toHaveBeenCalledWith(gato);
+    expect(text(el.querySelector('[data-testid="pets-hero-name"]'))).toBe(
+      'Cat',
+    );
+    expect(text(el.querySelector('[data-testid="pets-hero-stage"]'))).toBe(
+      'Young',
+    );
+    expect(
+      el.querySelector(
+        'cdf-pet-card[data-key="gato.base"] [data-testid="pet-active-mark"]',
+      ),
+    ).not.toBeNull();
+  });
+
+  it('rename trims and is disabled offline', async () => {
+    const { el, pets, activePet, fixture, online } = await mount();
+    el.querySelector<HTMLButtonElement>('[data-testid="pets-rename"]')?.click();
+    fixture.detectChanges();
+    const input = el.querySelector<HTMLInputElement>(
+      '[data-testid="pets-name-input"]',
+    );
+    expect(input?.value).toBe('Capi');
+    expect(input?.maxLength).toBe(30);
+    if (!input) throw new Error('no input');
+    input.value = '   Dona Capi  ';
+    input.dispatchEvent(new Event('input'));
+    el.querySelector<HTMLFormElement>(
+      '[data-testid="pets-rename-form"]',
+    )?.dispatchEvent(new Event('submit'));
+    await settle(fixture);
+    expect(pets.rename).toHaveBeenCalledWith('capivara.base', 'Dona Capi');
+    expect(activePet.set).toHaveBeenCalledWith(
+      expect.objectContaining({ key: 'capivara.base', nickname: 'Dona Capi' }),
+    );
+    expect(text(el.querySelector('[data-testid="pets-hero-name"]'))).toBe(
+      'Dona Capi',
+    );
+
+    // Offline: rename and "Use this one" are disabled; nothing is sent.
+    online.set(false);
+    fixture.detectChanges();
+    const btn = el.querySelector<HTMLButtonElement>(
+      '[data-testid="pets-rename"]',
+    );
+    expect(btn?.disabled).toBe(true);
+    btn?.click();
+    fixture.detectChanges();
+    expect(el.querySelector('[data-testid="pets-name-input"]')).toBeNull();
+    expect(
+      (
+        el.querySelector(
+          'cdf-pet-card[data-key="gato.base"] [data-testid="pet-use"] ion-button',
+        ) as HTMLButtonElement | null
+      )?.disabled,
+    ).toBe(true);
+    expect(el.querySelector('[data-testid="pets-offline"]')).not.toBeNull();
+    expect(pets.rename).toHaveBeenCalledTimes(1);
+  });
+
+  it('a blank nickname clears it', async () => {
+    const { el, pets, fixture } = await mount();
+    el.querySelector<HTMLButtonElement>('[data-testid="pets-rename"]')?.click();
+    fixture.detectChanges();
+    const input = el.querySelector<HTMLInputElement>(
+      '[data-testid="pets-name-input"]',
+    );
+    if (!input) throw new Error('no input');
+    input.value = '   ';
+    input.dispatchEvent(new Event('input'));
+    el.querySelector('[data-testid="pets-rename-form"]')?.dispatchEvent(
+      new Event('submit'),
+    );
+    await settle(fixture);
+    expect(pets.rename).toHaveBeenCalledWith('capivara.base', null);
+    // No nickname: the hero shows the species name.
+    expect(text(el.querySelector('[data-testid="pets-hero-name"]'))).toBe(
+      'Capybara',
+    );
+  });
+
+  it('shows the cached collection offline', async () => {
+    const first = await mount();
+    expect(first.pets.overview).toHaveBeenCalled();
+    const saved = { ...localStorage };
+    TestBed.resetTestingModule();
+
+    const { el, pets, tab } = await mount({ online: false, storage: saved });
+    expect(pets.overview).not.toHaveBeenCalled();
+    expect(text(el.querySelector('[data-testid="pets-hero-name"]'))).toBe(
+      'Capi',
+    );
+    await tab('codex');
+    expect(el.querySelectorAll('[data-testid="codex-cell"]')).toHaveLength(200);
+  });
+
+  it('the Códex stays mounted after the first visit', async () => {
+    const { el, tab } = await mount();
+    expect(el.querySelector('cdf-codex-grid')).toBeNull();
+    await tab('codex');
+    const grid = el.querySelector('cdf-codex-grid');
+    expect(grid).not.toBeNull();
+    await tab('mine');
+    expect(el.querySelector('cdf-codex-grid')).toBe(grid);
+    expect((grid as HTMLElement).hidden).toBe(true);
+    await tab('codex');
+    expect(el.querySelector('cdf-codex-grid')).toBe(grid);
+    expect((grid as HTMLElement).hidden).toBe(false);
+  });
+
+  it('set active and save name never run at once', async () => {
+    const { el, pets, fixture } = await mount();
+    let finishRename: (v: PetView) => void = () => undefined;
+    pets.rename.mockImplementationOnce(
+      () => new Promise<PetView>((r) => (finishRename = r)),
+    );
+    el.querySelector<HTMLButtonElement>('[data-testid="pets-rename"]')?.click();
+    fixture.detectChanges();
+    el.querySelector('[data-testid="pets-rename-form"]')?.dispatchEvent(
+      new Event('submit'),
+    );
+    fixture.detectChanges();
+    const use = () =>
+      el.querySelector(
+        'cdf-pet-card[data-key="gato.base"] [data-testid="pet-use"] ion-button',
+      ) as (HTMLElement & { disabled: boolean }) | null;
+    expect(use()?.disabled).toBe(true);
+    // Even a forced call is ignored while the name is saving.
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    await (fixture.componentInstance as any).setActive('gato.base');
+    expect(pets.setActive).not.toHaveBeenCalled();
+    finishRename(view('capivara.base', { nickname: 'Capi' }));
+    await settle(fixture);
+    expect(use()?.disabled).toBe(false);
+  });
+
+  it('accessory picker on pets without a built-in one; wearing updates the card and the avatar pet', async () => {
+    const { el, pets, activePet, fixture, capi } = await mount({
+      extraOwned: [BUILT_IN],
+      inventory: [
+        owns('bow', 'PET_ACCESSORY', 'petacc:laco'),
+        owns('hat', 'HAT', 'part:hat.wizard'),
+      ],
+    });
+    const picker = (key: string) =>
+      el.querySelector(
+        `cdf-pet-card[data-key="${key}"] [data-testid="pet-accessories"]`,
+      );
+    const choice = (key: string, id: string) =>
+      picker(key)?.querySelector<HTMLButtonElement>(
+        `[data-accessory="${id}"]`,
+      ) ?? null;
+    // Only PET_ACCESSORY items, plus "none"; not on a pet with a built-in one.
+    expect(
+      Array.from(
+        picker('capivara.base')?.querySelectorAll('[data-accessory]') ?? [],
+      ).map((b) => b.getAttribute('data-accessory')),
+    ).toEqual(['none', 'bow']);
+    expect(picker(BUILT_IN)).toBeNull();
+    expect(choice('capivara.base', 'none')?.getAttribute('aria-pressed')).toBe(
+      'true',
+    );
+
+    choice('capivara.base', 'bow')?.click();
+    await settle(fixture);
+    expect(pets.setAccessory).toHaveBeenCalledWith('capivara.base', 'bow');
+    // The active pet: the avatar pet wears it too.
+    expect(activePet.set).toHaveBeenCalledWith(
+      expect.objectContaining({
+        key: 'capivara.base',
+        accessoryItemId: 'bow',
+        art: { ...capi.art, accessory: 'laco' },
+      }),
+    );
+    expect(choice('capivara.base', 'bow')?.getAttribute('aria-pressed')).toBe(
+      'true',
+    );
+
+    // Another pet: the avatar pet is untouched.
+    activePet.set.mockClear();
+    choice('gato.base', 'bow')?.click();
+    await settle(fixture);
+    expect(pets.setAccessory).toHaveBeenCalledWith('gato.base', 'bow');
+    expect(activePet.set).not.toHaveBeenCalled();
+  });
+
+  it('the accessory picker shows cached offline but is online-only', async () => {
+    const inventory = [owns('bow', 'PET_ACCESSORY', 'petacc:laco')];
+    await mount({ inventory });
+    const saved = { ...localStorage };
+    TestBed.resetTestingModule();
+
+    const { el, items, pets } = await mount({
+      online: false,
+      storage: saved,
+      inventory,
+    });
+    expect(items.inventory).not.toHaveBeenCalled();
+    const buttons = Array.from(
+      el.querySelectorAll<HTMLButtonElement>(
+        'cdf-pet-card[data-key="gato.base"] [data-accessory]',
+      ),
+    );
+    expect(buttons).toHaveLength(2);
+    expect(buttons.every((b) => b.disabled)).toBe(true);
+    buttons[1].click();
+    expect(pets.setAccessory).not.toHaveBeenCalled();
+  });
+
+  it('re-entering the page reloads the collection and the accessories', async () => {
+    const { fixture, el, pets, items } = await mount();
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const page = fixture.componentInstance as any;
+    page.ionViewWillEnter(); // first entry: the constructor already loaded
+    await settle(fixture);
+    expect(pets.overview).toHaveBeenCalledTimes(1);
+    expect(items.inventory).toHaveBeenCalledTimes(1);
+
+    // Bought in the shop meanwhile (the page stayed alive).
+    items.inventory.mockResolvedValue([
+      owns('bow', 'PET_ACCESSORY', 'petacc:laco'),
+    ]);
+    page.ionViewWillEnter();
+    await settle(fixture);
+    expect(pets.overview).toHaveBeenCalledTimes(2);
+    expect(items.inventory).toHaveBeenCalledTimes(2);
+    expect(
+      el.querySelector(
+        'cdf-pet-card[data-key="gato.base"] [data-accessory="bow"]',
+      ),
+    ).not.toBeNull();
+  });
+
+  it('the Ninho tab mounts the nest panel', async () => {
+    const { el, tab } = await mount();
+    await tab('nest');
+    expect(el.querySelector('cdf-nest-panel')).not.toBeNull();
+  });
+});
+
+describe('stageProgress', () => {
+  const s = { teen: 500, adult: 2000 };
+  it('fills toward the next stage; adult is full', () => {
+    expect(stageProgress({ stage: 'baby', xp: 125 }, s)).toEqual({
+      pct: 25,
+      toNext: 375,
+    });
+    expect(stageProgress({ stage: 'teen', xp: 1250 }, s)).toEqual({
+      pct: 50,
+      toNext: 750,
+    });
+    expect(stageProgress({ stage: 'adult', xp: 9000 }, s)).toEqual({
+      pct: 100,
+      toNext: null,
+    });
+  });
+});
+
+describe('isNewEntry', () => {
+  const launch = Date.parse('2026-11-01T00:00:00Z');
+  const now = Date.parse('2026-12-01T00:00:00Z');
+  it('badges entries shipped after launch within 14 days', () => {
+    expect(isNewEntry('2026-11-01T00:00:00Z', launch, now)).toBe(false);
+    expect(isNewEntry('2026-11-25T00:00:00Z', launch, now)).toBe(true);
+    expect(isNewEntry('2026-11-10T00:00:00Z', launch, now)).toBe(false);
+  });
+});

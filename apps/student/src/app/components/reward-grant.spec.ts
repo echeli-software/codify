@@ -93,6 +93,17 @@ describe('rewardPayload', () => {
     expect(p.streakMilestone).toBeNull();
     expect(p.questsCompleted).toEqual([]);
     expect(p.coinsPooled).toBe(0);
+    expect(p.petGrants).toBeNull();
+  });
+
+  it('carries pet invites / treats granted with the reward', () => {
+    const p = rewardPayload(
+      'lessonComplete',
+      reward({ petGrants: { invites: 1, treats: 1 } }),
+      undefined,
+      null,
+    );
+    expect(p.petGrants).toEqual({ invites: 1, treats: 1 });
   });
 });
 

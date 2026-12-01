@@ -124,16 +124,16 @@ itself.
 
 ## SOC — student social, avatar, onboarding, native (owner: Social)
 
-| ID    | Gap                                                                                                                | Spec                           | Status                                                              |
-| ----- | ------------------------------------------------------------------------------------------------------------------ | ------------------------------ | ------------------------------------------------------------------- |
-| SOC-1 | Onboarding steps: schedule (reminder time), launch first lesson, starter pet + naming, Day-2 pet push              | 05 Onboarding, 10 §2           | ✅                                                                  |
-| SOC-2 | Dressing room: random, 3 s autosave, pose picker, per-slot shop link, all slots browsable, pet naming              | 08 §9–10                       | ✅ (round 4: `UserItem.nickname` per pet; `petName` = equipped pet) |
-| SOC-3 | Avatar config: hair style/colour, eye colour, base body, all 8 skin tones; SVG renderer with poses and rarity glow | 08 §4–5, §14                   | ✅                                                                  |
-| SOC-4 | Shop filters (category, premium, limited, EMOTE); inventory filter/search/bulk equip                               | 08 §7–8                        | ✅                                                                  |
-| SOC-5 | Friends: compare, opt-in activity feed (API + Today); league history beyond last week                              | 05 Friends/League/Today, 10 §5 | ✅                                                                  |
-| SOC-6 | Profile: total XP, courses completed, items owned, badges, help/support/about                                      | 05 Profile                     | ✅                                                                  |
-| SOC-7 | Capacitor: Local Notifications backup, Browser (portal), StatusBar/SplashScreen theming                            | 05 §7                          | ✅                                                                  |
-| SOC-8 | Skill tree / per-topic mastery view                                                                                | 10 §7                          | ✅ (round 4: Leitner review cards; Gold needs reviews at box ≥ 3)   |
+| ID    | Gap                                                                                                                | Spec                           | Status                                                                       |
+| ----- | ------------------------------------------------------------------------------------------------------------------ | ------------------------------ | ---------------------------------------------------------------------------- |
+| SOC-1 | Onboarding steps: schedule (reminder time), launch first lesson, starter nest + pet naming, Day-2 pet push         | 05 Onboarding, 10 §2           | ✅                                                                           |
+| SOC-2 | Dressing room: random, 3 s autosave, pose picker, per-slot shop link, all slots browsable, pet naming              | 08 §9–10                       | ✅ (superseded by Pets 2.0: per-pet nicknames on `PetInstance`, docs/08 §10) |
+| SOC-3 | Avatar config: hair style/colour, eye colour, base body, all 8 skin tones; SVG renderer with poses and rarity glow | 08 §4–5, §14                   | ✅                                                                           |
+| SOC-4 | Shop filters (category, premium, limited, EMOTE); inventory filter/search/bulk equip                               | 08 §7–8                        | ✅                                                                           |
+| SOC-5 | Friends: compare, opt-in activity feed (API + Today); league history beyond last week                              | 05 Friends/League/Today, 10 §5 | ✅                                                                           |
+| SOC-6 | Profile: total XP, courses completed, items owned, badges, help/support/about                                      | 05 Profile                     | ✅                                                                           |
+| SOC-7 | Capacitor: Local Notifications backup, Browser (portal), StatusBar/SplashScreen theming                            | 05 §7                          | ✅                                                                           |
+| SOC-8 | Skill tree / per-topic mastery view                                                                                | 10 §7                          | ✅ (round 4: Leitner review cards; Gold needs reviews at box ≥ 3)            |
 
 ## DOC — deliberate differences; docs to be updated (owner: lead)
 

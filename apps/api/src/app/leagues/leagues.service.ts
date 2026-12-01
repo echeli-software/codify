@@ -21,6 +21,7 @@ import { PrismaService } from '../prisma/prisma.service.js';
 import { isUniqueViolation } from '../prisma/prisma-errors.js';
 import { GamificationService } from '../gamification/gamification.service.js';
 import { GamificationConfigService } from '../gamification/gamification-config.service.js';
+import { PetGrantsService } from '../pets/pet-grants.service.js';
 import { UserPushService } from '../gamification/user-push.service.js';
 import { jobsEnabled, ENGAGEMENT_CRONS } from '../gamification/jobs.js';
 import { LeagueAccumulatorService } from './league-accumulator.service.js';
@@ -46,7 +47,7 @@ export interface LeagueMemberView {
    */
   profileVisible: boolean;
   /** Avatar config + equipped items, so every row can render the avatar. */
-  avatar: AvatarResponse;
+  avatar: Omit<AvatarResponse, 'activePet'>;
 }
 
 export interface CurrentLeagueView {
@@ -118,6 +119,7 @@ export class LeaguesService {
     private readonly accumulator: LeagueAccumulatorService,
     private readonly config: GamificationConfigService,
     private readonly push: UserPushService,
+    private readonly petGrants: PetGrantsService,
     @Optional() private readonly localizer?: ContentLocalizer,
   ) {}
 
@@ -383,7 +385,9 @@ export class LeaguesService {
         },
         rewards['league.zones'],
       );
+      const owner: { tx?: Prisma.TransactionClient } = {};
       await this.prisma.$transaction(async (tx) => {
+        owner.tx = tx;
         for (const r of results) {
           // Conditional stamp: only the run that flips rewardedAt from null
           // pays out, so concurrent rollovers can't double-reward.
@@ -431,9 +435,14 @@ export class LeaguesService {
             badgesAwarded += res.count;
           }
           if (r.promoted) promotions += 1;
+          // Pets 2.0: the first promotion into each tier earns a treat.
+          if (r.promoted && r.newTier !== league.tier)
+            await this.petGrants.promotedInto(tx, r.userId, r.newTier);
           rewarded += 1;
         }
       });
+      // After commit: the cohort's PET_REWARD notices (first-tier treats).
+      if (owner.tx) await this.petGrants.flush(owner.tx);
     }
 
     return {

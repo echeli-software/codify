@@ -30,7 +30,6 @@ const meRow = (birthDate: Date | null) => ({
   createdAt: new Date('2026-01-01T00:00:00Z'),
   totalXp: 0,
   coins: 0,
-  petName: null,
   activityFeedOptIn: false,
   theme: null,
   onboardingGoal: null,
@@ -161,7 +160,7 @@ describe('Public profile visibility (GET /users/:id/profile)', () => {
           displayName: 'Kid',
           totalXp: 120,
           avatarConfig: null,
-          petName: null,
+          activePet: null,
           timezone: 'America/Sao_Paulo',
           birthDate,
         })),
@@ -283,6 +282,7 @@ describe('League standings', () => {
       {} as never,
       { ensureMembership: jest.fn(async () => undefined) } as never,
       { get: jest.fn(async () => undefined) } as never,
+      {} as never,
       {} as never,
     );
     const res = await svc.getCurrent('me');

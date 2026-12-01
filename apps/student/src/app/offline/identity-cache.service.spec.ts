@@ -10,6 +10,7 @@ import { AuthService } from '@codify/auth';
 import { AssetCacheService } from './asset-cache.service';
 import { DownloadService } from './download.service';
 import { IdentityCacheService } from './identity-cache.service';
+import { IdentityStore } from './identity-store';
 import { NativeSpriteStore } from './native-image-store.service';
 import { NetworkStatusService } from './network-status.service';
 
@@ -54,7 +55,7 @@ describe('IdentityCacheService — native sprites', () => {
           id: 'i2',
           slug: 'pet',
           name: 'Pet',
-          slot: 'PET',
+          slot: 'GLASSES',
           rarity: 'RARE',
           spriteAssetId: 'a2',
           spriteUrl: PET,
@@ -141,7 +142,10 @@ describe('IdentityCacheService — native sprites', () => {
     return TestBed.inject(IdentityCacheService);
   }
 
-  afterEach(() => TestBed.resetTestingModule());
+  afterEach(() => {
+    jest.restoreAllMocks();
+    TestBed.resetTestingModule();
+  });
 
   it('stores equipped + owned uploaded sprites natively and prunes stale ones', async () => {
     const svc = setup(true);
@@ -158,6 +162,57 @@ describe('IdentityCacheService — native sprites', () => {
     await flush();
     expect(sprites.store).toHaveBeenCalledWith([HAT]);
     expect(sprites.retainOnly).not.toHaveBeenCalled();
+  });
+
+  it('caches the active pet from GET /avatar and keeps it when that fails', async () => {
+    const svc = setup(false);
+    const items = TestBed.inject(ItemsClient) as unknown as {
+      avatar: jest.Mock;
+    };
+    const activePet = {
+      art: { kind: 'species', species: 'capivara', c1: '#b5835a' },
+      stage: 'teen',
+      nickname: 'Bolota',
+      names: { 'en-US': 'Capybara', 'pt-BR': 'Capivara' },
+    };
+    items.avatar.mockResolvedValueOnce({ config: {}, equipped: {}, activePet });
+    await svc.prime();
+    expect(svc.identity()?.activePet).toEqual(activePet);
+    // GET /avatar fails next time: the stored bundle's pet stays.
+    const stored = svc.identity();
+    jest.spyOn(IdentityStore, 'get').mockResolvedValue(stored);
+    items.avatar.mockRejectedValueOnce(new Error('offline'));
+    await svc.prime();
+    expect(svc.identity()?.activePet).toEqual(activePet);
+  });
+
+  it('prime keeps a pet mood that refresh() wrote while it was in flight', async () => {
+    const svc = setup(false);
+    const items = TestBed.inject(ItemsClient) as unknown as {
+      avatar: jest.Mock;
+    };
+    const activePet = {
+      art: { kind: 'species', species: 'capivara', c1: '#b5835a' },
+      stage: 'teen',
+      nickname: null,
+      names: { 'en-US': 'Capybara', 'pt-BR': 'Capivara' },
+    };
+    items.avatar.mockResolvedValue({ config: {}, equipped: {}, activePet });
+    await svc.prime();
+    jest.spyOn(IdentityStore, 'get').mockResolvedValue(svc.identity());
+    let release!: () => void;
+    items.avatar.mockReturnValueOnce(
+      new Promise(
+        (r) => (release = () => r({ config: {}, equipped: {}, activePet })),
+      ),
+    );
+    const pending = svc.prime();
+    await flush();
+    // GET /pets lands first and records today's mood.
+    await svc.patch({ activePet: { ...activePet, mood: 'happy' } as never });
+    release();
+    await pending;
+    expect(svc.identity()?.activePet?.mood).toBe('happy');
   });
 
   it('leaves the web path alone, and clears the native copy on sign-out', async () => {

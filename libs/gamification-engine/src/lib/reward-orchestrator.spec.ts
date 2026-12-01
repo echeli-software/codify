@@ -419,6 +419,22 @@ describe('RewardOrchestrator celebrations (ECO-4/5/9)', () => {
       },
     ]);
     expect(r.toast.coinsPooled).toBe(7);
+    expect(r.toast.petGrants).toBeNull();
+  });
+
+  it('puts pet invites / treats on the toast, summed across a window', () => {
+    const c = collapse([
+      { ...base, petGrants: { invites: 1, treats: 0 } },
+      { ...base, petGrants: { invites: 1, treats: 1 } },
+      base,
+    ]);
+    expect(c.petGrants).toEqual({ invites: 2, treats: 1 });
+    expect(collapse([base]).petGrants).toBeNull();
+  });
+
+  it('shows pet grants on the toast', async () => {
+    const r = await run({ ...base, petGrants: { invites: 1, treats: 0 } });
+    expect(r.toast.petGrants).toEqual({ invites: 1, treats: 0 });
   });
 
   it('plays the streak-milestone and league-promotion overlays; the promotion sets a banner', async () => {

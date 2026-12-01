@@ -15,6 +15,7 @@ import { NetworkStatusService } from '../offline/network-status.service';
 import { OfflineSyncService } from '../offline/offline-sync.service';
 import { AppToastService } from '../platform/app-toast.service';
 import { TelemetryService } from '../telemetry/telemetry.service';
+import { ActivePetService } from '../pets/active-pet.service';
 import { AvatarPage } from './avatar.page';
 
 const avatar = (over: Partial<AvatarResponse> = {}): AvatarResponse => ({
@@ -50,6 +51,10 @@ async function mount(online = true, current: AvatarResponse = avatar()) {
         useValue: { snapshot: { queryParamMap: convertToParamMap({}) } },
       },
       { provide: ItemsClient, useValue: items },
+      {
+        provide: ActivePetService,
+        useValue: { pet: signal(null), refresh: jest.fn() },
+      },
       { provide: OfflineSyncService, useValue: offline },
       {
         provide: DownloadService,
@@ -83,6 +88,36 @@ async function mount(online = true, current: AvatarResponse = avatar()) {
 
 describe('AvatarPage dressing room', () => {
   afterEach(() => jest.useRealTimers());
+
+  it('never offers pet accessories (pets wear them, not the avatar)', async () => {
+    const { page } = await mount();
+    const item = (id: string, slot: string, spriteAssetId: string) => ({
+      item: { id, name: id, slot, rarity: 'COMMON', spriteAssetId },
+      equipped: false,
+      acquiredAt: '2026-11-01T00:00:00.000Z',
+    });
+    page.inventory.set([
+      item('bow', 'PET_ACCESSORY', 'petacc:laco'),
+      item('hat', 'HAT', 'part:hat.wizard'),
+    ]);
+    expect(page.owned().map((i: { id: string }) => i.id)).toEqual(['hat']);
+  });
+
+  it('?tryOn ignores a pet accessory', async () => {
+    const { page, items } = await mount();
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    (items as any).shop = jest
+      .fn()
+      .mockResolvedValue([
+        { id: 'bow', slot: 'PET_ACCESSORY', spriteAssetId: 'petacc:laco' },
+      ]);
+    const route = TestBed.inject(ActivatedRoute) as unknown as {
+      snapshot: { queryParamMap: unknown };
+    };
+    route.snapshot.queryParamMap = convertToParamMap({ tryOn: 'bow' });
+    await page.loadTryOn();
+    expect(page.tryOn()).toBeNull();
+  });
 
   it('shows the look sections in order', async () => {
     const { el, fixture } = await mount();

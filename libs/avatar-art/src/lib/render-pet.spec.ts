@@ -136,4 +136,31 @@ describe('renderPetSvg', () => {
   it('is decorative SVG (hidden from assistive tech; the host labels it)', () => {
     expect(renderPetSvg(DEFAULT_SCENE_PET)).toContain('aria-hidden="true"');
   });
+
+  describe('stage', () => {
+    const eyeR = (svg: string) => Number(/<circle class="ol" cx="[\d.]+" cy="[\d.]+" r="([\d.]+)" fill="#fff"/.exec(svg)?.[1]);
+    const opts = { idPrefix: 's', seed: 1 };
+
+    it('adult (explicit or default) is identical and has no stage wrapper', () => {
+      const def = renderPetSvg(DEFAULT_SCENE_PET, opts);
+      expect(renderPetSvg(DEFAULT_SCENE_PET, { ...opts, stage: 'adult' })).toBe(def);
+      expect(def).not.toContain('pet-stage');
+    });
+
+    it('baby is smaller and has larger eyes than adult', () => {
+      const adult = renderPetSvg(DEFAULT_SCENE_PET, opts);
+      const baby = renderPetSvg(DEFAULT_SCENE_PET, { ...opts, stage: 'baby' });
+      const teen = renderPetSvg(DEFAULT_SCENE_PET, { ...opts, stage: 'teen' });
+      expect(baby).toContain('transform="translate(10.8 20.16) scale(0.82)"');
+      expect(teen).toContain('scale(0.91)');
+      expect(eyeR(baby)).toBeCloseTo(eyeR(adult) * 1.25, 5);
+      expect(eyeR(teen)).toBeCloseTo(eyeR(adult) * 1.1, 5);
+    });
+
+    it('applies to monstrinhos too', () => {
+      const baby = renderPetSvg(monstro, { ...opts, stage: 'baby' });
+      expect(baby).toContain('scale(0.82)');
+      expect(eyeR(baby)).toBeCloseTo(eyeR(renderPetSvg(monstro, opts)) * 1.25, 5);
+    });
+  });
 });

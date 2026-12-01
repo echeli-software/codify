@@ -129,6 +129,19 @@ export const SHELL_ROUTES: Route[] = [
           import('./pages/gamification.page').then((m) => m.GamificationPage),
       },
       {
+        path: 'pets/catalog',
+        canActivate: [sectionGuard('pets')],
+        loadComponent: () =>
+          import('./pages/pets-catalog.page').then((m) => m.PetsCatalogPage),
+      },
+      {
+        path: 'pets/events',
+        canActivate: [sectionGuard('pets')],
+        canDeactivate: [unsavedChangesGuard],
+        loadComponent: () =>
+          import('./pages/pet-events.page').then((m) => m.PetEventsPage),
+      },
+      {
         path: 'users',
         canActivate: [sectionGuard('users')],
         loadComponent: () =>

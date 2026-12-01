@@ -1,0 +1,196 @@
+<ion-header>
+  <ion-toolbar>
+    <ion-title>{{ 'student.pets.title' | translate }}</ion-title>
+  </ion-toolbar>
+</ion-header>
+<ion-content class="ion-padding">
+  <div class="pets">
+    <div
+      class="pets__tabs"
+      role="tablist"
+      [attr.aria-label]="'student.pets.tabsLabel' | translate"
+    >
+      @for (t of tabs; track t) {
+      <button
+        type="button"
+        role="tab"
+        class="pets__tab"
+        [id]="'pets-tab-' + t"
+        [attr.data-tab]="t"
+        [attr.aria-selected]="tab() === t"
+        aria-controls="pets-panel"
+        [attr.tabindex]="tab() === t ? 0 : -1"
+        (click)="selectTab(t)"
+        (keydown)="onTabKey($event)"
+      >
+        {{ 'student.pets.tabs.' + t | translate }}
+      </button>
+      }
+    </div>
+
+    <cdf-cached-data-chip [savedAt]="fromCache()" />
+    @if (!online()) {
+    <p class="pets__muted" role="status" data-testid="pets-offline">
+      <cdf-icon name="cloud-offline" size="xs" />
+      {{ 'student.pets.offline' | translate }}
+    </p>
+    }
+
+    <section
+      id="pets-panel"
+      role="tabpanel"
+      class="pets__panel"
+      [attr.aria-labelledby]="'pets-tab-' + tab()"
+    >
+      @if (loading()) {
+      <cdf-app-skeleton shape="rect" [height]="280" />
+      } @else if (errorKey(); as key) {
+      <cdf-error-state
+        [title]="'student.pets.loadError' | translate"
+        [description]="key | translate"
+        (retry)="load()"
+      />
+      } @else { @switch (tab()) { @case ('mine') { @if (active(); as pet) {
+      <div class="pets__hero" data-testid="pets-hero">
+        <cdf-pet
+          [art]="pet.art"
+          [stage]="pet.stage"
+          [mood]="overview()?.mood"
+          [size]="160"
+        />
+        <div class="pets__hero-info">
+          @if (draft() === null) {
+          <div class="pets__name-row">
+            <h2 class="pets__name" data-testid="pets-hero-name">
+              {{ heroName() }}
+            </h2>
+            <button
+              type="button"
+              class="pets__icon-btn"
+              data-testid="pets-rename"
+              [disabled]="!online() || petBusy()"
+              [attr.aria-label]="'student.pets.rename' | translate"
+              [attr.title]="
+                          (online()
+                            ? 'student.pets.rename'
+                            : 'student.pets.onlineOnly'
+                          ) | translate
+                        "
+              (click)="startRename()"
+            >
+              <cdf-icon name="pencil" size="sm" />
+            </button>
+          </div>
+          } @else {
+          <form
+            class="pets__rename"
+            data-testid="pets-rename-form"
+            (submit)="$event.preventDefault(); saveName()"
+          >
+            <label class="pets__sr" for="pets-name-input">
+              {{ 'student.pets.nickname' | translate }}
+            </label>
+            <input
+              id="pets-name-input"
+              class="pets__input"
+              data-testid="pets-name-input"
+              [value]="draft()"
+              [maxLength]="nameMax"
+              [placeholder]="pet.names[locale()]"
+              [disabled]="!online() || savingName()"
+              (input)="onDraft($event)"
+              (keydown.escape)="cancelRename()"
+            />
+            <cdf-app-button
+              kind="primary"
+              size="sm"
+              type="submit"
+              data-testid="pets-name-save"
+              [disabled]="!online()"
+              [loading]="savingName()"
+            >
+              {{ 'student.pets.save' | translate }}
+            </cdf-app-button>
+            <cdf-app-button
+              kind="ghost"
+              size="sm"
+              (buttonClick)="cancelRename()"
+            >
+              {{ 'student.pets.cancel' | translate }}
+            </cdf-app-button>
+          </form>
+          }
+          <p class="pets__species" data-testid="pets-hero-species">
+            {{ pet.names[locale()] }}
+            <cdf-pet-rarity-chip [kind]="heroChip()" />
+          </p>
+          <p class="pets__stage" data-testid="pets-hero-stage">
+            {{ 'student.pets.stage.' + pet.stage | translate }}
+          </p>
+          @if (growth(); as g) {
+          <cdf-app-progress-bar
+            variant="xp"
+            size="sm"
+            [value]="g.pct"
+            [label]="'student.pets.growthLabel' | translate"
+          />
+          <p class="pets__muted">
+            @if (g.toNext === null) { {{ 'student.pets.fullyGrown' | translate
+            }} } @else { {{ 'student.pets.toNext' | translate : { xp: g.toNext,
+            stage: ('student.pets.stage.' + (pet.stage === 'baby' ? 'teen' :
+            'adult') | translate), } }} }
+          </p>
+          }
+        </div>
+      </div>
+      } @if (owned().length === 0) {
+      <cdf-empty-state
+        icon="paw"
+        [title]="'student.pets.emptyTitle' | translate"
+        [description]="'student.pets.emptyBody' | translate"
+      >
+        <cdf-app-button kind="primary" (buttonClick)="selectTab('nest')">
+          {{ 'student.pets.goToNest' | translate }}
+        </cdf-app-button>
+      </cdf-empty-state>
+      } @else {
+      <h2 class="pets__h2">
+        {{ 'student.pets.collection' | translate: { count: owned().length } }}
+      </h2>
+      <div class="pets__grid">
+        @for (p of owned(); track p.key) {
+        <cdf-pet-card
+          [pet]="p"
+          [locale]="locale()"
+          [active]="p.key === active()?.key"
+          [canUse]="online() && !petBusy()"
+          [busy]="settingKey() === p.key"
+          (use)="setActive($event)"
+          [accessories]="accessories()"
+          [canWear]="online() && !petBusy()"
+          [wearing]="dressingKey() === p.key"
+          (wear)="wearAccessory(p.key, $event)"
+        />
+        }
+      </div>
+      } } @case ('nest') { @if (overview(); as o) {
+      <cdf-nest-panel
+        [overview]="o"
+        [locale]="locale()"
+        (overviewChange)="onNestOverview($event)"
+        (adopted)="onAdopted($event)"
+        (refresh)="onNestStale()"
+      />
+      } } }
+      <!-- Kept mounted after the first visit: its 200 pets render once. -->
+      @if (codexVisited() && catalog(); as c) {
+      <cdf-codex-grid
+        [hidden]="tab() !== 'codex'"
+        [entries]="c.entries"
+        [locale]="locale()"
+        [nicknames]="nicknames()"
+      />
+      } }
+    </section>
+  </div>
+</ion-content>

@@ -76,6 +76,8 @@ export interface RewardResult {
   surpriseBoost?: SurpriseBoost | null;
   /** Daily quests completed by this reward. */
   questsCompleted?: CompletedQuest[];
+  /** Pets 2.0: adoption invites / treats granted with this reward. */
+  petGrants?: { invites: number; treats: number } | null;
 }
 
 export interface CompletedQuest {

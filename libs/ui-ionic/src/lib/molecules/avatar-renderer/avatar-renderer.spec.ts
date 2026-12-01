@@ -225,6 +225,84 @@ describe('AvatarRenderer (Avatar 2.0)', () => {
     }
   });
 
+  it('renderer draws cdf-pet with the given art and no emoji', () => {
+    const art = { ...avatarArt.DEFAULT_SCENE_PET, c1: '#123456' };
+    const { fixture, el } = mount({ size: 100 });
+    expect(el.querySelector('cdf-pet')).toBeNull();
+    fixture.componentRef.setInput('pet', {
+      art,
+      stage: 'baby',
+      mood: 'sleepy',
+    });
+    fixture.detectChanges();
+    const pet = el.querySelector('.avatar cdf-pet') as HTMLElement;
+    expect(pet).not.toBeNull();
+    expect(pet.style.width).toBe('30px'); // size * 0.3
+    expect(pet.querySelector('svg.cdf-pet-art')?.outerHTML).toContain(
+      '#123456',
+    );
+    // No emoji glyph and no legacy PET slot span.
+    expect(el.querySelector('[data-slot="PET"]')).toBeNull();
+    expect(el.textContent).not.toMatch(/\p{Extended_Pictographic}/u);
+    // Bottom-left, away from the HELD item (lower right of the bust).
+    const wrap = el.querySelector('.avatar__pet') as HTMLElement;
+    expect(wrap).not.toBeNull();
+    expect(wrap.getAttribute('aria-hidden')).toBe('true');
+
+    // Small avatars (Today, 72px) keep a readable pet: 28px.
+    fixture.componentRef.setInput('size', 72);
+    fixture.detectChanges();
+    expect((el.querySelector('cdf-pet') as HTMLElement).style.width).toBe(
+      '28px',
+    );
+    // ... but never more than 40% of a tiny avatar.
+    fixture.componentRef.setInput('size', 40);
+    fixture.detectChanges();
+    expect((el.querySelector('cdf-pet') as HTMLElement).style.width).toBe(
+      '16px',
+    );
+  });
+
+  it('pet hops on cheer and not under reduced motion', () => {
+    jest.useFakeTimers();
+    const { fixture, el } = mount({
+      pet: { art: avatarArt.DEFAULT_SCENE_PET },
+    });
+    const pet = () => el.querySelector('cdf-pet') as HTMLElement;
+    const svc = TestBed.inject(AvatarReactionService);
+    svc.cheer();
+    fixture.detectChanges();
+    expect(pet().classList).toContain('cdf-pet--hop');
+    jest.advanceTimersByTime(400);
+    fixture.detectChanges();
+    expect(pet().classList).not.toContain('cdf-pet--hop');
+    // The next cheer retriggers the hop.
+    svc.cheer();
+    fixture.detectChanges();
+    expect(pet().classList).toContain('cdf-pet--hop');
+    jest.advanceTimersByTime(400);
+    fixture.detectChanges();
+
+    document.documentElement.classList.add('cdf-reduced-motion');
+    svc.cheer();
+    fixture.detectChanges();
+    expect(pet().classList).not.toContain('cdf-pet--hop');
+  });
+
+  it('pet hops with the recent-cheer replay on mount', () => {
+    jest.useFakeTimers();
+    TestBed.configureTestingModule({ providers: [provideI18n()] });
+    TestBed.inject(AvatarReactionService).cheer();
+    jest.advanceTimersByTime(1500);
+    const f = TestBed.createComponent(AvatarRenderer);
+    f.componentRef.setInput('pet', { art: avatarArt.DEFAULT_SCENE_PET });
+    f.detectChanges();
+    f.detectChanges();
+    expect(
+      (f.nativeElement as HTMLElement).querySelector('cdf-pet')?.classList,
+    ).toContain('cdf-pet--hop');
+  });
+
   it('seed is passed to renderAvatarSvg as seedFallback', () => {
     mount({ seed: 'user-42' });
     expect(renderSpy).toHaveBeenLastCalledWith(
@@ -307,13 +385,5 @@ describe('AvatarRenderer (Avatar 2.0)', () => {
     expect(el.querySelector('svg image')).toBeNull();
     expect(renderSpy).toHaveBeenCalledTimes(2);
     expect(renderSpy.mock.calls[1][1]['HAT']?.imageUrl).toBeNull();
-  });
-
-  it('draws the PET beside the composite (emoji), not inside renderAvatarSvg', () => {
-    const { el } = mount({
-      equipped: { PET: { spriteAssetId: 'emoji:🐈', name: 'Cat' } },
-    });
-    expect(el.querySelector('.avatar__pet')?.textContent?.trim()).toBe('🐈');
-    expect(renderSpy.mock.calls[0][1]['PET']).toBeUndefined();
   });
 });

@@ -500,6 +500,9 @@ importers:
       '@codify/auth':
         specifier: workspace:*
         version: link:../auth
+      '@codify/domain':
+        specifier: workspace:*
+        version: link:../domain
       '@codify/i18n':
         specifier: workspace:*
         version: link:../i18n

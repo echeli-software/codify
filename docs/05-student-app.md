@@ -69,7 +69,7 @@ Notifications bell (top-right on desktop, `Today` header on mobile) opens an in-
 3. **Track picker**: top-3 recommended courses based on goal. Pick one to start (others suggested later).
 4. **Schedule**: choose daily reminder time (default 8 PM local).
 5. **First lesson**: launches the first lesson of the chosen course; lesson is short and winnable.
-6. **First reward**: lesson complete → coin + XP shower → unlock first cosmetic item (free starter pet) → invite to name pet → return to Today.
+6. **First reward**: lesson complete → coin + XP shower → free starter nest → adopt and name a pet (docs/08 §10) → return to Today.
 
 Total: ≤ 60 seconds to first reward (excluding lesson read time). Skip allowed at any step except sign-in and date of birth.
 
@@ -83,6 +83,7 @@ Total: ≤ 60 seconds to first reward (excluding lesson read time). Skip allowed
 - "Recommended next" — 1–3 lessons based on track + drop-off prediction.
 - League rank widget (current tier, current rank, time-to-reset).
 - Coin balance + "Open shop" link.
+- The active pet beside the avatar; it hops after a lesson. The free starter nest sheet shows after the first lesson (docs/08 §10).
 - Friends activity feed (opt-in; small).
 
 ### Learn → Catalog
@@ -166,7 +167,7 @@ Each lesson type has a dedicated runner:
 ### Avatar (dressing room)
 
 - Live-rendered avatar in center.
-- Slot picker on the left (`md+`) or top tabs (mobile): pet, hair, top, bottom, shoes, hat, glasses, accessory, frame, background, emote.
+- Slot picker on the left (`md+`) or top tabs (mobile): hair, top, bottom, shoes, hat, glasses, accessory, frame, background, emote.
 - Item grid on the right (`md+`) or below (mobile): owned items per slot. Tap to preview, swipe to revert.
 - "Save" persists `EquippedItem` rows.
 - "Browse shop for [slot]" link.

@@ -671,6 +671,8 @@
       "buy": "Buy for {cost}",
       "buyAndWear": "Buy & wear now",
       "wear": "Wear it",
+      "petAccessoryHint": "An accessory for your pets: put it on one in My pets.",
+      "putOnPet": "Put on a pet",
       "bought": "You bought {name}!",
       "boughtAndWearing": "You bought {name} and you're wearing it!",
       "wearing": "You're now wearing {name}.",
@@ -756,14 +758,6 @@
         "c6": "Red",
         "c7": "Purple"
       },
-      "petTitle": "Your pet",
-      "petName": "Pet name",
-      "petSaved": "Saved — say hi to {name}!",
-      "petsTitle": "Your pets",
-      "petsHint": "Every pet can have its own name.",
-      "petNameFor": "Name for {item}",
-      "petOut": "With you now",
-      "petCleared": "Name removed.",
       "bulkEquipped": "{count, plural, one {# item equipped.} other {# items equipped.}}",
       "savedOffline": "Saved on this device — it syncs when you're back online."
     },
@@ -1008,7 +1002,8 @@
         "open_league": "Open league",
         "open_shop": "Open shop",
         "open_subscription": "See plans",
-        "open_notification_settings": "Open settings"
+        "open_notification_settings": "Open settings",
+        "open_pets": "Open pets"
       },
       "kinds": {
         "STREAK_REMINDER": "Streak reminders",
@@ -1021,7 +1016,8 @@
         "SYSTEM": "Account notices",
         "WELCOME": "Welcome",
         "WEEKLY_RECAP": "Weekly recap",
-        "REACTIVATION": "Come-back reminders"
+        "REACTIVATION": "Come-back reminders",
+        "PET_REWARD": "Pet invites and treats"
       },
       "promoPrompt": {
         "title": "Get alerts about bonus events?",
@@ -1060,7 +1056,8 @@
         "SYSTEM": "Important notices about your account.",
         "WELCOME": "Your welcome message.",
         "WEEKLY_RECAP": "A Monday email with last week's progress.",
-        "REACTIVATION": "One gentle note if you've been away for a while."
+        "REACTIVATION": "One gentle note if you've been away for a while.",
+        "PET_REWARD": "When studying earns you an adoption invite or a treat."
       },
       "prefs": {
         "title": "Notification settings",
@@ -1221,15 +1218,6 @@
         ]
       }
     },
-    "starterPet": {
-      "title": "You unlocked your first pet!",
-      "body": "{pet} wants to study with you. Give your new buddy a name?",
-      "nameLabel": "Name your pet",
-      "nameHint": "You can change it any time in the dressing room.",
-      "later": "Not now",
-      "claim": "Keep my pet",
-      "claimed": "{pet} joined you!"
-    },
     "native": {
       "reminderTitle": "Time for today’s lesson",
       "reminderBody": "A few minutes keeps your streak going."
@@ -1354,6 +1342,119 @@
       "askUpdate": "Your device is set to {device}, but your account uses {current}. Update your time zone?",
       "saved": "Time zone set to {zone}.",
       "savedOffline": "Time zone set to {zone} — it will sync when you’re online."
+    },
+    "pets": {
+      "title": "Pets",
+      "tabsLabel": "Pet sections",
+      "tabs": {
+        "mine": "My pets",
+        "codex": "Códex",
+        "nest": "Nest"
+      },
+      "offline": "You're offline — your collection is shown as last saved. Naming and choosing a pet need a connection.",
+      "onlineOnly": "Needs a connection",
+      "loadError": "Couldn't load your pets",
+      "rename": "Rename",
+      "nickname": "Nickname",
+      "save": "Save",
+      "cancel": "Cancel",
+      "stage": {
+        "baby": "Baby",
+        "teen": "Young",
+        "adult": "Adult"
+      },
+      "growthLabel": "Growth to the next stage",
+      "toNext": "{xp} XP to {stage}",
+      "fullyGrown": "Fully grown!",
+      "collection": "{count, plural, one {My pet (#)} other {My pets (#)}}",
+      "use": "Use this one",
+      "active": "Active",
+      "accessory": "Accessory",
+      "accessoryFor": "Accessory for {name}",
+      "accessoryNone": "No accessory",
+      "emptyTitle": "No pets yet",
+      "emptyBody": "Open a nest to adopt your first pet.",
+      "goToNest": "Go to the nest",
+      "event": "Event",
+      "hint": {
+        "nest": "appears in nests",
+        "treat": "treat only ✨",
+        "event": "event: {name}",
+        "eventAny": "event",
+        "color": "color variant"
+      },
+      "codex": {
+        "count": "{owned} / {total} discovered",
+        "families": "Families",
+        "allFamilies": "All families",
+        "badgeGoal": "Complete the family to earn a badge",
+        "badgeEarned": "Family badge earned",
+        "rarity": "Rarity",
+        "allRarities": "All",
+        "shown": "{count, plural, one {Showing # pet} other {Showing # pets}}",
+        "new": "New",
+        "undiscovered": "Undiscovered pet"
+      },
+      "nest": {
+        "walletLabel": "Your nest wallet",
+        "invites": "🎟️ {count, plural, one {# invite} other {# invites}}",
+        "treats": "✨ {count, plural, one {# treat} other {# treats}}",
+        "max": "max {max}",
+        "open": "Open a nest",
+        "useTreat": "Use a treat ✨",
+        "useTreatHint": "Better odds, and legendary pets can appear.",
+        "kind": {
+          "invite": "Nest",
+          "treat": "Nest with a treat ✨",
+          "starter": "Starter nest"
+        },
+        "candidates": "Pick one to adopt",
+        "family": "{name} family",
+        "adopt": "Adopt",
+        "adoptAria": "Adopt {name}",
+        "reroll": "See 3 others (free, once)",
+        "others": "The others will find another home",
+        "odds": {
+          "title": "Odds per slot",
+          "rarity": "Rarity",
+          "invite": "Invite 🎟️",
+          "treat": "With a treat ✨",
+          "starter": "Starter nest",
+          "pity": "Every {count} nests without a rare, the next one brings a rare, if any are left"
+        },
+        "name": {
+          "title": "Name your pet",
+          "label": "Nickname (optional)",
+          "hint": "Up to 30 characters. You can change it later.",
+          "skip": "Skip",
+          "confirm": "Adopt",
+          "back": "Back"
+        },
+        "done": {
+          "title": "Welcome, {name}!",
+          "body": "{name} has joined your collection.",
+          "continue": "Continue"
+        },
+        "empty": {
+          "noInvitesTitle": "No invites right now",
+          "noInvites": "Earn invites by studying: 7-day streaks, completed courses, every 5 levels",
+          "completeTitle": "Collection complete!",
+          "complete": "You already have every available pet! New ones are coming soon"
+        },
+        "error": {
+          "noInvite": "You have no invites right now.",
+          "noTreat": "You have no treats right now.",
+          "rerollUsed": "This nest's free swap was already used.",
+          "notACandidate": "That pet is no longer in this nest.",
+          "noOpenNest": "There is no open nest.",
+          "alreadyOwned": "You already have this pet. The nest was refreshed."
+        }
+      }
+    },
+    "starterNest": {
+      "title": "Choose your first pet!",
+      "body": "Your first nest is a gift. Pick a baby pet to study with you.",
+      "later": "Not now"
     }
   }
 }

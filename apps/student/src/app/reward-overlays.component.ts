@@ -256,6 +256,24 @@ export function countdown(endsAt: string, now = Date.now()): string {
               }}
             </p>
           }
+          @if (t.petGrants; as pg) {
+            @if (pg.invites > 0) {
+              <p class="rt__extra" data-testid="reward-pet-invite">
+                {{
+                  'gamification.reward.petInvite'
+                    | translate: { count: pg.invites }
+                }}
+              </p>
+            }
+            @if (pg.treats > 0) {
+              <p class="rt__extra" data-testid="reward-pet-treat">
+                {{
+                  'gamification.reward.petTreat'
+                    | translate: { count: pg.treats }
+                }}
+              </p>
+            }
+          }
           @for (q of t.quests; track q.id) {
             <p class="rt__extra" data-testid="reward-quest">
               {{ 'gamification.reward.quest' | translate: { title: q.title } }}

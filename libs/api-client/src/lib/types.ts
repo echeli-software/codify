@@ -29,8 +29,6 @@ export interface MeResponse {
   /** Running totals updated by Progress completions. */
   totalXp: number;
   coins: number;
-  /** Name of the user's pet (docs/08 §10). Optional for older APIs. */
-  petName?: string | null;
   /** Friends may see this user's learning activity (docs/10 §5). */
   activityFeedOptIn?: boolean;
   /** Onboarding goal; null = none stored. Optional for older APIs. */
@@ -55,8 +53,6 @@ export interface UpdateMeBody {
   marketingEmailOptIn?: boolean;
   /** `true` marks first-run onboarding finished (sets `onboardedAt` once). */
   onboarded?: boolean;
-  /** Pet name (max 30 chars); null or "" clears it. */
-  petName?: string | null;
   /** Share learning activity with friends (docs/10 §5). */
   activityFeedOptIn?: boolean;
   /** Onboarding goal (one of four); null clears it. */

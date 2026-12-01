@@ -85,6 +85,28 @@
   }
 }
 
+// Hop reaction (<cdf-pet reaction="hop">): mirrors the avatar's cheer.
+.cdf-pet--hop {
+  animation: cdf-pet-hop 400ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+@keyframes cdf-pet-hop {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  40% {
+    transform: translateY(-10px);
+  }
+}
+
+// Silhouette: an undiscovered pet, a flat dark shape that never moves.
+.cdf-pet--silhouette {
+  .cdf-pet__art {
+    filter: brightness(0);
+    opacity: 0.85;
+  }
+}
+
 @keyframes cdf-pet-idle {
   0%,
   100% {
@@ -204,8 +226,24 @@
   }
 }
 
-.cdf-pet--still {
+.cdf-pet--still,
+.cdf-pet--silhouette {
   @include cdf-pet-still;
+}
+
+.cdf-pet--still.cdf-pet--hop,
+.cdf-pet--silhouette.cdf-pet--hop {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cdf-pet--hop {
+    animation: none;
+  }
+}
+
+html.cdf-reduced-motion .cdf-pet--hop {
+  animation: none;
 }
 
 @media (prefers-reduced-motion: reduce) {

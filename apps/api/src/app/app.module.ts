@@ -21,6 +21,8 @@ import { GamificationModule } from './gamification/gamification.module.js';
 import { HealthModule } from './health/health.module.js';
 import { ItemsModule } from './items/items.module.js';
 import { LeaguesModule } from './leagues/leagues.module.js';
+import { PetsModule } from './pets/pets.module.js';
+import { PetGrantsModule } from './pets/pet-grants.module.js';
 import { LessonsModule } from './lessons/lessons.module.js';
 import { ModulesModule } from './modules/modules.module.js';
 import { NotificationsModule } from './notifications/notifications.module.js';
@@ -62,6 +64,8 @@ import { PromoCodesModule } from './promo-codes/promo-codes.module.js';
     HealthModule,
     ItemsModule,
     LeaguesModule,
+    PetGrantsModule,
+    PetsModule,
     UsersModule,
     CategoriesModule,
     CertificatesModule,

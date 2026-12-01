@@ -82,16 +82,15 @@ import { TelemetryService } from '../telemetry/telemetry.service.js';
               [config]="p.avatar.config"
               [equipped]="equippedSprites()"
               [seed]="p.userId"
+              [pet]="p.pet ?? null"
               [size]="160"
               [showLevelRing]="true"
               [level]="p.level"
             />
             <h1>{{ p.displayName }}</h1>
-            @if (p.petName) {
+            @if (p.pet?.nickname; as pet) {
               <p class="up__pet" data-testid="profile-pet">
-                {{
-                  'student.publicProfile.pet' | translate: { name: p.petName }
-                }}
+                {{ 'student.publicProfile.pet' | translate: { name: pet } }}
               </p>
             }
             <cdf-app-badge variant="primary" [subtle]="true">

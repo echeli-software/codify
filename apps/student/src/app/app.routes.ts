@@ -144,6 +144,11 @@ export const appRoutes: Route[] = [
           import('./pages/avatar.page').then((m) => m.AvatarPage),
       },
       {
+        path: 'pets',
+        loadComponent: () =>
+          import('./pages/pets/pets.page').then((m) => m.PetsPage),
+      },
+      {
         path: 'shop',
         canActivate: [featureGuard('shop.enabled')],
         loadComponent: () =>

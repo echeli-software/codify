@@ -50,6 +50,8 @@
         "streakMilestone": "Streak milestone"
       },
       "pooled": "{count} coins saved to your weekly bonus (daily limit reached)",
+      "petInvite": "{count, plural, one {+# invite 🪺} other {+# invites 🪺}}",
+      "petTreat": "{count, plural, one {+# treat ✨} other {+# treats ✨}}",
       "quest": "Daily quest complete: {title}",
       "micro": "{count} lessons this session — you're on a roll!",
       "boostStarted": "Surprise! {value}x XP for the next {minutes} min",

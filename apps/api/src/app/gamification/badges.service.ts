@@ -33,6 +33,11 @@ export interface UnlockedBadge {
   description?: string;
 }
 
+/** A badge unlocked by slug, with the flat reward it paid (XP / coins). */
+export interface RewardedBadge extends UnlockedBadge {
+  reward: { xp: number; coins: number };
+}
+
 export interface BadgeInput {
   slug: string;
   name: string;
@@ -273,31 +278,78 @@ export class BadgesService {
       const rule = badge.rule as unknown as BadgeRule;
       if (!evalRule(rule, metrics)) continue;
       await tx.userBadge.create({ data: { userId, badgeId: badge.id } });
-      if (badge.xpReward > 0 || badge.coinReward > 0) {
-        await this.gamification.grantReward(
-          {
-            userId,
-            baseXp: badge.xpReward,
-            baseCoins: badge.coinReward,
-            xpSource: 'BADGE_UNLOCK',
-            coinSource: 'BADGE_UNLOCK',
-            refType: 'badge',
-            refId: badge.id,
-            idempotencyKey: `badge:${userId}:${badge.id}`,
-            flat: true,
-          },
-          tx,
-        );
-      }
-      unlocked.push({
-        id: badge.id,
-        slug: badge.slug,
-        name: badge.name,
-        icon: badge.iconName ?? 'trophy',
-        description: badge.description ?? undefined,
-      });
+      unlocked.push(await this.rewardUnlock(tx, userId, badge));
     }
     return unlocked;
+  }
+
+  /**
+   * Award one badge by slug, outside the rule evaluator — for badges an
+   * event decides (e.g. `pet-family-<family>` when a pet family is
+   * complete; their rule is `{ any: [] }`, which the evaluator never
+   * satisfies). Same reward path as {@link evaluate}. Idempotent: null
+   * when already owned, inactive or unknown. Runs in the caller's `tx`.
+   */
+  async unlockBySlug(
+    tx: Tx,
+    userId: string,
+    slug: string,
+  ): Promise<RewardedBadge | null> {
+    const badge = await tx.badge.findUnique({ where: { slug } });
+    if (!badge?.isActive) return null;
+    // skipDuplicates: an already-owned badge must not abort the caller's tx.
+    const { count } = await tx.userBadge.createMany({
+      data: [{ userId, badgeId: badge.id }],
+      skipDuplicates: true,
+    });
+    if (count === 0) return null;
+    const unlocked = await this.rewardUnlock(tx, userId, badge);
+    return {
+      ...unlocked,
+      reward: {
+        xp: Math.max(0, badge.xpReward),
+        coins: Math.max(0, badge.coinReward),
+      },
+    };
+  }
+
+  /** The badge's flat reward (if any) and its celebration payload. */
+  private async rewardUnlock(
+    tx: Tx,
+    userId: string,
+    badge: {
+      id: string;
+      slug: string;
+      name: string;
+      description: string | null;
+      iconName: string | null;
+      xpReward: number;
+      coinReward: number;
+    },
+  ): Promise<UnlockedBadge> {
+    if (badge.xpReward > 0 || badge.coinReward > 0) {
+      await this.gamification.grantReward(
+        {
+          userId,
+          baseXp: badge.xpReward,
+          baseCoins: badge.coinReward,
+          xpSource: 'BADGE_UNLOCK',
+          coinSource: 'BADGE_UNLOCK',
+          refType: 'badge',
+          refId: badge.id,
+          idempotencyKey: `badge:${userId}:${badge.id}`,
+          flat: true,
+        },
+        tx,
+      );
+    }
+    return {
+      id: badge.id,
+      slug: badge.slug,
+      name: badge.name,
+      icon: badge.iconName ?? 'trophy',
+      description: badge.description ?? undefined,
+    };
   }
 
   /**

@@ -72,7 +72,10 @@ export {
   type CourseCategoryRef,
 } from './lib/molecules/course-card/course-card.js';
 export { EmptyState } from './lib/molecules/empty-state/empty-state.js';
-export { SpotIllustration } from './lib/molecules/spot-illustration/spot-illustration.js';
+export {
+  SPOT_SCENE_PET,
+  SpotIllustration,
+} from './lib/molecules/spot-illustration/spot-illustration.js';
 export {
   SPOT_SCENES,
   renderSpotSvg,
@@ -85,6 +88,7 @@ export {
   type AvatarSlot,
   type AvatarSprite,
   type AvatarConfigLike,
+  type AvatarPet,
   RARITY_GLOW,
 } from './lib/molecules/avatar-renderer/avatar-renderer.js';
 export {

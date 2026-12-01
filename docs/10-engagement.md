@@ -26,17 +26,17 @@ Streak milestones at 30/100/365 days → exclusive cosmetics + flair.
 
 ## 2. Onboarding (full sequence)
 
-| Step                        | Goal                | Anti-friction                                       |
-| --------------------------- | ------------------- | --------------------------------------------------- |
-| Sign-in (Clerk)             | Auth                | Magic link + Google + Apple. Phone optional.        |
-| Welcome carousel (3 slides) | Tone-set            | Skip allowed; auto-advance.                         |
-| Goal picker                 | Personalization     | Single tap per choice; "Other" allowed.             |
-| Track picker                | Commit to direction | 3 recommendations; pick first; can change later.    |
-| Schedule                    | Daily reminder      | Pre-fill 8 PM local; one tap to confirm.            |
-| First lesson                | First success       | Short reading + 1 quiz, designed to take ≤ 4 min.   |
-| First reward                | Endowment           | Coin shower + first cosmetic gift + name your pet.  |
-| Tour overlay (optional)     | Orient              | Two highlights: "your streak", "your daily quests". |
-| Day-2 push                  | Return              | Personalized to schedule. "[Pet name] is waiting."  |
+| Step                        | Goal                | Anti-friction                                          |
+| --------------------------- | ------------------- | ------------------------------------------------------ |
+| Sign-in (Clerk)             | Auth                | Magic link + Google + Apple. Phone optional.           |
+| Welcome carousel (3 slides) | Tone-set            | Skip allowed; auto-advance.                            |
+| Goal picker                 | Personalization     | Single tap per choice; "Other" allowed.                |
+| Track picker                | Commit to direction | 3 recommendations; pick first; can change later.       |
+| Schedule                    | Daily reminder      | Pre-fill 8 PM local; one tap to confirm.               |
+| First lesson                | First success       | Short reading + 1 quiz, designed to take ≤ 4 min.      |
+| First reward                | Endowment           | Coin shower + free starter nest: adopt and name a pet. |
+| Tour overlay (optional)     | Orient              | Two highlights: "your streak", "your daily quests".    |
+| Day-2 push                  | Return              | Personalized to schedule. "[Pet name] is waiting."     |
 
 **60-second rule**: from app open to first reward, ≤ 60s of UI time excluding lesson reading. Test continuously.
 
@@ -44,8 +44,8 @@ Streak milestones at 30/100/365 days → exclusive cosmetics + flair.
 `reminderMinute` (`PUT /me/notification-preferences`) and mirrors it to the
 native local reminder; picking a course then launches its first free lesson
 (else its first lesson). The first reward is a sheet on Today once the first
-lesson is done (starter pet + name, docs/08 §10). Day-2 push: an hourly job
-(minute 40 UTC, `Day2PetPushService`) sends "🐾 [pet] is waiting!" as a
+lesson is done: the free **starter nest** (3 revealed common/uncommon candidates; adopt one and name it, docs/08 §10). Day-2 push: an hourly job
+(minute 40 UTC, `Day2PetPushService`) sends "🐾 [pet] is waiting!" (the active pet's name, else its species, else "Your pet") as a
 `STREAK_REMINDER` the day after `onboardedAt` (user-local), inside the hour
 after the learner's `reminderMinute` (default 20:00), once per user
 (`IdempotencyRecord day2_pet_push:<userId>`), skipped when they already
@@ -520,24 +520,24 @@ Common props on every event (added by the client SDK): `platform`
 
 **Reward**
 
-| Event                                                              | When                                                  | Props                                                                                        |
-| ------------------------------------------------------------------ | ----------------------------------------------------- | -------------------------------------------------------------------------------------------- | -------- | ----- | ---------------- | ------------------------- |
-| `reward_granted`                                                   | Server granted XP/coins (server-side)                 | `source`, `xp`, `coins`, `multiplierEffective`, `multiplierCapped`, `lessonId?`, `courseId?` |
-| `reward_celebration_shown`                                         | RewardOrchestrator played a celebration               | `kind` (`lesson                                                                              | level_up | badge | streak_milestone | league`), `reducedMotion` |
-| `level_up`                                                         | Level increased                                       | `newLevel`                                                                                   |
-| `streak_extended` / `streak_freeze_used` / `streak_lost`           | Streak day counted / freeze consumed / reset          | `days`, `freezesLeft`                                                                        |
-| `streak_milestone`                                                 | One-time milestone paid                               | `days`, `coins`, `xp`                                                                        |
-| `quest_complete`                                                   | Daily quest completed                                 | `questTemplateId`, `kind`, `difficulty`                                                      |
-| `badge_unlocked`                                                   | Badge awarded                                         | `badgeSlug`                                                                                  |
-| `league_viewed`                                                    | League screen opened                                  | `tier`, `rank`, `cohortSize`                                                                 |
-| `league_result_viewed`                                             | Last-week result card seen                            | `tier`, `newTier`, `promoted`, `demoted`, `finalRank`                                        |
-| `shop_view` / `item_purchase` / `item_equip`                       | Shop browsed / bought / equipped                      | `itemId`, `rarity`, `costCoins`, `equipOnPurchase`                                           |
-| `avatar_randomize` / `starter_pet_offered` / `starter_pet_claimed` | Dressing-room Random / gift sheet shown / gift opened | `itemId?`, `named?`                                                                          |
-| `friend_compare_viewed` / `activity_feed_opt_in`                   | Compare sheet opened / sharing toggled                | `optIn?`                                                                                     |
-| `skill_tree_viewed`                                                | Skill tree opened                                     | `topics`, `gold`, `reviewsDue`                                                               |
-| `review_completed`                                                 | Spaced-repetition review graded                       | `lessonId`, `passed`, `scorePct`, `box`                                                      |
-| `local_reminder_scheduled`                                         | Native backup reminder scheduled                      | `minute`                                                                                     |
-| `promo_banner_view`                                                | Campaign/promo banner shown                           | `multiplierId`, `kind`, `value`                                                              |
+| Event                                                                                | When                                         | Props                                                                                        |
+| ------------------------------------------------------------------------------------ | -------------------------------------------- | -------------------------------------------------------------------------------------------- | -------- | ----- | ---------------- | ------------------------- |
+| `reward_granted`                                                                     | Server granted XP/coins (server-side)        | `source`, `xp`, `coins`, `multiplierEffective`, `multiplierCapped`, `lessonId?`, `courseId?` |
+| `reward_celebration_shown`                                                           | RewardOrchestrator played a celebration      | `kind` (`lesson                                                                              | level_up | badge | streak_milestone | league`), `reducedMotion` |
+| `level_up`                                                                           | Level increased                              | `newLevel`                                                                                   |
+| `streak_extended` / `streak_freeze_used` / `streak_lost`                             | Streak day counted / freeze consumed / reset | `days`, `freezesLeft`                                                                        |
+| `streak_milestone`                                                                   | One-time milestone paid                      | `days`, `coins`, `xp`                                                                        |
+| `quest_complete`                                                                     | Daily quest completed                        | `questTemplateId`, `kind`, `difficulty`                                                      |
+| `badge_unlocked`                                                                     | Badge awarded                                | `badgeSlug`                                                                                  |
+| `league_viewed`                                                                      | League screen opened                         | `tier`, `rank`, `cohortSize`                                                                 |
+| `league_result_viewed`                                                               | Last-week result card seen                   | `tier`, `newTier`, `promoted`, `demoted`, `finalRank`                                        |
+| `shop_view` / `item_purchase` / `item_equip`                                         | Shop browsed / bought / equipped             | `itemId`, `rarity`, `costCoins`, `equipOnPurchase`                                           |
+| `avatar_randomize` (the `starter_pet_*` events were removed with the starter kitten) | Dressing-room Random                         | `itemId?`                                                                                    |
+| `friend_compare_viewed` / `activity_feed_opt_in`                                     | Compare sheet opened / sharing toggled       | `optIn?`                                                                                     |
+| `skill_tree_viewed`                                                                  | Skill tree opened                            | `topics`, `gold`, `reviewsDue`                                                               |
+| `review_completed`                                                                   | Spaced-repetition review graded              | `lessonId`, `passed`, `scorePct`, `box`                                                      |
+| `local_reminder_scheduled`                                                           | Native backup reminder scheduled             | `minute`                                                                                     |
+| `promo_banner_view`                                                                  | Campaign/promo banner shown                  | `multiplierId`, `kind`, `value`                                                              |
 
 **Download / sync (offline, docs/16)**
 

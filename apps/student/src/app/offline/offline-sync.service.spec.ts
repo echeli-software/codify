@@ -502,7 +502,7 @@ describe('OfflineSyncService', () => {
       await svc.queueAvatarEquip([{ slot: 'HAT', itemId: 'h1' }]);
       await svc.queueAvatarEquip([
         { slot: 'HAT', itemId: 'h2' },
-        { slot: 'PET', itemId: null },
+        { slot: 'GLASSES', itemId: null },
       ]);
       expect(await store.size()).toBe(1);
       items.equip.mockResolvedValue({
@@ -515,7 +515,7 @@ describe('OfflineSyncService', () => {
       await settle();
       expect(items.equip.mock.calls.map((c) => [c[0], c[1]])).toEqual([
         ['HAT', 'h2'],
-        ['PET', null],
+        ['GLASSES', null],
       ]);
       expect(items.equip.mock.calls[0][2]).toMatchObject({
         clientTimestamp: expect.any(String),
@@ -537,7 +537,7 @@ describe('OfflineSyncService', () => {
         now.mockReturnValue(Date.UTC(2026, 10, 8, 10, 0));
         await svc.queueAvatarEquip([{ slot: 'HAT', itemId: null }]);
         now.mockReturnValue(Date.UTC(2026, 10, 8, 10, 5));
-        await svc.queueAvatarEquip([{ slot: 'PET', itemId: 'p1' }]);
+        await svc.queueAvatarEquip([{ slot: 'GLASSES', itemId: 'p1' }]);
       } finally {
         now.mockRestore();
       }
@@ -553,7 +553,7 @@ describe('OfflineSyncService', () => {
         ]),
       ).toEqual([
         ['HAT', null, '2026-11-08T10:00:00.000Z'],
-        ['PET', 'p1', '2026-11-08T10:05:00.000Z'],
+        ['GLASSES', 'p1', '2026-11-08T10:05:00.000Z'],
       ]);
       // A slot edited again later gets a new key, so the server's cache of
       // an earlier (partially replayed) change can't answer for it.
@@ -566,7 +566,7 @@ describe('OfflineSyncService', () => {
           new RegExp(`:HAT:${Date.UTC(2026, 10, 8, 10, 0)}$`),
         ),
         expect.stringMatching(
-          new RegExp(`:PET:${Date.UTC(2026, 10, 8, 10, 5)}$`),
+          new RegExp(`:GLASSES:${Date.UTC(2026, 10, 8, 10, 5)}$`),
         ),
       ]);
     });
@@ -676,26 +676,26 @@ describe('OfflineSyncService', () => {
           [{ slot: 'HAT', itemId: 'a' }],
           [
             { slot: 'HAT', itemId: null },
-            { slot: 'PET', itemId: 'p' },
+            { slot: 'GLASSES', itemId: 'p' },
           ],
         ),
       ).toEqual([
         { slot: 'HAT', itemId: null },
-        { slot: 'PET', itemId: 'p' },
+        { slot: 'GLASSES', itemId: 'p' },
       ]);
       // `at` stamps only the new changes; untouched slots keep theirs.
       expect(
         mergeSlotChanges(
           [
             { slot: 'HAT', itemId: 'a', at: 1 },
-            { slot: 'PET', itemId: 'p', at: 2 },
+            { slot: 'GLASSES', itemId: 'p', at: 2 },
           ],
           [{ slot: 'HAT', itemId: null }],
           5,
         ),
       ).toEqual([
         { slot: 'HAT', itemId: null, at: 5 },
-        { slot: 'PET', itemId: 'p', at: 2 },
+        { slot: 'GLASSES', itemId: 'p', at: 2 },
       ]);
     });
   });

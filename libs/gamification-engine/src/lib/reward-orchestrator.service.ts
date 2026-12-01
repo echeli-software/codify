@@ -15,6 +15,7 @@ import type {
   HapticIntensity,
   LeaguePromotionRef,
   LevelUpInfo,
+  PetGrants,
   QuestRef,
   RewardBanner,
   RewardBonusLine,
@@ -436,6 +437,7 @@ export class RewardOrchestrator {
       coinParts,
       bonuses: bonusLines(c.breakdown),
       coinsPooled: c.coinsPooled,
+      petGrants: c.petGrants,
       text,
       levelUp: c.levelUp,
       badges: c.badges,
@@ -470,6 +472,8 @@ interface CollapsedPayload {
   streakChange: StreakChange | null;
   surpriseBoost: SurpriseBoostRef | null;
   coinsPooled: number;
+  /** Summed pet invites / treats; null when the window granted none. */
+  petGrants: PetGrants | null;
   /** True only when every payload is display-only (counters stay put). */
   displayOnly: boolean;
 }
@@ -493,6 +497,7 @@ export function collapse(payloads: RewardPayload[]): CollapsedPayload {
     streakChange: null,
     surpriseBoost: null,
     coinsPooled: 0,
+    petGrants: null,
     displayOnly: payloads.length > 0 && payloads.every((p) => p.displayOnly),
   };
   let totalsAt = -Infinity;
@@ -523,6 +528,13 @@ export function collapse(payloads: RewardPayload[]): CollapsedPayload {
     }
     if (p.surpriseBoost) out.surpriseBoost = p.surpriseBoost;
     out.coinsPooled += Math.max(0, p.coinsPooled ?? 0);
+    const pg = p.petGrants;
+    if (pg && (pg.invites > 0 || pg.treats > 0)) {
+      out.petGrants = {
+        invites: (out.petGrants?.invites ?? 0) + Math.max(0, pg.invites),
+        treats: (out.petGrants?.treats ?? 0) + Math.max(0, pg.treats),
+      };
+    }
     out.xp += Math.max(0, p.canonical.xp);
     out.coins += Math.max(0, p.canonical.coins);
     if (typeof p.canonical.multiplier === 'number') {
