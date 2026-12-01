@@ -136,6 +136,15 @@ describe('AvatarRenderer (Avatar 2.0)', () => {
     expect(svc.reaction()).toBe('none');
   });
 
+  it('seed is passed to renderAvatarSvg as seedFallback', () => {
+    mount({ seed: 'user-42' });
+    expect(renderSpy).toHaveBeenLastCalledWith(
+      null,
+      expect.anything(),
+      expect.objectContaining({ seedFallback: 'user-42' }),
+    );
+  });
+
   it('animate adds the idle bob class', () => {
     const { root } = mount({ animate: true });
     expect(root.classList).toContain('avatar--animate');

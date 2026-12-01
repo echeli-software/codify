@@ -81,6 +81,7 @@ import { TelemetryService } from '../telemetry/telemetry.service.js';
             <cdf-avatar-renderer
               [config]="p.avatar.config"
               [equipped]="equippedSprites()"
+              [seed]="p.userId"
               [size]="160"
               [showLevelRing]="true"
               [level]="p.level"

@@ -1,6 +1,10 @@
 import { Injectable, NotFoundException, Optional } from '@nestjs/common';
 import { effectiveStreak, isKnownAdult, localDateKey } from '@codify/domain';
-import { levelFromXp, tierForLevel } from '@codify/ui-core';
+import {
+  levelFromXp,
+  normalizeAvatarConfig,
+  tierForLevel,
+} from '@codify/ui-core';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { loadSpriteUrls, spriteUrlFor } from '../items/sprite-urls.js';
 import { loadEquippedPet, petNameAlias } from '../items/pet-names.js';
@@ -159,7 +163,11 @@ export class ProfileService {
       totalXp: user.totalXp,
       petName,
       avatar: {
-        config: (user.avatarConfig as Record<string, unknown> | null) ?? null,
+        // Same user-id seed as GET /avatar; null keeps the initials fallback.
+        config:
+          user.avatarConfig == null
+            ? null
+            : { ...normalizeAvatarConfig(user.avatarConfig, user.id) },
         equipped: equippedMap,
       },
       badges: shownBadges.map((ub) => ({

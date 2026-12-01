@@ -16,7 +16,7 @@ import {
   isKnownAdult,
   type RollResult,
 } from '@codify/domain';
-import { levelFromXp } from '@codify/ui-core';
+import { levelFromXp, normalizeAvatarConfig } from '@codify/ui-core';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { isUniqueViolation } from '../prisma/prisma-errors.js';
 import { GamificationService } from '../gamification/gamification.service.js';
@@ -208,7 +208,11 @@ export class LeaguesService {
       profileVisible:
         r.userId === userId || friends.has(r.userId) || isKnownAdult(r.user),
       avatar: {
-        config: (r.user.avatarConfig as Record<string, unknown> | null) ?? null,
+        // Same user-id seed as GET /avatar; null keeps the initials fallback.
+        config:
+          r.user.avatarConfig == null
+            ? null
+            : { ...normalizeAvatarConfig(r.user.avatarConfig, r.userId) },
         equipped: equippedByUser.get(r.userId) ?? {},
       },
     }));

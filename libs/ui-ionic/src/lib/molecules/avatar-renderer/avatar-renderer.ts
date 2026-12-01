@@ -306,6 +306,11 @@ export class AvatarRenderer {
   readonly interactive = input<boolean>(false);
   /** A one-off reaction; `'none'` follows `AvatarReactionService`. */
   readonly reaction = input<AvatarReaction>('none');
+  /**
+   * Seed for the parts a partial (or missing) config leaves out — pass the
+   * user id so every screen draws the same face as GET /avatar.
+   */
+  readonly seed = input<string | undefined>(undefined);
 
   readonly avatarClick = output<void>();
 
@@ -418,6 +423,7 @@ export class AvatarRenderer {
       renderAvatarSvg(config, equipped, {
         idPrefix: this.idPrefix,
         allowLocalHttp: this.allowLocalHttp,
+        seedFallback: this.seed(),
       }),
     );
   });

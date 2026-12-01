@@ -212,6 +212,7 @@ export function hasAvatar(a: AvatarResponse | null | undefined): boolean {
                     <cdf-avatar-renderer
                       [config]="av.config"
                       [equipped]="av.equipped"
+                      [seed]="row.userId"
                       [size]="32"
                     />
                   } @else {
