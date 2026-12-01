@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import {
   AVATAR_PARTS,
   isValidSpriteForSlot,
@@ -44,6 +46,24 @@ describe('AVATAR_PARTS', () => {
       slot: 'HAT',
       collection: 'rewards',
     });
+  });
+});
+
+describe('tools/scripts/avatar-part-keys.json (shop seed)', () => {
+  it('equals AVATAR_PARTS minus the rewards collection', () => {
+    const json = JSON.parse(
+      readFileSync(
+        resolve(__dirname, '../../../../tools/scripts/avatar-part-keys.json'),
+        'utf8',
+      ),
+    );
+    const expected = Object.fromEntries(
+      Object.entries(AVATAR_PARTS)
+        .filter(([, p]) => p.collection !== 'rewards')
+        .map(([k, p]) => [k, { slot: p.slot, collection: p.collection }]),
+    );
+    expect(json).toEqual(expected);
+    expect(Object.keys(json)).toHaveLength(48);
   });
 });
 
