@@ -1,3 +1,4 @@
+import { isValidSpriteForSlot } from '@codify/domain';
 import {
   ElementRef,
   provideZonelessChangeDetection,
@@ -76,6 +77,13 @@ describe('pure helpers', () => {
     expect(affordability({ ...base, requiredLevel: 9 }, ctx)).toBe('level');
     expect(affordability({ ...base, costCoins: 500 }, ctx)).toBe('short');
     expect(affordability(base, ctx)).toBe('ok');
+  });
+
+  it('sample items use sprite refs valid for their slot (part: art)', () => {
+    const invalid = SAMPLE_ITEMS.filter(
+      (i) => !isValidSpriteForSlot(i.spriteAssetId, i.slot),
+    ).map((i) => `${i.slot} ${i.spriteAssetId}`);
+    expect(invalid).toEqual([]);
   });
 
   it('groupBySlot follows the slot display order', () => {
