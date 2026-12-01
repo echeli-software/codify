@@ -26,3 +26,4 @@ export {
   safeImageUrl,
   type SafeImageUrlOptions,
 } from './lib/avatar/safe-image-url.js';
+export { renderPartThumbnailSvg } from './lib/avatar/part-thumbnail.js';

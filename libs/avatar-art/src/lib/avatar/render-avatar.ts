@@ -102,7 +102,7 @@ const image = (url: string, b: Box): string =>
  * Prefix every id declared in `svg` (and its `url(#…)` / `href="#…"`
  * references), so several avatars on one page never share ids.
  */
-function prefixIds(svg: string, prefix: string): string {
+export function prefixIds(svg: string, prefix: string): string {
   const ids = new Set([...svg.matchAll(/\bid="([^"]+)"/g)].map((m) => m[1]));
   if (!ids.size) return svg;
   const p = (id: string) => (ids.has(id) ? `${prefix}${id}` : id);

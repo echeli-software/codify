@@ -23,6 +23,9 @@
       "path": "../gamification-engine/tsconfig.lib.json"
     },
     {
+      "path": "../domain/tsconfig.lib.json"
+    },
+    {
       "path": "../ui-core/tsconfig.lib.json"
     },
     {

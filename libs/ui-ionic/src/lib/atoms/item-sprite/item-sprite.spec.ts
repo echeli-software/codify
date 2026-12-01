@@ -85,6 +85,22 @@ describe('ItemSprite', () => {
   });
 });
 
+describe('ItemSprite part: art', () => {
+  it('draws a part: token as app art inside the sprite box', () => {
+    const { el } = mount({ token: 'part:held.mug', size: 72 });
+    const box = el.querySelector<HTMLElement>('.cdf-item-sprite__art');
+    expect(box?.style.width).toBe('72px');
+    expect(box?.querySelector('svg.cdf-avatar-art')).not.toBeNull();
+    expect(el.querySelector('img')).toBeNull();
+  });
+
+  it('keeps the placeholder for an unknown part', () => {
+    const { el } = mount({ token: 'part:nope' });
+    expect(el.querySelector('svg')).toBeNull();
+    expect(el.querySelector('.cdf-item-sprite__swatch')).not.toBeNull();
+  });
+});
+
 describe('AvatarRenderer + SPRITE_URL_RESOLVER', () => {
   it('renders equipped sprite images from the resolved URL', () => {
     TestBed.configureTestingModule({
