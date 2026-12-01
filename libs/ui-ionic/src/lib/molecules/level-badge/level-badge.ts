@@ -39,7 +39,7 @@ const TIER_CLASS: Record<LevelTier, string> = {
     <span
       class="cdf-level-badge"
       [class.cdf-pop]="pop()"
-      (animationend)="pop.set(false)"
+      (animationend)="$event.target === $event.currentTarget && pop.set(false)"
       role="img"
       [attr.aria-label]="
         'ui.level.aria'

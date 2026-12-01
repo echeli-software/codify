@@ -331,7 +331,7 @@ export function plansForCourse(
                 'student.catalog.count' | translate: { count: cards().length }
               }}
             </p>
-            <ul class="catalog__grid" data-testid="catalog-grid" cdfStagger>
+            <ul class="catalog__grid cdf-fade-in" data-testid="catalog-grid" cdfStagger>
               @for (c of cards(); track c.id) {
                 <li>
                   <a

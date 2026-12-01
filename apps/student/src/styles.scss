@@ -69,6 +69,11 @@ body {
     scroll-behavior: auto !important;
   }
 
+  // Opacity-only fade-in for content that replaces a skeleton.
+  .cdf-fade-in {
+    animation-duration: 120ms !important;
+  }
+
   .cdf-fade-only,
   .cdf-fade-only::before,
   .cdf-fade-only::after {
@@ -104,6 +109,17 @@ ion-tabs ion-router-outlet > .ion-page:not(.ion-page-hidden) {
 // adds `.cdf-stagger` to the host. Global so it reaches projected children.
 .cdf-stagger > * {
   @include cdf.cdf-fade-up;
+}
+
+// Content that replaces a skeleton fades in (opacity only, 160ms).
+@keyframes cdf-content-in {
+  from {
+    opacity: 0;
+  }
+}
+
+.cdf-fade-in {
+  animation: cdf-content-in 160ms linear both;
 }
 
 // Visible keyboard focus for plain links inside app pages.

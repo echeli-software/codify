@@ -133,7 +133,7 @@ export function hasAvatar(a: AvatarResponse | null | undefined): boolean {
               (retry)="load()"
             />
           } @else if (league(); as lg) {
-            <div cdfStagger>
+            <div class="cdf-fade-in" cdfStagger>
             <cdf-app-card
               padding="normal"
               class="lg__card"

@@ -28,7 +28,7 @@ import { Icon } from '../../atoms/icon/icon.js';
     <span
       class="cdf-streak"
       [class.cdf-pop]="pop()"
-      (animationend)="pop.set(false)"
+      (animationend)="$event.target === $event.currentTarget && pop.set(false)"
       role="img"
       [attr.aria-label]="
         ((freezes() ?? 0) > 0 ? 'ui.streak.ariaWithFreezes' : 'ui.streak.aria')

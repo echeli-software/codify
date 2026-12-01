@@ -236,7 +236,7 @@ const REASON_KEYS: Record<string, string> = {
               [description]="'student.shop.emptyBody' | translate"
             />
           } @else {
-            <div cdfStagger>
+            <div class="cdf-fade-in" cdfStagger>
             @if (limited().length > 0) {
               <section
                 class="sh__limited"

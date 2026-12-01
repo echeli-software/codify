@@ -22,7 +22,6 @@ export type AppSkeletonShape = 'rect' | 'text' | 'circle' | 'pill';
   template: `<ion-skeleton-text
       [animated]="true"
       [style]="styleMap()"
-      animate.leave="cdf-skeleton-leave"
     />`,
   styleUrl: './app-skeleton.scss',
 })

@@ -102,7 +102,7 @@ export function enrollmentProgress(e: Pick<MyEnrollment, 'progress'>): number {
             }}</cdf-app-button>
           </cdf-empty-state>
         } @else {
-          <ul class="mc__list" data-testid="my-courses-list" cdfStagger>
+          <ul class="mc__list cdf-fade-in" data-testid="my-courses-list" cdfStagger>
             @for (e of items(); track e.id) {
               <li [attr.data-course-id]="e.courseId">
                 <cdf-app-card padding="normal">
