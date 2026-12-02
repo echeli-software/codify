@@ -183,6 +183,8 @@ export class PetsPage {
 
   /** Key of the pet being made active. */
   protected readonly settingKey = signal<string | null>(null);
+  /** Key of the pet whose mentor choice is being saved. */
+  protected readonly mentorKey = signal<string | null>(null);
   /** Nickname draft while editing; null = not editing. */
   protected readonly draft = signal<string | null>(null);
   protected readonly savingName = signal(false);
@@ -214,11 +216,20 @@ export class PetsPage {
   });
   /** A pet change (active, name, accessory) is in flight: one at a time. */
   protected readonly petBusy = computed(
-    () => !!this.settingKey() || this.savingName() || !!this.dressingKey(),
+    () =>
+      !!this.settingKey() ||
+      this.savingName() ||
+      !!this.dressingKey() ||
+      !!this.mentorKey(),
   );
 
   protected readonly active = computed(() => this.overview()?.active ?? null);
   protected readonly owned = computed(() => this.overview()?.owned ?? []);
+  /** Who receives the XP while the active pet is adult (else null). */
+  protected readonly growingKey = computed(() => {
+    const o = this.overview();
+    return o?.active?.stage === 'adult' ? o.growingKey : null;
+  });
   protected readonly heroName = computed(() => {
     const p = this.active();
     return p ? (p.nickname ?? p.names[this.locale()]) : '';
@@ -456,6 +467,28 @@ export class PetsPage {
       this.toast.error(err);
     } finally {
       this.settingKey.set(null);
+    }
+  }
+
+  /**
+   * PUT /pets/mentored (online-only): the non-adult pet that grows once the
+   * active pet is adult; null returns to the automatic pick.
+   */
+  protected async setMentored(
+    cardKey: string,
+    key: string | null,
+  ): Promise<void> {
+    if (!this.network.online() || this.petBusy()) return;
+    this.mentorKey.set(cardKey);
+    try {
+      const o = await this.pets.setMentored(key);
+      this.overview.set(o);
+      saveResponse(this.auth.user()?.id, 'pets.overview', o);
+      this.telemetry.track('pet_mentor_set', { cleared: key === null });
+    } catch (err) {
+      this.toast.error(err);
+    } finally {
+      this.mentorKey.set(null);
     }
   }
 

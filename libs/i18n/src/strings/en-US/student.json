@@ -1367,6 +1367,11 @@
       "toNext": "{xp} XP to {stage}",
       "fullyGrown": "Fully grown!",
       "collection": "{count, plural, one {My pet (#)} other {My pets (#)}}",
+      "mentor": {
+        "choose": "Mentor this one",
+        "clear": "Let it pick for me",
+        "growingWith": "Growing with {name}"
+      },
       "use": "Use this one",
       "active": "Active",
       "accessory": "Accessory",

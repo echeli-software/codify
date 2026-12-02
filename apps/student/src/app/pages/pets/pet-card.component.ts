@@ -70,6 +70,30 @@ export interface PetAccessoryChoice {
         {{ 'student.pets.use' | translate }}
       </cdf-app-button>
     }
+    @if (growingWith(); as who) {
+      <span class="pet-card__growing" data-testid="pet-growing-with">
+        {{ 'student.pets.mentor.growingWith' | translate: { name: who } }}
+      </span>
+    }
+    @if (!active() && pet().stage !== 'adult') {
+      <cdf-app-button
+        class="pet-card__mentor"
+        kind="ghost"
+        size="sm"
+        [sentence]="true"
+        data-testid="pet-mentor"
+        [disabled]="!canUse() || busy()"
+        [attr.title]="canUse() ? null : ('student.pets.onlineOnly' | translate)"
+        (buttonClick)="mentor.emit(mentored() ? null : pet().key)"
+      >
+        {{
+          (mentored()
+            ? 'student.pets.mentor.clear'
+            : 'student.pets.mentor.choose'
+          ) | translate
+        }}
+      </cdf-app-button>
+    }
     @if (slotFree() && accessories().length) {
       <div
         class="pet-card__acc"
@@ -196,6 +220,14 @@ export interface PetAccessoryChoice {
         ion-button.cdf-button--sentence::part(native) {
         white-space: nowrap;
       }
+      .pet-card__growing {
+        font-size: var(--cdf-font-size-xs);
+        color: var(--cdf-color-text-muted);
+      }
+      :host ::ng-deep .pet-card__mentor ion-button.cdf-button--sentence {
+        --padding-start: 8px;
+        --padding-end: 8px;
+      }
       .pet-card__active {
         font-size: var(--cdf-font-size-xs);
         font-weight: 600;
@@ -216,6 +248,15 @@ export class PetCard {
   readonly busy = input(false);
   /** The pet key to make active. */
   readonly use = output<string>();
+  /** This pet is the stored mentor choice. */
+  readonly mentored = input(false);
+  /**
+   * Who this pet grows with now (the active adult pet's name), or null: set
+   * only on the card that receives the XP while the active pet is adult.
+   */
+  readonly growingWith = input<string | null>(null);
+  /** The pet key to mentor, or null to return to the automatic pick. */
+  readonly mentor = output<string | null>();
   /** Owned pet accessories (shown only when the pet has no built-in one). */
   readonly accessories = input<PetAccessoryChoice[]>([]);
   /** False offline (online-only) or while another pet change is in flight. */

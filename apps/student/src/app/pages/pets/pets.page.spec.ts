@@ -73,6 +73,8 @@ function overview(active: PetView | null, owned: PetView[]): PetsOverview {
     starter: { eligible: false, used: true },
     openNest: null,
     mood: 'happy',
+    mentoredKey: null,
+    growingKey: active && active.stage !== 'adult' ? active.key : null,
     stageXp: { teen: 500, adult: 2000 },
     odds: {
       invite: { COMMON: 0.65, UNCOMMON: 0.28, RARE: 0.07, LEGENDARY: 0 },
@@ -118,23 +120,41 @@ async function mount(
     inventory?: InventoryItem[];
     /** The bundle's look (undefined: an empty look; null: none cached yet). */
     look?: Record<string, unknown> | null;
+    /** Make the active pet (capivara) an adult. */
+    activeAdult?: boolean;
+    /** Overrides on the overview (mentoredKey, growingKey). */
+    overviewOver?: Partial<PetsOverview>;
   } = {},
 ) {
   localStorage.clear();
   for (const [k, v] of Object.entries(opts.storage ?? {}))
     localStorage.setItem(k, v);
-  const capi = view('capivara.base', { nickname: 'Capi', xp: 120 });
+  const capi = view(
+    'capivara.base',
+    opts.activeAdult
+      ? { nickname: 'Capi', xp: 2500, stage: 'adult' }
+      : { nickname: 'Capi', xp: 120 },
+  );
   const gato = view('gato.base', { stage: 'teen', xp: 800 });
   const pets = {
-    overview: jest
-      .fn()
-      .mockResolvedValue(
-        overview(capi, [
-          capi,
-          gato,
-          ...(opts.extraOwned ?? []).map((k) => view(k)),
-        ]),
-      ),
+    overview: jest.fn().mockResolvedValue({
+      ...overview(capi, [
+        capi,
+        gato,
+        ...(opts.extraOwned ?? []).map((k) => view(k)),
+      ]),
+      ...opts.overviewOver,
+    }),
+    setMentored: jest.fn().mockImplementation(async (key: string | null) => ({
+      ...overview(capi, [
+        capi,
+        gato,
+        ...(opts.extraOwned ?? []).map((k) => view(k)),
+      ]),
+      ...opts.overviewOver,
+      mentoredKey: key,
+      growingKey: key ?? opts.overviewOver?.growingKey ?? null,
+    })),
     catalog: jest
       .fn()
       .mockResolvedValue(catalog(['capivara.base', 'gato.base'])),
@@ -448,6 +468,95 @@ describe('PetsPage', () => {
         'cdf-pet-card[data-key="gato.base"] [data-testid="pet-active-mark"]',
       ),
     ).not.toBeNull();
+  });
+
+  describe('mentor', () => {
+    const mentorBtn = (el: HTMLElement, key: string) =>
+      el.querySelector<HTMLElement>(
+        `cdf-pet-card[data-key="${key}"] [data-testid="pet-mentor"]`,
+      );
+
+    it('mentor button only on non-adult, non-active pets; disabled offline', async () => {
+      const { el, online, fixture, pets } = await mount({
+        activeAdult: true,
+        extraOwned: ['sapo.base'],
+      });
+      // gato is teen (not adult), sapo is a baby: both can be mentored.
+      expect(mentorBtn(el, 'gato.base')).not.toBeNull();
+      expect(mentorBtn(el, 'sapo.base')).not.toBeNull();
+      // The active pet never gets the button.
+      expect(mentorBtn(el, 'capivara.base')).toBeNull();
+      expect(text(mentorBtn(el, 'sapo.base'))).toBe('Mentor this one');
+      online.set(false);
+      fixture.detectChanges();
+      const btn = mentorBtn(el, 'sapo.base')?.querySelector<HTMLButtonElement>(
+        'ion-button',
+      );
+      expect(btn?.disabled).toBe(true);
+      btn?.click();
+      await settle(fixture);
+      expect(pets.setMentored).not.toHaveBeenCalled();
+    });
+
+    it('no mentor button on an adult owned pet', async () => {
+      const m = await mount({
+        activeAdult: true,
+        overviewOver: {
+          owned: [
+            view('capivara.base', { stage: 'adult', xp: 2500 }),
+            view('gato.base', { stage: 'adult', xp: 2600 }),
+          ],
+        },
+      });
+      expect(mentorBtn(m.el, 'gato.base')).toBeNull();
+    });
+
+    it('Growing with line on the growingKey pet only when the active pet is adult', async () => {
+      const adult = await mount({
+        activeAdult: true,
+        overviewOver: { growingKey: 'gato.base' },
+      });
+      const line = (e: HTMLElement, k: string) =>
+        e.querySelector(
+          `cdf-pet-card[data-key="${k}"] [data-testid="pet-growing-with"]`,
+        );
+      expect(text(line(adult.el, 'gato.base'))).toBe('Growing with Capi');
+      expect(line(adult.el, 'capivara.base')).toBeNull();
+    });
+
+    it('no Growing with line while the active pet is below adult', async () => {
+      const { el } = await mount();
+      expect(el.querySelector('[data-testid="pet-growing-with"]')).toBeNull();
+    });
+
+    it('choosing calls PUT /pets/mentored and tracks pet_mentor_set', async () => {
+      const { el, pets, telemetry, fixture } = await mount({
+        activeAdult: true,
+        overviewOver: { growingKey: 'gato.base' },
+        extraOwned: ['sapo.base'],
+      });
+      mentorBtn(el, 'sapo.base')?.querySelector('ion-button')?.click();
+      await settle(fixture);
+      expect(pets.setMentored).toHaveBeenCalledWith('sapo.base');
+      expect(telemetry.track).toHaveBeenCalledWith('pet_mentor_set', {
+        cleared: false,
+      });
+      expect(
+        text(
+          el.querySelector(
+            'cdf-pet-card[data-key="sapo.base"] [data-testid="pet-growing-with"]',
+          ),
+        ),
+      ).toBe('Growing with Capi');
+      // Tapping the chosen one again returns to automatic.
+      expect(text(mentorBtn(el, 'sapo.base'))).toBe('Let it pick for me');
+      mentorBtn(el, 'sapo.base')?.querySelector('ion-button')?.click();
+      await settle(fixture);
+      expect(pets.setMentored).toHaveBeenLastCalledWith(null);
+      expect(telemetry.track).toHaveBeenLastCalledWith('pet_mentor_set', {
+        cleared: true,
+      });
+    });
   });
 
   it('rename trims and is disabled offline', async () => {

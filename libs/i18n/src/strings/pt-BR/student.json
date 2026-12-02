@@ -1367,6 +1367,11 @@
       "toNext": "{xp} XP para {stage}",
       "fullyGrown": "Já está adulto!",
       "collection": "{count, plural, one {Meu pet (#)} other {Meus pets (#)}}",
+      "mentor": {
+        "choose": "Orientar este",
+        "clear": "Deixar automático",
+        "growingWith": "Crescendo com {name}"
+      },
       "use": "Usar este",
       "active": "Ativo",
       "accessory": "Acessório",

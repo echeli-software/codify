@@ -2,7 +2,7 @@
 /**
  * Pets-identity browser probe. Sections are cumulative per phase:
  *   node tools/scripts/probes/pets-identity-browser.mjs [--phase=N]
- *   (no flag: phases 1 and 2; --phase=2 runs only the Phase 2 section)
+ *   (no flag: phases 1, 2 and 3; --phase=N runs only that section)
  *
  * Requires API (:3000), student (:4201) and the seeded dev DB (seed-shop.mjs).
  *
@@ -30,6 +30,15 @@
  *     not GET /pets.
  *   - Offline equip queues, then replays; /avatar redirects to Today; a blocked
  *     nickname gets the inline error. No console / page errors.
+ *
+ * Phase 3 ("mentor"), at 430px, dev-student:
+ *   - sql: the active pet is adult; two baby pets with different XP (A high, B low).
+ *   - /pets: "Growing with <active>" on A only; "Mentor this one" on A and B, never on
+ *     the active pet. No countdown / guilt wording on the page.
+ *   - A lesson raises A's XP, not B's. Tap "Mentor this one" on B: PUT /pets/mentored
+ *     stored, the line moves to B. The next lesson raises B's XP, not A's.
+ *   - Tap B again ("Let it pick for me"): back to automatic, the line returns to A.
+ *   - Offline: the mentor button is disabled. No console / page errors.
  */
 
 import { execSync } from 'node:child_process';
@@ -557,7 +566,102 @@ async function phase2() {
   must(errors.length === 0, 'no console or page errors', errors.slice(0, 5).join(' | '));
 }
 
+async function phase3() {
+  console.log('\nPhase 3 — mentor (430px)\n');
+  if (!argPhase) await sleep(61_000); // phase 2 just used dev-student's request budget
+  const tag = Date.now().toString(36);
+  const S1 = uidOf('dev-student');
+  const A = 'capivara.base', B = 'gato.base', ACT = 'sapo.base';
+  const xpOf = (key) => Number(sql(`SELECT xp FROM "PetInstance" WHERE "userId"='${S1}' AND "entryKey"='${key}'`));
+  const mentored = () => sql(`SELECT coalesce((SELECT "entryKey" FROM "PetInstance" WHERE id="mentoredPetId"),'-') FROM "User" WHERE id='${S1}'`);
+
+  for (const k of [A, B, ACT]) sql(`INSERT INTO "PetInstance" ("userId","entryKey",source) VALUES ('${S1}','${k}','ADMIN_GRANT') ON CONFLICT ("userId","entryKey") DO NOTHING`);
+  // Every other pet is adult, so only A and B can receive XP; the active pet is adult.
+  sql(`UPDATE "PetInstance" SET xp=5000 WHERE "userId"='${S1}' AND "entryKey" NOT IN ('${A}','${B}')`);
+  sql(`UPDATE "PetInstance" SET xp=300 WHERE "userId"='${S1}' AND "entryKey"='${A}'`);
+  sql(`UPDATE "PetInstance" SET xp=100 WHERE "userId"='${S1}' AND "entryKey"='${B}'`);
+  sql(`UPDATE "User" SET "activePetId"=(SELECT id FROM "PetInstance" WHERE "userId"='${S1}' AND "entryKey"='${ACT}'), "mentoredPetId"=NULL WHERE id='${S1}'`);
+  must(xpOf(A) === 300 && xpOf(B) === 100 && xpOf(ACT) === 5000, 'seeded: active adult, baby A (300 XP), baby B (100 XP), no mentor choice');
+
+  const cat = (await api('POST', '/categories', { slug: `p3-${tag}`, name: 'P3' })).body;
+  const course = (await api('POST', '/courses', { slug: `p3-c-${tag}`, title: 'P3', categoryIds: [cat.id] })).body;
+  const mod = (await api('POST', `/courses/${course.id}/modules`, { title: 'M' })).body;
+  const lessons = [];
+  for (const n of [1, 2]) {
+    const l = (await api('POST', `/modules/${mod.id}/lessons`, { title: `L${n}`, type: 'READING', isFree: true, baseXp: 40, baseCoins: 4 })).body;
+    await api('PATCH', `/lessons/${l.id}`, { contentJson: { type: 'doc', version: 1, content: [{ type: 'paragraph', content: [{ type: 'text', text: `p3 ${tag} ${n}` }] }] } });
+    lessons.push(l);
+  }
+  await api('POST', `/courses/${course.id}/publish`, {});
+
+  const browser = await puppeteer.launch({ headless: 'new', args: ['--no-sandbox'] });
+  const errors = [];
+  const reqs = [];
+  const state = { blockApi: false, quiet: false };
+  const card = (key, sel) => `cdf-pet-card[data-key="${key}"] ${sel}`;
+  const has = (page, sel) => page.evaluate((q) => !!document.querySelector(q), sel);
+  const lineText = (page, key) => page.evaluate((q) => document.querySelector(q)?.textContent?.replace(/\s+/g, ' ').trim() ?? null, card(key, '[data-testid="pet-growing-with"]'));
+  const mentorText = (page, key) => page.evaluate((q) => document.querySelector(q)?.textContent?.replace(/\s+/g, ' ').trim() ?? null, card(key, '[data-testid="pet-mentor"]'));
+  try {
+    const page = await openPage(browser, { who: 'dev-student', reqs, errors, state });
+    await visit(page, '/pets', card(A, '[data-testid="pet-mentor"]'));
+    const actName = await page.$eval('[data-testid="pets-hero-name"]', (e) => e.textContent?.trim());
+    must(/^Growing with \S/.test((await lineText(page, A)) ?? ''), 'the higher-XP baby (A) shows "Growing with <active>"', String(await lineText(page, A)));
+    must((await lineText(page, A)) === `Growing with ${actName}`, 'the line names the active pet', `${await lineText(page, A)} vs ${actName}`);
+    must((await lineText(page, B)) === null, 'the other baby (B) has no "Growing with" line');
+    must((await mentorText(page, A)) === 'Mentor this one' && (await mentorText(page, B)) === 'Mentor this one', 'A and B offer "Mentor this one"');
+    must(!(await has(page, card(ACT, '[data-testid="pet-mentor"]'))), 'the active pet has no mentor button');
+    const adultCards = await page.evaluate((a, b, act) => [...document.querySelectorAll('cdf-pet-card')].filter((c) => ![a, b, act].includes(c.getAttribute('data-key')) && c.querySelector('[data-testid="pet-mentor"]')).length, A, B, ACT);
+    must(adultCards === 0, 'no mentor button on any adult pet', String(adultCards));
+    const body = await page.evaluate(() => document.querySelector('ion-content')?.textContent ?? '');
+    must(!/wasted|desperdi|expires|countdown|hurry|sad|triste|\bleft\b/i.test(body), 'no countdown or guilt wording on /pets');
+
+    // Lesson 1 goes to A (highest XP among the babies).
+    const a0 = xpOf(A), b0 = xpOf(B);
+    const r1 = await completeLesson(page, lessons[0].id);
+    must(r1.done, 'lesson 1 completed');
+    must(xpOf(A) > a0 && xpOf(B) === b0, 'lesson 1: A grew, B did not', `A ${a0}->${xpOf(A)}, B ${b0}->${xpOf(B)}`);
+
+    // Choose B.
+    await visit(page, '/pets', card(B, '[data-testid="pet-mentor"]'));
+    await page.evaluate((q) => document.querySelector(q)?.click(), card(B, '[data-testid="pet-mentor"] ion-button'));
+    await page.waitForSelector(card(B, '[data-testid="pet-growing-with"]'), { timeout: 10_000 }).catch(() => fail('Growing with never moved to B'));
+    must(mentored() === B, 'PUT /pets/mentored stored B', mentored());
+    must((await lineText(page, A)) === null && /^Growing with /.test((await lineText(page, B)) ?? ''), 'the line moved from A to B');
+    must((await mentorText(page, B)) === 'Let it pick for me', 'B now offers "Let it pick for me"', String(await mentorText(page, B)));
+
+    // Lesson 2 goes to B.
+    const a1 = xpOf(A), b1 = xpOf(B);
+    const r2 = await completeLesson(page, lessons[1].id);
+    must(r2.done, 'lesson 2 completed');
+    must(xpOf(B) > b1 && xpOf(A) === a1, 'lesson 2: B grew, A did not', `A ${a1}->${xpOf(A)}, B ${b1}->${xpOf(B)}`);
+
+    // Back to automatic: A has more XP again.
+    await visit(page, '/pets', card(B, '[data-testid="pet-mentor"]'));
+    must(xpOf(A) > xpOf(B), 'A still has more XP than B (so automatic picks A)', `${xpOf(A)} vs ${xpOf(B)}`);
+    await page.evaluate((q) => document.querySelector(q)?.click(), card(B, '[data-testid="pet-mentor"] ion-button'));
+    await page.waitForSelector(card(A, '[data-testid="pet-growing-with"]'), { timeout: 10_000 }).catch(() => fail('Growing with never returned to A'));
+    must(mentored() === '-', 'the choice is cleared in the database', mentored());
+    must((await mentorText(page, B)) === 'Mentor this one', 'B offers "Mentor this one" again');
+
+    // Offline: the button is disabled.
+    state.quiet = true;
+    await page.setOfflineMode(true);
+    await sleep(500);
+    const dis = await page.evaluate((q) => document.querySelector(q)?.disabled ?? document.querySelector(q)?.hasAttribute('disabled'), card(B, '[data-testid="pet-mentor"] ion-button'));
+    must(dis === true, 'offline: "Mentor this one" is disabled', String(dis));
+    await page.setOfflineMode(false);
+    state.quiet = false;
+  } finally {
+    sql(`UPDATE "User" SET "mentoredPetId"=NULL WHERE id='${S1}'`);
+    await browser.close();
+    if (errors.length) console.error('  page errors so far:', errors.slice(0, 8).join(' | '));
+  }
+  must(errors.length === 0, 'no console or page errors', errors.slice(0, 5).join(' | '));
+}
+
 if (!argPhase || argPhase === 1) await phase1();
 if (!argPhase || argPhase === 2) await phase2();
+if (!argPhase || argPhase === 3) await phase3();
 console.log(failures ? `\n${failures} FAILURE(S)` : '\nALL PASS');
 process.exit(failures ? 1 : 0);
