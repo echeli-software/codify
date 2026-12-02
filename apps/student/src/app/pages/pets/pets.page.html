@@ -97,6 +97,8 @@
               [value]="draft()"
               [maxLength]="nameMax"
               [placeholder]="pet.names[locale()]"
+              [attr.aria-invalid]="nameError() || null"
+              [attr.aria-describedby]="nameError() ? 'pets-name-error' : null"
               [disabled]="!online() || savingName()"
               (input)="onDraft($event)"
               (keydown.escape)="cancelRename()"
@@ -118,6 +120,16 @@
             >
               {{ 'student.pets.cancel' | translate }}
             </cdf-app-button>
+            @if (nameError()) {
+            <p
+              id="pets-name-error"
+              class="pets__name-error"
+              role="alert"
+              data-testid="pets-name-error"
+            >
+              {{ 'student.pets.nameNotAllowed' | translate }}
+            </p>
+            }
           </form>
           }
           <p class="pets__species" data-testid="pets-hero-species">

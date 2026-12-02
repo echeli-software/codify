@@ -64,9 +64,14 @@ export const ONBOARDING_GOALS = [
 export type OnboardingGoal = (typeof ONBOARDING_GOALS)[number];
 
 export class UpdateMeDto {
+  /**
+   * Name filter (`checkName`, max 80 after whitespace normalisation) in
+   * `UsersService.update`: a blank or failing name is 400
+   * `users.name_not_allowed`. 200 only caps the payload.
+   */
   @IsOptional()
   @IsString()
-  @Length(1, 80)
+  @Length(0, 200)
   displayName?: string;
 
   @IsOptional()

@@ -334,6 +334,24 @@ describe('NestsService', () => {
     expect(await svc.current('u1')).toBeNull();
   });
 
+  it('adopt with a blocked name → 400 pets.name_not_allowed, nothing stored', async () => {
+    const { db, svc } = setup({ wallets: [{ userId: 'u1', invites: 1 }] });
+    const nest = await svc.open('u1', {});
+    const pick = nest.candidates[0].key;
+    for (const bad of ['m3rd4', 'ｓｈｉｔ', 'x'.repeat(21)]) {
+      await expectError(
+        svc.adopt('u1', { key: pick, nickname: bad }),
+        400,
+        'pets.name_not_allowed',
+      );
+    }
+    expect(db.instances).toHaveLength(0);
+    expect(db.nests[0].status).not.toBe('RESOLVED');
+    expect(db.users.get('u1')?.activePetId ?? null).toBeNull();
+    const pet = await svc.adopt('u1', { key: pick, nickname: 'Zoë' });
+    expect(pet.nickname).toBe('Zoë');
+  });
+
   it('adopt only a candidate; resolves nest; sets active when none', async () => {
     const { db, svc } = setup({ wallets: [{ userId: 'u1', invites: 2 }] });
     const nest = await svc.open('u1', {});

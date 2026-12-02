@@ -18,3 +18,4 @@ export * from './lib/pets/pet-catalog.js';
 export * from './lib/pets/pet-names.js';
 export * from './lib/pets/nest-roll.js';
 export * from './lib/pets/event-window.js';
+export * from './lib/moderation/name-filter.js';

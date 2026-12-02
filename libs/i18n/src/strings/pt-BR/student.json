@@ -809,6 +809,7 @@
       "account": "Conta",
       "displayName": "Nome de exibição",
       "nameSaved": "Nome de exibição salvo.",
+      "nameNotAllowed": "Escolha outro nome.",
       "manageAccount": "Gerenciar login e segurança",
       "preferences": "Preferências",
       "sound": "Efeitos sonoros",
@@ -1352,6 +1353,7 @@
       "loadError": "Não foi possível carregar seus pets",
       "rename": "Renomear",
       "nickname": "Apelido",
+      "nameNotAllowed": "Escolha outro nome.",
       "save": "Salvar",
       "cancel": "Cancelar",
       "stage": {

@@ -179,11 +179,14 @@ export class NestsService {
    * Availability is not re-checked: a candidate retired after the roll can
    * still be adopted. When the adoption completes the pet's family, the
    * `pet-family-<family>` badge unlocks (`badgesUnlocked`, for the overlay).
+   * The nickname goes through the name filter first: one that fails is 400
+   * `pets.name_not_allowed` and nothing is written (the nest stays open).
    */
   async adopt(
     userId: string,
     body: { key: string; nickname?: string | null },
   ): Promise<AdoptPetResponse> {
+    const nickname = cleanPetName(body.nickname);
     const stageXp = await this.config.get('pets.stageXp');
     let adopted: AdoptPetResponse;
     const owner: { tx?: Tx } = {};
@@ -206,7 +209,7 @@ export class NestsService {
           data: {
             userId,
             entryKey: body.key,
-            nickname: cleanPetName(body.nickname),
+            nickname,
             source: nest.kind === 'starter' ? 'STARTER_NEST' : 'NEST',
           },
         });

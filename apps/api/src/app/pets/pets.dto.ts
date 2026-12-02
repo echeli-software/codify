@@ -30,7 +30,10 @@ export class AdoptPetDto {
   @Length(1, 120)
   key!: string;
 
-  /** Trimmed to 30 characters; blank means no nickname. */
+  /**
+   * Name filter (`checkName`, max 20): blank means no nickname; a name that
+   * fails is 400 `pets.name_not_allowed`. 200 only caps the payload.
+   */
   @IsOptional()
   @ValidateIf((_o, v) => v !== null)
   @IsString()
@@ -39,7 +42,10 @@ export class AdoptPetDto {
 }
 
 export class NamePetDto {
-  /** Trimmed to 30 characters (whitespace collapsed); null or blank clears. */
+  /**
+   * Name filter (`checkName`, max 20, whitespace collapsed); null or blank
+   * clears; a name that fails is 400 `pets.name_not_allowed`.
+   */
   @ValidateIf((_o, v) => v !== null)
   @IsString()
   @Length(0, 200)

@@ -27,6 +27,7 @@ import {
   type IconName,
 } from '@codify/ui-ionic';
 import { AuthService } from '@codify/auth';
+import { checkName, DISPLAY_NAME_MAX_LENGTH } from '@codify/domain';
 import { LocalePipe, TranslatePipe } from '@codify/i18n';
 import { APP_VERSION } from '../api-base-url.js';
 import { SUPPORT_EMAIL } from './account/suspended.page.js';
@@ -36,6 +37,7 @@ import {
   MeClient,
   type AvatarResponse,
   type PublicProfile,
+  toProblemDetails,
 } from '@codify/api-client';
 import {
   MotionAndSoundService,
@@ -55,6 +57,15 @@ interface NavLink {
   icon: IconName;
   key: string;
   testId: string;
+}
+
+/** The ProblemDetails `code` of an API error, if any. */
+function problemCode(err: unknown): string | null {
+  try {
+    return toProblemDetails(err).code ?? null;
+  } catch {
+    return null;
+  }
 }
 
 const LINKS: NavLink[] = [
@@ -247,12 +258,18 @@ const STAT_TILES: {
             <form class="pf__form" (submit)="saveName($event)">
               <cdf-form-field
                 [label]="'student.profile.displayName' | translate"
+                [error]="
+                  nameError()
+                    ? ('student.profile.nameNotAllowed' | translate)
+                    : null
+                "
                 class="pf__field"
               >
                 <cdf-app-input
                   name="displayName"
                   [(ngModel)]="displayName"
-                  [maxLength]="60"
+                  (ngModelChange)="nameError.set(false)"
+                  [maxLength]="displayNameMax"
                   data-testid="display-name"
                 />
               </cdf-form-field>
@@ -574,6 +591,9 @@ export class ProfilePage {
   protected readonly hapticsOn = this.motion.hapticsEnabled;
   protected readonly reducedMotion = this.motion.reducedMotion;
   protected readonly savingName = signal(false);
+  /** The name failed the filter (here or on the server): inline error. */
+  protected readonly nameError = signal(false);
+  protected readonly displayNameMax = DISPLAY_NAME_MAX_LENGTH;
   protected displayName = this.auth.user()?.displayName ?? '';
 
   constructor() {
@@ -602,20 +622,36 @@ export class ProfilePage {
     }
   }
 
+  /**
+   * PATCH /me displayName. The name filter runs here first; a name it
+   * rejects, or the server's 400 `users.name_not_allowed`, shows inline.
+   */
   protected async saveName(ev: Event): Promise<void> {
     ev.preventDefault();
-    const next = this.displayName.trim();
-    if (!next || next === this.user()?.displayName) return;
+    // Same filter as the server (max 80); blank is not a name either.
+    const check = checkName(this.displayName, {
+      maxLength: DISPLAY_NAME_MAX_LENGTH,
+    });
+    if (!check.ok || !check.value) {
+      this.nameError.set(true);
+      return;
+    }
+    const next = check.value;
+    if (next === this.user()?.displayName) return;
+    this.nameError.set(false);
     this.savingName.set(true);
     try {
       const me = await this.me.update({ displayName: next });
       this.auth.updateProfile({ displayName: me.displayName });
+      this.displayName = me.displayName;
       this.toast.show({
         message: 'student.profile.nameSaved',
         kind: 'success',
       });
     } catch (err) {
-      this.toast.error(err);
+      if (problemCode(err) === 'users.name_not_allowed')
+        this.nameError.set(true);
+      else this.toast.error(err);
     } finally {
       this.savingName.set(false);
     }

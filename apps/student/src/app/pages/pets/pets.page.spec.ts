@@ -1,3 +1,4 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
@@ -399,7 +400,7 @@ describe('PetsPage', () => {
       '[data-testid="pets-name-input"]',
     );
     expect(input?.value).toBe('Capi');
-    expect(input?.maxLength).toBe(30);
+    expect(input?.maxLength).toBe(20);
     if (!input) throw new Error('no input');
     input.value = '   Dona Capi  ';
     input.dispatchEvent(new Event('input'));
@@ -455,6 +456,46 @@ describe('PetsPage', () => {
     expect(text(el.querySelector('[data-testid="pets-hero-name"]'))).toBe(
       'Capybara',
     );
+  });
+
+  it('a nickname the filter rejects shows an inline error and is not sent', async () => {
+    const { el, pets, fixture } = await mount();
+    el.querySelector<HTMLButtonElement>('[data-testid="pets-rename"]')?.click();
+    fixture.detectChanges();
+    const input = el.querySelector<HTMLInputElement>(
+      '[data-testid="pets-name-input"]',
+    );
+    if (!input) throw new Error('no input');
+    const submit = async () => {
+      el.querySelector('[data-testid="pets-rename-form"]')?.dispatchEvent(
+        new Event('submit'),
+      );
+      await settle(fixture);
+    };
+    input.value = 'p0rr4';
+    input.dispatchEvent(new Event('input'));
+    await submit();
+    expect(pets.rename).not.toHaveBeenCalled();
+    expect(text(el.querySelector('[data-testid="pets-name-error"]'))).toBe(
+      'Pick another name.',
+    );
+    // The server has the last word: its 400 shows the same message.
+    input.value = 'Dona Capi';
+    input.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    expect(el.querySelector('[data-testid="pets-name-error"]')).toBeNull();
+    pets.rename.mockRejectedValueOnce(
+      new HttpErrorResponse({
+        status: 400,
+        error: { status: 400, code: 'pets.name_not_allowed' },
+      }),
+    );
+    await submit();
+    expect(pets.rename).toHaveBeenCalledWith('capivara.base', 'Dona Capi');
+    expect(text(el.querySelector('[data-testid="pets-name-error"]'))).toBe(
+      'Pick another name.',
+    );
+    expect(el.querySelector('[data-testid="pets-name-input"]')).not.toBeNull();
   });
 
   it('shows the cached collection offline', async () => {

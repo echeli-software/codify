@@ -331,11 +331,11 @@ describe('NestPanel', () => {
     await click(
       `[data-testid="nest-candidate"][data-key="${target}"] [data-testid="nest-adopt"]`,
     );
-    // The naming step: optional, max 30 characters.
+    // The naming step: optional, max 20 characters.
     const input = el.querySelector<HTMLInputElement>(
       '[data-testid="nest-name-input"]',
     );
-    expect(input?.maxLength).toBe(30);
+    expect(input?.maxLength).toBe(20);
     expect(el.querySelector('[data-testid="nest-name-skip"]')).not.toBeNull();
     expect(pets.adopt).not.toHaveBeenCalled();
     if (!input) throw new Error('no input');
@@ -376,6 +376,45 @@ describe('NestPanel', () => {
     expect(text(el.querySelector('[data-testid="codex-count"]'))).toBe(
       `1 / ${PET_CATALOG.length} discovered`,
     );
+  });
+
+  it('a name the filter rejects shows an inline error and is not sent', async () => {
+    const { el, pets, fixture, click } = await mount(
+      overview({ openNest: nest(FIRST) }),
+    );
+    await click(
+      `[data-testid="nest-candidate"][data-key="${FIRST[0]}"] [data-testid="nest-adopt"]`,
+    );
+    const input = el.querySelector<HTMLInputElement>(
+      '[data-testid="nest-name-input"]',
+    );
+    if (!input) throw new Error('no input');
+    expect(el.querySelector('[data-testid="nest-name-error"]')).toBeNull();
+    input.value = 'sh1t';
+    input.dispatchEvent(new Event('input'));
+    await settle(fixture);
+    await click('[data-testid="nest-name-confirm"]');
+    expect(pets.adopt).not.toHaveBeenCalled();
+    expect(text(el.querySelector('[data-testid="nest-name-error"]'))).toBe(
+      'Pick another name.',
+    );
+    // Editing clears it; a server-side rejection shows the same message.
+    input.value = 'Bolinha';
+    input.dispatchEvent(new Event('input'));
+    await settle(fixture);
+    expect(el.querySelector('[data-testid="nest-name-error"]')).toBeNull();
+    pets.adopt.mockRejectedValueOnce(
+      new HttpErrorResponse({
+        status: 400,
+        error: { status: 400, code: 'pets.name_not_allowed' },
+      }),
+    );
+    await click('[data-testid="nest-name-confirm"]');
+    expect(pets.adopt).toHaveBeenCalledWith(FIRST[0], 'Bolinha');
+    expect(text(el.querySelector('[data-testid="nest-name-error"]'))).toBe(
+      'Pick another name.',
+    );
+    expect(el.querySelector('[data-testid="nest-naming"]')).not.toBeNull();
   });
 
   it('"Pular" adopts without a name; a family badge goes to the overlay', async () => {

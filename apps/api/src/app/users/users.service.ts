@@ -12,7 +12,12 @@ import type {
   UserRole,
 } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service.js';
-import { ageGroup, birthDateKey } from '@codify/domain';
+import {
+  ageGroup,
+  birthDateKey,
+  checkName,
+  DISPLAY_NAME_MAX_LENGTH,
+} from '@codify/domain';
 import {
   AGE_SELECT,
   ageGroupWhere,
@@ -49,6 +54,21 @@ const ME_FIELDS = {
   country: true,
 } as const;
 
+/**
+ * A display name through the name filter (max 80). Blank is not allowed
+ * either (F24: `User.displayName` is required): both are 400
+ * `users.name_not_allowed`. Returns the normalised name.
+ */
+export function checkedDisplayName(raw: string): string {
+  const check = checkName(raw, { maxLength: DISPLAY_NAME_MAX_LENGTH });
+  if (check.ok && check.value) return check.value;
+  throw new BadRequestException({
+    code: 'users.name_not_allowed',
+    reason: check.ok ? 'blank' : check.reason,
+    message: 'Pick another name',
+  });
+}
+
 @Injectable()
 export class UsersService {
   constructor(
@@ -67,6 +87,8 @@ export class UsersService {
 
   async update(userId: string, patch: UpdateMeDto): Promise<MeResponse> {
     const { onboarded, ...fields } = patch;
+    if (fields.displayName !== undefined)
+      fields.displayName = checkedDisplayName(fields.displayName);
     // docs/14 "Minors": these opt-ins are for known adults only.
     if (fields.activityFeedOptIn || fields.marketingEmailOptIn) {
       const age = (await this.prisma.user.findUnique({

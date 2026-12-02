@@ -22,7 +22,7 @@ import {
   type PetsOverview,
 } from '@codify/api-client';
 import { PetComponent } from '@codify/avatar-art';
-import type { PetLocale } from '@codify/domain';
+import { checkName, NICKNAME_MAX_LENGTH, type PetLocale } from '@codify/domain';
 import { I18nService, TranslatePipe } from '@codify/i18n';
 import {
   AppButton,
@@ -52,13 +52,13 @@ import {
   type LookSlot,
 } from './look-panel.component.js';
 import { CodexGrid } from './codex-grid.component.js';
+import { petsErrorCode } from './nest-candidates.component.js';
 import { NestPanel } from './nest-panel.component.js';
 import { PetCard, type PetAccessoryChoice } from './pet-card.component.js';
 import { PetRarityChip, petChipKind } from './pet-rarity-chip.component.js';
 
 export type PetsTab = 'mine' | 'codex' | 'nest';
 const TABS: readonly PetsTab[] = ['mine', 'codex', 'nest'];
-const NAME_MAX = 30;
 const LOOK_SLOTS: readonly LookSlot[] = ['FRAME', 'BACKGROUND', 'EMOTE'];
 
 /** The owned frames, habitats and tricks, and which are worn (`pets.look`). */
@@ -152,7 +152,7 @@ export class PetsPage {
   private readonly offlineSync = inject(OfflineSyncService);
 
   protected readonly tabs = TABS;
-  protected readonly nameMax = NAME_MAX;
+  protected readonly nameMax = NICKNAME_MAX_LENGTH;
   readonly tab = signal<PetsTab>('mine');
   /** The Códex stays mounted once opened (no rebuild on tab switches). */
   protected readonly codexVisited = signal(false);
@@ -174,6 +174,8 @@ export class PetsPage {
   /** Nickname draft while editing; null = not editing. */
   protected readonly draft = signal<string | null>(null);
   protected readonly savingName = signal(false);
+  /** The draft failed the name filter (here or on the server): inline error. */
+  protected readonly nameError = signal(false);
   /** Key of the pet whose accessory is changing. */
   protected readonly dressingKey = signal<string | null>(null);
   /** Owned pet accessories (PET_ACCESSORY items) the pets can wear. */
@@ -407,21 +409,32 @@ export class PetsPage {
 
   protected startRename(): void {
     if (!this.network.online()) return;
+    this.nameError.set(false);
     this.draft.set(this.active()?.nickname ?? '');
   }
 
   protected cancelRename(): void {
+    this.nameError.set(false);
     this.draft.set(null);
   }
 
-  /** PUT /pets/:key/name with the trimmed draft; blank clears the name. */
+  /**
+   * PUT /pets/:key/name with the normalised draft; blank clears the name.
+   * The name filter runs here first (same rules as the server); a name it
+   * rejects, or the server's 400 `pets.name_not_allowed`, shows inline.
+   */
   protected async saveName(): Promise<void> {
     const pet = this.active();
     const draft = this.draft();
     if (!pet || draft === null || !this.network.online()) return;
     // One pet change at a time.
     if (this.petBusy()) return;
-    const name = draft.trim() || null;
+    const check = checkName(draft, { maxLength: NICKNAME_MAX_LENGTH });
+    if (!check.ok) {
+      this.nameError.set(true);
+      return;
+    }
+    const name = check.value;
     this.savingName.set(true);
     try {
       const renamed = await this.pets.rename(pet.key, name);
@@ -434,7 +447,9 @@ export class PetsPage {
       // Only the active pet is renamed here: the avatar shows the new name.
       await this.activePet.set(renamed);
     } catch (err) {
-      this.toast.error(err);
+      if (petsErrorCode(err) === 'pets.name_not_allowed')
+        this.nameError.set(true);
+      else this.toast.error(err);
     } finally {
       this.savingName.set(false);
     }
@@ -467,6 +482,7 @@ export class PetsPage {
   }
 
   protected onDraft(ev: Event): void {
+    this.nameError.set(false);
     this.draft.set((ev.target as HTMLInputElement).value);
   }
 

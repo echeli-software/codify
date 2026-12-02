@@ -1,3 +1,4 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { provideIonicAngular } from '@ionic/angular/standalone';
@@ -18,60 +19,68 @@ import { PromoCodeRedeem } from '../components/promotions/promo-code-redeem.comp
 import { ActivePetService } from '../pets/active-pet.service';
 import { ProfilePage } from './profile.page';
 
+async function mount(me: Record<string, unknown> = {}) {
+  const reject = jest.fn().mockRejectedValue(new Error('offline'));
+  const toast = { show: jest.fn(), error: jest.fn() };
+  const updateProfile = jest.fn();
+  await TestBed.configureTestingModule({
+    imports: [ProfilePage],
+    providers: [
+      provideRouter([]),
+      provideIonicAngular(),
+      provideI18n(),
+      {
+        provide: AuthService,
+        useValue: {
+          user: signal({ id: 'u1', email: 'a@b.c', displayName: 'Ada' }),
+          updateProfile,
+        },
+      },
+      { provide: MeClient, useValue: { me: reject, ...me } },
+      { provide: ItemsClient, useValue: { avatar: reject } },
+      {
+        provide: ActivePetService,
+        useValue: { pet: signal(null), refresh: jest.fn() },
+      },
+      { provide: LeaguesClient, useValue: { profile: reject } },
+      {
+        provide: SoundService,
+        useValue: { soundEnabled: signal(true) },
+      },
+      {
+        provide: MotionAndSoundService,
+        useValue: {
+          hapticsEnabled: signal(true),
+          reducedMotion: signal(false),
+        },
+      },
+      { provide: XpService, useValue: { level: signal(1) } },
+      { provide: AppToastService, useValue: toast },
+      { provide: AppSessionService, useValue: { signingOut: signal(false) } },
+    ],
+  })
+    .overrideComponent(ProfilePage, {
+      remove: {
+        imports: [
+          ProfileCertificatesComponent,
+          ReferralCardComponent,
+          PromoCodeRedeem,
+        ],
+      },
+      add: { schemas: [CUSTOM_ELEMENTS_SCHEMA] },
+    })
+    .compileComponents();
+  const fixture = TestBed.createComponent(ProfilePage);
+  fixture.detectChanges();
+  await fixture.whenStable();
+  fixture.detectChanges();
+  const el = fixture.nativeElement as HTMLElement;
+  return { fixture, el, toast, updateProfile };
+}
+
 describe('ProfilePage', () => {
   it('profile shows the art & licenses section with the CC BY credit', async () => {
-    const reject = jest.fn().mockRejectedValue(new Error('offline'));
-    await TestBed.configureTestingModule({
-      imports: [ProfilePage],
-      providers: [
-        provideRouter([]),
-        provideIonicAngular(),
-        provideI18n(),
-        {
-          provide: AuthService,
-          useValue: {
-            user: signal({ id: 'u1', email: 'a@b.c', displayName: 'Ada' }),
-          },
-        },
-        { provide: MeClient, useValue: { me: reject } },
-        { provide: ItemsClient, useValue: { avatar: reject } },
-        {
-          provide: ActivePetService,
-          useValue: { pet: signal(null), refresh: jest.fn() },
-        },
-        { provide: LeaguesClient, useValue: { profile: reject } },
-        {
-          provide: SoundService,
-          useValue: { soundEnabled: signal(true) },
-        },
-        {
-          provide: MotionAndSoundService,
-          useValue: {
-            hapticsEnabled: signal(true),
-            reducedMotion: signal(false),
-          },
-        },
-        { provide: XpService, useValue: { level: signal(1) } },
-        { provide: AppToastService, useValue: {} },
-        { provide: AppSessionService, useValue: { signingOut: signal(false) } },
-      ],
-    })
-      .overrideComponent(ProfilePage, {
-        remove: {
-          imports: [
-            ProfileCertificatesComponent,
-            ReferralCardComponent,
-            PromoCodeRedeem,
-          ],
-        },
-        add: { schemas: [CUSTOM_ELEMENTS_SCHEMA] },
-      })
-      .compileComponents();
-    const fixture = TestBed.createComponent(ProfilePage);
-    fixture.detectChanges();
-    await fixture.whenStable();
-    fixture.detectChanges();
-    const el = fixture.nativeElement as HTMLElement;
+    const { el } = await mount();
     const credits = el.querySelector('[data-testid="art-credits"]');
     expect(credits).not.toBeNull();
     expect(credits?.textContent).toContain('Lisa Wischofsky');
@@ -92,5 +101,58 @@ describe('ProfilePage', () => {
     expect(licence?.href).toBe('https://creativecommons.org/licenses/by/4.0/');
     expect(licence?.rel).toBe('noopener');
     expect(licence?.target).toBe('_blank');
+  });
+  it('a display name the filter rejects shows an inline error and is not sent', async () => {
+    const update = jest.fn();
+    const { el, fixture } = await mount({ update });
+    const save = async (value: string) => {
+      fixture.componentInstance['displayName'] = value;
+      el.querySelector('form.pf__form')?.dispatchEvent(new Event('submit'));
+      await fixture.whenStable();
+      fixture.detectChanges();
+    };
+    await save('sh1t');
+    expect(update).not.toHaveBeenCalled();
+    expect(
+      el
+        .querySelector('.pf__field .cdf-form-field__error')
+        ?.textContent?.trim(),
+    ).toBe('Pick another name.');
+    await save('   ');
+    expect(update).not.toHaveBeenCalled();
+    expect(
+      el.querySelector('.pf__field .cdf-form-field__error'),
+    ).not.toBeNull();
+  });
+
+  it('a server 400 users.name_not_allowed shows the inline error; a good name saves', async () => {
+    const update = jest
+      .fn()
+      .mockRejectedValueOnce(
+        new HttpErrorResponse({
+          status: 400,
+          error: { status: 400, code: 'users.name_not_allowed' },
+        }),
+      )
+      .mockResolvedValueOnce({ displayName: 'Zoë' });
+    const { el, fixture, toast, updateProfile } = await mount({ update });
+    const save = async (value: string) => {
+      fixture.componentInstance['displayName'] = value;
+      el.querySelector('form.pf__form')?.dispatchEvent(new Event('submit'));
+      await fixture.whenStable();
+      fixture.detectChanges();
+    };
+    await save('Zoe');
+    expect(update).toHaveBeenCalledWith({ displayName: 'Zoe' });
+    expect(toast.error).not.toHaveBeenCalled();
+    expect(
+      el
+        .querySelector('.pf__field .cdf-form-field__error')
+        ?.textContent?.trim(),
+    ).toBe('Pick another name.');
+    await save('  Zoë ');
+    expect(update).toHaveBeenLastCalledWith({ displayName: 'Zoë' });
+    expect(updateProfile).toHaveBeenCalledWith({ displayName: 'Zoë' });
+    expect(el.querySelector('.pf__field .cdf-form-field__error')).toBeNull();
   });
 });

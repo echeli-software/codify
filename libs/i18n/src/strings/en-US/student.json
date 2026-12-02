@@ -809,6 +809,7 @@
       "account": "Account",
       "displayName": "Display name",
       "nameSaved": "Display name saved.",
+      "nameNotAllowed": "Pick another name.",
       "manageAccount": "Manage sign-in & security",
       "preferences": "Preferences",
       "sound": "Sound effects",
@@ -1352,6 +1353,7 @@
       "loadError": "Couldn't load your pets",
       "rename": "Rename",
       "nickname": "Nickname",
+      "nameNotAllowed": "Pick another name.",
       "save": "Save",
       "cancel": "Cancel",
       "stage": {

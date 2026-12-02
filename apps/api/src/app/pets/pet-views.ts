@@ -1,4 +1,7 @@
+import { BadRequestException } from '@nestjs/common';
 import {
+  checkName,
+  NICKNAME_MAX_LENGTH,
   petAccessoryKeyOf,
   petEntry,
   type PetArtDef,
@@ -37,7 +40,7 @@ export const PET_INSTANCE_INCLUDE = {
   accessoryItem: { select: { spriteAssetId: true, deletedAt: true } },
 } as const;
 
-export const NAME_MAX = 30;
+export const NAME_MAX = NICKNAME_MAX_LENGTH; // 20
 
 /** Admin override wins over the code-synced availability. */
 export function effectiveAvailability(row: {
@@ -74,14 +77,20 @@ export function petViewArt(
   return { ...entry.art, accessory: worn };
 }
 
-/** Collapses whitespace and cuts to 30 characters; blank → null. */
+/**
+ * A nickname through the name filter (`checkName`): whitespace normalised,
+ * blank → null. Anything else that fails (over 20, characters, 4+ digits,
+ * blocklist) is `400 pets.name_not_allowed`; nothing is cut silently.
+ */
 export function cleanPetName(raw: string | null | undefined): string | null {
-  const name = (raw ?? '')
-    .replace(/\s+/g, ' ')
-    .trim()
-    .slice(0, NAME_MAX)
-    .trim();
-  return name || null;
+  const check = checkName(raw, { maxLength: NAME_MAX });
+  if (!check.ok)
+    throw new BadRequestException({
+      code: 'pets.name_not_allowed',
+      reason: check.reason,
+      message: 'Pick another name',
+    });
+  return check.value;
 }
 
 /** Null when the instance's key is no longer in the code catalog (no art to show). */

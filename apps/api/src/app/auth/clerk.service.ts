@@ -5,6 +5,7 @@ import {
   verifyToken,
 } from '@clerk/backend';
 import { verifyWebhook } from '@clerk/backend/webhooks';
+import { checkName, DISPLAY_NAME_MAX_LENGTH } from '@codify/domain';
 import { AppConfigService } from '../config/app-config.service.js';
 
 /** Profile fields we mirror from Clerk onto `User`. */
@@ -23,7 +24,8 @@ export interface ClerkUserJson {
   username?: string | null;
 }
 
-const MAX_DISPLAY_NAME = 80;
+/** Fallback for a missing or filtered provider name; renamable in Profile. */
+export const FALLBACK_DISPLAY_NAME = 'Learner';
 
 /** Clerk Backend API base (ban / unban are plain HTTP calls). */
 export const CLERK_API_URL = 'https://api.clerk.com';
@@ -39,6 +41,11 @@ export type ClerkBanResult =
   | { status: 'skipped'; reason: 'not_configured' | 'no_clerk_id' }
   | { status: 'failed'; error: string };
 
+/**
+ * Display name from the provider profile: full name, else username, else
+ * the email's local part (cut to 80). One that fails the name filter
+ * (`checkName`) is stored as `'Learner'`.
+ */
 export function buildDisplayName(parts: {
   firstName?: string | null;
   lastName?: string | null;
@@ -49,9 +56,14 @@ export function buildDisplayName(parts: {
     .map((p) => p?.trim())
     .filter(Boolean)
     .join(' ');
-  const name =
-    full || parts.username?.trim() || parts.email?.split('@')[0] || 'Learner';
-  return name.slice(0, MAX_DISPLAY_NAME);
+  const name = (
+    full ||
+    parts.username?.trim() ||
+    parts.email?.split('@')[0] ||
+    ''
+  ).slice(0, DISPLAY_NAME_MAX_LENGTH);
+  const check = checkName(name, { maxLength: DISPLAY_NAME_MAX_LENGTH });
+  return (check.ok && check.value) || FALLBACK_DISPLAY_NAME;
 }
 
 /** Profile from a webhook payload (snake_case JSON). */

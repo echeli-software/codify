@@ -69,13 +69,23 @@ describe('petStage', () => {
 });
 
 describe('PetsService', () => {
-  it('name trims to 30 and blank clears', async () => {
+  it('name normalises whitespace and blank clears; max 20, never trimmed', async () => {
     const { db, svc } = setup();
     adoptDirect(db, 'capivara.base');
-    const long = `  ${'a'.repeat(40)}  `;
-    const named = await svc.rename('u1', 'capivara.base', long);
-    expect(named.nickname).toBe('a'.repeat(30));
-    expect(db.instances[0].nickname).toBe('a'.repeat(30));
+    const twenty = await svc.rename(
+      'u1',
+      'capivara.base',
+      `  ${'a'.repeat(20)}  `,
+    );
+    expect(twenty.nickname).toBe('a'.repeat(20));
+    expect(db.instances[0].nickname).toBe('a'.repeat(20));
+
+    await expectError(
+      svc.rename('u1', 'capivara.base', 'a'.repeat(21)),
+      400,
+      'pets.name_not_allowed',
+    );
+    expect(db.instances[0].nickname).toBe('a'.repeat(20));
 
     const spaced = await svc.rename('u1', 'capivara.base', '  Dona   Capi ');
     expect(spaced.nickname).toBe('Dona Capi');
@@ -89,6 +99,29 @@ describe('PetsService', () => {
       404,
       'pets.not_owned',
     );
+  });
+
+  it('PUT /pets/:key/name with a blocked name → 400 pets.name_not_allowed, nothing stored', async () => {
+    const { db, svc } = setup();
+    adoptDirect(db, 'capivara.base', { nickname: 'Capi' });
+    for (const bad of [
+      'sh\u200Dit',
+      'p0rr4',
+      'f\u043E\u043El',
+      'Bolt 🐶',
+      'Bolt 12345',
+    ]) {
+      await expectError(
+        svc.rename('u1', 'capivara.base', bad),
+        400,
+        'pets.name_not_allowed',
+      );
+    }
+    expect(db.instances[0].nickname).toBe('Capi');
+    // Real names in any script pass.
+    for (const ok of ['José', 'さくら', "O'Brien", 'Cassandra']) {
+      expect((await svc.rename('u1', 'capivara.base', ok)).nickname).toBe(ok);
+    }
   });
 
   it('setActive switches the active pet; 404 when not owned', async () => {

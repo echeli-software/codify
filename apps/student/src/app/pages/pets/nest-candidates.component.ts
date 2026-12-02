@@ -14,7 +14,13 @@ import {
   type NestView,
 } from '@codify/api-client';
 import { PetComponent } from '@codify/avatar-art';
-import { PET_FAMILY_NAMES, petEntry, type PetLocale } from '@codify/domain';
+import {
+  checkName,
+  NICKNAME_MAX_LENGTH,
+  PET_FAMILY_NAMES,
+  petEntry,
+  type PetLocale,
+} from '@codify/domain';
 import {
   MotionAndSoundService,
   RewardOrchestrator,
@@ -29,8 +35,6 @@ import {
   petChipKind,
   type PetChipKind,
 } from './pet-rarity-chip.component.js';
-
-const NAME_MAX = 30;
 
 /** Pets error codes with their own message (`student.pets.nest.error.*`). */
 const NEST_ERROR_KEYS: Record<string, string> = {
@@ -79,7 +83,7 @@ type Step = 'pick' | 'name' | 'done';
 /**
  * An open nest's candidates, always revealed (no closed box, spin or
  * near-miss): three cards that fade up in a 40ms stagger, the one free
- * reroll, then the adopt flow — an optional nickname (≤ 30, "Pular"
+ * reroll, then the adopt flow — an optional nickname (≤ 20, name filter, "Pular"
  * allowed) and a celebration (hop, confetti, `success` cue). Shared by the
  * Ninho tab and the starter nest prompt on Today. Online-only.
  */
@@ -165,9 +169,21 @@ type Step = 'pick' | 'name' | 'done';
               [value]="draft()"
               [maxLength]="nameMax"
               [placeholder]="c.names[locale()]"
+              [attr.aria-invalid]="nameError() || null"
+              [attr.aria-describedby]="nameError() ? 'nest-name-error' : null"
               [disabled]="adopting()"
               (input)="onDraft($event)"
             />
+            @if (nameError()) {
+              <p
+                id="nest-name-error"
+                class="nc__error"
+                role="alert"
+                data-testid="nest-name-error"
+              >
+                {{ 'student.pets.nameNotAllowed' | translate }}
+              </p>
+            }
             <p class="nc__muted">
               {{ 'student.pets.nest.name.hint' | translate }}
             </p>
@@ -314,6 +330,13 @@ type Step = 'pick' | 'name' | 'done';
         background: var(--cdf-color-surface);
         color: var(--cdf-color-text);
       }
+      .nc__error {
+        align-self: stretch;
+        margin: 0;
+        text-align: start;
+        color: var(--cdf-color-danger-text);
+        font-size: var(--cdf-font-size-sm);
+      }
       .nc__actions {
         display: flex;
         flex-wrap: wrap;
@@ -347,7 +370,9 @@ export class NestCandidates {
    */
   readonly stale = output<void>();
 
-  protected readonly nameMax = NAME_MAX;
+  protected readonly nameMax = NICKNAME_MAX_LENGTH;
+  /** The nickname failed the name filter (here or on the server). */
+  protected readonly nameError = signal(false);
   protected readonly step = signal<Step>('pick');
   protected readonly picked = signal<NestCandidate | null>(null);
   protected readonly draft = signal('');
@@ -370,6 +395,7 @@ export class NestCandidates {
     if (!this.online()) return;
     this.picked.set(c);
     this.draft.set('');
+    this.nameError.set(false);
     this.step.set('name');
   }
 
@@ -379,6 +405,7 @@ export class NestCandidates {
   }
 
   protected onDraft(ev: Event): void {
+    this.nameError.set(false);
     this.draft.set((ev.target as HTMLInputElement).value);
   }
 
@@ -394,20 +421,36 @@ export class NestCandidates {
     }
   }
 
-  /** POST adopt with the trimmed nickname (`withName`) or none ("Pular"). */
+  /**
+   * POST adopt with the nickname (`withName`) or none ("Pular"). The name
+   * filter runs first; a name it rejects, or the server's 400
+   * `pets.name_not_allowed`, shows inline and nothing is adopted.
+   */
   protected async adopt(withName: boolean): Promise<void> {
     const c = this.picked();
     if (!c || !this.online() || this.adopting()) return;
-    const nickname = withName ? this.draft().trim().slice(0, NAME_MAX) : '';
+    let nickname: string | null = null;
+    if (withName) {
+      const check = checkName(this.draft(), {
+        maxLength: NICKNAME_MAX_LENGTH,
+      });
+      if (!check.ok) {
+        this.nameError.set(true);
+        return;
+      }
+      nickname = check.value;
+    }
     this.adopting.set(true);
     try {
-      const res = await this.pets.adopt(c.key, nickname || null);
+      const res = await this.pets.adopt(c.key, nickname);
       this.adoptedPet.set(res);
       this.step.set('done');
       this.celebrate(res);
       this.adopted.emit(res);
     } catch (err) {
-      this.failed(err);
+      if (petsErrorCode(err) === 'pets.name_not_allowed')
+        this.nameError.set(true);
+      else this.failed(err);
     } finally {
       this.adopting.set(false);
     }

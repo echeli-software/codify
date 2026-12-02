@@ -163,16 +163,20 @@ export class PetsService {
     return { active: await this.view(instance) };
   }
 
-  /** PUT /pets/:key/name: trimmed to 30 characters; blank clears. */
+  /**
+   * PUT /pets/:key/name: through the name filter (max 20); blank clears.
+   * A name that fails is 400 `pets.name_not_allowed` and nothing is stored.
+   */
   async rename(
     userId: string,
     key: string,
     name: string | null,
   ): Promise<PetView> {
     const instance = await this.findOwned(userId, key);
+    const nickname = cleanPetName(name);
     const updated = await this.prisma.petInstance.update({
       where: { id: instance.id },
-      data: { nickname: cleanPetName(name) },
+      data: { nickname },
       include: PET_INSTANCE_INCLUDE,
     });
     return this.view(updated);

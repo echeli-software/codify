@@ -24,10 +24,26 @@ describe('profile helpers', () => {
     expect(buildDisplayName({ firstName: 'Ana', lastName: 'Lima' })).toBe(
       'Ana Lima',
     );
-    expect(buildDisplayName({ username: 'ana_l' })).toBe('ana_l');
+    expect(buildDisplayName({ username: 'ana.l' })).toBe('ana.l');
     expect(buildDisplayName({ email: 'ana@x.com' })).toBe('ana');
     expect(buildDisplayName({})).toBe('Learner');
     expect(buildDisplayName({ firstName: 'x'.repeat(100) })).toHaveLength(80);
+  });
+
+  it('Clerk sync stores Learner for a blocked provider name', () => {
+    expect(buildDisplayName({ firstName: 'Sh1t', lastName: 'Face' })).toBe(
+      'Learner',
+    );
+    expect(buildDisplayName({ username: 'p0rra' })).toBe('Learner');
+    expect(buildDisplayName({ email: 'ana1990@x.com' })).toBe('Learner');
+    expect(buildDisplayName({ username: 'ana_l' })).toBe('Learner');
+    expect(buildDisplayName({ firstName: 'José', lastName: 'Zoë' })).toBe(
+      'José Zoë',
+    );
+    expect(
+      profileFromClerkJson({ id: 'user_1', first_name: 'f\u043E\u043El' })
+        .displayName,
+    ).toBe('Learner');
   });
 
   it('reads the primary email from webhook JSON', () => {

@@ -56,6 +56,51 @@ describe('UsersService.update', () => {
   });
 });
 
+describe('UsersService.update displayName filter', () => {
+  it('PATCH /me displayName blocked → 400 users.name_not_allowed', async () => {
+    const { svc, prisma } = setup();
+    for (const bad of [
+      'sh1t',
+      'p\u200Borr\u200Ba',
+      'me@mail',
+      'a'.repeat(81),
+    ]) {
+      await expect(
+        svc.update('u1', { displayName: bad }),
+      ).rejects.toMatchObject({
+        status: 400,
+        response: { code: 'users.name_not_allowed' },
+      });
+    }
+    expect(prisma.user.update).not.toHaveBeenCalled();
+  });
+
+  it('a blank display name is users.name_not_allowed (F24)', async () => {
+    const { svc, prisma } = setup();
+    for (const blank of ['   ', '\u200B']) {
+      await expect(
+        svc.update('u1', { displayName: blank }),
+      ).rejects.toMatchObject({
+        status: 400,
+        response: { code: 'users.name_not_allowed' },
+      });
+    }
+    expect(prisma.user.update).not.toHaveBeenCalled();
+  });
+
+  it('stores the normalised name; 80 characters still fit', async () => {
+    const { svc, prisma } = setup();
+    await svc.update('u1', { displayName: '  Anne-Marie   O’Brien ' });
+    expect(prisma.user.update).toHaveBeenLastCalledWith(
+      expect.objectContaining({ data: { displayName: 'Anne-Marie O’Brien' } }),
+    );
+    await svc.update('u1', { displayName: 'a'.repeat(80) });
+    expect(prisma.user.update).toHaveBeenLastCalledWith(
+      expect.objectContaining({ data: { displayName: 'a'.repeat(80) } }),
+    );
+  });
+});
+
 describe('UsersService.listForAdmin', () => {
   it('filters by role and searches email, name or exact id', async () => {
     const { svc, prisma } = setup();
