@@ -23,6 +23,7 @@ export const DEFAULT_SCENE_PET: SpeciesArt = {
 };
 
 let idCounter = 0;
+const VIEWBOX = /^-?\d+(\.\d+)?( -?\d+(\.\d+)?){3}$/;
 const HEX_COLOR = /^#[0-9a-f]{6}$/i;
 
 export function renderPetSvg(art: PetArt, opts: RenderPetOptions = {}): string {
@@ -30,6 +31,8 @@ export function renderPetSvg(art: PetArt, opts: RenderPetOptions = {}): string {
   // <cdf-pet> trusts the result as HTML — so they must be plain #rrggbb.
   for (const key of ['c1', 'c2'] as const)
     if (!HEX_COLOR.test(art[key])) throw new Error(`renderPetSvg: ${key} must be #rrggbb`);
+  if (opts.viewBox !== undefined && !VIEWBOX.test(opts.viewBox))
+    throw new Error('renderPetSvg: viewBox must be four numbers');
   const olw = opts.outlineWidth ?? DEFAULT_OUTLINE_WIDTH;
   const id = opts.idPrefix ?? `pet${++idCounter}`;
   const r = rng(opts.seed ?? 0);
@@ -40,7 +43,7 @@ export function renderPetSvg(art: PetArt, opts: RenderPetOptions = {}): string {
       ? ['-4 -8 128 128', renderMonstroBody(art, { id, olw, r, sleepy, eyeScale: stage.eyes, bodyScale: stage.body })]
       : ['-8 -12 136 136', renderSpeciesBody(art, id, olw, r, sleepy, stage.eyes, stage.body)];
   // Decorative: hosts (e.g. <cdf-pet>) carry any accessible label.
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${viewBox}" class="cdf-pet-art outline" style="--olw:${olw}" aria-hidden="true" focusable="false">${inner}</svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${opts.viewBox ?? viewBox}" class="cdf-pet-art outline" style="--olw:${olw}" aria-hidden="true" focusable="false">${inner}</svg>`;
 }
 
 function renderSpeciesBody(
@@ -91,7 +94,7 @@ function renderSpeciesBody(
       body += `<circle cx="${14 + r() * 92}" cy="${S.top + 4 + r() * 70}" r="${0.8 + r() * 1.6}" fill="#fff" opacity="${0.5 + r() * 0.5}"/>`;
   body += `<ellipse cx="${S.hl[0]}" cy="${S.hl[1]}" rx="11" ry="6" fill="#fff" opacity=".45" transform="rotate(-25 ${S.hl[0]} ${S.hl[1]})"/></g><path class="ol" d="${S.d}" fill="none"/>`;
   const face = S.face(k);
-  front += renderAccessory(g.accessory, k);
+  front += renderAccessory(g.accessory, { ol: k.ol, top: k.top, eyes: S.eyes });
   if (g.rarePart === 'halo')
     front += `<g class="halo"><ellipse cx="60" cy="${S.top - 16}" rx="20" ry="6" fill="none" stroke="#ffd23f" stroke-width="5"/></g>`;
   if (g.rarePart === 'crystal') {

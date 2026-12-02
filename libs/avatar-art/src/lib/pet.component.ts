@@ -11,7 +11,9 @@ import {
   OnDestroy,
 } from '@angular/core';
 import { DomSanitizer, type SafeHtml } from '@angular/platform-browser';
+import type { TrickKey } from '@codify/domain';
 import type { PetArt, PetStage, RenderPetOptions } from './pet-art.types.js';
+import { isTrickKey, TRICK_MS } from './pet-tricks.js';
 import { renderPetSvg } from './render-pet.js';
 
 /**
@@ -44,6 +46,7 @@ function prefersReducedMotion(): boolean {
     class: 'cdf-pet',
     '[class.cdf-pet--still]': '!animate()',
     '[class.cdf-pet--hop]': 'hopping()',
+    '[class]': 'trickClass()',
     '[class.cdf-pet--silhouette]': 'silhouette()',
     '[style.width.px]': 'size()',
     '[style.height.px]': 'size()',
@@ -57,23 +60,45 @@ export class PetComponent implements OnDestroy {
   readonly mood = input<RenderPetOptions['mood']>();
   /** Growth stage: baby and teen are smaller with bigger eyes. */
   readonly stage = input<PetStage>('adult');
-  /** `hop` plays a 400ms hop each time it is set (nothing under reduced motion). */
-  readonly reaction = input<'none' | 'hop'>('none');
+  /**
+   * `hop` plays a 400ms hop each time it is set; a trick key plays that trick
+   * once for `TRICK_MS[key]` (nothing under reduced motion).
+   */
+  readonly reaction = input<'none' | 'hop' | TrickKey>('none');
   /** A dark, motionless outline (an undiscovered pet). */
   readonly silhouette = input(false);
 
   protected readonly hopping = signal(false);
   private hopTimer: ReturnType<typeof setTimeout> | null = null;
+  protected readonly trick = signal<TrickKey | null>(null);
+  protected readonly trickClass = computed(() => {
+    const t = this.trick();
+    return t ? `cdf-pet--trick-${t}` : '';
+  });
+  private trickTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor() {
     effect(() => {
-      if (this.reaction() !== 'hop' || this.silhouette()) return;
-      untracked(() => this.hop());
+      const r = this.reaction();
+      if (this.silhouette()) return;
+      if (r === 'hop') untracked(() => this.hop());
+      else if (isTrickKey(r)) untracked(() => this.playTrick(r));
     });
   }
 
   ngOnDestroy(): void {
     if (this.hopTimer) clearTimeout(this.hopTimer);
+    if (this.trickTimer) clearTimeout(this.trickTimer);
+  }
+
+  private playTrick(key: TrickKey): void {
+    if (prefersReducedMotion()) return;
+    if (this.trickTimer) clearTimeout(this.trickTimer);
+    this.trick.set(key);
+    this.trickTimer = setTimeout(() => {
+      this.trickTimer = null;
+      this.trick.set(null);
+    }, TRICK_MS[key]);
   }
 
   private hop(): void {

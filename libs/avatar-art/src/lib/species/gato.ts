@@ -4,6 +4,7 @@ export const gato: SpeciesDef = {
   d: EGG,
   top: 24,
   hl: [44, 40],
+  eyes: [[46, 58], [74, 58]],
   back: (k) =>
     `<path d="M88 100C112 100 118 74 104 66" fill="none" stroke="#2a2238" stroke-width="${7 + 2 * k.olw}" stroke-linecap="round"/><path class="tailw" d="M88 100C112 100 118 74 104 66" fill="none" stroke="${k.shadeFill}" stroke-width="7" stroke-linecap="round"/><path ${k.ol} d="M36 40L30 8L54 28Z" fill="${k.fill}"/><path d="M37 32L34 16L46 28Z" fill="#ff9ab5"/><path ${k.ol} d="M84 40L90 8L66 28Z" fill="${k.fill}"/><path d="M83 32L86 16L74 28Z" fill="#ff9ab5"/>`,
   inner: (k) =>

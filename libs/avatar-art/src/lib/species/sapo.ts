@@ -4,6 +4,7 @@ export const sapo: SpeciesDef = {
   d: 'M14 82a46 30 0 1 0 92 0a46 30 0 1 0 -92 0Z',
   top: 42,
   hl: [30, 70],
+  eyes: [[38, 55], [82, 55]],
   back: (k) =>
     `<circle class="ol" cx="38" cy="56" r="15" fill="${k.fill}"/><circle class="ol" cx="82" cy="56" r="15" fill="${k.fill}"/>`,
   inner: (k) =>

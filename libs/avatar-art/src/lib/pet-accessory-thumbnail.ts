@@ -24,6 +24,14 @@ const FRAMES: Record<PetShopAccessory, [number, number, number]> = {
   flor: [42, TOP + 6, 28],
   estrela: [78, TOP + 3.25, 26],
   coroa: [60, TOP - 8, 42],
+  oculos: [60, TOP + 20, 48],
+  gravata: [60, 101, 34],
+  antena: [60, TOP - 13, 34],
+  pena: [81, TOP - 7, 34],
+  chapeu: [60, TOP - 6, 48],
+  medalha: [60, 102, 42],
+  festa: [60, TOP - 12, 46],
+  cogumelo: [60, TOP - 6, 48],
 };
 
 export function renderPetAccessoryThumbnailSvg(token: string): string | null {
@@ -33,6 +41,14 @@ export function renderPetAccessoryThumbnailSvg(token: string): string | null {
   if (!accessory) return null;
   const [cx, cy, side] = FRAMES[accessory];
   const viewBox = `${cx - side / 2} ${cy - side / 2} ${side} ${side}`;
-  const art = ACCESSORIES[accessory]({ ol: OUTLINE, top: TOP });
+  const art = ACCESSORIES[accessory]({
+    ol: OUTLINE,
+    top: TOP,
+    // Glasses sit closer together so the pair fills the square.
+    eyes: [
+      [48, TOP + 20],
+      [72, TOP + 20],
+    ],
+  });
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${viewBox}" class="cdf-pet-accessory-art" aria-hidden="true" focusable="false">${art}</svg>`;
 }

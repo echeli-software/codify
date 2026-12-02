@@ -4,6 +4,7 @@ export const capivara: SpeciesDef = {
   d: 'M30 40H90A22 22 0 0 1 112 62V88A22 22 0 0 1 90 110H30A22 22 0 0 1 8 88V62A22 22 0 0 1 30 40Z',
   top: 40,
   hl: [34, 54],
+  eyes: [[40, 60], [80, 60]],
   back: (k) =>
     `<circle ${k.ol} cx="24" cy="44" r="9" fill="${k.shadeFill}"/><circle ${k.ol} cx="96" cy="44" r="9" fill="${k.shadeFill}"/>`,
   inner: () => '',

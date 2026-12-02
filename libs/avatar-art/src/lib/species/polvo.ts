@@ -11,6 +11,7 @@ export const polvo: SpeciesDef = {
   d: 'M18 76C18 42 36 22 60 22C84 22 102 42 102 76C102 84 92 88 60 88C28 88 18 84 18 76Z',
   top: 22,
   hl: [40, 40],
+  eyes: [[47, 56], [73, 56]],
   noFeet: true,
   back: (k) => {
     let o = '';

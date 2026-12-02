@@ -7,6 +7,8 @@ export {
   DEFAULT_OUTLINE_WIDTH,
 } from './lib/render-pet.js';
 export { PetComponent, PET_HOP_MS } from './lib/pet.component.js';
+export { TRICK_MS } from './lib/pet-tricks.js';
+export { headCropViewBox } from './lib/head-crop.js';
 
 // Avatar 2.0: DiceBear Adventurer head on a drawn bust, with part layers.
 export { AVATAR_ANCHORS, RARITY_GLOW } from './lib/avatar/avatar-anchors.js';

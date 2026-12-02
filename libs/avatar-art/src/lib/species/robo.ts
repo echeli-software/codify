@@ -4,6 +4,7 @@ export const robo: SpeciesDef = {
   d: 'M30 36H90A16 16 0 0 1 106 52V92A16 16 0 0 1 90 108H30A16 16 0 0 1 14 92V52A16 16 0 0 1 30 36Z',
   top: 36,
   hl: [30, 50],
+  eyes: [[44, 61], [76, 61]],
   back: (k) =>
     `<path d="M60 38V18" stroke="#2a2238" stroke-width="${5 + 2 * k.olw}" stroke-linecap="round"/><path d="M60 38V18" stroke="${k.shadeFill}" stroke-width="5" stroke-linecap="round"/><circle class="ol antball" cx="60" cy="15" r="6" fill="${k.sec}"/><rect class="ol" x="6" y="62" width="10" height="20" rx="4" fill="${k.shadeFill}"/><rect class="ol" x="104" y="62" width="10" height="20" rx="4" fill="${k.shadeFill}"/>`,
   inner: (k) =>

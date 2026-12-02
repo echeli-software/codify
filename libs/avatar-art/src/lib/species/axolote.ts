@@ -10,6 +10,7 @@ export const axolote: SpeciesDef = {
   d: 'M12 70a48 36 0 1 0 96 0a48 36 0 1 0 -96 0Z',
   top: 34,
   hl: [34, 48],
+  eyes: [[36, 66], [84, 66]],
   back: (k) => {
     let o = '';
     GILLS.forEach(([x1, y1, x2, y2]) => {

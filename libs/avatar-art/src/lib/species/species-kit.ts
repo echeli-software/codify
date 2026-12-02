@@ -27,6 +27,8 @@ export interface SpeciesDef {
   top: number;
   /** Highlight ellipse centre. */
   hl: readonly [number, number];
+  /** Centres of the two eyes (asserted against the drawn eyes in the spec). */
+  eyes: readonly (readonly [number, number])[];
   /** Octopus: tentacles replace feet. */
   noFeet?: boolean;
   /** Drawn behind the body (ears, wings, tail, limbs). */

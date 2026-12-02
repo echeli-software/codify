@@ -99,6 +99,103 @@
   }
 }
 
+// Tricks (<cdf-pet [reaction]="trickKey">): play once; durations mirror TRICK_MS
+// in pet-tricks.ts. Each animation ends where it began.
+.cdf-pet--trick-spin {
+  animation: cdf-pet-trick-spin 700ms ease-in-out;
+}
+.cdf-pet--trick-wiggle {
+  animation: cdf-pet-trick-wiggle 600ms ease-in-out;
+}
+.cdf-pet--trick-double-hop {
+  animation: cdf-pet-trick-double-hop 800ms ease-out;
+}
+.cdf-pet--trick-flip {
+  animation: cdf-pet-trick-flip 900ms ease-in-out;
+}
+.cdf-pet--trick-dance {
+  animation: cdf-pet-trick-dance 1200ms ease-in-out;
+}
+.cdf-pet--trick-sparkle {
+  animation: cdf-pet-trick-sparkle 1000ms ease-in-out;
+}
+@keyframes cdf-pet-trick-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes cdf-pet-trick-wiggle {
+  0%,
+  100% {
+    transform: rotate(0);
+  }
+  20% {
+    transform: rotate(-12deg);
+  }
+  40% {
+    transform: rotate(10deg);
+  }
+  60% {
+    transform: rotate(-8deg);
+  }
+  80% {
+    transform: rotate(5deg);
+  }
+}
+@keyframes cdf-pet-trick-double-hop {
+  0%,
+  50%,
+  100% {
+    transform: translateY(0);
+  }
+  25% {
+    transform: translateY(-14px);
+  }
+  75% {
+    transform: translateY(-10px);
+  }
+}
+@keyframes cdf-pet-trick-flip {
+  0% {
+    transform: translateY(0) rotate(0);
+  }
+  50% {
+    transform: translateY(-16px) rotate(180deg);
+  }
+  100% {
+    transform: translateY(0) rotate(360deg);
+  }
+}
+@keyframes cdf-pet-trick-dance {
+  0%,
+  100% {
+    transform: translate(0, 0) rotate(0);
+  }
+  15% {
+    transform: translate(-6px, -6px) rotate(-10deg);
+  }
+  35% {
+    transform: translate(6px, 0) rotate(10deg);
+  }
+  55% {
+    transform: translate(-6px, -6px) rotate(-10deg);
+  }
+  75% {
+    transform: translate(6px, 0) rotate(10deg);
+  }
+}
+@keyframes cdf-pet-trick-sparkle {
+  0%,
+  100% {
+    transform: scale(1);
+    filter: brightness(1) drop-shadow(0 0 0 rgba(255, 210, 63, 0));
+  }
+  50% {
+    transform: scale(1.12);
+    filter: brightness(1.15) drop-shadow(0 0 8px rgba(255, 210, 63, 0.9));
+  }
+}
+
 // Silhouette: an undiscovered pet, a flat dark shape that never moves.
 .cdf-pet--silhouette {
   .cdf-pet__art {
@@ -231,19 +328,26 @@
   @include cdf-pet-still;
 }
 
-.cdf-pet--still.cdf-pet--hop,
-.cdf-pet--silhouette.cdf-pet--hop {
-  animation: none;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .cdf-pet--hop {
+@mixin cdf-pet-no-reaction {
+  &.cdf-pet--hop,
+  &[class*='cdf-pet--trick-'] {
     animation: none;
   }
 }
 
-html.cdf-reduced-motion .cdf-pet--hop {
-  animation: none;
+.cdf-pet--still,
+.cdf-pet--silhouette {
+  @include cdf-pet-no-reaction;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cdf-pet {
+    @include cdf-pet-no-reaction;
+  }
+}
+
+html.cdf-reduced-motion .cdf-pet {
+  @include cdf-pet-no-reaction;
 }
 
 @media (prefers-reduced-motion: reduce) {

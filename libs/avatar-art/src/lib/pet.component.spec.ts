@@ -2,7 +2,9 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import type { TrickKey } from '@codify/domain';
 import type { PetArt } from './pet-art.types.js';
+import { TRICK_MS } from './pet-tricks.js';
 import { PetComponent } from './pet.component.js';
 import { DEFAULT_SCENE_PET } from './render-pet.js';
 
@@ -16,7 +18,7 @@ class HostComponent {
   animate = signal(true);
   mood = signal<'happy' | 'sleepy' | undefined>(undefined);
   stage = signal<'baby' | 'teen' | 'adult'>('adult');
-  reaction = signal<'none' | 'hop'>('none');
+  reaction = signal<'none' | 'hop' | TrickKey>('none');
   silhouette = signal(false);
 }
 
@@ -101,6 +103,46 @@ describe('PetComponent', () => {
       fixture.componentInstance.reaction.set('hop');
       fixture.detectChanges();
       expect(host.classList.contains('cdf-pet--hop')).toBe(false);
+    });
+  });
+
+  describe('tricks', () => {
+    afterEach(() => {
+      jest.useRealTimers();
+      document.documentElement.classList.remove('cdf-reduced-motion');
+    });
+
+    it('trick sets and clears its class', () => {
+      jest.useFakeTimers();
+      const { fixture, host } = setup();
+      for (const key of Object.keys(TRICK_MS) as TrickKey[]) {
+        expect(TRICK_MS[key]).toBeLessThanOrEqual(1200);
+        fixture.componentInstance.reaction.set('none');
+        fixture.detectChanges();
+        fixture.componentInstance.reaction.set(key);
+        fixture.detectChanges();
+        expect(host.classList.contains(`cdf-pet--trick-${key}`)).toBe(true);
+        expect(host.classList.contains('cdf-pet')).toBe(true);
+        jest.advanceTimersByTime(TRICK_MS[key]);
+        fixture.detectChanges();
+        expect(host.classList.contains(`cdf-pet--trick-${key}`)).toBe(false);
+      }
+    });
+
+    it('nothing plays under reduced motion', () => {
+      document.documentElement.classList.add('cdf-reduced-motion');
+      const { fixture, host } = setup();
+      fixture.componentInstance.reaction.set('spin');
+      fixture.detectChanges();
+      expect(host.classList.contains('cdf-pet--trick-spin')).toBe(false);
+    });
+
+    it('silhouettes never play a trick', () => {
+      const { fixture, host } = setup();
+      fixture.componentInstance.silhouette.set(true);
+      fixture.componentInstance.reaction.set('flip');
+      fixture.detectChanges();
+      expect(host.classList.contains('cdf-pet--trick-flip')).toBe(false);
     });
   });
 });

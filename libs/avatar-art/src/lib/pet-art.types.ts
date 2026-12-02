@@ -16,6 +16,14 @@ export type PetAccessory =
   | 'cartola'
   | 'carnaval'
   | 'folhas'
+  | 'oculos'
+  | 'gravata'
+  | 'antena'
+  | 'pena'
+  | 'chapeu'
+  | 'medalha'
+  | 'festa'
+  | 'cogumelo'
   | 'c_br'
   | 'c_mx'
   | 'c_jp'
@@ -74,6 +82,8 @@ export interface RenderPetOptions {
   mood?: PetMood;
   /** Growth stage. `baby`/`teen` shrink the pet around its feet and enlarge the eyes. Default `adult` (unchanged output). */
   stage?: PetStage;
+  /** Overrides the default viewBox (e.g. the badge head crop). */
+  viewBox?: string;
 }
 
 export type PetStage = 'baby' | 'teen' | 'adult';
@@ -86,7 +96,20 @@ export const PET_STAGE_SCALE: Record<PetStage, { body: number; eyes: number }> =
 };
 
 /** Accessories sold in the pet shop (`petacc:<key>`). */
-export const PET_SHOP_ACCESSORIES = ['laco', 'flor', 'estrela', 'coroa'] as const;
+export const PET_SHOP_ACCESSORIES = [
+  'laco',
+  'flor',
+  'estrela',
+  'coroa',
+  'oculos',
+  'gravata',
+  'antena',
+  'pena',
+  'chapeu',
+  'medalha',
+  'festa',
+  'cogumelo',
+] as const;
 
 export const SPECIES_KEYS: readonly SpeciesKey[] = [
   'capivara',
@@ -101,6 +124,7 @@ export const SPECIES_KEYS: readonly SpeciesKey[] = [
   'dragao',
 ];
 
+/** The accessories of the pet prototype (parity-checked); the shop-only ones are in PET_SHOP_ACCESSORIES. */
 export const PET_ACCESSORIES: readonly PetAccessory[] = [
   'none',
   'laco',

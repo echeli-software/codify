@@ -7,7 +7,7 @@ import { mix, pick, scaleAroundFeet } from './color.js';
 import { auraGradient, crystalGradient, materialPaint, sparkles } from './materials.js';
 import type { MonstroArt } from './pet-art.types.js';
 
-const BODIES: Record<MonstroArt['body'], { d: string; top: number; eye: number }> = {
+export const MONSTRO_BODIES: Record<MonstroArt['body'], { d: string; top: number; eye: number }> = {
   round: { d: 'M22 70a38 38 0 1 0 76 0a38 38 0 1 0 -76 0Z', top: 32, eye: 64 },
   egg: { d: 'M28 66a32 42 0 1 0 64 0a32 42 0 1 0 -64 0Z', top: 24, eye: 58 },
   blob: {
@@ -22,6 +22,25 @@ const BODIES: Record<MonstroArt['body'], { d: string; top: number; eye: number }
   },
 };
 
+/** Centres of the drawn eyes for a body + eye style (asserted against the render in the spec). */
+export function monstroEyePoints(
+  body: MonstroArt['body'],
+  eyes: MonstroArt['eyes'],
+): readonly (readonly [number, number])[] {
+  const E = MONSTRO_BODIES[body].eye;
+  if (eyes === 'one') return [[60, E]];
+  if (eyes === 'three')
+    return [
+      [44, E + 2],
+      [76, E + 2],
+      [60, E - 12],
+    ];
+  return [
+    [46, E],
+    [74, E],
+  ];
+}
+
 export interface MonstroRenderContext {
   id: string;
   olw: number;
@@ -35,7 +54,7 @@ export interface MonstroRenderContext {
 
 /** Returns the monstro's inner markup (everything inside `<svg>`). */
 export function renderMonstroBody(g: MonstroArt, { id, olw, r, sleepy, eyeScale = 1, bodyScale = 1 }: MonstroRenderContext): string {
-  const B = BODIES[g.body];
+  const B = MONSTRO_BODIES[g.body];
   const light = mix(g.c1, '#ffffff', 0.5),
     sec = g.c2;
   const paint = materialPaint(g.material, id, g.c1);
@@ -118,6 +137,6 @@ export function renderMonstroBody(g: MonstroArt, { id, olw, r, sleepy, eyeScale 
     front += `<g class="halo"><ellipse cx="60" cy="${T - 14}" rx="20" ry="6" fill="none" stroke="#ffd23f" stroke-width="5"/><ellipse cx="60" cy="${T - 14}" rx="20" ry="6" fill="none" stroke="#fff6c2" stroke-width="1.5"/></g>`;
   if (g.aura || g.material !== 'none') front += sparkles(r);
 
-  front += renderAccessory(g.accessory, { ol, top: T });
+  front += renderAccessory(g.accessory, { ol, top: T, eyes: monstroEyePoints(g.body, eyes === 'sleepy' ? 'two' : g.eyes).slice(0, 2) });
   return `<defs>${defs}</defs><ellipse cx="60" cy="114" rx="34" ry="5" fill="#000" opacity=".1"/>${scaleAroundFeet(`${back}<g class="pet-body ${cls}">${bodyIn}${face}</g>${front}`, bodyScale)}`;
 }
