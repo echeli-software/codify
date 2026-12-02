@@ -76,7 +76,6 @@ const RARITY_ORDER: Record<string, number> = {
 };
 /** Slots "Random" shuffles by default (EMOTE is a one-shot, docs/08 §2). */
 const RANDOM_SLOTS: ItemSlot[] = [
-  'BACKGROUND',
   'TOP',
   'HELD',
   'BACK',
@@ -84,8 +83,13 @@ const RANDOM_SLOTS: ItemSlot[] = [
   'HAIR',
   'GLASSES',
   'ACCESSORY',
-  'FRAME',
 ];
+/** Identity slots: written only by `IdentityService` (LWW + tombstones). */
+const IDENTITY_SLOT_SET: ReadonlySet<ItemSlot> = new Set([
+  'FRAME',
+  'BACKGROUND',
+  'EMOTE',
+]);
 /** Never announce a drop that went live longer ago than this. */
 const DROP_ANNOUNCE_LOOKBACK_MS = 24 * 60 * 60 * 1000;
 /** Drop pushes go to students seen in the last 30 days. */
@@ -109,6 +113,7 @@ export class ItemsService {
     @Optional() private readonly gamificationConfig?: GamificationConfigService,
     @Optional() identity?: IdentityService,
   ) {
+    // Transitional @Optional fallback, removed in T22 with the legacy avatar routes.
     // Single slot writer; tests that build the service by hand get a default.
     this.identity =
       identity ?? new IdentityService(prisma, gamificationConfig, localizer);
@@ -757,14 +762,15 @@ export class ItemsService {
     // Pet accessories never go on the avatar.
     const slots: ItemSlot[] = (
       opts.slots?.length ? opts.slots : RANDOM_SLOTS
-    ).filter((s) => s !== 'PET_ACCESSORY');
-    const owned = opts.lookOnly
-      ? []
-      : await this.prisma.userItem.findMany({
-          where: { userId, item: { deletedAt: null, slot: { in: slots } } },
-          select: { itemId: true, item: { select: { slot: true } } },
-          orderBy: { acquiredAt: 'asc' },
-        });
+    ).filter((s) => s !== 'PET_ACCESSORY' && !IDENTITY_SLOT_SET.has(s));
+    const owned =
+      opts.lookOnly || slots.length === 0
+        ? []
+        : await this.prisma.userItem.findMany({
+            where: { userId, item: { deletedAt: null, slot: { in: slots } } },
+            select: { itemId: true, item: { select: { slot: true } } },
+            orderBy: { acquiredAt: 'asc' },
+          });
     const bySlot = new Map<ItemSlot, string[]>();
     for (const o of owned) {
       const list = bySlot.get(o.item.slot) ?? [];

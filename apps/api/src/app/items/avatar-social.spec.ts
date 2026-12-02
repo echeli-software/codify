@@ -189,6 +189,28 @@ describe('ItemsService.randomize (docs/08 §9)', () => {
     expect(where).not.toContain('EMOTE');
   });
 
+  it('never touches identity slots, even when asked for them', async () => {
+    const { svc, prisma } = itemsSetup();
+    prisma.userItem.findMany.mockResolvedValue([
+      { itemId: 'f1', item: { slot: 'FRAME' } },
+      { itemId: 'b1', item: { slot: 'BACKGROUND' } },
+    ]);
+    await svc.randomize('u1', { slots: ['FRAME', 'BACKGROUND', 'EMOTE'] });
+    expect(prisma.equippedItem.upsert).not.toHaveBeenCalled();
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+    await svc.randomize('u1');
+    const where = (
+      prisma.userItem.findMany.mock.calls[0] as unknown as [
+        { where: { item: { slot: { in: string[] } } } },
+      ]
+    )[0].where.item.slot.in;
+    expect(where).not.toEqual(
+      expect.arrayContaining(['FRAME', 'BACKGROUND', 'EMOTE']),
+    );
+    for (const s of ['FRAME', 'BACKGROUND', 'EMOTE'])
+      expect(where).not.toContain(s);
+  });
+
   it('writes nothing when nothing is owned', async () => {
     const { svc, prisma } = itemsSetup();
     await svc.randomize('u1');
