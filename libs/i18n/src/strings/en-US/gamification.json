@@ -54,7 +54,7 @@
       "petTreat": "{count, plural, one {+# treat ✨} other {+# treats ✨}}",
       "quest": "Daily quest complete: {title}",
       "micro": "{count} lessons this session — you're on a roll!",
-      "boostStarted": "Surprise! {value}x XP for the next {minutes} min",
+      "boostStarted": "Surprise! {value}x XP boost is active",
       "streakMilestone": "{days}-day streak!",
       "milestoneItem": "New exclusive item: {name}",
       "milestoneEyebrow": "Streak milestone",
@@ -64,7 +64,8 @@
     },
     "boost": {
       "chip": "{value}x XP",
-      "label": "Surprise boost: {value}x XP, {time} left"
+      "label": "Surprise boost: {value}x XP active",
+      "active": "Boost active"
     },
     "promo": {
       "corner": "{value}x {what}",

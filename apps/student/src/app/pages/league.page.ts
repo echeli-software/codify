@@ -1,7 +1,6 @@
 import {
   ChangeDetectionStrategy,
   Component,
-  DestroyRef,
   computed,
   inject,
   signal,
@@ -46,7 +45,7 @@ import { I18nService, LocalePipe, TranslatePipe } from '@codify/i18n';
 import { OfflineGate } from '../platform/offline-gate.component.js';
 import { errorMessageKey } from '../platform/app-toast.service.js';
 import { TelemetryService } from '../telemetry/telemetry.service.js';
-import { formatCountdown } from './shared/countdown.js';
+import { resetWeekday } from './shared/reset-day.js';
 import { equippedSprites } from './shared/avatar.js';
 
 const SEEN_KEY = 'codify.league.lastWeekSeen';
@@ -72,7 +71,7 @@ export function lastWeekSeen(
 }
 
 /**
- * Weekly league (docs/07 §9): tier + rank, a live countdown to the reset,
+ * Weekly league (docs/07 §9): tier + rank, the plain weekday the new week starts,
  * the virtualized standings with promotion / demotion zones taken from the
  * API's counts, and — once per week — a summary sheet of last week's
  * result (promoted / held / demoted, rewards).
@@ -155,8 +154,8 @@ export function hasAvatar(a: AvatarResponse | null | undefined): boolean {
                   <p class="lg__muted" data-testid="league-reset">
                     <cdf-icon name="hourglass" size="xs" />
                     {{
-                      'student.league.resetsIn'
-                        | translate: { time: countdown() }
+                      'student.league.newWeekOn'
+                        | translate: { day: resetDay() }
                     }}
                   </p>
                 </div>
@@ -538,7 +537,6 @@ export class LeaguePage {
   /** Past weeks (docs/05 League "Past weeks history"). */
   protected readonly history = signal<LeagueHistoryEntry[]>([]);
   protected readonly sheetOpen = signal(false);
-  protected readonly now = signal(Date.now());
 
   /** Members whose profile I may not open (minors who aren't my friends). */
   protected readonly hiddenProfiles = computed(
@@ -561,20 +559,14 @@ export class LeaguePage {
     })),
   );
 
-  protected readonly countdown = computed(() => {
+  protected readonly resetDay = computed(() => {
     const lg = this.league();
-    this.i18n.currentLocale();
-    if (!lg) return '';
-    return formatCountdown(
-      new Date(lg.resetAt).getTime() - this.now(),
-      (k, p) => this.i18n.t(k, p),
-    );
+    const locale = this.i18n.currentLocale();
+    return lg ? resetWeekday(lg.resetAt, locale) : '';
   });
 
   constructor() {
     void this.load();
-    const t = setInterval(() => this.now.set(Date.now()), 30_000);
-    inject(DestroyRef).onDestroy(() => clearInterval(t));
   }
 
   async load(): Promise<void> {

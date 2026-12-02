@@ -85,12 +85,6 @@ function celebrationKind(kinds: readonly RewardKind[]): string {
   return 'lesson';
 }
 
-/** mm:ss until `endsAt` (0:00 once past). */
-export function countdown(endsAt: string, now = Date.now()): string {
-  const s = Math.max(0, Math.ceil((Date.parse(endsAt) - now) / 1000));
-  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
-}
-
 /**
  * Mounts the orchestrator's UI, once in the AppShell, so any page can
  * `RewardOrchestrator.grant()` and get the celebration:
@@ -101,7 +95,7 @@ export function countdown(endsAt: string, now = Date.now()): string {
  *     milestone), coins held for the weekly bonus, completed quests, the
  *     every-3-lessons micro-celebration and a surprise boost that started;
  *   - the league-promotion banner, which stays into the next route;
- *   - the surprise-boost countdown chip (docs/10 §6).
+ *   - the surprise-boost chip (no ticking time) (docs/10 §6).
  * It also emits the reward analytics events (docs/10 §14: level_up,
  * badge_unlocked, quest_complete, streak_extended / _freeze_used / _lost)
  * and, on boot, picks up a running boost and celebrates last week's league
@@ -197,15 +191,17 @@ export function countdown(endsAt: string, now = Date.now()): string {
         data-testid="surprise-boost"
         [attr.aria-label]="
           'gamification.boost.label'
-            | translate: { value: bo.value, time: boostLeft() }
+            | translate: { value: bo.value }
         "
-        role="timer"
+        role="status"
       >
         <cdf-icon name="rocket" size="xs" />
         <span aria-hidden="true">{{
           'gamification.boost.chip' | translate: { value: bo.value }
         }}</span>
-        <span class="boost__time" aria-hidden="true">{{ boostLeft() }}</span>
+        <span class="boost__time" aria-hidden="true">{{
+          'gamification.boost.active' | translate
+        }}</span>
       </div>
     }
 
@@ -288,7 +284,7 @@ export function countdown(endsAt: string, now = Date.now()): string {
             <p class="rt__extra">
               {{
                 'gamification.reward.boostStarted'
-                  | translate: { value: sb.value, minutes: boostMinutes(sb) }
+                  | translate: { value: sb.value }
               }}
             </p>
           }
@@ -610,17 +606,12 @@ export class RewardOverlays {
 
   protected readonly banner = this.orchestrator.banner;
   protected readonly boost = this.orchestrator.surpriseBoost;
-  private readonly now = signal(Date.now());
-  protected readonly boostLeft = computed(() => {
-    const b = this.boost();
-    return b ? countdown(b.endsAt, this.now()) : '';
-  });
 
   private readonly celBtn = viewChild<ElementRef<HTMLButtonElement>>('celBtn');
 
   private lastId = 0;
   private timer: ReturnType<typeof setTimeout> | null = null;
-  private ticker: ReturnType<typeof setInterval> | null = null;
+  private boostTimer: ReturnType<typeof setTimeout> | null = null;
   /** Route changes since the banner appeared (it stays into the next route). */
   private bannerRoutes = 0;
   private bootChecked = false;
@@ -638,10 +629,10 @@ export class RewardOverlays {
       const btn = this.celBtn();
       if (btn) setTimeout(() => btn.nativeElement.focus(), 0);
     });
-    // Surprise boost countdown: tick every second while one runs.
+    // Surprise boost: hide the chip once it expires (one timeout, no ticker).
     effect(() => {
       const b = this.boost();
-      untracked(() => this.runTicker(b ? b.endsAt : null));
+      untracked(() => this.scheduleBoostExpiry(b ? b.endsAt : null));
     });
     // League banner persists into the next route, then clears on the one after.
     effect(() => {
@@ -664,7 +655,7 @@ export class RewardOverlays {
     });
     inject(DestroyRef).onDestroy(() => {
       if (this.timer) clearTimeout(this.timer);
-      if (this.ticker) clearInterval(this.ticker);
+      if (this.boostTimer) clearTimeout(this.boostTimer);
       sub.unsubscribe();
     });
   }
@@ -702,17 +693,15 @@ export class RewardOverlays {
     }
   }
 
-  private runTicker(endsAt: string | null): void {
-    if (this.ticker) clearInterval(this.ticker);
-    this.ticker = null;
+  private scheduleBoostExpiry(endsAt: string | null): void {
+    if (this.boostTimer) clearTimeout(this.boostTimer);
+    this.boostTimer = null;
     if (!endsAt) return;
-    this.now.set(Date.now());
-    this.ticker = setInterval(() => {
-      this.now.set(Date.now());
-      if (Date.parse(endsAt) <= Date.now()) {
-        this.orchestrator.setSurpriseBoost(null);
-      }
-    }, 1000);
+    const expire = () => this.orchestrator.setSurpriseBoost(null);
+    const left = Date.parse(endsAt) - Date.now();
+    if (left <= 0) return expire();
+    // setTimeout caps at ~24.8 days; boosts last minutes.
+    this.boostTimer = setTimeout(expire, Math.min(left, 2_147_483_647));
   }
 
   private present(t: RewardToastEvent): void {
@@ -767,10 +756,6 @@ export class RewardOverlays {
         coins: t.streakMilestone.coins,
         xp: t.streakMilestone.xp,
       });
-  }
-
-  protected boostMinutes(b: { endsAt: string }): number {
-    return Math.max(1, Math.round((Date.parse(b.endsAt) - Date.now()) / 60000));
   }
 
   protected hide(): void {

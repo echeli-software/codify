@@ -1,7 +1,6 @@
 import {
   ChangeDetectionStrategy,
   Component,
-  DestroyRef,
   computed,
   inject,
   signal,
@@ -87,7 +86,7 @@ import { TelemetryService } from '../telemetry/telemetry.service.js';
 import { NotificationBell } from '../components/notification-bell.component.js';
 import { GrowthLinksService } from './shared/growth-links.service.js';
 import { DownloadService } from '../offline/download.service.js';
-import { formatCountdown } from './shared/countdown.js';
+import { resetWeekday } from './shared/reset-day.js';
 import { FeatureFlagsService } from '../platform/feature-flags.service.js';
 import { PromoBanner } from '../components/promotions/promo-banner.component.js';
 import { ActivePetService } from '../pets/active-pet.service.js';
@@ -307,7 +306,6 @@ export class TodayPage {
   protected readonly league = signal<CurrentLeague | null>(null);
   protected readonly avatar = signal<AvatarResponse | null>(null);
   protected readonly onboarding = signal(false);
-  protected readonly now = signal(Date.now());
   private enrolledCourseIds = new Set<string>();
 
   protected readonly recommendations = computed(() =>
@@ -338,12 +336,8 @@ export class TodayPage {
 
   protected readonly leagueReset = computed(() => {
     const lg = this.league();
-    this.i18n.currentLocale();
-    return lg
-      ? formatCountdown(new Date(lg.resetAt).getTime() - this.now(), (k, p) =>
-          this.i18n.t(k, p),
-        )
-      : '';
+    const locale = this.i18n.currentLocale();
+    return lg ? resetWeekday(lg.resetAt, locale) : '';
   });
 
   protected readonly slides = computed<OnboardingSlide[]>(() => {
@@ -376,8 +370,6 @@ export class TodayPage {
 
   constructor() {
     this.goal.set(this.readGoal());
-    const timer = setInterval(() => this.now.set(Date.now()), 60_000);
-    inject(DestroyRef).onDestroy(() => clearInterval(timer));
     void this.loadAll();
     if (this.growth.hasPending()) void this.claimGrowth();
   }

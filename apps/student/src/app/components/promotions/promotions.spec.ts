@@ -8,7 +8,6 @@ import {
 import { promoCodeErrorKey } from './promo-code-redeem.component';
 import {
   bonusLabels,
-  countdown,
   multiplierLabels,
 } from '../../reward-overlays.component';
 
@@ -116,14 +115,6 @@ describe('reward toast helpers', () => {
         t,
       )[0],
     ).toContain('gamification.reward.bonusLine');
-  });
-  it('countdown is mm:ss and never negative', () => {
-    expect(
-      countdown('2026-11-08T10:15:00Z', Date.parse('2026-11-08T10:00:30Z')),
-    ).toBe('14:30');
-    expect(
-      countdown('2026-11-08T10:15:00Z', Date.parse('2026-11-08T11:00:00Z')),
-    ).toBe('0:00');
   });
   it('maps promo code errors to translated keys', () => {
     expect(promoCodeErrorKey('PROMO_CODE_EXPIRED')).toBe(
