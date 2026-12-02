@@ -179,6 +179,7 @@ export interface GamificationConfigValues {
   'pets.maxTreats': number;
   'pets.xpShare': number;
   'pets.stageXp': { teen: number; adult: number };
+  'identity.publicBaseMaterial': boolean;
 }
 
 /** `pets.odds.*`: nest tier odds, summing to 1. */

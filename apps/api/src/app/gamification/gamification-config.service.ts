@@ -92,6 +92,12 @@ export interface GamificationConfigValues {
   'pets.xpShare': number;
   /** Pet XP needed for the teen and adult stages. */
   'pets.stageXp': { teen: number; adult: number };
+  /**
+   * Legal fallback (pets-only identity §5.3): when on, public identities
+   * (league, friends, public profile) draw the active pet with the base
+   * material and no aura. The owner's own screens never read it.
+   */
+  'identity.publicBaseMaterial': boolean;
 }
 
 export type GamificationConfigKey = keyof GamificationConfigValues;
@@ -141,6 +147,7 @@ export const GAMIFICATION_CONFIG_DEFAULTS: GamificationConfigValues = {
   'pets.maxTreats': 3,
   'pets.xpShare': 0.5,
   'pets.stageXp': { teen: 500, adult: 2000 },
+  'identity.publicBaseMaterial': false,
 };
 
 /** CoinSources a daily cap may name (earn sources; spends are never capped). */
@@ -382,6 +389,8 @@ export function validateConfigValue(
       if (o['adult'] <= o['teen']) return 'adult must be greater than teen';
       return null;
     }
+    case 'identity.publicBaseMaterial':
+      return typeof value === 'boolean' ? null : 'must be a boolean';
     default:
       return 'unknown key';
   }

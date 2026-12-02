@@ -98,6 +98,10 @@ model User {
   activePetId String?      @unique
   activePet   PetInstance? @relation("ActivePet", fields: [activePetId], references: [id], onDelete: SetNull)
 
+  /// Identity colour (pets-only identity §5.4): an `IDENTITY_COLORS` key
+  /// (`c01`…`c12`). Null = the per-user hash default (`defaultIdentityColor`).
+  identityColor String?
+
   auditedActions       AuditLog[]
   authoredCourses      Course[]                 @relation("CourseAuthor")
   progress             Progress[]
@@ -141,6 +145,8 @@ model User {
   petWallet            PetWallet?
   petNests             PetNest[]
   petEventProgress     PetEventProgress[]
+  reportsMade          UserReport[]             @relation("ReportsMade")
+  reportsReceived      UserReport[]             @relation("ReportsReceived")
 
   @@index([role])
   @@index([lastSeenAt])
@@ -1639,4 +1645,43 @@ model PetEventProgress {
   awardedEntryKey String?
 
   @@id([userId, eventKey, year])
+}
+
+// ─── User reports (pets-only identity §8) ────────────────────────────────
+
+enum UserReportReason {
+  DISPLAY_NAME
+  PET_NICKNAME
+  OTHER
+}
+
+enum UserReportStatus {
+  OPEN
+  RESOLVED
+  DISMISSED
+}
+
+/// A student's report of another user's display name or pet nickname. At most
+/// one OPEN report per (reporter, target, reason): the partial unique index
+/// `UserReport_open_unique` lives in the migration (Prisma can't express it).
+model UserReport {
+  id                  String           @id @default(dbgenerated("uuid_generate_v7()"))
+  reporterId          String
+  reporter            User             @relation("ReportsMade", fields: [reporterId], references: [id], onDelete: Cascade)
+  targetId            String
+  target              User             @relation("ReportsReceived", fields: [targetId], references: [id], onDelete: Cascade)
+  reason              UserReportReason
+  /// What the reporter saw, kept for staff even after the name changes.
+  displayNameSnapshot String
+  petKeySnapshot      String?
+  nicknameSnapshot    String?
+  status              UserReportStatus @default(OPEN)
+  /// 'nickname_cleared' | 'display_name_reset' | 'dismissed'
+  resolution          String?
+  resolverId          String?
+  createdAt           DateTime         @default(now())
+  resolvedAt          DateTime?
+
+  @@index([status, createdAt])
+  @@index([reporterId, createdAt])
 }

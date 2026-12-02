@@ -1,18 +1,26 @@
 import { BadRequestException } from '@nestjs/common';
 import {
   checkName,
+  isValidSpriteForSlot,
   NICKNAME_MAX_LENGTH,
+  parseCosmeticToken,
   petAccessoryKeyOf,
   petEntry,
+  resolveIdentityColor,
   type PetArtDef,
   type PetAvailability,
   type PetCatalogEntryDef,
 } from '@codify/domain';
+import type { GamificationConfigService } from '../gamification/gamification-config.service.js';
+import { loadSpriteUrls, spriteUrlFor } from '../items/sprite-urls.js';
+import type { PrismaService } from '../prisma/prisma.service.js';
 import type {
   NestCandidateView,
   PetSourceView,
   PetStage,
   PetView,
+  PublicCosmeticRef,
+  PublicIdentity,
   PublicPet,
 } from './pets.dto.js';
 
@@ -153,4 +161,150 @@ export function toPublicPet(
     nickname: row.nickname,
     names: entry.names,
   };
+}
+
+// ─── Public identity (pets-only identity §5.3) ───────────────────────────
+
+/** Prisma `select` on `User` for everything `toPublicIdentity` reads. */
+export const IDENTITY_USER_SELECT = {
+  id: true,
+  displayName: true,
+  identityColor: true,
+  activePet: { select: ACTIVE_PET_SELECT },
+} as const;
+
+/** The slots a public identity shows (EMOTE plays on the owner's portrait only). */
+export const PUBLIC_IDENTITY_SLOTS = ['FRAME', 'BACKGROUND'] as const;
+export type PublicIdentitySlot = (typeof PUBLIC_IDENTITY_SLOTS)[number];
+
+/** `equippedItem.findMany` args: the FRAME/BACKGROUND equips of `userIds`. */
+export function identityEquippedSelect(userIds: readonly string[]) {
+  return {
+    where: {
+      userId: { in: [...userIds] },
+      slot: { in: [...PUBLIC_IDENTITY_SLOTS] },
+    },
+    select: {
+      userId: true,
+      slot: true,
+      item: { select: { spriteAssetId: true, deletedAt: true } },
+    },
+  } as const;
+}
+
+export interface PublicIdentityUserRow {
+  id: string;
+  displayName: string;
+  identityColor: string | null;
+  activePet: ActivePetRow | null;
+}
+
+export interface PublicIdentityEquipRow {
+  slot: PublicIdentitySlot;
+  spriteAssetId: string;
+  deletedAt: Date | null;
+  /** Resolved image URL (`spriteUrlFor`); null for inline tokens. */
+  spriteUrl: string | null;
+}
+
+/**
+ * Null unless the equip can be drawn: not soft-deleted, a token
+ * `parseCosmeticToken` knows that fits the slot, and, for an uploaded
+ * sprite, an asset that still resolves to a URL.
+ */
+function publicCosmetic(
+  e: PublicIdentityEquipRow | undefined,
+): PublicCosmeticRef | null {
+  if (!e || e.deletedAt) return null;
+  const token = parseCosmeticToken(e.spriteAssetId);
+  if (!token || !isValidSpriteForSlot(e.spriteAssetId, e.slot)) return null;
+  if (token.kind === 'upload' && !e.spriteUrl) return null;
+  return { spriteAssetId: e.spriteAssetId, spriteUrl: e.spriteUrl };
+}
+
+/**
+ * The only way a user is shown to others. Carries no catalog key, rarity,
+ * family, source, XP, mood or nickname. With `publicBaseMaterial` (config
+ * `identity.publicBaseMaterial`) the pet keeps its shape and colours but
+ * loses the rare material and aura; owner views (`toPetView`, `toPublicPet`)
+ * never take the flag. Anything that can't be drawn (retired pet key,
+ * deleted item, unknown token) is null, so the payload always renders.
+ */
+export function toPublicIdentity(
+  user: PublicIdentityUserRow,
+  equipped: readonly PublicIdentityEquipRow[],
+  opts: {
+    stageXp: { teen: number; adult: number };
+    publicBaseMaterial: boolean;
+  },
+): PublicIdentity {
+  const entry = user.activePet ? petEntry(user.activePet.entryKey) : undefined;
+  let pet: PublicIdentity['pet'] = null;
+  if (user.activePet && entry) {
+    const { aura, ...rest } = petViewArt(entry, user.activePet);
+    const art: PetArtDef = opts.publicBaseMaterial
+      ? { ...rest, material: 'none' }
+      : { ...rest, ...(aura === undefined ? {} : { aura }) };
+    pet = {
+      art,
+      stage: petStage(user.activePet.xp, opts.stageXp),
+      names: { ...entry.names },
+    };
+  }
+  const bySlot = new Map(equipped.map((e) => [e.slot, e]));
+  return {
+    displayName: user.displayName,
+    pet,
+    frame: publicCosmetic(bySlot.get('FRAME')),
+    background: publicCosmetic(bySlot.get('BACKGROUND')),
+    color: resolveIdentityColor(user.id, user.identityColor),
+  };
+}
+
+/**
+ * Public identities for `userIds`, batched: one query each for users,
+ * equips, sprite assets and config. Every surface that shows other users
+ * (league, friends, profile, report queue) goes through here, so the flag
+ * is read in one place. Ids with no user row are absent from the map.
+ */
+export async function loadPublicIdentities(
+  prisma: Pick<PrismaService, 'user' | 'equippedItem' | 'asset'>,
+  config: Pick<GamificationConfigService, 'getMany'>,
+  userIds: readonly string[],
+): Promise<Map<string, PublicIdentity>> {
+  const ids = [...new Set(userIds)];
+  if (ids.length === 0) return new Map();
+  const [users, equips, cfg] = await Promise.all([
+    prisma.user.findMany({
+      where: { id: { in: ids } },
+      select: IDENTITY_USER_SELECT,
+    }),
+    prisma.equippedItem.findMany(identityEquippedSelect(ids)),
+    config.getMany(['pets.stageXp', 'identity.publicBaseMaterial']),
+  ]);
+  const urls = await loadSpriteUrls(
+    prisma,
+    equips.map((e) => e.item.spriteAssetId),
+  );
+  const equipsByUser = new Map<string, PublicIdentityEquipRow[]>();
+  for (const e of equips) {
+    const list = equipsByUser.get(e.userId) ?? [];
+    list.push({
+      slot: e.slot as PublicIdentitySlot,
+      spriteAssetId: e.item.spriteAssetId,
+      deletedAt: e.item.deletedAt,
+      spriteUrl: spriteUrlFor(e.item.spriteAssetId, urls),
+    });
+    equipsByUser.set(e.userId, list);
+  }
+  const opts = {
+    stageXp: cfg['pets.stageXp'],
+    publicBaseMaterial: cfg['identity.publicBaseMaterial'],
+  };
+  return new Map(
+    users.map((u) => [
+      u.id,
+      toPublicIdentity(u, equipsByUser.get(u.id) ?? [], opts),
+    ]),
+  );
 }

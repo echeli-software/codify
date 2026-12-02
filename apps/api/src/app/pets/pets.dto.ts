@@ -6,6 +6,7 @@ import {
   ValidateIf,
 } from 'class-validator';
 import type {
+  IdentityColorKey,
   PetArtDef,
   PetAvailability,
   PetEventKey,
@@ -88,6 +89,30 @@ export interface PublicPet {
   stage: PetStage;
   nickname: string | null;
   names: PetNames;
+}
+
+/**
+ * A user as other people see them (league, friends, public profile): the
+ * active pet's look, the FRAME/BACKGROUND cosmetics and the identity colour.
+ * Rarity is private (spec §5.3): no catalog key, rarity, family, source, XP,
+ * mood, stage label or nickname — a unit test pins the key list. Built only
+ * by `toPublicIdentity` / `loadPublicIdentities` (`pet-views.ts`).
+ */
+export interface PublicIdentity {
+  displayName: string;
+  /** Null with no active pet or a key gone from the catalog. */
+  pet: { art: PetArtDef; stage: PetStage; names: PetNames } | null;
+  /** Null when nothing renderable is equipped. */
+  frame: PublicCosmeticRef | null;
+  background: PublicCosmeticRef | null;
+  /** Resolved: the stored key or the per-user hash default. */
+  color: IdentityColorKey;
+}
+
+/** An equipped cosmetic token, plus its image URL for an uploaded sprite. */
+export interface PublicCosmeticRef {
+  spriteAssetId: string;
+  spriteUrl: string | null;
 }
 
 /** POST /pets/nests/current/adopt. */
