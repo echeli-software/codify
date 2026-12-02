@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { provideI18n } from '@codify/i18n';
 import { AuthService } from '@codify/auth';
+import { PET_SHOP_ACCESSORY_KEYS } from '@codify/domain';
 import { ConfirmDialogService, ToastService } from '@codify/ui-bootstrap';
 import { AdminCatalogClient, ItemsClient } from '@codify/api-client';
 import {
@@ -221,7 +222,7 @@ describe('ItemsPage wiring', () => {
     const opts = Array.from(el.querySelectorAll('#item-petacc option'))
       .map((o) => (o as HTMLOptionElement).value)
       .filter(Boolean);
-    expect(opts).toEqual(['laco', 'flor', 'estrela', 'coroa']);
+    expect(opts).toEqual([...PET_SHOP_ACCESSORY_KEYS]);
     expect(el.querySelector('#item-part')).toBeNull();
   });
 

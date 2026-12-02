@@ -54,11 +54,12 @@ try {
   await page.waitForSelector('[data-testid="shop-grid"]', { timeout: 12_000 }).catch(() => {});
   must(!!(await page.$('[data-testid="shop-grid"]')), 'shop grid renders', '');
 
-  // Limited-drop section + countdown + premium badge (seeded founding/premium items).
+  // Limited-drop section + a plain date (no countdown) + premium badge (seeded founding/premium items).
   const limitedOk = await page.$('[data-testid="limited-section"]');
   must(!!limitedOk, 'limited-drop section pinned at top', '');
-  const countdown = await page.$eval('[data-testid="limited-countdown"]', (el) => el.textContent || '').catch(() => '');
-  must(/ends in/.test(countdown), 'limited-drop countdown shows', JSON.stringify(countdown.trim()));
+  must(!(await page.$('[data-testid="limited-countdown"]')), 'no limited-drop countdown element', '');
+  const dateNote = await page.$eval('[data-testid="limited-section"] .cdf-shop__note', (el) => el.textContent || '').catch(() => '');
+  must(/\d/.test(dateNote) && /until|returns/i.test(dateNote), 'limited drop shows a plain date', JSON.stringify(dateNote.trim()));
   must(!!(await page.$('[data-testid="premium-badge"]')), 'premium-only items show a Premium star badge', '');
 
   // Filter to Hats so the dressing room's default HAT slot has the bought item.

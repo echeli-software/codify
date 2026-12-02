@@ -117,7 +117,13 @@ animation (XP + coins fly up) and mark the lesson done.
 - [ ] **Avatar** page → dressing room: change skin tone / equip items you own,
       see the preview update, save.
 - [ ] **Shop** page → buy an affordable item with coins (coin balance drops),
-      try-on preview works; premium/limited items are flagged.
+      try-on preview works; premium items are flagged. There is no countdown
+      anywhere: a limited card shows a plain date ("Available until 31 Dec").
+- [ ] **Pets** page → **Look**: pick a frame, a habitat and a trick you own (or
+      "None"); the preview updates at once. Reload → the picks are still
+      selected. "Find more in the shop" opens the Shop on that slot.
+- [ ] **League** and **Today** show the weekday the league resets, and the
+      boost chip says "Boost active" (no time left).
 - [ ] **League** page → you're placed in a weekly league cohort with a leaderboard.
 - [ ] **Friends** page → search/add a friend, send a nudge (rate-limited).
 
