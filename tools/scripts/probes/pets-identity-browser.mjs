@@ -18,7 +18,8 @@
  * minute per user, so the sections pace themselves:
  *   - Two dev students with the same common pet and different colours: their
  *     32 px league badges differ in disc colour, both names visible; league,
- *     friends and the public profile never show the nickname; no human avatar.
+ *     friends rows never show the nickname (the public profile shows the
+ *     moderated one); no human avatar.
  *   - A lesson completion hops the Today portrait; OS reduced motion: no hop.
  *   - Offline reload still draws the shell and Today portrait; a user without
  *     a pet gets initials on Today, shell, league and profile.
@@ -185,7 +186,7 @@ const ADM = 'http://localhost:4202';
 const PHOTO_HOST = /img\.clerk|clerk\.test|googleusercontent|gravatar|images\.clerk/i;
 const STUB_PHOTO = 'https://img.clerk.test/p.png';
 const NICK = 'Zorro';
-const HUMAN = 'cdf-avatar-renderer, cdf-app-avatar, ion-avatar';
+const HUMAN = 'cdf-avatar-renderer, cdf-app-avatar, ion-avatar, cdf-avatar-with-frame, cdf-avatar-builder, cdf-avatar-option-grid, cdf-avatar';
 
 async function api(method, path, body, who = 'admin') {
   const res = await fetch(`${API}${path}`, {
@@ -237,17 +238,26 @@ async function openPage(browser, { who, role = 'STUDENT', app = STU, reqs, error
 const visit = async (page, path, sel) => {
   await budget(page.who);
   await page.goto(`${STU}${path}`, { waitUntil: 'networkidle2' });
-  if (sel) await page.waitForSelector(sel, { timeout: 15_000 }).catch(() => {});
+  if (sel) await page.waitForSelector(sel, { timeout: 15_000 }).catch(() => fail(`${path}: selector never appeared: ${sel}`));
   await page.evaluate(() => [...document.querySelectorAll('button')].find((b) => b.textContent?.trim() === 'Necessary only')?.click());
   await sleep(600);
 };
-const noHuman = (page) => page.evaluate((sel) => document.querySelectorAll(sel).length === 0, HUMAN);
+const noHuman = (page, root = 'body') => page.evaluate((sel, r) => (document.querySelector(r)?.querySelectorAll(sel).length ?? 1) === 0, HUMAN, root);
 /** Disc colour and size of a badge portrait in a league row. */
 const rowBadge = (page, id) => page.evaluate((uid) => {
   const el = document.querySelector(`.lg__portrait[data-user-id="${uid}"] cdf-pet-portrait`);
   if (!el) return null;
   return { bg: getComputedStyle(el.querySelector('.cdf-pet-portrait__disc')).backgroundColor, w: Math.round(el.getBoundingClientRect().width), pet: !!el.querySelector('.cdf-pet-portrait__pet'), initials: el.querySelector('.cdf-pet-portrait__initials')?.textContent?.trim() ?? null };
 }, id);
+/** Text lines of the league row that owns this user's portrait (the largest ancestor holding only that portrait). */
+const rowLines = (page, id) => page.evaluate((uid) => {
+  let el = document.querySelector(`.lg__portrait[data-user-id="${uid}"]`);
+  if (!el) return [];
+  while (el.parentElement && el.parentElement.querySelectorAll('.lg__portrait').length === 1) el = el.parentElement;
+  return el.innerText.split('\n').map((l) => l.trim()).filter(Boolean);
+}, id);
+/** True when any element attribute a screen reader or tooltip would expose carries the text. */
+const attrHas = (page, text) => page.evaluate((t) => [...document.querySelectorAll('[aria-label],[title],[alt]')].some((e) => ['aria-label', 'title', 'alt'].some((a) => (e.getAttribute(a) ?? '').includes(t))), text);
 /** Pick a reason in the Ionic action sheet (its buttons live in a shadow root). */
 const pickSheet = (page, label) => page.waitForFunction((l) => {
   const sheet = document.querySelector('ion-action-sheet');
@@ -268,7 +278,10 @@ const idbQueue = (page) => page.evaluate(() => new Promise((res) => {
 const watchReactions = (page) => page.evaluate(() => {
   window.__react = false;
   new MutationObserver(() => {
-    if (document.querySelector('.cdf-pet--hop, [class*="cdf-pet--trick-"]')) window.__react = true;
+    if (!window.__react && document.querySelector('a.hero__portrait .cdf-pet--hop, a.hero__portrait [class*="cdf-pet--trick-"]')) {
+      window.__react = true;
+      window.__reactAt = performance.now();
+    }
   }).observe(document.documentElement, { subtree: true, attributes: true, attributeFilter: ['class'], childList: true });
 });
 const goToday = (page) => page.evaluate(() => (document.querySelector('a[href="/today"]') ?? document.querySelector('a[href$="/today"]'))?.click());
@@ -278,8 +291,10 @@ async function completeLesson(page, lessonId) {
   await watchReactions(page);
   await page.evaluate(() => document.querySelector('[data-testid="lesson-complete-btn"] ion-button')?.click());
   const done = await page.waitForSelector('[data-testid="lesson-completed"]', { timeout: 12_000 }).then(() => true).catch(() => false);
+  await page.evaluate(() => { window.__doneAt = performance.now(); });
   await goToday(page);
-  return done;
+  const today = await page.waitForSelector('a.hero__portrait cdf-pet-portrait .cdf-pet', { timeout: 10_000 }).then(() => true).catch(() => false);
+  return { done, today: today && new URL(page.url()).pathname === '/today' };
 }
 
 async function phase2() {
@@ -323,6 +338,17 @@ async function phase2() {
   const reqs = [];
   const state = { blockApi: false, quiet: false };
   try {
+    // ── Positive control for the photo-host check ──────────────────────────
+    // The detector (request log + PHOTO_HOST) must see an <img> to the stub photo, and the
+    // stub must be planted in the app's stored auth user (the Clerk path itself is covered
+    // by the F27 unit test: dev auth never reads imageUrl from a provider).
+    const ctl = await openPage(browser, { who: 'dev-student', reqs, errors, state });
+    await ctl.evaluate((u) => { const i = new Image(); i.src = `${u}?control=1`; document.body.appendChild(i); }, STUB_PHOTO);
+    await sleep(1_000);
+    must(reqs.some((u) => PHOTO_HOST.test(u) && u.includes('control=1')), 'photo-host detector sees a planted <img> (positive control)');
+    must(await ctl.evaluate((u) => (localStorage.getItem('codify.auth.user') ?? '').includes(u), STUB_PHOTO), 'the stub provider photo is planted in the stored auth user');
+    await ctl.close();
+
     // ── Student with a pet ─────────────────────────────────────────────────
     const page = await openPage(browser, { who: 'dev-student', reqs, errors, state });
     await visit(page, '/today', 'a.hero__portrait cdf-pet-portrait');
@@ -334,8 +360,8 @@ async function phase2() {
     must(today.shell, 'the shell header draws the badge portrait', JSON.stringify(today));
     must(await noHuman(page), 'Today: no human avatar');
 
-    await visit(page, '/profile', 'cdf-pet-portrait');
-    must(await page.evaluate(() => !!document.querySelector('cdf-pet-portrait .cdf-pet')), 'Profile draws the card portrait');
+    await visit(page, '/profile', 'ion-content cdf-pet-portrait');
+    must(await page.evaluate(() => !!document.querySelector('ion-content cdf-pet-portrait .cdf-pet')), 'Profile draws the card portrait (in the page body, not the shell)');
     must(await noHuman(page), 'Profile: no human avatar');
 
     await visit(page, '/league', `.lg__portrait[data-user-id="${S2}"] cdf-pet-portrait`);
@@ -344,13 +370,13 @@ async function phase2() {
     must(b1?.w === 32 && b2?.w === 32, 'league badges are 32 px', JSON.stringify({ b1, b2 }));
     must(b1?.pet && b2?.pet && b1.bg !== b2.bg, 'same common pet, different colours: the discs differ', JSON.stringify({ b1: b1?.bg, b2: b2?.bg }));
     const leagueText = await page.evaluate(() => document.body.innerText);
-    must(leagueText.includes(name1) && leagueText.includes('Student 1'), 'both names are visible on the league');
-    must(!leagueText.includes(NICK), 'league: no nickname text');
+    const l1 = await rowLines(page, S1), l2 = await rowLines(page, S2);
+    must(l1.some((l) => l === name1 || l === `${name1} (you)`) && l2.includes('Student 1'), 'both names are visible, each inside its own league row', JSON.stringify({ l1, l2 }));
+    must(!leagueText.includes(NICK) && !(await attrHas(page, NICK)), 'league: no nickname in text or aria-label/title/alt');
     must(await noHuman(page), 'League: no human avatar');
 
     // Report a league row, twice: one OPEN row.
     const reportRow = async () => {
-      await page.evaluate((id) => document.querySelector(`.lg__portrait[data-user-id="${id}"]`)?.closest('[class*="row"], li, tr, div')?.parentElement?.querySelector('[data-testid="report-member"]'), S2);
       const clicked = await page.evaluate(() => {
         const b = [...document.querySelectorAll('[data-testid="report-member"]')].find((x) => /^Report Student 1$/.test(x.getAttribute('aria-label') ?? ''));
         b?.click();
@@ -367,23 +393,24 @@ async function phase2() {
     must(open === '1', 'reporting twice leaves one open row', open);
     const reportId = sql(`SELECT id FROM "UserReport" WHERE "reporterId"='${S1}' AND "targetId"='${S2}' AND status='OPEN'`);
 
-    await visit(page, '/friends', '.fr__row');
-    const fr = await page.evaluate((nick) => ({
-      rows: document.querySelectorAll('.fr__row').length,
-      badges: document.querySelectorAll('.fr__row cdf-pet-portrait').length,
+    // (No fixed sleep here: visit() waits for the per-user request budget instead.)
+    await visit(page, '/friends', `.fr__row[data-user-id="${S2}"]`);
+    const fr = await page.evaluate((nick, uid) => ({
+      s2Row: !!document.querySelector(`.fr__row[data-user-id="${uid}"]`),
+      s2Badge: !!document.querySelector(`.fr__row[data-user-id="${uid}"] cdf-pet-portrait .cdf-pet-portrait__pet`),
       nick: document.body.innerText.includes(nick),
-    }), NICK);
-    must(fr.rows >= 1 && fr.badges >= 1, 'Friends rows draw pet badges', JSON.stringify(fr));
-    must(!fr.nick, 'friends: no nickname text');
+    }), NICK, S2);
+    must(fr.s2Row && fr.s2Badge, "Friends: student1's own row draws a pet badge", JSON.stringify(fr));
+    must(!fr.nick && !(await attrHas(page, NICK)), 'friends: no nickname in text or aria-label/title/alt');
     must(await noHuman(page), 'Friends: no human avatar');
 
-    await visit(page, `/u/${S2}`, 'cdf-pet-portrait');
+    await visit(page, `/u/${S2}`, 'ion-content cdf-pet-portrait');
     const pub = await page.evaluate(() => ({
-      portrait: !!document.querySelector('cdf-pet-portrait .cdf-pet'),
-      label: document.querySelector('cdf-pet-portrait[role="img"], [role="img"][aria-label*="Student 1"]')?.getAttribute('aria-label') ?? '',
+      portrait: !!document.querySelector('ion-content cdf-pet-portrait .cdf-pet'),
+      label: document.querySelector('ion-content cdf-pet-portrait[role="img"], ion-content [role="img"][aria-label]')?.getAttribute('aria-label') ?? '',
     }));
     must(pub.portrait, 'public profile draws the card portrait', JSON.stringify(pub));
-    must(pub.label.includes('Student 1'), 'public profile labels the portrait with the name', pub.label);
+    must(/^Student 1, with /.test(pub.label), 'public profile labels the portrait with the exact name', pub.label);
     must(await noHuman(page), 'Public profile: no human avatar');
 
     // /avatar is gone.
@@ -406,12 +433,15 @@ async function phase2() {
     const opt = `[data-testid="look-panel"] [data-slot="FRAME"] [data-option="${frameId}"]`;
     must(!!(await page.$(opt)), 'the owned frame is offered in Look');
     state.quiet = true;
+    const queued = (k) => (Array.isArray(k) ? k.filter((x) => x === 'identity_equip').length : -1);
+    const base = queued(await idbQueue(page));
+    must(base === 0, 'queue baseline: no identity_equip event before the offline pick', String(base));
     await page.setOfflineMode(true);
     await sleep(500);
     await page.evaluate((s) => document.querySelector(s)?.click(), opt);
     await sleep(1_000);
     const q = await idbQueue(page);
-    must(Array.isArray(q) && q.includes('identity_equip'), 'offline equip queues an identity_equip event', JSON.stringify(q));
+    must(queued(q) > base, 'offline equip queues an identity_equip event', JSON.stringify(q));
     must(sql(`SELECT count(*) FROM "EquippedItem" WHERE "userId"='${S1}' AND "itemId"='${frameId}'`) === '0', 'nothing is written while offline');
     await page.setOfflineMode(false);
     let replayed = false;
@@ -420,8 +450,13 @@ async function phase2() {
       replayed = sql(`SELECT count(*) FROM "EquippedItem" WHERE "userId"='${S1}' AND "itemId"='${frameId}'`) === '1';
     }
     must(replayed, 'the queued equip replays when back online');
-    const q2 = await idbQueue(page);
-    must(Array.isArray(q2) && !q2.includes('identity_equip'), 'the queue drains', JSON.stringify(q2));
+    let q2 = null;
+    for (let i = 0; i < 15; i += 1) {
+      q2 = await idbQueue(page);
+      if (queued(q2) === 0) break;
+      await sleep(1_000);
+    }
+    must(queued(q2) === 0, 'the queue drains', JSON.stringify(q2));
     state.quiet = false;
 
     // Offline reload: the portraits still draw from the bundle.
@@ -435,16 +470,19 @@ async function phase2() {
     state.blockApi = false; state.quiet = false;
 
     // ── Lesson completion hops the Today portrait ──────────────────────────
-    must(await completeLesson(page, lessons[0].id), 'lesson 1 completes');
+    const c1 = await completeLesson(page, lessons[0].id);
+    must(c1.done && c1.today, 'lesson 1 completes and we land on Today with the hero pet', JSON.stringify(c1));
     const hop = await page.waitForFunction(() => window.__react === true, { timeout: 4_000 }).then(() => true).catch(() => false);
-    must(hop, 'the Today portrait hops within 4 s of completing a lesson');
+    const lag = await page.evaluate(() => (window.__reactAt ?? Infinity) - window.__doneAt);
+    must(hop && lag >= 0 && lag <= 4_000, 'the Today hero pet hops within 4 s of completing a lesson', `lag=${Math.round(lag)}ms`);
     await page.close();
 
     // ── Reduced motion: no hop, no trick ───────────────────────────────────
     const rm = await openPage(browser, { who: 'dev-student', reqs, errors, state, reduced: true });
-    must(await completeLesson(rm, lessons[1].id), 'lesson 2 completes under reduced motion');
+    const c2 = await completeLesson(rm, lessons[1].id);
+    must(c2.done && c2.today, 'lesson 2 completes under reduced motion and we land on Today with the hero pet', JSON.stringify(c2));
     await sleep(4_500);
-    must(await rm.evaluate(() => window.__react === false), 'prefers-reduced-motion: no hop or trick class appears');
+    must(await rm.evaluate(() => window.__react === false), 'prefers-reduced-motion: no hop or trick class on the Today hero pet');
     must(!!(await rm.$('a.hero__portrait cdf-pet-portrait')), 'reduced motion: Today still shows the portrait');
     await rm.close();
 
@@ -457,8 +495,8 @@ async function phase2() {
     await visit(np, '/today', 'a.hero__portrait cdf-pet-portrait');
     const i1 = await initials();
     must(!!i1.shell && !!i1.hero, 'no pet: initials on Today and the shell', JSON.stringify(i1));
-    await visit(np, '/profile', 'cdf-pet-portrait');
-    must(await np.evaluate(() => !!document.querySelector('cdf-pet-portrait .cdf-pet-portrait__initials')), 'no pet: initials on Profile');
+    await visit(np, '/profile', 'ion-content cdf-pet-portrait');
+    must(await np.evaluate(() => !!document.querySelector('ion-content cdf-pet-portrait .cdf-pet-portrait__initials')), 'no pet: initials on Profile (page body, not the shell)');
     await visit(np, '/league', `.lg__portrait[data-user-id="${S0}"] cdf-pet-portrait`);
     const b0 = await rowBadge(np, S0);
     must(!!b0?.initials, 'no pet: initials on the league row', JSON.stringify(b0));
@@ -476,6 +514,8 @@ async function phase2() {
     const card = `[data-report-id="${reportId}"]`;
     must(!!(await adm.waitForSelector(card, { timeout: 15_000 }).catch(() => null)), 'admin /user-reports lists the report');
     must(await adm.evaluate((c) => !!document.querySelector(`${c} cdf-pet-portrait`), card), 'the admin queue draws the pet portrait');
+    // Scoped to the queue: the admin chrome keeps staff's own initials avatar.
+    must(await noHuman(adm, '[data-testid="report-list"]'), 'admin queue: no human avatar');
     await adm.evaluate((c) => document.querySelector(`${c} [data-action="clear_nickname"]`)?.click(), card);
     await adm.waitForSelector('.cdf-confirm__footer', { timeout: 8_000 }).catch(() => {});
     await adm.evaluate(() => document.querySelector('.cdf-confirm__footer cdf-button:last-child')?.click());
@@ -490,25 +530,29 @@ async function phase2() {
     await adm.close();
 
     // ── identity.publicBaseMaterial flips league art, not GET /pets ────────
+    // student1 (S2) owns the legendary pet, so /pets is read as student1.
     sql(`INSERT INTO "PetInstance" ("userId","entryKey",source) VALUES ('${S2}','coruja.legend','ADMIN_GRANT') ON CONFLICT ("userId","entryKey") DO NOTHING`);
     sql(`UPDATE "User" SET "activePetId"=(SELECT id FROM "PetInstance" WHERE "userId"='${S2}' AND "entryKey"='coruja.legend') WHERE id='${S2}'`);
     const material = async () => (await api('GET', '/league/current', undefined, 'student')).body.members.find((m) => m.userId === S2)?.identity?.pet?.art?.material;
-    const petsBefore = (await api('GET', '/pets', undefined, 'student')).text;
+    const petsBefore = (await api('GET', '/pets', undefined, 'student1')).text;
+    const ownMaterial = JSON.parse(petsBefore).active?.art?.material;
+    must(!!ownMaterial && ownMaterial !== 'none', "the owner's GET /pets shows the legendary pet's material (so the equality check below is not trivial)", String(ownMaterial));
     const off1 = await material();
     must(!!off1 && off1 !== 'none', 'flag off: the legendary pet shows its material on the league', String(off1));
-    await api('PUT', '/admin/gamification/config', { 'identity.publicBaseMaterial': true });
+    must((await api('PUT', '/admin/gamification/config', { 'identity.publicBaseMaterial': true })).status === 200, 'flag turned on');
     let on = null;
     for (let i = 0; i < 10 && on !== 'none'; i += 1) { on = await material(); if (on !== 'none') await sleep(1_000); }
     must(on === 'none', "flag on: GET /league/current art has material 'none'", String(on));
-    must((await api('GET', '/pets', undefined, 'student')).text === petsBefore, 'flag on: GET /pets does not change');
-    await api('PUT', '/admin/gamification/config', { 'identity.publicBaseMaterial': null });
+    must((await api('GET', '/pets', undefined, 'student1')).text === petsBefore, 'flag on: the owner GET /pets does not change');
+  } finally {
+    // Always leave the dev DB with the flag off and student1 back on sapo.base.
+    await api('PUT', '/admin/gamification/config', { 'identity.publicBaseMaterial': null }).catch(() => undefined);
     sql(`UPDATE "User" SET "activePetId"=(SELECT id FROM "PetInstance" WHERE "userId"='${S2}' AND "entryKey"='sapo.base') WHERE id='${S2}'`);
     sql(`DELETE FROM "PetInstance" WHERE "userId"='${S2}' AND "entryKey"='coruja.legend'`);
-  } finally {
     await browser.close();
     if (errors.length) console.error('  page errors so far:', errors.slice(0, 8).join(' | '));
   }
-  const photoReqs = reqs.filter((u) => PHOTO_HOST.test(u));
+  const photoReqs = reqs.filter((u) => PHOTO_HOST.test(u) && !u.includes('control=1'));
   must(photoReqs.length === 0, 'no request to a provider photo host, online or offline', photoReqs.slice(0, 3).join(' '));
   must(errors.length === 0, 'no console or page errors', errors.slice(0, 5).join(' | '));
 }
