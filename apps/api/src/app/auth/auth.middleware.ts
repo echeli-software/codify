@@ -349,10 +349,10 @@ function profileFromClaims(
   const name = typeof claims['name'] === 'string' ? claims['name'] : null;
   return {
     email,
+    // The Clerk id (`sub`) is not a name: never a display-name candidate.
     displayName: buildDisplayName({
       firstName: name,
       email: email ?? undefined,
-      username: sub,
     }),
   };
 }

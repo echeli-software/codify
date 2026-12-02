@@ -173,7 +173,10 @@ describe('AuthMiddleware', () => {
       cfg({ CLERK_JWT_KEY: 'pem' }),
       clerk,
     );
-    expect((await mw.resolve('jwt'))?.email).toBe('user_x@users.clerk.invalid');
+    const user = await mw.resolve('jwt');
+    expect(user?.email).toBe('user_x@users.clerk.invalid');
+    // The Clerk id is not a name: no claims → the fallback.
+    expect(user?.displayName).toBe('Learner');
   });
 
   it('returns null for invalid Clerk tokens', async () => {

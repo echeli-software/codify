@@ -105,11 +105,42 @@ describe('ClerkWebhookService', () => {
       },
     });
     expect(res.action).toBe('user_updated');
+    // The email syncs; a name the user already has (renamed in Profile) stays.
     expect(users[0]).toMatchObject({
       email: 'new@x.com',
-      displayName: 'Ana Lima',
+      displayName: 'Old',
     });
     expect(users[0]).not.toHaveProperty('role');
+  });
+
+  it('user.updated never overwrites a renamed display name; it only replaces the Learner fallback', async () => {
+    const { prisma, users } = fakePrisma([
+      {
+        id: 'u1',
+        clerkId: 'user_1',
+        email: 'a@x.com',
+        displayName: 'Bia (renamed)',
+        deletedAt: null,
+      },
+      {
+        id: 'u2',
+        clerkId: 'user_2',
+        email: 'b@x.com',
+        displayName: 'Learner',
+        deletedAt: null,
+      },
+    ]);
+    const svc = new ClerkWebhookService(prisma as never);
+    await svc.handle('msg_a', {
+      type: 'user.updated',
+      data: userJson('user_1', 'a@x.com', 'Ana'),
+    });
+    await svc.handle('msg_b', {
+      type: 'user.updated',
+      data: userJson('user_2', 'b@x.com', 'Bia'),
+    });
+    expect(users[0].displayName).toBe('Bia (renamed)');
+    expect(users[1].displayName).toBe('Bia Lima');
   });
 
   it('is idempotent per svix delivery id', async () => {
@@ -161,9 +192,10 @@ describe('ClerkWebhookService', () => {
       type: 'user.updated',
       data: userJson('user_1', 'taken@x.com', 'Bea'),
     });
+    // Email not synced; the name is the user's once the row exists.
     expect(users[0]).toMatchObject({
       email: 'mine@x.com',
-      displayName: 'Bea Lima',
+      displayName: 'Old',
     });
   });
 

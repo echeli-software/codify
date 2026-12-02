@@ -41,10 +41,30 @@ export type ClerkBanResult =
   | { status: 'skipped'; reason: 'not_configured' | 'no_clerk_id' }
   | { status: 'failed'; error: string };
 
+/** First 80 code points (never splits a surrogate pair). */
+function cutToMax(s: string): string {
+  return [...s].slice(0, DISPLAY_NAME_MAX_LENGTH).join('');
+}
+
 /**
- * Display name from the provider profile: full name, else username, else
- * the email's local part (cut to 80). One that fails the name filter
- * (`checkName`) is stored as `'Learner'`.
+ * Provider-only clean-up: separators (`_`, `+`, `.`, …) → space, digit runs
+ * dropped, whitespace collapsed. Usernames and email local parts are not
+ * names, so `ana_l` → "ana l" and `joao.silva1987` → "joao silva".
+ */
+function cleanProviderName(raw: string): string {
+  return raw
+    .replace(/\p{Nd}+/gu, ' ')
+    .replace(/[^\p{L}\p{M}'’-]+/gu, ' ')
+    .replace(/\s+/gu, ' ')
+    .trim();
+}
+
+/**
+ * Display name from the provider profile. Candidates in order: full name,
+ * first name, username, email local part. A candidate that is `blocked`
+ * as-is is skipped (never cleaned into a pass); the others go through the
+ * provider clean-up, then the name filter (`checkName`, cut to 80 code
+ * points). `'Learner'` only when no candidate passes.
  */
 export function buildDisplayName(parts: {
   firstName?: string | null;
@@ -56,14 +76,23 @@ export function buildDisplayName(parts: {
     .map((p) => p?.trim())
     .filter(Boolean)
     .join(' ');
-  const name = (
-    full ||
-    parts.username?.trim() ||
-    parts.email?.split('@')[0] ||
-    ''
-  ).slice(0, DISPLAY_NAME_MAX_LENGTH);
-  const check = checkName(name, { maxLength: DISPLAY_NAME_MAX_LENGTH });
-  return (check.ok && check.value) || FALLBACK_DISPLAY_NAME;
+  const candidates = [
+    full,
+    parts.firstName,
+    parts.username,
+    parts.email?.split('@')[0],
+  ];
+  const opts = { maxLength: DISPLAY_NAME_MAX_LENGTH };
+  for (const raw of candidates) {
+    const name = raw?.trim();
+    if (!name) continue;
+    // A blocked candidate is skipped before any clean-up could hide it.
+    const asIs = checkName(cutToMax(name), opts);
+    if (!asIs.ok && asIs.reason === 'blocked') continue;
+    const check = checkName(cutToMax(cleanProviderName(name)), opts);
+    if (check.ok && check.value) return check.value;
+  }
+  return FALLBACK_DISPLAY_NAME;
 }
 
 /** Profile from a webhook payload (snake_case JSON). */

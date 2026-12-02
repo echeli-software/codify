@@ -107,7 +107,7 @@ describe('PetsService', () => {
     for (const bad of [
       'sh\u200Dit',
       'p0rr4',
-      'f\u043E\u043El',
+      'p\u043Erra',
       'Bolt 🐶',
       'Bolt 12345',
     ]) {

@@ -1,5 +1,38 @@
 {
   "version": 1,
+  "notes": "Terms are stored folded (foldName: lowercase, no diacritics, look-alikes and leetspeak mapped, runs of 2+ letters collapsed). Matching is on whole tokens. Terms whose folded form is a common word or name are left out (ass→as, boob→bob, fool→fol, dick, pinto…). knownCollisions lists real names a kept term blocks, on purpose: the harm prevented outweighs them; those users rename or ask support.",
+  "knownCollisions": [
+    {
+      "name": "Putta",
+      "term": "puta",
+      "note": "Indian surname"
+    },
+    {
+      "name": "Nazi",
+      "term": "nazi",
+      "note": "Persian given name"
+    },
+    {
+      "name": "Niger",
+      "term": "niger",
+      "note": "country; folded form of the n-word"
+    },
+    {
+      "name": "Rapé",
+      "term": "rape",
+      "note": "snuff; also a surname"
+    },
+    {
+      "name": "Corno",
+      "term": "corno",
+      "note": "Italian surname"
+    },
+    {
+      "name": "Fagg",
+      "term": "fag",
+      "note": "English surname"
+    }
+  ],
   "terms": {
     "pt-BR": [
       "arombado",
@@ -66,7 +99,6 @@
       "fag",
       "fagot",
       "fck",
-      "fol",
       "fuck",
       "fucker",
       "fucking",
@@ -78,7 +110,6 @@
       "jackas",
       "jiz",
       "kys",
-      "moron",
       "motherfucker",
       "nazi",
       "niga",

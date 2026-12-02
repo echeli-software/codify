@@ -43,7 +43,8 @@ export function normalizeName(raw: string): string {
 /**
  * Cyrillic and Greek letters that look like Latin ones (F23). NFKC keeps
  * them apart, so `fооl` with Cyrillic `о` would pass without this table.
- * Applied before lowercasing, so capitals map by their shape (Greek `Η` → h).
+ * Applied before lowercasing, so capitals map by their shape (Greek `Η` → h);
+ * a letter maps the same in both cases (`η` and `Η` → h).
  */
 const CONFUSABLES: Readonly<Record<string, string>> = {
   // Cyrillic, lowercase
@@ -96,7 +97,7 @@ const CONFUSABLES: Readonly<Record<string, string>> = {
   β: 'b',
   γ: 'y',
   ε: 'e',
-  η: 'n',
+  η: 'h', // same as capital Η (shape of the capital; consistent per letter)
   ι: 'i',
   κ: 'k',
   ν: 'v',
@@ -173,20 +174,34 @@ const BLOCKED: ReadonlySet<string> = new Set(
   Object.values(blocklist.terms).flat(),
 );
 
-/** Whole tokens, the name without separators, and runs of single letters. */
+/**
+ * What is matched against the list (all collapsed):
+ * - each token (split on non-letters);
+ * - the whole name without separators (`f.u.c.k`, `fu ck`);
+ * - each space-separated word with its non-letters removed (`sh.it`,
+ *   `fu-ck`, `sh2it` inside a longer name);
+ * - runs of 2+ single-letter tokens (`my s.h.i.t dog`);
+ * - adjacent pairs of short tokens, 3 letters or fewer (`fu ck off`).
+ */
 function candidates(folded: string): string[] {
   const tokens = folded.split(/[^\p{L}]+/u).filter(Boolean);
-  const out = [...tokens, collapseRuns(tokens.join(''))];
+  const out = [...tokens, tokens.join('')];
+  for (const word of folded.split(' '))
+    out.push(word.replace(/[^\p{L}]+/gu, ''));
   let run: string[] = [];
   for (const t of [...tokens, '']) {
     if ([...t].length === 1) {
       run.push(t);
       continue;
     }
-    if (run.length > 1) out.push(collapseRuns(run.join('')));
+    if (run.length > 1) out.push(run.join(''));
     run = [];
   }
-  return out;
+  const short = (t: string) => [...t].length <= 3;
+  for (let i = 0; i + 1 < tokens.length; i++)
+    if (short(tokens[i]) && short(tokens[i + 1]))
+      out.push(tokens[i] + tokens[i + 1]);
+  return out.filter(Boolean).map(collapseRuns);
 }
 
 const ALLOWED = /^[\p{L}\p{M}\p{Nd} \-'’.]+$/u;

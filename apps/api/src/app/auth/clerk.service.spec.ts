@@ -24,26 +24,56 @@ describe('profile helpers', () => {
     expect(buildDisplayName({ firstName: 'Ana', lastName: 'Lima' })).toBe(
       'Ana Lima',
     );
-    expect(buildDisplayName({ username: 'ana.l' })).toBe('ana.l');
+    expect(buildDisplayName({ username: 'ana.l' })).toBe('ana l');
     expect(buildDisplayName({ email: 'ana@x.com' })).toBe('ana');
     expect(buildDisplayName({})).toBe('Learner');
     expect(buildDisplayName({ firstName: 'x'.repeat(100) })).toHaveLength(80);
   });
 
-  it('Clerk sync stores Learner for a blocked provider name', () => {
-    expect(buildDisplayName({ firstName: 'Sh1t', lastName: 'Face' })).toBe(
-      'Learner',
+  it('tries full name, first name, username, then email; Learner only when none passes', () => {
+    // Provider clean-up: separators → space, digit runs dropped.
+    expect(buildDisplayName({ username: 'ana.l' })).toBe('ana l');
+    expect(buildDisplayName({ firstName: 'Ana', username: 'ana_l' })).toBe(
+      'Ana',
     );
-    expect(buildDisplayName({ username: 'p0rra' })).toBe('Learner');
-    expect(buildDisplayName({ email: 'ana1990@x.com' })).toBe('Learner');
-    expect(buildDisplayName({ username: 'ana_l' })).toBe('Learner');
+    expect(buildDisplayName({ email: 'joao.silva1987@x.com' })).toBe(
+      'joao silva',
+    );
+    expect(buildDisplayName({ email: 'ana1990@x.com' })).toBe('ana');
+    expect(buildDisplayName({ username: 'ana+test_01' })).toBe('ana test');
+    // A blocked full name falls through to the first name.
+    expect(buildDisplayName({ firstName: 'Ana', lastName: 'Sh1t' })).toBe(
+      'Ana',
+    );
+    // Blocked candidates are never cleaned up into a pass; skip to the next.
+    expect(
+      buildDisplayName({
+        firstName: 'Sh1t',
+        lastName: 'Face',
+        username: 'p0rra',
+        email: 'sh_it@x.com',
+      }),
+    ).toBe('Learner');
+    expect(
+      buildDisplayName({ username: 'p0rra', email: 'bia.souza@x.com' }),
+    ).toBe('bia souza');
     expect(buildDisplayName({ firstName: 'José', lastName: 'Zoë' })).toBe(
       'José Zoë',
     );
+    expect(buildDisplayName({ username: '12345' })).toBe('Learner');
     expect(
-      profileFromClerkJson({ id: 'user_1', first_name: 'f\u043E\u043El' })
+      profileFromClerkJson({ id: 'user_1', first_name: 'p\u043Erra' })
         .displayName,
     ).toBe('Learner');
+  });
+
+  it('cuts provider names to 80 code points, not UTF-16 units', () => {
+    // U+20000 (a CJK letter) is outside the BMP: 2 UTF-16 units each.
+    const name = buildDisplayName({ firstName: 'さ'.repeat(100) });
+    expect([...name]).toHaveLength(80);
+    const astral = buildDisplayName({ firstName: '\u{20000}'.repeat(100) });
+    expect([...astral]).toHaveLength(80);
+    expect(astral.length).toBe(160);
   });
 
   it('reads the primary email from webhook JSON', () => {

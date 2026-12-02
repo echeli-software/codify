@@ -121,12 +121,49 @@ describe('checkName', () => {
 
   it('folds Cyrillic and Greek look-alikes to Latin (F23)', () => {
     const blocked = { ok: false, reason: 'blocked' };
-    expect(nick('fооl')).toEqual(blocked); // fооl, Cyrillic о
-    expect(nick('ѕhit')).toEqual(blocked); // Cyrillic ѕ
-    expect(nick('pоrrа')).toEqual(blocked); // Cyrillic о and а
-    expect(nick('рorra')).toEqual(blocked); // Cyrillic р
-    expect(nick('fοοl')).toEqual(blocked); // Greek ο
-    expect(nick('FΟΟL')).toEqual(blocked); // Greek capital Ο
+    // F23's example was `fооl`; "fool" left the list (fix round 1), so the
+    // same Cyrillic о is shown on "porra".
+    expect(nick('p\u043Erra')).toEqual(blocked); // Cyrillic о
+    expect(nick('\u0455hit')).toEqual(blocked); // Cyrillic ѕ
+    expect(nick('p\u043Err\u0430')).toEqual(blocked); // Cyrillic о and а
+    expect(nick('\u0440orra')).toEqual(blocked); // Cyrillic р
+    expect(nick('p\u03BFrra')).toEqual(blocked); // Greek ο
+    expect(nick('P\u039FRRA')).toEqual(blocked); // Greek capital Ο
+    expect(nick('\u039Frra P\u039FRRA').ok).toBe(false);
+  });
+
+  it('maps Greek eta the same in both cases', () => {
+    expect(foldName('\u0397')).toBe(foldName('\u03B7'));
+    expect(nick('\u0397ITLER')).toEqual({ ok: false, reason: 'blocked' });
+    expect(nick('\u03B7itler')).toEqual({ ok: false, reason: 'blocked' });
+  });
+
+  it('catches a blocked word split inside one word or across short words', () => {
+    const blocked = { ok: false, reason: 'blocked' };
+    expect(nick('Big sh.it dog')).toEqual(blocked);
+    expect(nick('Bolt fu-ck')).toEqual(blocked);
+    expect(nick('big sh2it')).toEqual(blocked);
+    expect(nick('fu ck off')).toEqual(blocked);
+  });
+
+  it('real names still pass the split checks', () => {
+    for (const name of [
+      'José',
+      'Zoë',
+      'Ngozi',
+      'さくら',
+      "O'Brien",
+      'Anne-Marie',
+      'Cassandra',
+      'Dr. Who',
+      'Иван',
+      'Ana Lu',
+      'Mary Ann Lee',
+      'Bo Li',
+      'Jean-Luc Picard',
+    ]) {
+      expect({ name, ok: nick(name).ok }).toEqual({ name, ok: true });
+    }
   });
 
   it('never matches inside a longer word', () => {
@@ -172,10 +209,38 @@ describe('blocklist.v1.json', () => {
     expect(new Set(all).size).toBe(all.length);
   });
 
+  it('records the real names it knowingly collides with', () => {
+    // Deliberate curation: these real names are blocked by a term kept for
+    // the harm it prevents (see blocklist.v1.json "knownCollisions").
+    expect(blocklist.knownCollisions.map((c) => c.name)).toEqual([
+      'Putta',
+      'Nazi',
+      'Niger',
+      'Rapé',
+      'Corno',
+      'Fagg',
+    ]);
+    for (const { name } of blocklist.knownCollisions)
+      expect({ name, check: nick(name) }).toEqual({
+        name,
+        check: { ok: false, reason: 'blocked' },
+      });
+  });
+
   it('holds no term that folds onto a common short word or name', () => {
     // Collapsing doubles makes "ass" → "as" (pt-BR article, the name Ás),
     // "boob" → "bob": such terms stay out of the list.
-    for (const innocent of ['as', 'bob', 'pop', 'but', 'pe', 'cu', 'pinto']) {
+    for (const innocent of [
+      'as',
+      'bob',
+      'pop',
+      'but',
+      'pe',
+      'cu',
+      'pinto',
+      'fool', // folds to "fol": dropped in fix round 1
+      'moron', // dropped in fix round 1
+    ]) {
       expect(all).not.toContain(foldName(innocent));
     }
   });

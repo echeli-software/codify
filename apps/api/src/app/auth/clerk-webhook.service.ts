@@ -2,7 +2,11 @@ import { Injectable, Logger } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
 import { isUniqueViolation } from '../prisma/prisma-errors.js';
 import { PrismaService } from '../prisma/prisma.service.js';
-import { type ClerkUserJson, profileFromClerkJson } from './clerk.service.js';
+import {
+  type ClerkUserJson,
+  FALLBACK_DISPLAY_NAME,
+  profileFromClerkJson,
+} from './clerk.service.js';
 
 /** The verified event shape we act on (subset of Clerk's WebhookEvent). */
 export interface ClerkWebhookEvent {
@@ -30,9 +34,11 @@ const SCOPE = 'clerk_webhook';
  * as the DB change, so a retried delivery is a no-op and a failed one is
  * retried cleanly.
  *
- *  - user.created / user.updated → mirror email + displayName (role is
- *    never taken from Clerk). user.created provisions the row if the user
- *    hasn't hit the API yet.
+ *  - user.created / user.updated → mirror email (role is never taken from
+ *    Clerk). user.created provisions the row, with the provider-built
+ *    displayName, if the user hasn't hit the API yet. An existing row keeps
+ *    its displayName (the user may have renamed it); only the 'Learner'
+ *    fallback is replaced.
  *  - user.deleted → soft-delete (deletedAt) + drop push tokens; the auth
  *    middleware treats soft-deleted users as unauthenticated.
  *  - session.removed / session.ended / session.revoked → log only: the API
@@ -80,7 +86,7 @@ export class ClerkWebhookService {
         const profile = profileFromClerkJson(data as unknown as ClerkUserJson);
         const existing = await tx.user.findUnique({
           where: { clerkId },
-          select: { id: true },
+          select: { id: true, displayName: true },
         });
         // Email is unique: a collision inside an interactive transaction
         // would abort it, so check the holder first instead of catching.
@@ -111,10 +117,16 @@ export class ClerkWebhookService {
           });
           return { received: true, action: 'user_created' };
         }
+        // The display name is the user's once the account exists (Profile
+        // renames it): only the 'Learner' fallback is replaced by a provider
+        // name that now passes the filter.
+        const replaceName =
+          existing.displayName === FALLBACK_DISPLAY_NAME &&
+          profile.displayName !== FALLBACK_DISPLAY_NAME;
         await tx.user.update({
           where: { id: existing.id },
           data: {
-            displayName: profile.displayName,
+            ...(replaceName ? { displayName: profile.displayName } : {}),
             ...(emailFree ? { email: profile.email as string } : {}),
           },
         });
