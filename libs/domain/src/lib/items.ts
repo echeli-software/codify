@@ -59,7 +59,10 @@ function ms(d: Date | string | null | undefined): number | null {
 
 /** Whether a limited-drop item is inside its sale window (non-limited = always). */
 export function isItemAvailable(
-  item: ItemEligibilityLike,
+  item: Pick<
+    ItemEligibilityLike,
+    'isLimitedDrop' | 'dropStartsAt' | 'dropEndsAt'
+  >,
   now: Date = new Date(),
 ): boolean {
   if (!item.isLimitedDrop) return true;

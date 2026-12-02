@@ -59,7 +59,7 @@ try {
   must(!!limitedOk, 'limited-drop section pinned at top', '');
   must(!(await page.$('[data-testid="limited-countdown"]')), 'no limited-drop countdown element', '');
   const dateNote = await page.$eval('[data-testid="limited-section"] .cdf-shop__note', (el) => el.textContent || '').catch(() => '');
-  must(/\d/.test(dateNote) && /until|returns/i.test(dateNote), 'limited drop shows a plain date', JSON.stringify(dateNote.trim()));
+  must(/(Available until|Disponível até) (\d{1,2} \w{3,5}|\w{3,5} \d{1,2})\./.test(dateNote) && !/\bin \d+/i.test(dateNote), 'limited drop shows a plain date', JSON.stringify(dateNote.trim()));
   must(!!(await page.$('[data-testid="premium-badge"]')), 'premium-only items show a Premium star badge', '');
 
   // Filter to Hats so the dressing room's default HAT slot has the bought item.

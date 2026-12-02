@@ -15,6 +15,7 @@
  */
 
 import { execSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import puppeteer from '../../../node_modules/puppeteer/lib/esm/puppeteer/puppeteer.js';
 
 const STU = 'http://localhost:4201';
@@ -29,7 +30,11 @@ function sql(q) {
 }
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-const SEED = `("isActive" AND (slug LIKE 'habitat-%' OR slug LIKE 'frame-%' OR slug LIKE 'pet-acc-%' OR slug LIKE 'trick-%'))`;
+// The 48 seeded pet cosmetics, by slug from the catalog file (not by prefix: legacy and probe items share prefixes).
+const CATALOG = JSON.parse(readFileSync(new URL('../shop-catalog.json', import.meta.url), 'utf8'));
+const SEED = `("isActive" AND slug IN (${CATALOG.map((i) => `'${i.slug}'`).join(',')}))`;
+// "Available until 31 Dec." (or "Dec 31"), optionally "Returns next year."; never a time left.
+const DATE_NOTE = /^(Available until|Disponível até) (\d{1,2} [A-Za-zç]{3,5}|[A-Za-zç]{3,5} \d{1,2})\.( (Returns next year|Volta no ano que vem)\.)?$/;
 const BUY = [
   { slot: 'BACKGROUND', chip: 'Background', slug: 'habitat-jungle', name: 'Jungle', id: null },
   { slot: 'FRAME', chip: 'Frame', slug: 'frame-leaves', name: 'Leaves', id: null },
@@ -42,13 +47,19 @@ async function phase1() {
   for (const t of ['EquippedItem', 'UserItem', 'CoinTransaction', 'XpEvent']) sql(`DELETE FROM "${t}" WHERE "userId" IN ${uid}`);
   sql(`UPDATE "User" SET coins=20000, "totalXp"=0 WHERE "clerkId"='dev-student'`);
   const sub = `UPDATE "Subscription" SET status='ACTIVE', "currentPeriodEnd"=now()+interval '30 days', "currentPeriodStart"=now() WHERE "userId" IN ${uid}`;
-  sql(sub);
-  ok('reset dev-student (20,000 coins, premium on)');
+  const subRows = sql(`WITH u AS (${sub} RETURNING 1) SELECT count(*) FROM u`);
+  must(Number(subRows) >= 1, 'reset dev-student (20,000 coins, premium on)', `Subscription rows updated: ${subRows}; dev-student needs one to be premium`);
   for (const b of BUY) b.id = sql(`SELECT id FROM "Item" WHERE slug='${b.slug}' AND "isActive"`);
 
   // Seed facts.
   must(sql(`SELECT count(*) FROM "Item" WHERE ${SEED}`) === '48', 'seed has 48 active pet cosmetics', sql(`SELECT count(*) FROM "Item" WHERE ${SEED}`));
+  must(sql(`SELECT sum("costCoins") FROM "Item" WHERE ${SEED}`) === '28650', 'seed total price is 28,650', sql(`SELECT sum("costCoins") FROM "Item" WHERE ${SEED}`));
+  const bySlot = sql(`SELECT slot||'='||count(*) FROM "Item" WHERE ${SEED} GROUP BY slot ORDER BY slot`).split('\n').sort().join(' ');
+  must(bySlot === 'BACKGROUND=18 EMOTE=6 FRAME=12 PET_ACCESSORY=12', 'seed counts: 18 habitats, 12 frames, 12 accessories, 6 tricks', bySlot);
   must(sql(`SELECT count(*) FROM "Item" WHERE ${SEED} AND "isPremiumOnly"`) === '10', '10 premium-only cosmetics');
+  const premiumSlugs = sql(`SELECT slug FROM "Item" WHERE ${SEED} AND "isPremiumOnly" ORDER BY slug`).split('\n').join(' ');
+  const wantPremium = ['habitat-castle', 'habitat-night-city', 'habitat-stage', 'habitat-space', 'frame-circuit', 'frame-laurel', 'pet-acc-festa', 'pet-acc-cogumelo', 'trick-dance', 'trick-sparkle'].sort().join(' ');
+  must(premiumSlugs === wantPremium, 'the premium-only set is exactly the ten agreed keys', premiumSlugs);
   must(sql(`SELECT count(*) FROM "Item" WHERE ${SEED} AND "isPremiumOnly" AND "seasonEventKey" IS NOT NULL`) === '0', 'none of the premium ones is seasonal');
 
   const browser = await puppeteer.launch({ headless: 'new', args: ['--no-sandbox'] });
@@ -74,14 +85,23 @@ async function phase1() {
     await page.goto(`${STU}/shop`, { waitUntil: 'networkidle2' });
     await page.waitForSelector('[data-testid="shop-grid"]', { timeout: 15_000 }).catch(() => {});
     must(!!(await page.$('[data-testid="shop-grid"]')), 'shop grid renders');
-    await page.evaluate(() => [...document.querySelectorAll('button')].find((b) => b.textContent?.trim() === 'Necessary only')?.click());
+    // The consent banner must be dismissed (it covers the sheet footer); fail if it is up but has no "Necessary only" target.
+    const consent = await page.evaluate(() => {
+      const banner = /Cookies and analytics/.test(document.body.innerText);
+      const btn = [...document.querySelectorAll('button')].find((b) => b.textContent?.trim() === 'Necessary only');
+      btn?.click();
+      return { banner, clicked: !!btn };
+    });
+    must(!consent.banner || consent.clicked, 'consent banner dismissed (or absent)', JSON.stringify(consent));
+    const limited = await page.waitForSelector('[data-testid="limited-section"] .cdf-shop__note', { timeout: 10_000 }).then(() => true).catch(() => false);
+    must(limited, 'limited section is pinned and rendered');
+    await page.waitForFunction(() => document.querySelectorAll('[data-testid="shop-grid"] .cdf-shop__tile').length > 0, { timeout: 10_000 }).catch(() => {});
+    await sleep(800);
     must(!(await page.$('[data-testid="limited-countdown"]')), 'no limited-countdown element');
     const shopText = await page.evaluate(() => document.body.innerText);
-    must(!/ends in|\b\d+d \d+h\b|\d+:\d{2}:\d{2}/i.test(shopText), 'no countdown text on the shop');
-    const limited = await page.waitForSelector('[data-testid="limited-section"]', { timeout: 8_000 }).then(() => true).catch(() => false);
-    must(limited, 'limited section is pinned');
+    must(!/ends in|\b\d+d \d+h\b|\d+:\d{2}:\d{2}|\bin \d+/i.test(shopText), 'no countdown text on the shop');
     const note = await page.$eval('[data-testid="limited-section"] .cdf-shop__note', (el) => el.textContent?.trim() ?? '').catch(() => '');
-    must(/\d/.test(note) && /until|returns/i.test(note), 'limited card shows a plain date', JSON.stringify(note));
+    must(DATE_NOTE.test(note) && !/\bin \d+/i.test(note), 'limited card shows a plain date', JSON.stringify(note));
 
     // Buy a habitat, a frame and a trick through the sheet.
     for (const b of BUY) {
@@ -136,7 +156,7 @@ async function phase1() {
       return { bg: !!p?.querySelector('.cdf-pet-portrait__bg'), frame: !!p?.querySelector('.cdf-pet-portrait__frame') };
     });
     must(preview.bg && preview.frame, 'preview shows habitat and frame', JSON.stringify(preview));
-    await page.screenshot({ path: process.env.PROBE_SHOT ?? '/tmp/pets-identity-phase1.png', fullPage: true });
+    if (process.env.PROBE_SHOT) await page.screenshot({ path: process.env.PROBE_SHOT, fullPage: true });
   } finally {
     await browser.close();
   }
