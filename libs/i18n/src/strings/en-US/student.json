@@ -197,13 +197,6 @@
         "ADMIN_GRANT": "Granted access"
       }
     },
-    "time": {
-      "daysHours": "{d}d {h}h",
-      "hoursMinutes": "{h}h {m}m",
-      "minutesSeconds": "{m}m {s}s",
-      "minutes": "{m}m",
-      "seconds": "{s}s"
-    },
     "league": {
       "title": "League",
       "loadError": "Couldn't load your league",

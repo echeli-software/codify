@@ -91,3 +91,77 @@ describe('RewardOverlays surprise boost chip', () => {
     expect(spy).not.toHaveBeenCalled();
   });
 });
+
+describe('RewardOverlays boost timers', () => {
+  const boost = signal<{ value: number; endsAt: string } | null>(null);
+  const setSurpriseBoost = jest.fn((b: unknown) => boost.set(b as never));
+
+  async function mount() {
+    jest.useFakeTimers();
+    jest.setSystemTime(new Date('2026-12-02T10:00:00Z'));
+    boost.set(null);
+    setSurpriseBoost.mockClear();
+    await TestBed.configureTestingModule({
+      imports: [RewardOverlays],
+      providers: [
+        provideIonicAngular(),
+        provideRouter([]),
+        provideI18n(),
+        {
+          provide: RewardOrchestrator,
+          useValue: {
+            toast: signal(null),
+            banner: signal(null),
+            surpriseBoost: boost.asReadonly(),
+            setSurpriseBoost,
+          },
+        },
+        { provide: OverlayHostService, useValue: { current: signal(null) } },
+        {
+          provide: MotionAndSoundService,
+          useValue: { reducedMotion: signal(false), play: jest.fn() },
+        },
+        { provide: TelemetryService, useValue: { track: jest.fn() } },
+        { provide: AuthService, useValue: { user: signal(null) } },
+        { provide: NetworkStatusService, useValue: { online: signal(false) } },
+        { provide: GamificationClient, useValue: {} },
+        { provide: LeaguesClient, useValue: {} },
+      ],
+    }).compileComponents();
+    const f = TestBed.createComponent(RewardOverlays);
+    f.detectChanges();
+    return f;
+  }
+
+  afterEach(() => {
+    jest.useRealTimers();
+    TestBed.resetTestingModule();
+  });
+
+  it("replacing boost A with B: A's timer never clears B", async () => {
+    const f = await mount();
+    boost.set({ value: 2, endsAt: '2026-12-02T10:00:10Z' });
+    f.detectChanges();
+    boost.set({ value: 3, endsAt: '2026-12-02T10:01:00Z' });
+    f.detectChanges();
+    await jest.advanceTimersByTimeAsync(15_000);
+    expect(setSurpriseBoost).not.toHaveBeenCalled();
+    expect(boost()?.value).toBe(3);
+    await jest.advanceTimersByTimeAsync(46_000);
+    expect(setSurpriseBoost).toHaveBeenCalledWith(null);
+  });
+
+  it('destroy leaves no pending timers (the boost one is cleared)', async () => {
+    const f = await mount();
+    boost.set({ value: 2, endsAt: '2026-12-02T10:15:00Z' });
+    f.detectChanges();
+    const armed = jest.getTimerCount();
+    f.destroy();
+    // One timer fewer; any remainder is framework change-detection
+    // scheduling, which must not touch the boost once destroyed.
+    expect(jest.getTimerCount()).toBeLessThan(armed);
+    await jest.advanceTimersByTimeAsync(20 * 60_000);
+    expect(setSurpriseBoost).not.toHaveBeenCalled();
+    expect(jest.getTimerCount()).toBe(0);
+  });
+});

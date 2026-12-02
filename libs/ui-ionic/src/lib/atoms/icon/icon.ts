@@ -78,6 +78,7 @@ import {
   colorPalette,
   shirt,
   paw,
+  calendar,
 } from 'ionicons/icons';
 
 /**
@@ -178,6 +179,7 @@ export const ICON_NAMES = [
   'shirt',
   // pets 2.0
   'paw',
+  'calendar',
 ] as const;
 export type IconName = (typeof ICON_NAMES)[number];
 
@@ -262,6 +264,7 @@ const NAME_MAP: Record<IconName, { name: string; svg: string }> = {
   'color-palette': { name: 'color-palette', svg: colorPalette },
   shirt: { name: 'shirt', svg: shirt },
   paw: { name: 'paw', svg: paw },
+  calendar: { name: 'calendar', svg: calendar },
 };
 
 // Register every icon once at module load. ion-icon will then resolve by name.

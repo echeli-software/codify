@@ -152,7 +152,7 @@ export function hasAvatar(a: AvatarResponse | null | undefined): boolean {
                     }}
                   </h1>
                   <p class="lg__muted" data-testid="league-reset">
-                    <cdf-icon name="hourglass" size="xs" />
+                    <cdf-icon name="calendar" size="xs" />
                     {{
                       'student.league.newWeekOn'
                         | translate: { day: resetDay() }

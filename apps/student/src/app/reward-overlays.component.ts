@@ -190,8 +190,7 @@ function celebrationKind(kinds: readonly RewardKind[]): string {
         class="boost"
         data-testid="surprise-boost"
         [attr.aria-label]="
-          'gamification.boost.label'
-            | translate: { value: bo.value }
+          'gamification.boost.label' | translate: { value: bo.value }
         "
         role="status"
       >
@@ -697,11 +696,17 @@ export class RewardOverlays {
     if (this.boostTimer) clearTimeout(this.boostTimer);
     this.boostTimer = null;
     if (!endsAt) return;
-    const expire = () => this.orchestrator.setSurpriseBoost(null);
-    const left = Date.parse(endsAt) - Date.now();
-    if (left <= 0) return expire();
-    // setTimeout caps at ~24.8 days; boosts last minutes.
-    this.boostTimer = setTimeout(expire, Math.min(left, 2_147_483_647));
+    const arm = () => {
+      const left = Date.parse(endsAt) - Date.now();
+      if (left <= 0) {
+        this.boostTimer = null;
+        this.orchestrator.setSurpriseBoost(null);
+        return;
+      }
+      // setTimeout caps at ~24.8 days: re-arm until endsAt really passed.
+      this.boostTimer = setTimeout(arm, Math.min(left, 2_147_483_647));
+    };
+    arm();
   }
 
   private present(t: RewardToastEvent): void {

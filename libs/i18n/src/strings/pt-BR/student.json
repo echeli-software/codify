@@ -197,13 +197,6 @@
         "ADMIN_GRANT": "Acesso concedido"
       }
     },
-    "time": {
-      "daysHours": "{d}d {h}h",
-      "hoursMinutes": "{h}h {m}min",
-      "minutesSeconds": "{m}min {s}s",
-      "minutes": "{m}min",
-      "seconds": "{s}s"
-    },
     "league": {
       "title": "Liga",
       "loadError": "Não foi possível carregar sua liga",
