@@ -13,7 +13,7 @@ import { SoundService } from './sound.service.js';
 import { OverlayHostService } from './overlay/overlay-host.service.js';
 import * as coinFlyModule from './animation/coin-fly.directive.js';
 import type { RewardGrantResult, RewardPayload } from './types.js';
-import { AVATAR_REACTIONS } from './avatar-reactions.js';
+import { PET_REACTIONS } from './pet-reactions.js';
 
 describe('RewardOrchestrator', () => {
   let orchestrator: RewardOrchestrator;
@@ -523,14 +523,14 @@ describe('RewardOrchestrator celebrations (ECO-4/5/9)', () => {
   });
 });
 
-describe('RewardOrchestrator → AVATAR_REACTIONS', () => {
+describe('RewardOrchestrator → PET_REACTIONS', () => {
   const cheer = jest.fn();
 
   beforeEach(() => {
     jest.useFakeTimers();
     cheer.mockClear();
     TestBed.configureTestingModule({
-      providers: [{ provide: AVATAR_REACTIONS, useValue: { cheer } }],
+      providers: [{ provide: PET_REACTIONS, useValue: { cheer } }],
     });
     jest
       .spyOn(TestBed.inject(HapticsService), 'impact')
@@ -571,6 +571,17 @@ describe('RewardOrchestrator → AVATAR_REACTIONS', () => {
       levelUp: { newLevel: 3 },
     });
     expect(cheer).toHaveBeenCalledTimes(1);
+  });
+
+  it('passes levelUp vs lesson', async () => {
+    await grant({ kind: 'lessonComplete', canonical: { xp: 10, coins: 0 } });
+    expect(cheer).toHaveBeenLastCalledWith('lesson');
+    await grant({
+      kind: 'lessonComplete',
+      canonical: { xp: 10, coins: 0 },
+      levelUp: { newLevel: 3 },
+    });
+    expect(cheer).toHaveBeenLastCalledWith('levelUp');
   });
 
   it('does not cheer for other rewards', async () => {

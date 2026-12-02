@@ -97,6 +97,14 @@ export {
   type AvatarReaction,
 } from './lib/molecules/avatar-renderer/avatar-reaction.service.js';
 export {
+  PetReactionService,
+  PET_HOP_MS,
+  PET_TRICK_MS,
+  PET_CHEER_REPLAY_MS,
+  type PetReaction,
+  type PetCheerKind,
+} from './lib/molecules/pet-portrait/pet-reaction.service.js';
+export {
   AvatarOptionGrid,
   type AvatarOptionField,
 } from './lib/molecules/avatar-option-grid/avatar-option-grid.js';
@@ -153,7 +161,8 @@ export {
 export { formatMinutes } from './lib/molecules/course-card/course-card.js';
 export {
   LeaderboardTable,
-  LeaderboardAvatar,
+  LeaderboardPortrait,
+  LeaderboardActions,
   leaderboardZone,
   type LeaderboardRow,
   type LeaderboardZone,

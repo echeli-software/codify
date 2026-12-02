@@ -1,6 +1,8 @@
 import { TestBed } from '@angular/core/testing';
-import { headCropViewBox, type PetArt } from '@codify/avatar-art';
+import { By } from '@angular/platform-browser';
+import { PetComponent, headCropViewBox, type PetArt } from '@codify/avatar-art';
 import { HABITAT_SWATCH, IDENTITY_COLORS } from '@codify/domain';
+import { PetReactionService } from './pet-reaction.service.js';
 import { SPRITE_URL_RESOLVER } from '../../atoms/item-sprite/sprite-url-resolver.js';
 import {
   PetPortrait,
@@ -246,5 +248,96 @@ describe('PetPortrait', () => {
     expect(el.querySelector<HTMLElement>('.cdf-pet-portrait__disc')!.style.background).toBe(
       'rgb(74, 112, 236)',
     );
+  });
+});
+
+describe('PetPortrait reactions', () => {
+  function mountF(
+    over: Partial<PortraitIdentity> = {},
+    inputs: Record<string, unknown> = { own: true },
+  ) {
+    const f = TestBed.createComponent(PetPortrait);
+    f.componentRef.setInput('identity', identity(over));
+    for (const [k, v] of Object.entries(inputs)) f.componentRef.setInput(k, v);
+    f.detectChanges();
+    return f;
+  }
+  const reactionOf = (f: ReturnType<typeof mountF>) =>
+    f.debugElement
+      .query(By.directive(PetComponent))
+      .componentInstance.reaction() as string;
+
+  beforeEach(() => {
+    jest.useFakeTimers();
+    document.documentElement.classList.remove('cdf-reduced-motion');
+  });
+  afterEach(() => {
+    jest.useRealTimers();
+    document.documentElement.classList.remove('cdf-reduced-motion');
+  });
+
+  it('lesson cheer hops own portraits only', async () => {
+    const own = mountF();
+    const other = mountF({}, { own: false });
+    TestBed.inject(PetReactionService).cheer('lesson');
+    own.detectChanges();
+    other.detectChanges();
+    await Promise.resolve();
+    own.detectChanges();
+    expect(reactionOf(own)).toBe('hop');
+    expect(reactionOf(other)).toBe('none');
+  });
+
+  it('level-up plays the equipped trick, spin by default', async () => {
+    const dance = mountF({ trick: 'dance' });
+    const plain = mountF();
+    TestBed.inject(PetReactionService).cheer('levelUp');
+    dance.detectChanges();
+    plain.detectChanges();
+    await Promise.resolve();
+    dance.detectChanges();
+    plain.detectChanges();
+    expect(reactionOf(dance)).toBe('dance');
+    expect(reactionOf(plain)).toBe('spin');
+  });
+
+  it('tapping an own card plays the trick, a badge does not', () => {
+    const card = mountF({ trick: 'flip' }, { own: true, variant: 'card' });
+    (card.nativeElement as HTMLElement).click();
+    card.detectChanges();
+    expect(reactionOf(card)).toBe('flip');
+    const notOwn = mountF({}, { own: false, variant: 'card' });
+    (notOwn.nativeElement as HTMLElement).click();
+    notOwn.detectChanges();
+    expect(reactionOf(notOwn)).toBe('none');
+  });
+
+  it('replays a cheer within 4s of mount, not after', async () => {
+    jest.setSystemTime(new Date('2026-01-01T00:00:00Z'));
+    const svc = TestBed.inject(PetReactionService);
+    svc.cheer('lesson');
+    jest.setSystemTime(Date.now() + 3000);
+    const fresh = mountF();
+    await fresh.whenStable();
+    fresh.detectChanges();
+    expect(reactionOf(fresh)).toBe('hop');
+
+    jest.setSystemTime(Date.now() + 2000);
+    const late = mountF();
+    await late.whenStable();
+    late.detectChanges();
+    expect(reactionOf(late)).toBe('none');
+  });
+
+  it('nothing under reduced motion', async () => {
+    document.documentElement.classList.add('cdf-reduced-motion');
+    const f = mountF();
+    TestBed.inject(PetReactionService).cheer('levelUp');
+    f.detectChanges();
+    await Promise.resolve();
+    f.detectChanges();
+    (f.nativeElement as HTMLElement).click();
+    f.detectChanges();
+    expect(reactionOf(f)).toBe('none');
   });
 });

@@ -1,15 +1,22 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
+  ElementRef,
   ViewEncapsulation,
+  afterNextRender,
   computed,
+  effect,
   inject,
   input,
   isDevMode,
+  signal,
+  untracked,
 } from '@angular/core';
 import { DomSanitizer, type SafeHtml } from '@angular/platform-browser';
 import {
   PetComponent,
+  TRICK_MS,
   headCropViewBox,
   renderFrameSvg,
   renderHabitatSvg,
@@ -27,6 +34,7 @@ import {
   type TrickKey,
 } from '@codify/domain';
 import { SPRITE_URL_RESOLVER } from '../../atoms/item-sprite/sprite-url-resolver.js';
+import { PET_HOP_MS, PetReactionService } from './pet-reaction.service.js';
 
 export interface CosmeticRef {
   spriteAssetId: string;
@@ -75,6 +83,17 @@ function inkOn(hex: string): string {
   return l > 0.4 ? '#1b1a24' : '#ffffff';
 }
 
+function prefersReducedMotion(): boolean {
+  if (typeof document === 'undefined') return true;
+  if (document.documentElement.classList.contains('cdf-reduced-motion'))
+    return true;
+  return (
+    typeof window !== 'undefined' &&
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  );
+}
+
 /** The initials `cdf-app-avatar` shows (kept in step, minus Ionic). */
 function initialsOf(name: string): string {
   const n = name.trim();
@@ -108,6 +127,7 @@ function initialsOf(name: string): string {
     '[attr.aria-hidden]': 'decorative() ? "true" : null',
     '[attr.role]': 'decorative() ? null : "img"',
     '[attr.aria-label]': 'label()',
+    '(click)': 'onTap()',
   },
   template: `
     <span class="cdf-pet-portrait__disc" [style.background]="disc()">
@@ -128,6 +148,7 @@ function initialsOf(name: string): string {
             [stage]="pet.stage"
             [size]="px()"
             [animate]="own()"
+            [reaction]="reaction()"
             [mood]="variant() === 'scene' ? mood() : undefined"
           />
         }
@@ -168,6 +189,76 @@ export class PetPortrait {
   private readonly sanitizer = inject(DomSanitizer);
   private readonly resolver = inject(SPRITE_URL_RESOLVER, { optional: true });
   private readonly allowLocalHttp = isDevMode();
+  private readonly reactions = inject(PetReactionService);
+
+  /** What the inner `cdf-pet` plays; own portraits only. */
+  protected readonly reaction = signal<'none' | 'hop' | TrickKey>('none');
+
+  constructor() {
+    const host = inject(ElementRef).nativeElement as HTMLElement;
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    this.play = (kind) => {
+      if (!this.own() || prefersReducedMotion()) return;
+      if (timer) clearTimeout(timer);
+      const key = this.identity().trick ?? 'spin';
+      this.reaction.set(kind === 'hop' ? 'hop' : key);
+      timer = setTimeout(
+        () => {
+          timer = null;
+          this.reaction.set('none');
+        },
+        kind === 'hop' ? PET_HOP_MS : TRICK_MS[key],
+      );
+    };
+
+    // A cached Ionic page stays mounted but hidden: the first observer
+    // callback says whether we start on screen; without IntersectionObserver
+    // (tests, old WebViews) we always are.
+    const canObserve = typeof IntersectionObserver === 'function';
+    let visible = !canObserve;
+    // The app-wide cheer already shown, so it plays only once.
+    let shownCheerAt: number | null = null;
+    const replayRecentCheer = () => {
+      const at = this.reactions.lastCheerAt();
+      if (at === null || at === shownCheerAt) return;
+      if (!this.reactions.isCheerRecent()) return;
+      shownCheerAt = at;
+      this.play(this.reactions.lastCheerKind() === 'levelUp' ? 'trick' : 'hop');
+    };
+
+    effect(() => {
+      const r = this.reactions.reaction();
+      if (!this.own() || r === 'none') return;
+      // Hidden now: replay when it comes back into view instead.
+      if (visible) untracked(replayRecentCheer);
+    });
+
+    let observer: IntersectionObserver | null = null;
+    afterNextRender(() => {
+      if (!this.own()) return;
+      if (canObserve) {
+        observer = new IntersectionObserver((entries) => {
+          const now = entries[entries.length - 1]?.isIntersecting ?? visible;
+          if (now && !visible) replayRecentCheer();
+          visible = now;
+        });
+        observer.observe(host);
+      }
+      // Mounted after a cheer nobody saw (the lesson flow has no pet).
+      if (visible) replayRecentCheer();
+    });
+    inject(DestroyRef).onDestroy(() => {
+      observer?.disconnect();
+      if (timer) clearTimeout(timer);
+    });
+  }
+
+  private readonly play: (kind: 'hop' | 'trick') => void;
+
+  /** Tapping an own card / scene portrait plays its trick. */
+  protected onTap(): void {
+    if (this.variant() !== 'badge') this.play('trick');
+  }
 
   protected readonly px = computed(
     () => this.size() ?? DEFAULT_SIZE[this.variant()],

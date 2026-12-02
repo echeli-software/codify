@@ -40,6 +40,12 @@
       "import": "./src/lib/molecules/avatar-renderer/avatar-reaction.service.ts",
       "default": "./src/lib/molecules/avatar-renderer/avatar-reaction.service.ts"
     },
+    "./pet-reactions": {
+      "@codify/source": "./src/lib/molecules/pet-portrait/pet-reaction.service.ts",
+      "types": "./src/lib/molecules/pet-portrait/pet-reaction.service.ts",
+      "import": "./src/lib/molecules/pet-portrait/pet-reaction.service.ts",
+      "default": "./src/lib/molecules/pet-portrait/pet-reaction.service.ts"
+    },
     "./package.json": "./package.json"
   },
   "nx": {

@@ -39,15 +39,22 @@ export function leaderboardZone(
 }
 
 /**
- * Optional avatar slot:
+ * Optional portrait slot, and a trailing per-row actions slot:
  *   <cdf-leaderboard-table [rows]="rows">
- *     <ng-template cdfLeaderboardAvatar let-row>
- *       <cdf-app-avatar [name]="row.displayName" size="sm" />
+ *     <ng-template cdfLeaderboardPortrait let-row>
+ *       <cdf-pet-portrait [identity]="idOf(row)" variant="badge" />
  *     </ng-template>
+ *     <ng-template cdfLeaderboardActions let-row>…</ng-template>
  *   </cdf-leaderboard-table>
  */
-@Directive({ selector: 'ng-template[cdfLeaderboardAvatar]' })
-export class LeaderboardAvatar {
+@Directive({ selector: 'ng-template[cdfLeaderboardPortrait]' })
+export class LeaderboardPortrait {
+  readonly template =
+    inject<TemplateRef<{ $implicit: LeaderboardRow }>>(TemplateRef);
+}
+
+@Directive({ selector: 'ng-template[cdfLeaderboardActions]' })
+export class LeaderboardActions {
   readonly template =
     inject<TemplateRef<{ $implicit: LeaderboardRow }>>(TemplateRef);
 }
@@ -120,8 +127,8 @@ export class LeaderboardAvatar {
 
     <ng-template #rowTpl let-row>
       <span class="cdf-board__rank">{{ row.rank }}</span>
-      @if (avatarTpl(); as tpl) {
-        <span class="cdf-board__avatar">
+      @if (portraitTpl(); as tpl) {
+        <span class="cdf-board__portrait">
           <ng-container
             *ngTemplateOutlet="tpl.template; context: { $implicit: row }"
           />
@@ -157,6 +164,13 @@ export class LeaderboardAvatar {
           </span>
         }
       }
+      @if (actionsTpl(); as tpl) {
+        <span class="cdf-board__actions">
+          <ng-container
+            *ngTemplateOutlet="tpl.template; context: { $implicit: row }"
+          />
+        </span>
+      }
     </ng-template>
   `,
   styleUrl: './leaderboard-table.scss',
@@ -174,7 +188,8 @@ export class LeaderboardTable {
   /** Pin the current user when they are outside the first `visibleRows`. */
   readonly pinMe = input(true);
 
-  protected readonly avatarTpl = contentChild(LeaderboardAvatar);
+  protected readonly portraitTpl = contentChild(LeaderboardPortrait);
+  protected readonly actionsTpl = contentChild(LeaderboardActions);
 
   protected readonly sorted = computed(() =>
     [...this.rows()].sort((a, b) => a.rank - b.rank),

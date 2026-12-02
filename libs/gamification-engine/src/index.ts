@@ -15,9 +15,9 @@ export {
   multiplierParts,
 } from './lib/reward-orchestrator.service.js';
 export {
-  AVATAR_REACTIONS,
-  type AvatarReactions,
-} from './lib/avatar-reactions.js';
+  PET_REACTIONS,
+  type PetReactions,
+} from './lib/pet-reactions.js';
 export { XpService } from './lib/state/xp.service.js';
 export { CoinService } from './lib/state/coin.service.js';
 export { StreakService } from './lib/state/streak.service.js';

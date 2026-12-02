@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@storybook/angular';
 import { moduleMetadata } from '@storybook/angular';
 import { AppAvatar } from '../../atoms/app-avatar/app-avatar.js';
 import {
-  LeaderboardAvatar,
+  LeaderboardPortrait,
   LeaderboardTable,
   type LeaderboardRow,
 } from './leaderboard-table.js';
@@ -37,7 +37,7 @@ function cohort(size: number, meRank: number): LeaderboardRow[] {
 const meta: Meta<LeaderboardTable> = {
   title: 'Organisms/LeaderboardTable',
   component: LeaderboardTable,
-  decorators: [moduleMetadata({ imports: [LeaderboardAvatar, AppAvatar] })],
+  decorators: [moduleMetadata({ imports: [LeaderboardPortrait, AppAvatar] })],
 };
 export default meta;
 type Story = StoryObj<LeaderboardTable>;
@@ -76,7 +76,7 @@ export const WithAvatars: Story = {
     props: { rows: cohort(12, 2) },
     template: `
       <cdf-leaderboard-table [rows]="rows" [promoteCount]="3" [demoteCount]="3">
-        <ng-template cdfLeaderboardAvatar let-row>
+        <ng-template cdfLeaderboardPortrait let-row>
           <cdf-app-avatar [name]="row.displayName" size="sm" />
         </ng-template>
       </cdf-leaderboard-table>`,
