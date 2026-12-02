@@ -53,6 +53,10 @@ Open http://localhost:4201 → you'll hit the dev login.
 - [ ] Click **Student** → lands on the **Today** screen.
 - [ ] Bottom tabs / nav let you reach Catalog, League, Friends, Profile, etc.
 - [ ] Today shows your streak, XP/level, and daily quests (may be empty early).
+- [ ] **Today** hero is your **pet portrait** (pet in its habitat and frame),
+      never a human avatar; tapping it opens Pets. Finish a lesson → the pet
+      hops once (nothing under OS "reduce motion"). With no pet it shows your
+      initials. Same pet badge in the header; `/avatar` lands on Today.
 
 ---
 
@@ -114,18 +118,29 @@ animation (XP + coins fly up) and mark the lesson done.
 
 - [ ] During §3, confirm XP/coin counters in the header increase.
 - [ ] If you cross a level threshold, a **level-up** celebration plays.
-- [ ] **Avatar** page → dressing room: change skin tone / equip items you own,
-      see the preview update, save.
 - [ ] **Shop** page → buy an affordable item with coins (coin balance drops),
       try-on preview works; premium items are flagged. There is no countdown
       anywhere: a limited card shows a plain date ("Available until 31 Dec").
 - [ ] **Pets** page → **Look**: pick a frame, a habitat and a trick you own (or
       "None"); the preview updates at once. Reload → the picks are still
       selected. "Find more in the shop" opens the Shop on that slot.
+- [ ] **Pets** → Look → **Colour**: 12 swatches, the picked one is pressed and
+      the portrait disc changes on Today, Profile and the League at once.
+      Offline: the swatches are disabled with a hint; equipping a frame still
+      works, shows "queued", and syncs when you go back online (§9).
+- [ ] **Pets** → rename → a blocked word shows "Pick another name." inline and
+      is not saved.
 - [ ] **League** and **Today** show the weekday the league resets, and the
       boost chip says "Boost active" (no time left).
 - [ ] **League** page → you're placed in a weekly league cohort with a leaderboard.
+      Every row is a 32 px pet badge in its owner's colour (two students with
+      the same pet differ in colour); names visible; **no pet nicknames**; no
+      human avatars. Your own row has no Report; other rows have **Report**.
+- [ ] **Report** a league row → pick a reason → "Thanks. Our team will take a
+      look." Report the same row for the same reason again → still one report
+      in the admin queue. Offline the Report button is disabled.
 - [ ] **Friends** page → search/add a friend, send a nudge (rate-limited).
+      Rows show pet badges and a **Report** button, never a nickname.
 
 ---
 
@@ -157,6 +172,9 @@ animation (XP + coins fly up) and mark the lesson done.
 
 ## 7. Student — profile & settings
 
+- [ ] **Profile** → your pet in a card portrait (nickname line, "Change look"
+      → Pets); no human avatar. Another student's profile (`/u/<id>`) shows
+      their pet portrait, nickname and species, and a "…" menu with **Report**.
 - [ ] **Profile** → change **Display name** → it saves (toast/checkmark).
 - [ ] Switch **Language** (pt-BR / en-US) → chrome strings update.
 - [ ] Toggle **theme** (light/dark) if present → persists on reload.
@@ -180,6 +198,14 @@ animation (XP + coins fly up) and mark the lesson done.
       RevenueCat entitlement id.
 - [ ] **Items** → manage shop items (create, price, flag premium/limited).
 - [ ] **Gamification** → review quests/badges/multipliers config.
+- [ ] **Reports** (`/user-reports`) → open reports show the reported pet
+      portrait, reason, reporter and the name snapshot. **Clear nickname**
+      (confirm) closes the report, clears the pet's name and writes
+      `user.report_resolved` to the audit log; Dismiss changes nothing.
+- [ ] **Pets** tab on a user → shows the pet items they own and can clear a
+      nickname. Config `identity.publicBaseMaterial` on → rare-looking pets
+      appear plain on the League and profiles (the owner's Pets page is
+      unchanged).
 - [ ] **Categories** → CRUD.
 - [ ] On a course, toggle **Capstone** (if surfaced) — capstone courses issue a
       “Capstone Certificate”.
@@ -197,6 +223,11 @@ Use Chrome DevTools → Network → **Offline**.
 - [ ] Complete a lesson while offline → it’s queued (“Saved offline”).
 - [ ] Go back **Online** → the queued completion **syncs** automatically (reward
       reconciles).
+- [ ] Reload while **Offline** → the header badge and Today still draw your pet
+      portrait (initials with no pet); no provider profile photo is ever
+      requested.
+- [ ] **Offline** on Pets → Look: equip a frame → it queues; **Online** → it
+      replays and the frame sticks.
 - [ ] **Downloads** page → lists downloaded courses; you can remove one.
 
 ---
