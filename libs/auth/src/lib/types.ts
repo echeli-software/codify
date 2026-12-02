@@ -15,8 +15,6 @@ export interface AuthUser {
   email: string;
   displayName: string;
   role: UserRole;
-  /** Optional avatar URL. */
-  avatarUrl?: string | null;
   /** ISO locale tag — `pt-BR`, `en-US`, etc. */
   locale?: string;
 }

@@ -2,12 +2,12 @@ import { Injectable, inject, signal } from '@angular/core';
 import {
   BillingClient,
   GamificationClient,
+  IDENTITY_SLOTS,
   IdentityClient,
   ItemsClient,
   MeClient,
   type BadgeView,
   type GamificationSummary,
-  type IdentitySlot,
   type InventoryItem,
   type MeIdentity,
   type MySubscriptionResponse,
@@ -16,8 +16,8 @@ import { AuthService } from '@codify/auth';
 import {
   AssetCacheService,
   PERSISTENT_ASSET_CACHE,
+  RETIRED_ASSET_CACHES,
 } from './asset-cache.service.js';
-import { DownloadService } from './download.service.js';
 import {
   IDENTITY_MAX_AGE_MS,
   IdentityStore,
@@ -26,6 +26,7 @@ import {
 } from './identity-store.js';
 import { NativeSpriteStore } from './native-image-store.service.js';
 import { NetworkStatusService } from './network-status.service.js';
+import { dropRetiredResponses } from './response-cache.js';
 
 /**
  * Keeps the offline identity bundle (docs/16 §4) in sync with the server.
@@ -52,7 +53,6 @@ export class IdentityCacheService {
   private readonly auth = inject(AuthService);
   private readonly network = inject(NetworkStatusService);
   private readonly assets = inject(AssetCacheService);
-  private readonly downloads = inject(DownloadService);
   private readonly sprites = inject(NativeSpriteStore);
 
   private readonly _identity = signal<CachedIdentity | null>(null);
@@ -61,6 +61,10 @@ export class IdentityCacheService {
 
   async prime(): Promise<CachedIdentity | null> {
     const authId = this.auth.user()?.id ?? null;
+    // An earlier build's cache may still hold the provider photo.
+    for (const name of RETIRED_ASSET_CACHES)
+      void this.assets.clear(name).catch(() => undefined);
+    dropRetiredResponses();
     const cached = await this.cachedFor(authId);
     if (cached) this._identity.set(cached);
     if (!this.network.online()) return cached;
@@ -122,7 +126,6 @@ export class IdentityCacheService {
     this._identity.set(null);
     await IdentityStore.clear().catch(() => undefined);
     await this.assets.clear(PERSISTENT_ASSET_CACHE);
-    await this.downloads.clearCachedAssets().catch(() => undefined);
     await this.sprites.clear();
   }
 
@@ -199,12 +202,10 @@ export class IdentityCacheService {
   }
 }
 
-const LOOK_SLOTS: readonly IdentitySlot[] = ['FRAME', 'BACKGROUND', 'EMOTE'];
-
 /** `/me/identity` → the cached look (identity slots only, trimmed refs). */
 export function lookOf(me: MeIdentity): CachedLook {
   const equipped = {} as CachedLook['equipped'];
-  for (const slot of LOOK_SLOTS) {
+  for (const slot of IDENTITY_SLOTS) {
     const e = me.equipped[slot];
     equipped[slot] = e
       ? {

@@ -158,11 +158,10 @@ describe('AuthService (Clerk mode)', () => {
     await flush();
     expect(auth.isAuthenticated()).toBe(true);
     expect(auth.role()).toBe('TEACHER');
-    expect(auth.user()).toMatchObject({
-      id: 'db-1',
-      avatarUrl: 'https://img/a.png',
-      locale: 'en-US',
-    });
+    expect(auth.user()).toMatchObject({ id: 'db-1', locale: 'en-US' });
+    // The provider photo (Clerk `imageUrl`) is never read (pets-only identity).
+    expect(auth.user()).not.toHaveProperty('avatarUrl');
+    expect(JSON.stringify(localStorage)).not.toContain('https://img/a.png');
   });
 
   it('getToken() asks Clerk for a fresh token every time', async () => {
@@ -202,6 +201,8 @@ describe('AuthService (Clerk mode)', () => {
           email: 'a',
           displayName: 'Cached',
           role: 'STUDENT',
+          // Written by an earlier build: dropped on read.
+          avatarUrl: 'https://img/a.png',
         },
       }),
     );
@@ -213,6 +214,7 @@ describe('AuthService (Clerk mode)', () => {
       .error(new ProgressEvent('error'), { status: 0 });
     await flush();
     expect(auth.user()?.displayName).toBe('Cached');
+    expect(auth.user()).not.toHaveProperty('avatarUrl');
   });
 
   it('mounts sign-in with the redirect and signs out through Clerk', async () => {

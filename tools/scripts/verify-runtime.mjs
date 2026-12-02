@@ -43,7 +43,6 @@ const APPS = [
         email: 'admin@codify.local',
         displayName: 'Admin',
         role: 'ADMIN',
-        avatarUrl: null,
         locale: 'pt-BR',
       }),
       'codify.auth.token': JSON.stringify({ token: 'dev-token-admin', expiresAt: null }),
@@ -115,7 +114,6 @@ const APPS = [
         email: 'student@codify.local',
         displayName: 'Maria Souza',
         role: 'STUDENT',
-        avatarUrl: null,
         locale: 'pt-BR',
       }),
       'codify.auth.token': JSON.stringify({ token: 'dev-token-student', expiresAt: null }),
@@ -151,10 +149,6 @@ const APPS = [
           'ion-content',
           '.catalog-filters',
         ],
-      },
-      {
-        path: '/avatar',
-        expectSelectors: ['app-root', 'ion-tabs', 'ion-content', '.cdf-empty'],
       },
       {
         path: '/shop',

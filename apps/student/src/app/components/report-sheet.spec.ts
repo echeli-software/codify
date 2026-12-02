@@ -1,10 +1,13 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { ActionSheetController } from '@ionic/angular/standalone';
-import { UserReportsClient } from '@codify/api-client';
-import { provideI18n } from '@codify/i18n';
+import { ProblemDetailsError, UserReportsClient } from '@codify/api-client';
+import { I18nService, provideI18n } from '@codify/i18n';
 import { NetworkStatusService } from '../offline/network-status.service';
-import { AppToastService } from '../platform/app-toast.service';
+import {
+  AppToastService,
+  errorMessageKey,
+} from '../platform/app-toast.service';
 import { TelemetryService } from '../telemetry/telemetry.service';
 import { ReportSheet } from './report-sheet';
 
@@ -16,11 +19,13 @@ function setup(opts: { online?: boolean; pick?: string | null } = {}) {
       created.push(o);
       return {
         present: jest.fn().mockResolvedValue(undefined),
-        onDidDismiss: jest.fn().mockResolvedValue(
-          opts.pick === null
-            ? { role: 'cancel' }
-            : { data: opts.pick ?? 'PET_NICKNAME' },
-        ),
+        onDidDismiss: jest
+          .fn()
+          .mockResolvedValue(
+            opts.pick === null
+              ? { role: 'cancel' }
+              : { data: opts.pick ?? 'PET_NICKNAME' },
+          ),
       };
     }),
   };
@@ -95,5 +100,34 @@ describe('ReportSheet', () => {
     await expect(svc.openReportSheet('u2', 'Bia')).resolves.toBe(false);
     expect(toast.error).toHaveBeenCalled();
     expect(toast.show).not.toHaveBeenCalled();
+  });
+
+  it('a 429 (daily report limit) shows its own copy, not the generic rate limit', async () => {
+    const { svc, reports, toast } = setup();
+    const err = new ProblemDetailsError({
+      status: 429,
+      code: 'reports.rate_limited',
+    });
+    reports.report.mockRejectedValueOnce(err);
+    await expect(svc.openReportSheet('u2', 'Bia')).resolves.toBe(false);
+    expect(toast.error).toHaveBeenCalledWith(err);
+    expect(toast.show).not.toHaveBeenCalled();
+    expect(errorMessageKey(err)).toBe(
+      'studentPlatform.errors.reportsRateLimited',
+    );
+    expect(
+      errorMessageKey(
+        new ProblemDetailsError({ status: 400, code: 'reports.self' }),
+      ),
+    ).toBe('studentPlatform.errors.reportsSelf');
+    const i18n = TestBed.inject(I18nService);
+    for (const locale of ['en-US', 'pt-BR'] as const) {
+      await i18n.setLocale(locale);
+      for (const key of ['reportsRateLimited', 'reportsSelf']) {
+        const text = i18n.t(`studentPlatform.errors.${key}`);
+        expect(text).not.toContain('studentPlatform.errors');
+        expect(text).not.toBe(i18n.t('studentPlatform.errors.rateLimited'));
+      }
+    }
   });
 });

@@ -139,11 +139,6 @@ export const appRoutes: Route[] = [
           import('./pages/lesson.page').then((m) => m.LessonPage),
       },
       {
-        path: 'avatar',
-        loadComponent: () =>
-          import('./pages/avatar.page').then((m) => m.AvatarPage),
-      },
-      {
         path: 'pets',
         loadComponent: () =>
           import('./pages/pets/pets.page').then((m) => m.PetsPage),

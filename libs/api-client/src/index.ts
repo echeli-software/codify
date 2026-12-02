@@ -88,7 +88,9 @@ export {
   type CreateMultiplierBody,
 } from './lib/gamification.client.js';
 export {
+  IDENTITY_SLOTS,
   IdentityClient,
+  isIdentitySlot,
   type IdentityColorKey,
   type IdentitySlot,
   type IdentityWriteOptions,

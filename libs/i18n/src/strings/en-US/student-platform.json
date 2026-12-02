@@ -7,7 +7,6 @@
       "league": "League",
       "friends": "Friends",
       "shop": "Shop",
-      "avatar": "Avatar",
       "pets": "Pets",
       "profile": "Profile",
       "downloads": "Downloads",
@@ -56,8 +55,7 @@
         "quizTitled": "Quiz “{title}” — waiting to be graded",
         "scenario": "Scenario played — waiting to sync",
         "scenarioTitled": "Scenario “{title}” played — waiting to sync",
-        "avatarEquip": "Avatar items changed — waiting to sync",
-        "avatarConfig": "Avatar look changed — waiting to sync",
+        "identityEquip": "Your pet's look changed — waiting to sync",
         "preferences": "Settings changed — waiting to sync",
         "seen": "Lesson opened — waiting to sync",
         "seenTitled": "Lesson “{title}” opened — waiting to sync"
@@ -74,7 +72,8 @@
       "allSynced": "All progress is synced.",
       "someRemaining": "{count, plural, one {# change is still waiting to sync.} other {# changes are still waiting to sync.}}",
       "scenarioSynced": "Your offline scenario play-through synced.",
-      "avatarNewer": "Your avatar was changed more recently on another device — that version was kept.",
+      "identityNewer": "Your look was changed more recently on another device — that version was kept.",
+      "identityItemGone": "An item you picked offline isn't available anymore — the rest of your look was kept.",
       "completedElsewhere": "Already completed elsewhere — your progress is up to date.",
       "completedElsewhereTitled": "“{title}” was already completed on another device — nothing was lost."
     },
@@ -231,7 +230,9 @@
       "runnerUnavailable": "The code runner is busy right now. Try again shortly.",
       "clientTimestamp": "Your device clock looks off — check the date and time.",
       "enrollmentGranted": "This course was granted to you and can't be removed here.",
-      "deviceRebind": "This device was linked to another account. Try again to link it to yours."
+      "deviceRebind": "This device was linked to another account. Try again to link it to yours.",
+      "reportsRateLimited": "You've reached today's report limit. You can send more tomorrow.",
+      "reportsSelf": "You can't report yourself."
     },
     "push": {
       "open": "Open"

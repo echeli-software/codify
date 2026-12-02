@@ -4,9 +4,10 @@ import { isNativeRuntime } from '../platform/runtime.js';
 import { NativeSpriteStore } from './native-image-store.service.js';
 
 /**
- * `SPRITE_URL_RESOLVER` for `cdf-item-sprite` / `cdf-avatar-renderer`: in
- * the native shell an equipped / owned sprite renders from its device-local
- * copy (`NativeSpriteStore`), so the avatar still shows offline. On the web
+ * `SPRITE_URL_RESOLVER` for `cdf-item-sprite` and the pet portrait's
+ * uploaded frames / habitats: in the native shell an equipped / owned sprite
+ * renders from its device-local copy (`NativeSpriteStore`), so the look
+ * still shows offline. On the web
  * it resolves nothing — the service worker answers those images from Cache
  * Storage instead.
  *

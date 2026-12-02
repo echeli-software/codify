@@ -74,6 +74,29 @@ export function clearResponses(userId?: string): number {
   return doomed.length;
 }
 
+/**
+ * Response names earlier builds cached and nothing reads any more: Today's
+ * GET /avatar copy (`avatar`), gone with the dressing room.
+ */
+const RETIRED_NAMES: readonly string[] = ['avatar'];
+
+/** Remove every user's retired cached responses. Returns how many. */
+export function dropRetiredResponses(): number {
+  const s = storage();
+  if (!s) return 0;
+  const doomed: string[] = [];
+  for (let i = 0; i < s.length; i += 1) {
+    const k = s.key(i);
+    if (
+      k?.startsWith(PREFIX) &&
+      RETIRED_NAMES.some((name) => k.endsWith(`.${name}`))
+    )
+      doomed.push(k);
+  }
+  for (const k of doomed) s.removeItem(k);
+  return doomed.length;
+}
+
 /** True when a request failed because the device couldn't reach the API. */
 export function isNetworkFailure(err: unknown): boolean {
   return toProblemDetails(err).status === 0;

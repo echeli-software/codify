@@ -41,10 +41,10 @@ export function currentMood(
 }
 
 /**
- * The learner's active pet — beside the avatar and starring the spot
- * scenes (`SPOT_SCENE_PET`). It lives in the offline identity bundle, so
+ * The learner's active pet — the face of every own portrait and the star
+ * of the spot scenes (`SPOT_SCENE_PET`). It lives in the offline identity bundle, so
  * it shows offline: `IdentityCacheService.prime()` fills it from GET
- * /avatar, and `refresh()` (GET /pets) adds the mood (and its day) and
+ * /me/identity, and `refresh()` (GET /pets) adds the mood (and its day) and
  * writes it back. Changing the active pet is online-only; call `set()`
  * with the result.
  *

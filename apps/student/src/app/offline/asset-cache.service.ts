@@ -1,11 +1,16 @@
 import { Injectable } from '@angular/core';
 
 /**
- * Persistent asset cache (avatar base, equipped + owned item sprites, badge
- * icons). Never evicted by the download budget (docs/16 §6: "a signed-in
- * user's avatar must always render offline").
+ * Persistent asset cache (equipped + owned item sprites, badge icons).
+ * Never evicted by the download budget (docs/16 §6: a signed-in user's
+ * look must always render offline). Keep in step with `public/codify-sw.js`.
  */
-export const PERSISTENT_ASSET_CACHE = 'codify-assets-v1';
+export const PERSISTENT_ASSET_CACHE = 'codify-assets-v2';
+/**
+ * Persistent caches of earlier builds, deleted on the next prime. v1 held
+ * the auth provider's photo (pets-only identity: never cached).
+ */
+export const RETIRED_ASSET_CACHES: readonly string[] = ['codify-assets-v1'];
 /** Lesson images that belong to course downloads (removed with the course). */
 export const CONTENT_ASSET_CACHE = 'codify-content-v1';
 
@@ -95,7 +100,7 @@ export class AssetCacheService {
     }
   }
 
-  /** Drop a whole cache (sign-out clears the persistent avatar cache). */
+  /** Drop a whole cache (sign-out clears the persistent asset cache). */
   async clear(cacheName: string): Promise<void> {
     if (!this.supported) return;
     try {

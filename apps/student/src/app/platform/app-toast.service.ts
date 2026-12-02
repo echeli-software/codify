@@ -133,6 +133,8 @@ const CODE_KEYS: Record<string, string> = {
   ENROLLMENT_GRANTED: 'enrollmentGranted',
   IDEMPOTENCY_KEY_REUSED: 'conflict',
   'device.rebind_required': 'deviceRebind',
+  'reports.rate_limited': 'reportsRateLimited',
+  'reports.self': 'reportsSelf',
   'conflict.unique': 'conflict',
   'validation.failed': 'validation',
   payment_required: 'paywall',

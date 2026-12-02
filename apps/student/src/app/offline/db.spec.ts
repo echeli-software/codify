@@ -1,4 +1,4 @@
-import { upgradeDb } from './db';
+import { DB_VERSION, upgradeDb } from './db';
 
 /** Just enough of IndexedDB for `upgradeDb`: named stores and a cursor. */
 function fakeDb(stores: Record<string, Map<string, unknown>>) {
@@ -38,6 +38,10 @@ function fakeDb(stores: Record<string, Map<string, unknown>>) {
       names.add(n);
       return store(n);
     }),
+    deleteObjectStore: jest.fn((n: string) => {
+      names.delete(n);
+      delete stores[n];
+    }),
   };
   const txn = { objectStore: store };
   return {
@@ -65,6 +69,31 @@ describe('upgradeDb', () => {
     expect([...queue.keys()]).toEqual(['e2']);
   });
 
+  it('v5 upgrade from v4 clears queued avatar_* kinds and keeps the look bundle', async () => {
+    const bundle = { userId: 'u1', look: null };
+    const identity = new Map<string, unknown>([['current', bundle]]);
+    const queue = new Map<string, unknown>([
+      ['e1', { clientEventId: 'e1', kind: 'avatar_equip' }],
+      ['e2', { clientEventId: 'e2', kind: 'identity_equip' }],
+      ['e3', { clientEventId: 'e3', kind: 'avatar_config_update' }],
+    ]);
+    const { db, txn } = fakeDb({ identity, queue });
+    upgradeDb(db, txn, 4);
+    await flush();
+    expect([...queue.keys()]).toEqual(['e2']);
+    expect(identity.get('current')).toBe(bundle);
+    expect(DB_VERSION).toBe(5);
+  });
+
+  it('the old dressing-room bundle store is deleted on upgrade', async () => {
+    const { db, txn } = fakeDb({
+      assets: new Map([['current', { avatar: {}, inventory: [] }]]),
+    });
+    upgradeDb(db, txn, 4);
+    await flush();
+    expect(db.objectStoreNames.contains('assets')).toBe(false);
+  });
+
   it('a fresh install only creates the stores', async () => {
     const { db, txn } = fakeDb({});
     upgradeDb(db, txn, 0);
@@ -73,8 +102,7 @@ describe('upgradeDb', () => {
       (db.createObjectStore as unknown as jest.Mock).mock.calls.map(
         (c) => c[0],
       ),
-    ).toEqual(
-      expect.arrayContaining(['identity', 'queue', 'assets', 'telemetry']),
-    );
+    ).toEqual(expect.arrayContaining(['identity', 'queue', 'telemetry']));
+    expect(db.objectStoreNames.contains('assets')).toBe(false);
   });
 });

@@ -28,12 +28,7 @@ import { idbAvailable, idbStores, tx } from './db.js';
 import { NativeImageStore } from './native-image-store.service.js';
 import { NetworkStatusService } from './network-status.service.js';
 
-const {
-  STORE_DOWNLOADS,
-  STORE_DL_LESSONS,
-  STORE_ASSETS,
-  STORE_DL_TRANSLATIONS,
-} = idbStores;
+const { STORE_DOWNLOADS, STORE_DL_LESSONS, STORE_DL_TRANSLATIONS } = idbStores;
 const PREFS_KEY = 'codify.downloads.prefs';
 const MB = 1024 * 1024;
 export const DEFAULT_BUDGET_BYTES = 1024 * MB; // 1 GB (docs/16 §5)
@@ -711,40 +706,6 @@ export class DownloadService {
     const rec = this.recordFor(courseId);
     if (!rec) return;
     await this.putRecord({ ...rec, lastReadAt: Date.now() });
-  }
-
-  // ─── Asset prefetch (offline dressing room) ──────────────────────────────
-
-  /**
-   * Cache the avatar + inventory bundle so the dressing room renders offline
-   * (docs/16 §6: a signed-in user's avatar must always render offline).
-   */
-  async prefetchAssets(bundle: {
-    avatar: unknown;
-    inventory: unknown;
-  }): Promise<void> {
-    if (!idbAvailable()) return;
-    await tx(STORE_ASSETS, 'readwrite', (s) =>
-      s.put({ ...bundle, cachedAt: Date.now() }, 'current'),
-    );
-  }
-
-  async getCachedAssets(): Promise<{
-    avatar: unknown;
-    inventory: unknown;
-  } | null> {
-    if (!idbAvailable()) return null;
-    const v = await tx<{ avatar: unknown; inventory: unknown } | undefined>(
-      STORE_ASSETS,
-      'readonly',
-      (s) => s.get('current'),
-    );
-    return v ?? null;
-  }
-
-  async clearCachedAssets(): Promise<void> {
-    if (!idbAvailable()) return;
-    await tx(STORE_ASSETS, 'readwrite', (s) => s.clear());
   }
 
   // ─── Prefs / budget ─────────────────────────────────────────────────────

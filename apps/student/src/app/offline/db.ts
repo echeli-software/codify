@@ -11,15 +11,18 @@
  */
 
 const DB_NAME = 'codify-offline';
-const DB_VERSION = 4;
+export const DB_VERSION = 5;
 const STORE_IDENTITY = 'identity';
 const STORE_QUEUE = 'queue';
 /** Per-course download records (keyPath 'courseId'). Phase 8b. */
 const STORE_DOWNLOADS = 'downloads';
 /** Downloaded lesson content (keyPath 'lessonId', index 'byCourse'). Phase 8b. */
 const STORE_DL_LESSONS = 'dl_lessons';
-/** Cached avatar + inventory bundle for the offline dressing room (key 'current'). */
-const STORE_ASSETS = 'assets';
+/**
+ * Retired in v5: the offline dressing room's avatar + inventory bundle.
+ * The identity bundle's look replaces it.
+ */
+const RETIRED_STORE_ASSETS = 'assets';
 /** Telemetry events buffered while offline (key 'buffer' → event array). v3. */
 const STORE_TELEMETRY = 'telemetry';
 /**
@@ -75,9 +78,6 @@ export function upgradeDb(
     });
     ls.createIndex('byCourse', 'courseId', { unique: false });
   }
-  if (!db.objectStoreNames.contains(STORE_ASSETS)) {
-    db.createObjectStore(STORE_ASSETS);
-  }
   // v3: offline telemetry buffer.
   if (!db.objectStoreNames.contains(STORE_TELEMETRY)) {
     db.createObjectStore(STORE_TELEMETRY);
@@ -89,10 +89,14 @@ export function upgradeDb(
     ts.createIndex('byCourse', 'courseId', { unique: false });
   }
   // v4: pets-only identity. The bundle's avatar/provider-photo shape is
-  // gone (refilled by the next prime), and queued dressing-room edits
-  // (`avatar_*`) can no longer replay.
+  // gone (refilled by the next prime).
   if (oldVersion > 0 && oldVersion < 4 && txn) {
     txn.objectStore(STORE_IDENTITY).clear();
+  }
+  // v5: queued dressing-room edits (`avatar_*`) can no longer replay — run
+  // again for devices that reached v4 before this sweep existed — and the
+  // dressing room's own bundle store goes.
+  if (oldVersion > 0 && oldVersion < 5 && txn) {
     const cursorReq = txn.objectStore(STORE_QUEUE).openCursor();
     cursorReq.onsuccess = () => {
       const cursor = cursorReq.result;
@@ -102,6 +106,9 @@ export function upgradeDb(
         cursor.delete();
       cursor.continue();
     };
+  }
+  if (db.objectStoreNames.contains(RETIRED_STORE_ASSETS)) {
+    db.deleteObjectStore(RETIRED_STORE_ASSETS);
   }
 }
 
@@ -137,7 +144,6 @@ export const idbStores = {
   STORE_QUEUE,
   STORE_DOWNLOADS,
   STORE_DL_LESSONS,
-  STORE_ASSETS,
   STORE_TELEMETRY,
   STORE_DL_TRANSLATIONS,
 };

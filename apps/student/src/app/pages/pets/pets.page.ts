@@ -13,11 +13,11 @@ import {
 } from '@ionic/angular/standalone';
 import { AuthService } from '@codify/auth';
 import {
+  IDENTITY_SLOTS,
   IdentityClient,
   ItemsClient,
   PetsClient,
   type InventoryItem,
-  type ItemSlot,
   type MeIdentity,
   type PetCatalog,
   type PetView,
@@ -69,7 +69,6 @@ import { PetRarityChip, petChipKind } from './pet-rarity-chip.component.js';
 
 export type PetsTab = 'mine' | 'codex' | 'nest';
 const TABS: readonly PetsTab[] = ['mine', 'codex', 'nest'];
-const LOOK_SLOTS: readonly LookSlot[] = ['FRAME', 'BACKGROUND', 'EMOTE'];
 
 /** The owned frames, habitats and tricks, and which are worn (`pets.look`). */
 export interface LookState {
@@ -84,7 +83,7 @@ export interface LookState {
 
 function lookFrom(inv: InventoryItem[]): LookState {
   const state: LookState = {
-    owned: LOOK_SLOTS.map((slot) => ({ slot, items: [] })),
+    owned: IDENTITY_SLOTS.map((slot) => ({ slot, items: [] })),
     equipped: {},
   };
   for (const row of inv) {
@@ -203,7 +202,9 @@ export class PetsPage {
       {
         displayName: user.displayName ?? '',
         activePet: this.active(),
-        equipped: this.look().equipped,
+        // What is worn: the bundle's look (GET /me/identity, kept current by
+        // equips and offline picks); the inventory only before a first prime.
+        equipped: bundle?.look ? bundle.look.equipped : this.look().equipped,
         color: bundle?.look?.color ?? null,
       },
       // The colour default hashes the server id, as the API does.
@@ -299,9 +300,8 @@ export class PetsPage {
   }
 
   /**
-   * A Look pick: online PUT /me/identity/equip, offline a queued equip
-   * applied to the local state (Task 16 renames the queue to the identity
-   * API). Either way the offline bundle's look follows, so Today, Profile
+   * A Look pick: online PUT /me/identity/equip, offline a queued
+   * `identity_equip` applied to the local state. Either way the offline bundle's look follows, so Today, Profile
    * and the shop show it.
    */
   protected async equipLook(ev: LookEquip): Promise<void> {
@@ -322,8 +322,8 @@ export class PetsPage {
         this.setLook({ ...before, equipped }, userId);
         await this.identityCache.applyLook(res);
       } else {
-        await this.offlineSync.queueAvatarEquip([
-          { slot: ev.slot as ItemSlot, itemId: ev.itemId },
+        await this.offlineSync.queueIdentityEquip([
+          { slot: ev.slot, itemId: ev.itemId },
         ]);
         const equipped = { ...before.equipped };
         const item = before.owned

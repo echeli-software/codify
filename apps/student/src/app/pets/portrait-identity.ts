@@ -113,15 +113,26 @@ function isPublic(src: PortraitSource): src is PublicIdentity {
  */
 export function ownPortrait(
   bundle: CachedIdentity | null,
-  opts: { pet?: PublicPet | null; displayName?: string } = {},
+  opts: {
+    pet?: PublicPet | null;
+    displayName?: string;
+    /** Replaces the bundle's equips (e.g. GET /me/identity plus a try-on). */
+    equipped?: OwnPortraitSource['equipped'];
+    /** Replaces the bundle's stored colour (e.g. GET /me/identity). */
+    color?: string | null;
+  } = {},
 ): PortraitIdentity | null {
   if (!bundle) return null;
   return toPortraitIdentity(
     {
       displayName: opts.displayName ?? bundle.displayName,
       activePet: opts.pet !== undefined ? opts.pet : bundle.activePet,
-      equipped: bundle.look?.equipped ?? null,
-      color: bundle.look?.color ?? null,
+      equipped:
+        opts.equipped !== undefined
+          ? opts.equipped
+          : (bundle.look?.equipped ?? null),
+      color:
+        opts.color !== undefined ? opts.color : (bundle.look?.color ?? null),
     },
     bundle.serverUserId ?? bundle.userId,
     { own: true },

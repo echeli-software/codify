@@ -9,17 +9,17 @@ import {
 } from '@angular/core';
 import {
   GamificationClient,
-  ItemsClient,
+  IdentityClient,
   MeClient,
   ProblemDetailsError,
   ProgressClient,
   QuizzesClient,
   ScenariosClient,
   toProblemDetails,
-  type AvatarResponse,
   type CompleteLessonResponse,
   type CompleteResult as ScenarioCompleteResult,
-  type ItemSlot,
+  type IdentitySlot,
+  type MeIdentity,
   type QuizAttemptResult,
 } from '@codify/api-client';
 import { AuthService } from '@codify/auth';
@@ -37,9 +37,8 @@ import {
   eventLessonId,
   newClientEventId,
   type PreferencePatch,
-  type QueuedAvatarConfig,
-  type QueuedAvatarEquip,
   type QueuedEvent,
+  type QueuedIdentityEquip,
   type QueuedLessonComplete,
   type QueuedLessonSeen,
   type QueuedPreferenceUpdate,
@@ -196,7 +195,11 @@ export function estimatePending(
   return { xp, coins, lessons: ids.size, lessonIds: [...ids] };
 }
 
-type SlotChange = { slot: string; itemId: string | null; at?: number };
+type SlotChange<S extends string = string> = {
+  slot: S;
+  itemId: string | null;
+  at?: number;
+};
 
 /**
  * Merge per-slot equip changes: the latest change of a slot wins. `at`
@@ -204,11 +207,11 @@ type SlotChange = { slot: string; itemId: string | null; at?: number };
  * replays with the time it was changed — not the time of the last edit to
  * any slot (docs/16 §8, LRN-2).
  */
-export function mergeSlotChanges(
-  prev: readonly SlotChange[],
-  next: readonly { slot: string; itemId: string | null }[],
+export function mergeSlotChanges<S extends string>(
+  prev: readonly SlotChange<S>[],
+  next: readonly { slot: S; itemId: string | null }[],
   at?: number,
-): SlotChange[] {
+): SlotChange<S>[] {
   const map = new Map(prev.map((c) => [c.slot, c]));
   for (const c of next)
     map.set(c.slot, {
@@ -274,7 +277,7 @@ export class OfflineSyncService {
   private readonly progressClient = inject(ProgressClient);
   private readonly quizzes = inject(QuizzesClient);
   private readonly scenarios = inject(ScenariosClient);
-  private readonly items = inject(ItemsClient);
+  private readonly identityClient = inject(IdentityClient);
   private readonly me = inject(MeClient);
   private readonly gamification = inject(GamificationClient);
   private readonly orchestrator = inject(RewardOrchestrator);
@@ -299,7 +302,7 @@ export class OfflineSyncService {
   private readonly _scenarioReconciled = signal<ScenarioReconciled | null>(
     null,
   );
-  private readonly _avatarReconciled = signal<AvatarResponse | null>(null);
+  private readonly _identityReconciled = signal<MeIdentity | null>(null);
 
   private readonly ready: Promise<void>;
   private flushConflicts = 0;
@@ -329,8 +332,8 @@ export class OfflineSyncService {
     lessonComplete: this._lessonReconciled.asReadonly(),
     quizAttempt: this._quizReconciled.asReadonly(),
     scenarioComplete: this._scenarioReconciled.asReadonly(),
-    /** Canonical avatar after queued equips / config edits synced. */
-    avatar: this._avatarReconciled.asReadonly(),
+    /** Canonical `/me/identity` after queued look equips synced. */
+    identity: this._identityReconciled.asReadonly(),
   };
   /** Lessons with a queued completion — the curriculum shows a clock icon. */
   readonly pendingLessonIds = computed(
@@ -554,45 +557,27 @@ export class OfflineSyncService {
   }
 
   /**
-   * Queue avatar equips made offline (re-equip from owned items only,
-   * docs/16 §3), unequips (`itemId: null`) included. Changes coalesce
-   * into one event per user (latest per slot, each stamped with its own
-   * time); the server applies them per slot last-write-wins by that time,
-   * an unequip leaving a tombstone so an older equip cannot win later.
+   * Queue look equips (frame / habitat / trick) made offline — re-equip
+   * from owned items only (docs/16 §3), unequips (`itemId: null`)
+   * included. Changes coalesce into one event per user (latest per slot,
+   * each stamped with its own time); the server applies them per slot
+   * last-write-wins by that time, an unequip leaving a tombstone so an
+   * older equip cannot win later.
    */
-  async queueAvatarEquip(
-    changes: { slot: ItemSlot; itemId: string | null }[],
+  async queueIdentityEquip(
+    changes: { slot: IdentitySlot; itemId: string | null }[],
   ): Promise<string> {
     const userId = this.requireUser();
     await this.ready;
-    const prev = this.singleton<QueuedAvatarEquip>('avatar_equip', userId);
+    const prev = this.singleton<QueuedIdentityEquip>('identity_equip', userId);
     const now = Date.now();
-    const ev: QueuedAvatarEquip = {
-      kind: 'avatar_equip',
+    const ev: QueuedIdentityEquip = {
+      kind: 'identity_equip',
       clientEventId: prev?.clientEventId ?? newClientEventId(),
       clientTimestamp: now,
       userId,
       attempts: 0,
       slotChanges: mergeSlotChanges(prev?.slotChanges ?? [], changes, now),
-    };
-    return this.enqueueAndKick(ev);
-  }
-
-  /** Queue an offline avatar config edit (merged with a pending one). */
-  async queueAvatarConfig(config: Record<string, unknown>): Promise<string> {
-    const userId = this.requireUser();
-    await this.ready;
-    const prev = this.singleton<QueuedAvatarConfig>(
-      'avatar_config_update',
-      userId,
-    );
-    const ev: QueuedAvatarConfig = {
-      kind: 'avatar_config_update',
-      clientEventId: prev?.clientEventId ?? newClientEventId(),
-      clientTimestamp: Date.now(),
-      userId,
-      attempts: 0,
-      config: { ...(prev?.config ?? {}), ...config },
     };
     return this.enqueueAndKick(ev);
   }
@@ -918,7 +903,7 @@ export class OfflineSyncService {
     }
   }
 
-  /** Replay a non-lesson queued event (scenario / avatar / prefs / seen). */
+  /** Replay a non-lesson queued event (scenario / look / prefs / seen). */
   private async sendOther(
     ev: Exclude<QueuedEvent, QueuedLessonComplete | QueuedQuizAttempt>,
     clientTimestamp: string | undefined,
@@ -945,37 +930,9 @@ export class OfflineSyncService {
         }
         return;
       }
-      case 'avatar_equip': {
-        let last: AvatarResponse | null = null;
-        let stale = false;
-        for (const c of ev.slotChanges) {
-          // Each slot replays with its own change time (unless the server
-          // refused timestamps for this event — then none is sent).
-          last = await this.items.equip(c.slot as ItemSlot, c.itemId, {
-            clientTimestamp:
-              clientTimestamp && c.at !== undefined
-                ? new Date(c.at).toISOString()
-                : clientTimestamp,
-            // The change time is part of the key: a slot edited again while
-            // this event was still queued (after a partial replay) must not
-            // be answered from the server's cache of the earlier change.
-            idempotencyKey: `${ev.clientEventId}:${c.slot}${c.at !== undefined ? `:${c.at}` : ''}`,
-          });
-          stale ||= !!last.stale;
-        }
-        if (last) this._avatarReconciled.set(last);
-        if (stale) this.noteAvatarStale(foreground);
+      case 'identity_equip':
+        await this.replayIdentityEquip(ev, clientTimestamp, foreground);
         return;
-      }
-      case 'avatar_config_update': {
-        const res = await this.items.saveConfig(ev.config, {
-          clientTimestamp,
-          idempotencyKey: ev.clientEventId,
-        });
-        this._avatarReconciled.set(res);
-        if (res.stale) this.noteAvatarStale(foreground);
-        return;
-      }
       case 'preference_update':
         await this.me.update(ev.prefs);
         return;
@@ -986,17 +943,83 @@ export class OfflineSyncService {
           ev.clientTimestamp,
         );
         return;
+      default:
+        // A kind this build no longer replays (e.g. the dressing room's
+        // `avatar_*`): it can never succeed, so it is dropped, not retried.
+        this.telemetry.track('sync_event_dropped', {
+          kind: (ev as { kind?: unknown }).kind ?? null,
+          reason: 'unknown_kind',
+          code: null,
+        });
+        return;
     }
   }
 
-  private noteAvatarStale(foreground: boolean): void {
+  /**
+   * Replay queued look equips slot by slot. A slot whose item is no longer
+   * owned (403) or no longer exists (404 `identity.item_gone`) can never
+   * succeed: that change is dropped with a toast and the rest still apply.
+   * Any other failure throws, so the whole event retries later — the
+   * per-change Idempotency-Keys make the already-applied slots no-ops.
+   */
+  private async replayIdentityEquip(
+    ev: QueuedIdentityEquip,
+    clientTimestamp: string | undefined,
+    foreground: boolean,
+  ): Promise<void> {
+    let last: MeIdentity | null = null;
+    let stale = false;
+    let dropped = 0;
+    for (const c of ev.slotChanges) {
+      try {
+        // Each slot replays with its own change time (unless the server
+        // refused timestamps for this event — then none is sent).
+        last = await this.identityClient.equip(c.slot, c.itemId, {
+          clientTimestamp:
+            clientTimestamp && c.at !== undefined
+              ? new Date(c.at).toISOString()
+              : clientTimestamp,
+          // The change time is part of the key: a slot edited again while
+          // this event was still queued (after a partial replay) must not
+          // be answered from the server's cache of the earlier change.
+          idempotencyKey: `${ev.clientEventId}:${c.slot}${c.at !== undefined ? `:${c.at}` : ''}`,
+        });
+        stale ||= !!last.stale;
+      } catch (err) {
+        const problem = toProblemDetails(err);
+        if (problem.status !== 403 && problem.status !== 404) throw err;
+        dropped += 1;
+        this.telemetry.track('sync_event_dropped', {
+          kind: ev.kind,
+          reason: `http_${problem.status}`,
+          code: problem.code ?? null,
+        });
+      }
+    }
+    // The offline pick was already shown from the bundle: put the server's
+    // look back (an equip answers with the whole identity).
+    if (!last && dropped > 0)
+      last = await this.identityClient.get().catch(() => null);
+    if (last) {
+      this._identityReconciled.set(last);
+      await this.identity.applyLook(last).catch(() => undefined);
+    }
+    if (dropped > 0 && !foreground)
+      this.toast.show({
+        message: 'studentPlatform.sync.identityItemGone',
+        kind: 'info',
+      });
+    if (stale) this.noteIdentityStale(foreground);
+  }
+
+  private noteIdentityStale(foreground: boolean): void {
     this.telemetry.track('sync_conflict', {
-      kind: 'avatar',
+      kind: 'identity',
       resolution: 'server_newer',
     });
     if (!foreground)
       this.toast.show({
-        message: 'studentPlatform.sync.avatarNewer',
+        message: 'studentPlatform.sync.identityNewer',
         kind: 'info',
       });
   }

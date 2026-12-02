@@ -127,7 +127,6 @@ export class AuthService {
       email: opts.email ?? `${role.toLowerCase()}@codify.local`,
       displayName: opts.displayName ?? defaultDisplayName(role),
       role,
-      avatarUrl: opts.avatarUrl ?? null,
       locale: opts.locale ?? 'pt-BR',
     };
     const session: AuthSession = {
@@ -268,7 +267,6 @@ export class AuthService {
         email: me.email,
         displayName: me.displayName,
         role: me.role,
-        avatarUrl: clerkUser.imageUrl ?? null,
         locale: me.locale ?? 'pt-BR',
       };
       this.clerkUserId = clerkUser.id;
@@ -315,7 +313,12 @@ export class AuthService {
   private readProfileCache(): CachedProfile | null {
     try {
       const raw = localStorage.getItem(PROFILE_CACHE_KEY);
-      return raw ? (JSON.parse(raw) as CachedProfile) : null;
+      if (!raw) return null;
+      const profile = JSON.parse(raw) as CachedProfile;
+      // Earlier builds cached the provider photo: never read it back.
+      const user = { ...profile.user } as AuthUser & { avatarUrl?: unknown };
+      delete user.avatarUrl;
+      return { ...profile, user };
     } catch {
       return null;
     }

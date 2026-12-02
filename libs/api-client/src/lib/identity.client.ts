@@ -10,6 +10,18 @@ import type { PetNames, PetStage, PublicPet } from './pets.client.js';
 /** The slots the identity API equips. */
 export type IdentitySlot = 'FRAME' | 'BACKGROUND' | 'EMOTE';
 
+/** Every identity slot, in display order (frame, habitat, trick). */
+export const IDENTITY_SLOTS: readonly IdentitySlot[] = [
+  'FRAME',
+  'BACKGROUND',
+  'EMOTE',
+];
+
+/** True for an item slot the identity API equips. */
+export function isIdentitySlot(slot: string): slot is IdentitySlot {
+  return (IDENTITY_SLOTS as readonly string[]).includes(slot);
+}
+
 export type { IdentityColorKey };
 
 /** An equipped cosmetic token, plus its image URL for an uploaded sprite. */

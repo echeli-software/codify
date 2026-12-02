@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
 import {
   GamificationClient,
-  ItemsClient,
+  IdentityClient,
   MeClient,
   ProblemDetailsError,
   ProgressClient,
@@ -70,7 +70,8 @@ describe('OfflineSyncService', () => {
   let toast: { show: jest.Mock };
   let bundle: unknown;
   let scenarios: { complete: jest.Mock };
-  let items: { equip: jest.Mock; saveConfig: jest.Mock };
+  let identityClient: { equip: jest.Mock; get: jest.Mock };
+  let identityCache: { patch: jest.Mock; applyLook: jest.Mock };
   let me: { update: jest.Mock };
   let telemetry: { track: jest.Mock; trackAt: jest.Mock };
 
@@ -87,9 +88,13 @@ describe('OfflineSyncService', () => {
     toast = { show: jest.fn() };
     bundle = null;
     scenarios = { complete: jest.fn().mockRejectedValue(problem(503)) };
-    items = {
+    identityClient = {
       equip: jest.fn().mockRejectedValue(problem(503)),
-      saveConfig: jest.fn().mockRejectedValue(problem(503)),
+      get: jest.fn().mockRejectedValue(problem(503)),
+    };
+    identityCache = {
+      patch: jest.fn().mockResolvedValue(undefined),
+      applyLook: jest.fn().mockResolvedValue(undefined),
     };
     me = { update: jest.fn().mockRejectedValue(problem(503)) };
     telemetry = { track: jest.fn(), trackAt: jest.fn() };
@@ -104,7 +109,7 @@ describe('OfflineSyncService', () => {
         { provide: ProgressClient, useValue: progress },
         { provide: QuizzesClient, useValue: quizzes },
         { provide: ScenariosClient, useValue: scenarios },
-        { provide: ItemsClient, useValue: items },
+        { provide: IdentityClient, useValue: identityClient },
         { provide: MeClient, useValue: me },
         {
           provide: GamificationClient,
@@ -122,10 +127,7 @@ describe('OfflineSyncService', () => {
           provide: DownloadService,
           useValue: { getLessonBundle: jest.fn(async () => bundle) },
         },
-        {
-          provide: IdentityCacheService,
-          useValue: { patch: jest.fn().mockResolvedValue(undefined) },
-        },
+        { provide: IdentityCacheService, useValue: identityCache },
         { provide: AppToastService, useValue: toast },
         { provide: TelemetryService, useValue: telemetry },
         { provide: I18nService, useValue: { t: (k: string) => k } },
@@ -495,80 +497,200 @@ describe('OfflineSyncService', () => {
       expect(svc.lastReconciled.scenarioComplete()?.lessonId).toBe('l1');
     });
 
-    it('coalesces offline avatar equips per slot and tells the user when a newer change won', async () => {
-      const svc = await setup();
-      online.set(false);
-      TestBed.tick();
-      await svc.queueAvatarEquip([{ slot: 'HAT', itemId: 'h1' }]);
-      await svc.queueAvatarEquip([
-        { slot: 'HAT', itemId: 'h2' },
-        { slot: 'GLASSES', itemId: null },
-      ]);
-      expect(await store.size()).toBe(1);
-      items.equip.mockResolvedValue({
-        config: null,
-        equipped: {},
-        stale: true,
-      });
-      online.set(true);
-      TestBed.tick();
-      await settle();
-      expect(items.equip.mock.calls.map((c) => [c[0], c[1]])).toEqual([
-        ['HAT', 'h2'],
-        ['GLASSES', null],
-      ]);
-      expect(items.equip.mock.calls[0][2]).toMatchObject({
-        clientTimestamp: expect.any(String),
-      });
-      expect(toast.show).toHaveBeenCalledWith(
-        expect.objectContaining({
-          message: 'studentPlatform.sync.avatarNewer',
-        }),
-      );
-      expect(svc.lastReconciled.avatar()?.stale).toBe(true);
+    const meIdentity = (over: Record<string, unknown> = {}) => ({
+      displayName: 'Ada',
+      pet: null,
+      equipped: {},
+      color: null,
+      ...over,
     });
 
-    it('replays each queued slot change (unequips included) with its own time', async () => {
+    it('identity_equip replays LWW with tombstones', async () => {
       const svc = await setup();
       online.set(false);
       TestBed.tick();
       const now = jest.spyOn(Date, 'now');
       try {
-        now.mockReturnValue(Date.UTC(2026, 10, 8, 10, 0));
-        await svc.queueAvatarEquip([{ slot: 'HAT', itemId: null }]);
-        now.mockReturnValue(Date.UTC(2026, 10, 8, 10, 5));
-        await svc.queueAvatarEquip([{ slot: 'GLASSES', itemId: 'p1' }]);
+        now.mockReturnValue(Date.UTC(2026, 11, 2, 10, 0));
+        await svc.queueIdentityEquip([{ slot: 'FRAME', itemId: 'f1' }]);
+        now.mockReturnValue(Date.UTC(2026, 11, 2, 10, 5));
+        // A later pick for the same slot coalesces; an unequip is a tombstone.
+        await svc.queueIdentityEquip([
+          { slot: 'FRAME', itemId: 'f2' },
+          { slot: 'BACKGROUND', itemId: null },
+        ]);
       } finally {
         now.mockRestore();
       }
-      items.equip.mockResolvedValue({ config: null, equipped: {} });
+      const queued = await store.list();
+      expect(queued).toHaveLength(1);
+      expect(queued[0].kind).toBe('identity_equip');
+
+      const canonical = meIdentity({
+        equipped: { FRAME: { itemId: 'f2', spriteAssetId: 'frame:gold' } },
+        stale: true,
+      });
+      identityClient.equip.mockResolvedValue(canonical);
       online.set(true);
       TestBed.tick();
       await settle();
-      expect(
-        items.equip.mock.calls.map((c) => [
-          c[0],
-          c[1],
-          (c[2] as { clientTimestamp?: string }).clientTimestamp,
-        ]),
-      ).toEqual([
-        ['HAT', null, '2026-11-08T10:00:00.000Z'],
-        ['GLASSES', 'p1', '2026-11-08T10:05:00.000Z'],
+
+      const at = Date.UTC(2026, 11, 2, 10, 5);
+      expect(identityClient.equip.mock.calls).toEqual([
+        [
+          'FRAME',
+          'f2',
+          {
+            clientTimestamp: new Date(at).toISOString(),
+            idempotencyKey: `${queued[0].clientEventId}:FRAME:${at}`,
+          },
+        ],
+        [
+          'BACKGROUND',
+          null,
+          {
+            clientTimestamp: new Date(at).toISOString(),
+            idempotencyKey: `${queued[0].clientEventId}:BACKGROUND:${at}`,
+          },
+        ],
       ]);
-      // A slot edited again later gets a new key, so the server's cache of
-      // an earlier (partially replayed) change can't answer for it.
-      expect(
-        items.equip.mock.calls.map(
-          (c) => (c[2] as { idempotencyKey: string }).idempotencyKey,
-        ),
-      ).toEqual([
-        expect.stringMatching(
-          new RegExp(`:HAT:${Date.UTC(2026, 10, 8, 10, 0)}$`),
-        ),
-        expect.stringMatching(
-          new RegExp(`:GLASSES:${Date.UTC(2026, 10, 8, 10, 5)}$`),
-        ),
+      expect(await store.size()).toBe(0);
+      // The canonical look lands in the bundle every own portrait reads.
+      expect(identityCache.applyLook).toHaveBeenCalledWith(canonical);
+      expect(svc.lastReconciled.identity()).toEqual(canonical);
+      // A newer change on another device won: say so, once.
+      expect(toast.show).toHaveBeenCalledWith(
+        expect.objectContaining({
+          message: 'studentPlatform.sync.identityNewer',
+        }),
+      );
+    });
+
+    it('replay of an unowned/deleted item drops the change with a toast', async () => {
+      const svc = await setup();
+      online.set(false);
+      TestBed.tick();
+      await svc.queueIdentityEquip([
+        { slot: 'FRAME', itemId: 'gone' },
+        { slot: 'BACKGROUND', itemId: 'not-mine' },
+        { slot: 'EMOTE', itemId: 't1' },
       ]);
+      const canonical = meIdentity({
+        equipped: { EMOTE: { itemId: 't1', spriteAssetId: 'trick:spin' } },
+      });
+      identityClient.equip.mockImplementation(async (slot: string) => {
+        if (slot === 'FRAME') throw problem(404, 'identity.item_gone');
+        if (slot === 'BACKGROUND') throw problem(403, 'identity.not_owned');
+        return canonical;
+      });
+      online.set(true);
+      TestBed.tick();
+      await settle();
+
+      expect(identityClient.equip).toHaveBeenCalledTimes(3);
+      // Dropped, not queued for another try.
+      expect(await store.size()).toBe(0);
+      expect(svc.stuckCount()).toBe(0);
+      expect(toast.show).toHaveBeenCalledWith(
+        expect.objectContaining({
+          message: 'studentPlatform.sync.identityItemGone',
+        }),
+      );
+      expect(identityCache.applyLook).toHaveBeenCalledWith(canonical);
+      expect(telemetry.track).toHaveBeenCalledWith(
+        'sync_event_dropped',
+        expect.objectContaining({ kind: 'identity_equip', reason: 'http_404' }),
+      );
+
+      // A later flush never sends it again.
+      await svc.flush();
+      await settle();
+      expect(identityClient.equip).toHaveBeenCalledTimes(3);
+    });
+
+    it('when every queued change is dropped the bundle look is re-read', async () => {
+      const svc = await setup();
+      online.set(false);
+      TestBed.tick();
+      await svc.queueIdentityEquip([{ slot: 'FRAME', itemId: 'gone' }]);
+      const canonical = meIdentity();
+      identityClient.equip.mockRejectedValue(
+        problem(404, 'identity.item_gone'),
+      );
+      identityClient.get.mockResolvedValue(canonical);
+      online.set(true);
+      TestBed.tick();
+      await settle();
+      expect(await store.size()).toBe(0);
+      // The offline pick was shown locally: undo it with the server's look.
+      expect(identityCache.applyLook).toHaveBeenCalledWith(canonical);
+      expect(svc.pendingCount()).toBe(0);
+    });
+
+    it('a transient failure keeps the whole identity_equip queued with the same keys', async () => {
+      const svc = await setup();
+      online.set(false);
+      TestBed.tick();
+      await svc.queueIdentityEquip([
+        { slot: 'FRAME', itemId: 'f1' },
+        { slot: 'EMOTE', itemId: 't1' },
+      ]);
+      identityClient.equip
+        .mockResolvedValueOnce(meIdentity())
+        .mockRejectedValueOnce(problem(503));
+      online.set(true);
+      TestBed.tick();
+      await settle();
+      const [queued] = await store.list();
+      expect(queued?.kind).toBe('identity_equip');
+      expect(queued?.attempts).toBe(1);
+      expect(toast.show).not.toHaveBeenCalledWith(
+        expect.objectContaining({
+          message: 'studentPlatform.sync.identityItemGone',
+        }),
+      );
+      const keys = identityClient.equip.mock.calls.map(
+        (c) => (c[2] as { idempotencyKey: string }).idempotencyKey,
+      );
+      identityClient.equip.mockResolvedValue(meIdentity());
+      await svc.flush({ manual: true });
+      await settle();
+      expect(await store.size()).toBe(0);
+      expect(
+        identityClient.equip.mock.calls
+          .slice(2)
+          .map((c) => (c[2] as { idempotencyKey: string }).idempotencyKey),
+      ).toEqual(keys);
+      expect(keys).toHaveLength(2);
+    });
+
+    it('legacy queued avatar_* events come up clean: never sent, no toast', async () => {
+      const base = { userId: 'u1', attempts: 0, clientTimestamp: 1 };
+      const svc = await setup([
+        {
+          ...base,
+          kind: 'avatar_equip',
+          clientEventId: 'old-1',
+          slotChanges: [{ slot: 'HAT', itemId: 'h1' }],
+        },
+        {
+          ...base,
+          kind: 'avatar_config_update',
+          clientEventId: 'old-2',
+          config: { hair: 1 },
+        },
+      ] as unknown as QueuedEvent[]);
+      await svc.flush({ manual: true });
+      await settle();
+      expect(await store.size()).toBe(0);
+      expect(identityClient.equip).not.toHaveBeenCalled();
+      expect(toast.show).not.toHaveBeenCalled();
+      expect(telemetry.track).toHaveBeenCalledWith('sync_event_dropped', {
+        kind: 'avatar_equip',
+        reason: 'unknown_kind',
+        code: null,
+      });
+      expect(svc.stuckCount()).toBe(0);
     });
 
     it('queues preference updates offline (merged) and sends them as PATCH /me', async () => {
@@ -665,9 +787,9 @@ describe('OfflineSyncService', () => {
           },
           {
             ...base,
-            kind: 'avatar_config_update',
+            kind: 'identity_equip',
             clientEventId: 'e',
-            config: {},
+            slotChanges: [{ slot: 'FRAME', itemId: 'f1' }],
           },
         ] as QueuedEvent[]),
       ).toEqual({ xp: 30, coins: 12, lessons: 2, lessonIds: ['l1', 'l3'] });

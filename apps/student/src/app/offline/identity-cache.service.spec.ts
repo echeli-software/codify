@@ -8,8 +8,11 @@ import {
   MeClient,
 } from '@codify/api-client';
 import { AuthService } from '@codify/auth';
-import { AssetCacheService } from './asset-cache.service';
-import { DownloadService } from './download.service';
+import {
+  AssetCacheService,
+  PERSISTENT_ASSET_CACHE,
+  RETIRED_ASSET_CACHES,
+} from './asset-cache.service';
 import { IdentityCacheService } from './identity-cache.service';
 import { IdentityStore } from './identity-store';
 import { NativeSpriteStore } from './native-image-store.service';
@@ -143,13 +146,6 @@ describe('IdentityCacheService — native sprites', () => {
             assetUrl: (r: string | null) => r,
             cacheUrls: jest.fn().mockResolvedValue(undefined),
             clear: jest.fn().mockResolvedValue(undefined),
-          },
-        },
-        {
-          provide: DownloadService,
-          useValue: {
-            prefetchAssets: jest.fn().mockResolvedValue(undefined),
-            clearCachedAssets: jest.fn().mockResolvedValue(undefined),
           },
         },
         { provide: NativeSpriteStore, useValue: sprites },
@@ -310,5 +306,24 @@ describe('IdentityCacheService — native sprites', () => {
       svc.identity(),
     ]);
     expect(seen).not.toContain(PROVIDER_PHOTO);
+  });
+
+  it('prime deletes the pre-v2 asset cache that held the provider photo', async () => {
+    localStorage.setItem('codify.rc.u1.avatar', '{"value":{},"savedAt":0}');
+    const svc = setup(true);
+    await svc.prime();
+    await flush();
+    const assets = TestBed.inject(AssetCacheService) as unknown as {
+      clear: jest.Mock;
+      cacheUrls: jest.Mock;
+    };
+    expect(RETIRED_ASSET_CACHES).toEqual(['codify-assets-v1']);
+    expect(PERSISTENT_ASSET_CACHE).toBe('codify-assets-v2');
+    expect(assets.clear).toHaveBeenCalledWith('codify-assets-v1');
+    // Today's old GET /avatar response copy goes too.
+    expect(localStorage.getItem('codify.rc.u1.avatar')).toBeNull();
+    // The next prime refills only the new cache.
+    for (const [, name] of assets.cacheUrls.mock.calls)
+      expect(name).toBe('codify-assets-v2');
   });
 });

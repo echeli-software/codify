@@ -20,7 +20,7 @@ import { WebPushService } from './web-push.service.js';
  *   - `requestSignOut()` is what UI "Sign out" buttons call: with unsynced
  *     progress it raises `signOutConfirm` (the shell shows a confirm sheet);
  *     `signOut()` then clears this user's queue, identity bundle, cached
- *     avatar assets and downloads before ending the auth session.
+ *     look assets and downloads before ending the auth session.
  *
  * A sign-out forced by an expired session (the auth interceptor's 401
  * path) does NOT go through here, so the queue survives and flushes when

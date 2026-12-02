@@ -1,4 +1,5 @@
 import { InjectionToken } from '@angular/core';
+import type { IdentitySlot } from '@codify/api-client';
 import { idbStores, tx } from './db.js';
 
 /**
@@ -67,21 +68,18 @@ export interface QueuedScenarioComplete extends QueuedEventBase {
   rubricScore?: { depth: number; outcome: string | null; completed: boolean };
 }
 
-/** Offline re-equip from owned items (docs/16 §3, LWW by clientTimestamp). */
-export interface QueuedAvatarEquip extends QueuedEventBase {
-  kind: 'avatar_equip';
+/**
+ * Offline re-equip of an owned frame / habitat / trick (docs/16 §3),
+ * replayed through `PUT /me/identity/equip`, last-write-wins per slot.
+ */
+export interface QueuedIdentityEquip extends QueuedEventBase {
+  kind: 'identity_equip';
   /**
-   * Latest change per slot; `itemId: null` unequips. `at` = when that
-   * slot was changed (epoch ms) — the slot's own LWW clock on replay;
-   * older queues without it use the event's `clientTimestamp`.
+   * Latest change per slot; `itemId: null` unequips (a tombstone on the
+   * server). `at` = when that slot was changed (epoch ms) — the slot's own
+   * LWW clock on replay and part of its Idempotency-Key.
    */
-  slotChanges: { slot: string; itemId: string | null; at?: number }[];
-}
-
-/** Offline avatar config edit (docs/16 §8, LWW by clientTimestamp). */
-export interface QueuedAvatarConfig extends QueuedEventBase {
-  kind: 'avatar_config_update';
-  config: Record<string, unknown>;
+  slotChanges: { slot: IdentitySlot; itemId: string | null; at?: number }[];
 }
 
 /** A lesson opened offline — reported on sync (analytics / resume). */
@@ -110,8 +108,7 @@ export type QueuedEvent =
   | QueuedLessonComplete
   | QueuedQuizAttempt
   | QueuedScenarioComplete
-  | QueuedAvatarEquip
-  | QueuedAvatarConfig
+  | QueuedIdentityEquip
   | QueuedLessonSeen
   | QueuedPreferenceUpdate;
 

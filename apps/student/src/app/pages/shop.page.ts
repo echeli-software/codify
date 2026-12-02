@@ -7,6 +7,7 @@ import {
   signal,
 } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { AuthService } from '@codify/auth';
 import {
   IonHeader,
   IonToolbar,
@@ -33,7 +34,7 @@ import {
   IdentityClient,
   ItemsClient,
   ProblemDetailsError,
-  type IdentitySlot,
+  isIdentitySlot,
   type ItemRarity,
   type ItemSlot,
   type MeIdentity,
@@ -51,13 +52,9 @@ import { OfflineGate } from '../platform/offline-gate.component.js';
 import { TelemetryService } from '../telemetry/telemetry.service.js';
 import { ActivePetService } from '../pets/active-pet.service.js';
 import { toUiItem } from './shared/avatar.js';
-import { toPortraitIdentity } from '../pets/portrait-identity.js';
+import { ownPortrait } from '../pets/portrait-identity.js';
 import { IdentityCacheService } from '../offline/identity-cache.service.js';
-
-/** The slots the identity API equips (the rest are dressing-room parts). */
-const IDENTITY_SLOTS: readonly string[] = ['FRAME', 'BACKGROUND', 'EMOTE'];
-const isIdentitySlot = (slot: string): slot is IdentitySlot =>
-  IDENTITY_SLOTS.includes(slot);
+import type { CachedIdentity } from '../offline/identity-store.js';
 import { StaleGuard } from './shared/stale-guard.js';
 
 const SLOT_FILTERS: (ItemSlot | null)[] = [
@@ -324,13 +321,15 @@ const REASON_KEYS: Record<string, string> = {
                 </p>
               }
             } @else {
-              <cdf-pet-portrait
-                data-testid="try-on-portrait"
-                variant="card"
-                [size]="160"
-                [own]="true"
-                [identity]="preview()"
-              />
+              @if (preview(); as id) {
+                <cdf-pet-portrait
+                  data-testid="try-on-portrait"
+                  variant="card"
+                  [size]="160"
+                  [own]="true"
+                  [identity]="id"
+                />
+              }
               <p class="sh__muted">
                 {{ 'student.shop.tryingOn' | translate }}
               </p>
@@ -530,6 +529,7 @@ export class ShopPage {
   private readonly itemsClient = inject(ItemsClient);
   private readonly identityClient = inject(IdentityClient);
   private readonly identityCache = inject(IdentityCacheService);
+  private readonly auth = inject(AuthService);
   protected readonly activePet = inject(ActivePetService);
   private readonly gamification = inject(GamificationClient);
   private readonly billing = inject(BillingClient);
@@ -581,9 +581,19 @@ export class ShopPage {
       .map((i) => this.toTile(i)),
   );
   /** Try-on: my own portrait with the selected frame/habitat/trick in. */
-  protected readonly preview = computed<PortraitIdentity>(() => {
+  protected readonly preview = computed<PortraitIdentity | null>(() => {
     const me = this.me();
-    const bundle = this.identityCache.identity();
+    const u = this.auth.user();
+    // Before the first prime: the auth id, so the colour default is mine.
+    const bundle: CachedIdentity | null =
+      this.identityCache.identity() ??
+      (u
+        ? ({
+            userId: u.id,
+            displayName: u.displayName,
+            fetchedAt: 0,
+          } as CachedIdentity)
+        : null);
     const equipped: Partial<
       Record<string, { spriteAssetId: string; spriteUrl?: string | null }>
     > = { ...(me?.equipped ?? bundle?.look?.equipped ?? {}) };
@@ -593,16 +603,12 @@ export class ShopPage {
         spriteAssetId: it.spriteAssetId,
         spriteUrl: it.spriteUrl ?? null,
       };
-    return toPortraitIdentity(
-      {
-        displayName: me?.displayName ?? bundle?.displayName ?? '',
-        activePet: this.activePet.pet() ?? me?.pet ?? null,
-        equipped,
-        color: me ? me.color : (bundle?.look?.color ?? null),
-      },
-      bundle?.serverUserId ?? bundle?.userId ?? '',
-      { own: true },
-    );
+    return ownPortrait(bundle, {
+      displayName: me?.displayName,
+      pet: this.activePet.pet() ?? me?.pet ?? undefined,
+      equipped,
+      color: me ? me.color : undefined,
+    });
   });
   /** The active pet can't wear a shop accessory when it has its own. */
   protected readonly activeCantWear = computed(() => {

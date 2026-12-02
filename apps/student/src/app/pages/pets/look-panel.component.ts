@@ -13,6 +13,7 @@ import {
   parseCosmeticToken,
   type IdentityColorKey,
 } from '@codify/domain';
+import type { IdentitySlot } from '@codify/api-client';
 import { TranslatePipe } from '@codify/i18n';
 import {
   ItemSprite,
@@ -20,7 +21,8 @@ import {
   type PortraitIdentity,
 } from '@codify/ui-ionic';
 
-export type LookSlot = 'FRAME' | 'BACKGROUND' | 'EMOTE';
+/** The Look slots are the identity slots (`IDENTITY_SLOTS`). */
+export type LookSlot = IdentitySlot;
 
 export interface LookOwnedItem {
   id: string;

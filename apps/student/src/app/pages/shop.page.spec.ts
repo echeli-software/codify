@@ -14,7 +14,8 @@ import {
   type ShopItem,
 } from '@codify/api-client';
 import { RewardOrchestrator, SoundService } from '@codify/gamification-engine';
-import { PET_CATALOG, petEntry } from '@codify/domain';
+import { AuthService } from '@codify/auth';
+import { PET_CATALOG, defaultIdentityColor, petEntry } from '@codify/domain';
 import { I18nService, provideI18n } from '@codify/i18n';
 import { NetworkStatusService } from '../offline/network-status.service';
 import { DownloadService } from '../offline/download.service';
@@ -59,6 +60,10 @@ const bare = petEntry('capivara.base');
 async function mount(
   items: ShopItem[],
   pet: 'none' | 'builtin' | 'bare' = 'bare',
+  opts: {
+    bundle?: Record<string, unknown> | null;
+    meColor?: string | null;
+  } = {},
 ) {
   const itemsClient = {
     shop: jest.fn().mockResolvedValue(items),
@@ -79,7 +84,7 @@ async function mount(
         spriteUrl: null,
       },
     },
-    color: 'c06',
+    color: opts.meColor === undefined ? 'c06' : opts.meColor,
   };
   const identityClient = {
     get: jest.fn().mockResolvedValue(me),
@@ -94,7 +99,11 @@ async function mount(
       })),
   };
   const identityCache = {
-    identity: signal({ userId: 'u1', serverUserId: 's1', displayName: 'Ana' }),
+    identity: signal(
+      opts.bundle === undefined
+        ? { userId: 'u1', serverUserId: 's1', displayName: 'Ana' }
+        : opts.bundle,
+    ),
     applyLook: jest.fn().mockResolvedValue(undefined),
   };
   const entry = pet === 'builtin' ? builtIn : bare;
@@ -111,6 +120,10 @@ async function mount(
       { provide: ItemsClient, useValue: itemsClient },
       { provide: IdentityClient, useValue: identityClient },
       { provide: IdentityCacheService, useValue: identityCache },
+      {
+        provide: AuthService,
+        useValue: { user: signal({ id: 'u1', displayName: 'Ana' }) },
+      },
       {
         provide: GamificationClient,
         useValue: {
@@ -284,11 +297,23 @@ describe('ShopPage', () => {
     );
     expect(portrait?.getAttribute('data-variant')).toBe('card');
     const id = page.preview();
-    expect(id.background?.spriteAssetId).toBe('habitat:sky');
+    expect(id?.background?.spriteAssetId).toBe('habitat:sky');
     // What I already wear stays on.
-    expect(id.frame?.spriteAssetId).toBe('frame:stars');
-    expect(id.color).toBe('c06');
+    expect(id?.frame?.spriteAssetId).toBe('frame:stars');
+    expect(id?.color).toBe('c06');
     expect(el.ownerDocument.querySelector('cdf-avatar-renderer')).toBeNull();
+  });
+
+  it('try-on colour resolves against the server id, else the auth id (never "")', async () => {
+    let { page } = await mount([shopItem()], 'bare', { meColor: null });
+    expect(page.preview()?.color).toBe(defaultIdentityColor('s1'));
+    TestBed.resetTestingModule();
+    ({ page } = await mount([shopItem()], 'bare', {
+      bundle: null,
+      meColor: null,
+    }));
+    expect(page.preview()?.color).toBe(defaultIdentityColor('u1'));
+    expect(page.preview()?.color).not.toBe(defaultIdentityColor(''));
   });
 
   it('links to /pets, never /avatar', async () => {

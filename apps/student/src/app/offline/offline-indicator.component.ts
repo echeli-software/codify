@@ -251,10 +251,8 @@ export class OfflineIndicator {
         return `studentPlatform.offline.event.quiz${titled}`;
       case 'scenario_complete':
         return `studentPlatform.offline.event.scenario${titled}`;
-      case 'avatar_equip':
-        return 'studentPlatform.offline.event.avatarEquip';
-      case 'avatar_config_update':
-        return 'studentPlatform.offline.event.avatarConfig';
+      case 'identity_equip':
+        return 'studentPlatform.offline.event.identityEquip';
       case 'preference_update':
         return 'studentPlatform.offline.event.preferences';
       case 'lesson_progress_seen':

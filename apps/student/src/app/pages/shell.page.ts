@@ -12,11 +12,12 @@ import { filter, map } from 'rxjs';
 import { AuthService } from '@codify/auth';
 import { I18nService, LocalePipe, TranslatePipe } from '@codify/i18n';
 import {
-  AppAvatar,
   AppShell,
   BottomSheet,
   Icon,
+  PetPortrait,
   type IconName,
+  type PortraitIdentity,
   type ShellTab,
 } from '@codify/ui-ionic';
 import {
@@ -31,6 +32,8 @@ import { RewardOverlays } from '../reward-overlays.component.js';
 import { EngagementPrompts } from '../components/engagement-prompts.component.js';
 import { NotificationBell } from '../components/notification-bell.component.js';
 import { IdentityCacheService } from '../offline/identity-cache.service.js';
+import type { CachedIdentity } from '../offline/identity-store.js';
+import { ownPortrait } from '../pets/portrait-identity.js';
 import { OfflineIndicator } from '../offline/offline-indicator.component.js';
 import { DownloadService } from '../offline/download.service.js';
 import { OfflineSyncService } from '../offline/offline-sync.service.js';
@@ -102,12 +105,6 @@ export const NAV: readonly NavEntry[] = [
     feature: 'shop.enabled',
   },
   {
-    path: 'avatar',
-    labelKey: 'studentPlatform.nav.avatar',
-    icon: 'shirt',
-    primary: false,
-  },
-  {
     path: 'pets',
     labelKey: 'studentPlatform.nav.pets',
     icon: 'paw',
@@ -130,7 +127,7 @@ export const NAV: readonly NavEntry[] = [
 const DESKTOP_QUERY = '(min-width: 768px)';
 
 /**
- * Authenticated shell: a compact header (avatar + name from the offline
+ * Authenticated shell: a compact header (badge portrait + name from the offline
  * identity bundle, level / XP / coins / streak from the reward engine, the
  * offline chip, and a "More" menu on phones), the AppShell tab bar /
  * sidebar, and the app-wide sheets (reward overlays, storage prompt,
@@ -144,7 +141,7 @@ const DESKTOP_QUERY = '(min-width: 768px)';
     XpTarget,
     StreakTarget,
     AppShell,
-    AppAvatar,
+    PetPortrait,
     BottomSheet,
     Icon,
     RouterLink,
@@ -171,7 +168,9 @@ const DESKTOP_QUERY = '(min-width: 768px)';
         "
         (click)="openAccount()"
       >
-        <cdf-app-avatar size="sm" [name]="displayName()" />
+        @if (portrait(); as id) {
+          <cdf-pet-portrait variant="badge" [own]="true" [identity]="id" />
+        }
         <span class="bar__name">{{ displayName() }}</span>
       </button>
 
@@ -546,6 +545,20 @@ export class ShellPage {
       this.auth.user()?.displayName ??
       '',
   );
+  /**
+   * My badge portrait from the offline bundle (renders offline): the pet's
+   * head crop on my colour, or initials when no pet is cached. Before the
+   * first prime, initials from the auth user. Never the provider photo.
+   */
+  protected readonly portrait = computed<PortraitIdentity | null>(() => {
+    const u = this.auth.user();
+    const bundle =
+      this.identity.identity() ??
+      (u ? { userId: u.id, displayName: u.displayName, fetchedAt: 0 } : null);
+    return ownPortrait(bundle as CachedIdentity | null, {
+      displayName: this.displayName(),
+    });
+  });
   protected readonly level = computed(() => this.xpState.level());
   protected readonly xp = computed(() => this.xpState.displayed());
   protected readonly coins = computed(() => this.coinState.displayed());

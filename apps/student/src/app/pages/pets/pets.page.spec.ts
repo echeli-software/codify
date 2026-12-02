@@ -116,6 +116,8 @@ async function mount(
     storage?: Record<string, string>;
     extraOwned?: string[];
     inventory?: InventoryItem[];
+    /** The bundle's look (undefined: an empty look; null: none cached yet). */
+    look?: Record<string, unknown> | null;
   } = {},
 ) {
   localStorage.clear();
@@ -177,7 +179,7 @@ async function mount(
       })),
   };
   const offlineSync = {
-    queueAvatarEquip: jest.fn().mockResolvedValue('evt-1'),
+    queueIdentityEquip: jest.fn().mockResolvedValue('evt-1'),
   };
   const meIdentity = (over: Record<string, unknown> = {}) => ({
     displayName: 'Ana',
@@ -211,15 +213,19 @@ async function mount(
         meIdentity({ color }),
       ),
   };
+  const bundle = signal<Record<string, unknown>>({
+    userId: 'u1',
+    serverUserId: 's1',
+    displayName: 'Ana',
+    look: opts.look === undefined ? { equipped: {}, color: null } : opts.look,
+  });
   const identityCache = {
-    identity: signal({
-      userId: 'u1',
-      serverUserId: 's1',
-      displayName: 'Ana',
-      look: { equipped: {}, color: null },
-    }),
+    identity: bundle,
     applyLook: jest.fn().mockResolvedValue(undefined),
-    patch: jest.fn().mockResolvedValue(undefined),
+    // As the real cache: the bundle signal follows the patch.
+    patch: jest.fn(async (p: Record<string, unknown>) =>
+      bundle.set({ ...bundle(), ...p }),
+    ),
   };
   const telemetry = { track: jest.fn() };
   const online = signal(opts.online ?? true);
@@ -740,6 +746,39 @@ describe('isNewEntry', () => {
     const frame = owns('fr1', 'FRAME', 'frame:stars');
     const unworn = (inv: InventoryItem) => ({ ...inv, equipped: false });
 
+    it('the worn state comes from the bundle look, not the inventory', async () => {
+      const { el } = await mount({
+        inventory: [unworn(frame)],
+        look: {
+          equipped: { FRAME: { itemId: 'fr1', spriteAssetId: 'frame:stars' } },
+          color: null,
+        },
+      });
+      expect(
+        el.querySelector('[data-option="fr1"]')?.getAttribute('aria-pressed'),
+      ).toBe('true');
+    });
+
+    it('the bundle look wins over a stale inventory "equipped" flag', async () => {
+      const { el } = await mount({
+        inventory: [{ ...frame, equipped: true }],
+        look: { equipped: {}, color: null },
+      });
+      expect(
+        el.querySelector('[data-option="fr1"]')?.getAttribute('aria-pressed'),
+      ).toBe('false');
+    });
+
+    it('falls back to the inventory when no bundle look is cached', async () => {
+      const { el } = await mount({
+        inventory: [{ ...frame, equipped: true }],
+        look: null,
+      });
+      expect(
+        el.querySelector('[data-option="fr1"]')?.getAttribute('aria-pressed'),
+      ).toBe('true');
+    });
+
     it('lists owned frames in the Look section under the hero', async () => {
       const { el } = await mount({ inventory: [unworn(frame)] });
       const look = el.querySelector('[data-testid="look-panel"]');
@@ -756,7 +795,7 @@ describe('isNewEntry', () => {
       await settle(fixture);
       expect(identityClient.equip).toHaveBeenCalledWith('FRAME', 'fr1');
       expect(items.equip).not.toHaveBeenCalled();
-      expect(offlineSync.queueAvatarEquip).not.toHaveBeenCalled();
+      expect(offlineSync.queueIdentityEquip).not.toHaveBeenCalled();
       expect(identityCache.applyLook).toHaveBeenCalled();
     });
 
@@ -789,7 +828,7 @@ describe('isNewEntry', () => {
       expect(identityClient.setColor).not.toHaveBeenCalled();
     });
 
-    it('offline equip queues it (queueAvatarEquip), not the PUT, and shows it worn', async () => {
+    it('offline equip queues it (queueIdentityEquip), not the PUT, and shows it worn', async () => {
       const first = await mount({ inventory: [unworn(frame)] });
       const saved = { ...localStorage };
       TestBed.resetTestingModule();
@@ -804,7 +843,7 @@ describe('isNewEntry', () => {
       const btn = el.querySelector<HTMLButtonElement>('[data-option="fr1"]');
       btn?.click();
       await settle(fixture);
-      expect(offlineSync.queueAvatarEquip).toHaveBeenCalledWith([
+      expect(offlineSync.queueIdentityEquip).toHaveBeenCalledWith([
         { slot: 'FRAME', itemId: 'fr1' },
       ]);
       expect(items.equip).not.toHaveBeenCalled();

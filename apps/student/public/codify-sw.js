@@ -4,7 +4,7 @@
  * Wraps Angular's ngsw-worker.js (app shell + lazy chunks precached per
  * ngsw-config.json) and adds one thing it can't do: images the app stored
  * explicitly in Cache Storage — downloaded lesson images ('codify-content-v1')
- * and the always-offline avatar / badge assets ('codify-assets-v1') — are
+ * and the always-offline look / badge assets ('codify-assets-v2') — are
  * answered cache-first, so an <img src> keeps working offline.
  *
  * Authenticated API responses are never cached here: offline content comes
@@ -13,7 +13,17 @@
  * This listener is registered before ngsw-worker.js so it runs first; it
  * only claims image requests that are already in one of our caches.
  */
-const OFFLINE_CACHES = ['codify-assets-v1', 'codify-content-v1'];
+const OFFLINE_CACHES = ['codify-assets-v2', 'codify-content-v1'];
+/** Earlier builds' caches (v1 held the auth provider's photo): deleted. */
+const RETIRED_CACHES = ['codify-assets-v1'];
+
+self.addEventListener('activate', (event) => {
+  event.waitUntil(
+    Promise.all(RETIRED_CACHES.map((name) => caches.delete(name))).catch(
+      () => undefined,
+    ),
+  );
+});
 
 self.addEventListener('fetch', (event) => {
   const req = event.request;

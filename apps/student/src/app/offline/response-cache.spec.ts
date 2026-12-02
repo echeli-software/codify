@@ -1,6 +1,7 @@
 import { ProblemDetailsError } from '@codify/api-client';
 import {
   clearResponses,
+  dropRetiredResponses,
   loadResponse,
   saveResponse,
   withResponseCache,
@@ -20,6 +21,18 @@ describe('response cache (docs/16 §3)', () => {
     saveResponse('u2', 'x', 1);
     expect(clearResponses('u1')).toBe(1);
     expect(loadResponse('u2', 'x')?.value).toBe(1);
+  });
+
+  it('drops retired entries (the old Today GET /avatar copy) for every user', () => {
+    saveResponse('u1', 'avatar', { config: {}, equipped: {} });
+    saveResponse('u2', 'avatar', { config: {}, equipped: {} });
+    saveResponse('u1', 'pets.look', { owned: [] });
+    saveResponse('u1', 'avatar.more', 1);
+    expect(dropRetiredResponses()).toBe(2);
+    expect(loadResponse('u1', 'avatar')).toBeNull();
+    expect(loadResponse('u2', 'avatar')).toBeNull();
+    expect(loadResponse('u1', 'pets.look')).not.toBeNull();
+    expect(loadResponse('u1', 'avatar.more')).not.toBeNull();
   });
 
   it('saves live responses and falls back to them on a network failure', async () => {

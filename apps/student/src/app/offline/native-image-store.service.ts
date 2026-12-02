@@ -242,10 +242,10 @@ export const NATIVE_SPRITE_DIR = 'item-sprites';
 /**
  * Uploaded item sprites (`spriteUrl`) of the signed-in user's equipped and
  * owned items, on the device filesystem — the native counterpart of the
- * persistent Cache Storage copy the PWA keeps (`codify-assets-v1`).
+ * persistent Cache Storage copy the PWA keeps (`codify-assets-v2`).
  * Filled by IdentityCacheService, rendered through `SPRITE_URL_RESOLVER`
  * (see ./native-sprites.ts). Separate from the lesson images so "Remove
- * all downloads" leaves the avatar intact.
+ * all downloads" leaves the look intact.
  */
 @Injectable({ providedIn: 'root' })
 export class NativeSpriteStore extends NativeImageStore {
