@@ -13,6 +13,12 @@ import { UserPushService } from '../gamification/user-push.service.js';
 import { ReferralsService } from '../referrals/referrals.service.js';
 import { ContentLocalizer } from '../translations/content-localizer.service.js';
 import { contentTitles, coursesCompleted } from './learner-stats.js';
+import {
+  DEFAULT_CONFIG_READER,
+  loadPublicIdentities,
+} from '../pets/pet-views.js';
+import type { PublicIdentity } from '../pets/pets.dto.js';
+import { GamificationConfigService } from '../gamification/gamification-config.service.js';
 import { knownAdultWhere } from '../users/age-policy.js';
 
 const NUDGE_WINDOW_MS = 24 * 60 * 60 * 1000;
@@ -22,12 +28,14 @@ export interface FriendView {
   displayName: string;
   level: number;
   since: string;
+  identity: PublicIdentity;
 }
 export interface FriendRequestView {
   id: string;
   senderId: string;
   senderName: string;
   createdAt: string;
+  identity: PublicIdentity;
 }
 export interface FriendInviteView {
   code: string;
@@ -87,7 +95,16 @@ export class FriendsService {
     private readonly push: UserPushService,
     private readonly referrals: ReferralsService,
     @Optional() private readonly localizer?: ContentLocalizer,
+    @Optional() private readonly config?: GamificationConfigService,
   ) {}
+
+  private identities(ids: string[]) {
+    return loadPublicIdentities(
+      this.prisma,
+      this.config ?? DEFAULT_CONFIG_READER,
+      ids,
+    );
+  }
 
   /** The friend ids of `userId` (deleted accounts excluded). */
   private async friendIds(userId: string): Promise<string[]> {
@@ -332,11 +349,13 @@ export class FriendsService {
       include: { sender: { select: { displayName: true } } },
       orderBy: { createdAt: 'desc' },
     });
+    const identities = await this.identities(rows.map((r) => r.senderId));
     return rows.map((r) => ({
       id: r.id,
       senderId: r.senderId,
       senderName: r.sender.displayName,
       createdAt: r.createdAt.toISOString(),
+      identity: identities.get(r.senderId) as PublicIdentity,
     }));
   }
 
@@ -390,13 +409,17 @@ export class FriendsService {
       },
       orderBy: { since: 'desc' },
     });
+    const friendOf = (r: (typeof rows)[number]) =>
+      r.userAId === userId ? r.userB : r.userA;
+    const identities = await this.identities(rows.map((r) => friendOf(r).id));
     return rows.map((r) => {
-      const friend = r.userAId === userId ? r.userB : r.userA;
+      const friend = friendOf(r);
       return {
         userId: friend.id,
         displayName: friend.displayName,
         level: levelFromXp(friend.totalXp),
         since: r.since.toISOString(),
+        identity: identities.get(friend.id) as PublicIdentity,
       };
     });
   }

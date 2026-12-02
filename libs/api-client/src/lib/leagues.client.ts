@@ -3,8 +3,7 @@ import { HttpClient } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
 import { API_CLIENT_CONFIG } from './api-config.js';
 import { withIdempotency } from './idempotency.js';
-import type { AvatarResponse } from './items.client.js';
-import type { PublicPet } from './pets.client.js';
+import type { PublicIdentity } from './identity.client.js';
 
 export interface LeagueMember {
   userId: string;
@@ -19,8 +18,8 @@ export interface LeagueMember {
    * APIs (treat missing as true).
    */
   profileVisible?: boolean;
-  /** Avatar config + equipped items (same shape as GET /me/avatar). */
-  avatar: AvatarResponse;
+  /** The member's pet portrait; never carries a nickname. */
+  identity: PublicIdentity;
 }
 
 export interface CurrentLeague {
@@ -77,12 +76,14 @@ export interface Friend {
   displayName: string;
   level: number;
   since: string;
+  identity: PublicIdentity;
 }
 export interface FriendRequest {
   id: string;
   senderId: string;
   senderName: string;
   createdAt: string;
+  identity: PublicIdentity;
 }
 
 export interface PublicProfile {
@@ -91,23 +92,10 @@ export interface PublicProfile {
   level: number;
   tier: string;
   totalXp: number;
-  /** The active pet (Pets 2.0); null with none. Optional for older APIs. */
-  pet?: PublicPet | null;
-  avatar: {
-    config: Record<string, unknown> | null;
-    equipped: Record<
-      string,
-      {
-        slug: string;
-        name: string;
-        spriteAssetId: string;
-        /** Resolved uploaded-sprite URL; null for `emoji:`/`color:` tokens. */
-        spriteUrl?: string | null;
-        /** Legacy pet name; never set since Pets 2.0. Optional for older APIs. */
-        nickname?: string | null;
-      }
-    >;
-  };
+  /** The pet portrait (flag-aware); the only pet data on a profile. */
+  identity: PublicIdentity;
+  /** The active pet's moderated nickname; null with none. */
+  nickname: string | null;
   badges: {
     slug: string;
     name: string;

@@ -11,7 +11,10 @@ import {
   type PetAvailability,
   type PetCatalogEntryDef,
 } from '@codify/domain';
-import type { GamificationConfigService } from '../gamification/gamification-config.service.js';
+import {
+  GAMIFICATION_CONFIG_DEFAULTS,
+  type GamificationConfigService,
+} from '../gamification/gamification-config.service.js';
 import { loadSpriteUrls, spriteUrlFor } from '../items/sprite-urls.js';
 import type { PrismaService } from '../prisma/prisma.service.js';
 import type {
@@ -308,3 +311,14 @@ export async function loadPublicIdentities(
     ]),
   );
 }
+
+/** Config reader for services built without a config service (specs): the defaults. */
+export const DEFAULT_CONFIG_READER: Pick<GamificationConfigService, 'getMany'> =
+  {
+    getMany: (async (
+      keys: readonly (keyof typeof GAMIFICATION_CONFIG_DEFAULTS)[],
+    ) =>
+      Object.fromEntries(
+        keys.map((k) => [k, GAMIFICATION_CONFIG_DEFAULTS[k]]),
+      )) as never,
+  };

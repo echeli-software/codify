@@ -155,11 +155,11 @@ describe('Public profile visibility (GET /users/:id/profile)', () => {
   function profileSetup(birthDate: Date | null, friends = false) {
     const prisma = {
       user: {
+        findMany: jest.fn(async () => [] as unknown[]),
         findFirst: jest.fn(async () => ({
           id: 'kid',
           displayName: 'Kid',
           totalXp: 120,
-          avatarConfig: null,
           activePet: null,
           timezone: 'America/Sao_Paulo',
           birthDate,
@@ -249,7 +249,6 @@ describe('League standings', () => {
         id,
         displayName: id,
         totalXp: 0,
-        avatarConfig: null,
         birthDate,
         timezone: 'UTC',
       },
@@ -274,6 +273,7 @@ describe('League standings', () => {
           { userAId: 'kidFriend', userBId: 'me' },
         ]),
       },
+      user: { findMany: jest.fn(async () => [] as unknown[]) },
       equippedItem: { findMany: jest.fn(async () => [] as unknown[]) },
       asset: { findMany: jest.fn(async () => [] as unknown[]) },
     };
@@ -281,7 +281,13 @@ describe('League standings', () => {
       prisma as never,
       {} as never,
       { ensureMembership: jest.fn(async () => undefined) } as never,
-      { get: jest.fn(async () => undefined) } as never,
+      {
+        get: jest.fn(async () => undefined),
+        getMany: jest.fn(async () => ({
+          'pets.stageXp': { teen: 500, adult: 2000 },
+          'identity.publicBaseMaterial': false,
+        })),
+      } as never,
       {} as never,
       {} as never,
     );

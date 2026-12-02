@@ -16,7 +16,7 @@ import {
   isKnownAdult,
   type RollResult,
 } from '@codify/domain';
-import { levelFromXp, normalizeAvatarConfig } from '@codify/ui-core';
+import { levelFromXp } from '@codify/ui-core';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { isUniqueViolation } from '../prisma/prisma-errors.js';
 import { GamificationService } from '../gamification/gamification.service.js';
@@ -25,8 +25,8 @@ import { PetGrantsService } from '../pets/pet-grants.service.js';
 import { UserPushService } from '../gamification/user-push.service.js';
 import { jobsEnabled, ENGAGEMENT_CRONS } from '../gamification/jobs.js';
 import { LeagueAccumulatorService } from './league-accumulator.service.js';
-import type { AvatarResponse, EquippedRef } from '../items/items.dto.js';
-import { loadSpriteUrls, spriteUrlFor } from '../items/sprite-urls.js';
+import { loadPublicIdentities } from '../pets/pet-views.js';
+import type { PublicIdentity } from '../pets/pets.dto.js';
 import { ContentLocalizer } from '../translations/content-localizer.service.js';
 
 const WEEK_MS = 7 * 86_400_000;
@@ -46,8 +46,8 @@ export interface LeagueMemberView {
    * row shows the name but must not link (docs/14 "Minors").
    */
   profileVisible: boolean;
-  /** Avatar config + equipped items, so every row can render the avatar. */
-  avatar: Omit<AvatarResponse, 'activePet'>;
+  /** The member's pet portrait (never a nickname); see `loadPublicIdentities`. */
+  identity: PublicIdentity;
 }
 
 export interface CurrentLeagueView {
@@ -147,7 +147,6 @@ export class LeaguesService {
             id: true,
             displayName: true,
             totalXp: true,
-            avatarConfig: true,
             birthDate: true,
             timezone: true,
           },
@@ -162,43 +161,12 @@ export class LeaguesService {
     const friends = new Set(
       friendships.map((f) => (f.userAId === userId ? f.userBId : f.userAId)),
     );
-    // One query for the whole cohort's equipped items.
-    const equipped = await this.prisma.equippedItem.findMany({
-      where: { userId: { in: rows.map((r) => r.userId) } },
-      include: { item: true },
-    });
-    const spriteUrls = await loadSpriteUrls(
+    // One batched read for the whole cohort's public identities.
+    const identities = await loadPublicIdentities(
       this.prisma,
-      equipped.map((e) => e.item.spriteAssetId),
+      this.config,
+      rows.map((r) => r.userId),
     );
-    const equippedByUser = new Map<string, AvatarResponse['equipped']>();
-    for (const e of equipped) {
-      if (e.item.deletedAt) continue;
-      const map = equippedByUser.get(e.userId) ?? {};
-      map[e.slot] = {
-        itemId: e.itemId,
-        slug: e.item.slug,
-        name: e.item.name,
-        slot: e.slot,
-        rarity: e.item.rarity,
-        spriteAssetId: e.item.spriteAssetId,
-        spriteUrl: spriteUrlFor(e.item.spriteAssetId, spriteUrls),
-      } satisfies EquippedRef;
-      equippedByUser.set(e.userId, map);
-    }
-    // Equipped item names in the caller's locale (docs/11 §3).
-    const refs = [...equippedByUser.values()].flatMap((m) =>
-      Object.values(m).filter((r): r is EquippedRef => !!r),
-    );
-    if (this.localizer && refs.length) {
-      const tr = await this.localizer.localize([
-        {
-          entityType: 'ITEM',
-          items: refs.map((r) => ({ id: r.itemId, values: { name: r.name } })),
-        },
-      ]);
-      for (const r of refs) tr.apply('ITEM', r.itemId, r, ['name']);
-    }
 
     const members: LeagueMemberView[] = rows.map((r, i) => ({
       userId: r.userId,
@@ -209,14 +177,7 @@ export class LeaguesService {
       isMe: r.userId === userId,
       profileVisible:
         r.userId === userId || friends.has(r.userId) || isKnownAdult(r.user),
-      avatar: {
-        // Same user-id seed as GET /avatar; null keeps the initials fallback.
-        config:
-          r.user.avatarConfig == null
-            ? null
-            : { ...normalizeAvatarConfig(r.user.avatarConfig, r.userId) },
-        equipped: equippedByUser.get(r.userId) ?? {},
-      },
+      identity: identities.get(r.userId) as PublicIdentity,
     }));
     const me = members.find((m) => m.isMe);
     const tier = membership.league.tier;

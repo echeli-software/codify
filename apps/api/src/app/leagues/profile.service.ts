@@ -1,19 +1,14 @@
 import { Injectable, NotFoundException, Optional } from '@nestjs/common';
 import { effectiveStreak, isKnownAdult, localDateKey } from '@codify/domain';
-import {
-  levelFromXp,
-  normalizeAvatarConfig,
-  tierForLevel,
-} from '@codify/ui-core';
+import { levelFromXp, tierForLevel } from '@codify/ui-core';
 import { PrismaService } from '../prisma/prisma.service.js';
-import { loadSpriteUrls, spriteUrlFor } from '../items/sprite-urls.js';
 import { ContentLocalizer } from '../translations/content-localizer.service.js';
+import { GamificationConfigService } from '../gamification/gamification-config.service.js';
 import {
-  GAMIFICATION_CONFIG_DEFAULTS,
-  GamificationConfigService,
-} from '../gamification/gamification-config.service.js';
-import { ACTIVE_PET_SELECT, toPublicPet } from '../pets/pet-views.js';
-import type { PublicPet } from '../pets/pets.dto.js';
+  DEFAULT_CONFIG_READER,
+  loadPublicIdentities,
+} from '../pets/pet-views.js';
+import type { PublicIdentity } from '../pets/pets.dto.js';
 import { coursesCompleted } from './learner-stats.js';
 import { toStreakState } from '../gamification/gamification.service.js';
 
@@ -23,20 +18,13 @@ export interface PublicProfile {
   level: number;
   tier: string;
   totalXp: number;
-  /** The active pet (Pets 2.0); null with none. */
-  pet: PublicPet | null;
-  avatar: {
-    config: Record<string, unknown> | null;
-    equipped: Record<
-      string,
-      {
-        slug: string;
-        name: string;
-        spriteAssetId: string;
-        spriteUrl: string | null;
-      }
-    >;
-  };
+  /**
+   * The portrait (pet, frame, background, colour). The only pet data on the
+   * profile, so the `identity.publicBaseMaterial` flag covers it.
+   */
+  identity: PublicIdentity;
+  /** The active pet's moderated nickname; null with none (profile only). */
+  nickname: string | null;
   badges: {
     slug: string;
     name: string;
@@ -54,7 +42,7 @@ export interface PublicProfile {
 }
 
 /**
- * Read-only public profile (docs/15 Phase 9) — avatar, badges, level, stats.
+ * Read-only public profile (docs/15 Phase 9) — pet identity, badges, level, stats.
  * A minor's profile (or one with no date of birth yet) is visible only to
  * the user and their friends; anyone else gets the same 404 as an unknown
  * user (docs/14 "Minors").
@@ -74,17 +62,16 @@ export class ProfileService {
         id: true,
         displayName: true,
         totalXp: true,
-        avatarConfig: true,
         timezone: true,
         birthDate: true,
-        activePet: { select: ACTIVE_PET_SELECT },
+        activePet: { select: { nickname: true } },
       },
     });
     if (!user || !(await this.mayView(user, viewerId)))
       throw new NotFoundException('User not found');
 
     const [
-      equipped,
+      identities,
       userBadges,
       lessonsCompleted,
       streak,
@@ -93,10 +80,9 @@ export class ProfileService {
       courses,
       itemsOwned,
     ] = await Promise.all([
-      this.prisma.equippedItem.findMany({
-        where: { userId },
-        include: { item: true },
-      }),
+      loadPublicIdentities(this.prisma, this.config ?? DEFAULT_CONFIG_READER, [
+        userId,
+      ]),
       this.prisma.userBadge.findMany({
         where: { userId },
         include: { badge: true },
@@ -112,30 +98,9 @@ export class ProfileService {
       }),
     ]);
 
-    const spriteUrls = await loadSpriteUrls(
-      this.prisma,
-      equipped.map((e) => e.item.spriteAssetId),
-    );
-    const equippedMap: PublicProfile['avatar']['equipped'] = {};
-    for (const e of equipped) {
-      if (e.item.deletedAt) continue;
-      equippedMap[e.slot] = {
-        slug: e.item.slug,
-        name: e.item.name,
-        spriteAssetId: e.item.spriteAssetId,
-        spriteUrl: spriteUrlFor(e.item.spriteAssetId, spriteUrls),
-      };
-    }
-
-    // Item + badge names in the viewer's locale (docs/11 §3), one query.
+    // Badge names in the viewer's locale (docs/11 §3), one query.
     const shownBadges = userBadges.filter((ub) => ub.badge.isActive);
     const tr = await this.localizer?.localize([
-      {
-        entityType: 'ITEM',
-        items: equipped
-          .filter((e) => !e.item.deletedAt)
-          .map((e) => ({ id: e.itemId, values: { name: e.item.name } })),
-      },
       {
         entityType: 'BADGE',
         items: shownBadges.map((ub) => ({
@@ -144,10 +109,6 @@ export class ProfileService {
         })),
       },
     ]);
-    for (const e of equipped) {
-      const ref = equippedMap[e.slot];
-      if (ref && tr) ref.name = tr.text('ITEM', e.itemId, 'name', ref.name);
-    }
 
     const level = levelFromXp(user.totalXp);
     const liveStreak = effectiveStreak(
@@ -160,19 +121,8 @@ export class ProfileService {
       level,
       tier: tierForLevel(level),
       totalXp: user.totalXp,
-      pet: toPublicPet(
-        user.activePet,
-        await (this.config?.get('pets.stageXp') ??
-          GAMIFICATION_CONFIG_DEFAULTS['pets.stageXp']),
-      ),
-      avatar: {
-        // Same user-id seed as GET /avatar; null keeps the initials fallback.
-        config:
-          user.avatarConfig == null
-            ? null
-            : { ...normalizeAvatarConfig(user.avatarConfig, user.id) },
-        equipped: equippedMap,
-      },
+      identity: identities.get(userId) as PublicIdentity,
+      nickname: user.activePet?.nickname ?? null,
       badges: shownBadges.map((ub) => ({
         slug: ub.badge.slug,
         name:
