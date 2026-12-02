@@ -36,7 +36,11 @@ import {
   type ItemSlot,
   type ShopItem,
 } from '@codify/api-client';
-import { PET_CATALOG, SHOP_ACCESSORY_WEARERS } from '@codify/domain';
+import {
+  PET_CATALOG,
+  SHOP_ACCESSORY_WEARERS,
+  petCanWearShopAccessory,
+} from '@codify/domain';
 import { RewardOrchestrator, SoundService } from '@codify/gamification-engine';
 import { I18nService, TranslatePipe } from '@codify/i18n';
 import { AppToastService } from '../platform/app-toast.service.js';
@@ -568,7 +572,7 @@ export class ShopPage {
   /** The active pet can't wear a shop accessory when it has its own. */
   protected readonly activeCantWear = computed(() => {
     const pet = this.activePet.pet();
-    return !!pet && pet.art.accessory !== 'none';
+    return !!pet && !petCanWearShopAccessory(pet);
   });
 
   constructor() {
@@ -595,10 +599,13 @@ export class ShopPage {
       });
     const until = i.availableUntil ?? (i.isLimitedDrop ? i.dropEndsAt : null);
     if (!until) return null;
+    // The window end is exclusive and windows are defined in UTC: show the
+    // last inclusive UTC day, the same for every viewer.
     const date = new Intl.DateTimeFormat(this.i18n.currentLocale(), {
       day: 'numeric',
       month: 'short',
-    }).format(new Date(until));
+      timeZone: 'UTC',
+    }).format(new Date(new Date(until).getTime() - 1));
     return this.i18n.t(
       i.returnsYearly
         ? 'student.shop.returnsYearly'

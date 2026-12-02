@@ -143,13 +143,14 @@
           }
         </div>
       </div>
+      @if (lookIdentity(); as lookId) {
       <cdf-look-panel
-        [identity]="lookIdentity()"
+        [identity]="lookId"
         [owned]="look().owned"
         [offline]="!online()"
         (equip)="equipLook($event)"
       />
-      } @if (owned().length === 0) {
+      } } @if (owned().length === 0) {
       <cdf-empty-state
         icon="paw"
         [title]="'student.pets.emptyTitle' | translate"

@@ -180,17 +180,19 @@ export class PetsPage {
   protected readonly accessories = signal<PetAccessoryChoice[]>([]);
   /** Owned frames/habitats/tricks and what is worn (the Look section). */
   protected readonly look = signal<LookState>({ owned: [], equipped: {} });
-  protected readonly lookIdentity = computed(() =>
-    toPortraitIdentity(
+  protected readonly lookIdentity = computed(() => {
+    const user = this.auth.user();
+    if (!user?.id) return null;
+    return toPortraitIdentity(
       {
-        displayName: this.auth.user()?.displayName ?? '',
+        displayName: user.displayName ?? '',
         activePet: this.active(),
         equipped: this.look().equipped,
       },
-      this.auth.user()?.id ?? '',
+      user.id,
       { own: true },
-    ),
-  );
+    );
+  });
   /** A pet change (active, name, accessory) is in flight: one at a time. */
   protected readonly petBusy = computed(
     () => !!this.settingKey() || this.savingName() || !!this.dressingKey(),

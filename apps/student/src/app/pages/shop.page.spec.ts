@@ -141,19 +141,39 @@ const notes = (el: HTMLElement) =>
   [...el.querySelectorAll('.cdf-shop__note')].map((n) => text(n));
 
 describe('ShopPage', () => {
+  it('formats the last inclusive day in UTC whatever the viewer timezone', async () => {
+    const spy = jest.spyOn(Intl, 'DateTimeFormat');
+    try {
+      const { page } = await mount([
+        shopItem({
+          isLimitedDrop: true,
+          dropEndsAt: '2027-01-01T00:00:00.000Z',
+          availableUntil: '2027-01-01T00:00:00.000Z',
+        }),
+      ]);
+      expect(page.limitedUi()[0].note).toBe('Available until Dec 31.');
+      expect(spy).toHaveBeenCalledWith(
+        expect.anything(),
+        expect.objectContaining({ timeZone: 'UTC' }),
+      );
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
   it('limited strip shows a plain date and no countdown element', async () => {
     const { el, page } = await mount([
       shopItem({
         isLimitedDrop: true,
-        dropEndsAt: '2026-10-31T12:00:00.000Z',
-        availableUntil: '2026-10-31T12:00:00.000Z',
+        dropEndsAt: '2027-01-01T00:00:00.000Z',
+        availableUntil: '2027-01-01T00:00:00.000Z',
       }),
     ]);
     const limited = el.querySelector('[data-testid="limited-section"]');
     expect(limited).not.toBeNull();
     expect(el.querySelector('[data-testid="limited-countdown"]')).toBeNull();
     expect(text(limited)).not.toMatch(/ends in|termina em/i);
-    expect(page.limitedUi()[0].note).toBe('Available until Oct 31.');
+    expect(page.limitedUi()[0].note).toBe('Available until Dec 31.');
   });
 
   it('seasonal card says it returns next year', async () => {
@@ -161,12 +181,12 @@ describe('ShopPage', () => {
       shopItem({
         isLimitedDrop: true,
         returnsYearly: true,
-        availableUntil: '2027-01-07T12:00:00.000Z',
-        dropEndsAt: '2027-01-07T12:00:00.000Z',
+        availableUntil: '2027-01-07T00:00:00.000Z',
+        dropEndsAt: '2027-01-07T00:00:00.000Z',
       }),
     ]);
     expect(page.limitedUi()[0].note).toBe(
-      'Available until Jan 7. Returns next year.',
+      'Available until Jan 6. Returns next year.',
     );
   });
 
@@ -203,8 +223,8 @@ describe('ShopPage', () => {
         reason: 'premium_required',
         isLimitedDrop: true,
         returnsYearly: true,
-        availableUntil: '2027-01-07T12:00:00.000Z',
-        dropEndsAt: '2027-01-07T12:00:00.000Z',
+        availableUntil: '2027-01-07T00:00:00.000Z',
+        dropEndsAt: '2027-01-07T00:00:00.000Z',
       }),
     ]);
     const tile = el.querySelector('.cdf-shop__tile[data-state="premium"]');
