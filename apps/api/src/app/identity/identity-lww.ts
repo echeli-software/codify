@@ -1,10 +1,10 @@
 /**
- * Last-write-wins for offline avatar edits (docs/16 §8). The write's time
+ * Last-write-wins for offline identity edits (docs/16 §8). The write's time
  * is the device `clientTimestamp` (already validated / clamped by
  * `validateClientTimestamp`) or "now" for live edits; a write older than
  * what the server already holds is ignored.
  */
-export function avatarWriteTime(
+export function identityWriteTime(
   clientTimestamp: string | null | undefined,
   now = new Date(),
 ): Date {

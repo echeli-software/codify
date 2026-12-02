@@ -1,18 +1,19 @@
 import type { ItemSlot } from '@prisma/client';
-import type { AccessService } from '../billing/access.service.js';
-import type { GamificationService } from '../gamification/gamification.service.js';
-import type { UserPushService } from '../gamification/user-push.service.js';
 import type { PrismaService } from '../prisma/prisma.service.js';
-import { ItemsService } from './items.service.js';
+import { IdentityService } from './identity.service.js';
 
 /**
- * LRN-2 (docs/16 §8): per-slot last-write-wins for offline avatar equips,
+ * LRN-2 (docs/16 §8): per-slot last-write-wins for offline identity equips,
  * with an `AvatarSlotTombstone` so an unequip is not forgotten. Runs the
  * real service against a small in-memory store of the three tables.
  */
 
 const USER = 'u1';
-const OWNED: Record<string, ItemSlot> = { h1: 'HAT', h2: 'HAT', p1: 'GLASSES' };
+const OWNED: Record<string, ItemSlot> = {
+  h1: 'FRAME',
+  h2: 'FRAME',
+  p1: 'BACKGROUND',
+};
 
 interface Row {
   itemId: string;
@@ -20,6 +21,7 @@ interface Row {
 }
 
 function fakeDb() {
+  const gone = new Set<string>();
   const equipped = new Map<ItemSlot, Row>();
   const tombstones = new Map<ItemSlot, Date>();
   const key = (w: { userId_slot: { slot: ItemSlot } }) => w.userId_slot.slot;
@@ -89,7 +91,16 @@ function fakeDb() {
       findUnique: jest.fn(
         async (a: { where: { userId_itemId: { itemId: string } } }) => {
           const slot = OWNED[a.where.userId_itemId.itemId];
-          return slot ? { item: { slot } } : null;
+          return slot
+            ? {
+                item: {
+                  slot,
+                  deletedAt: gone.has(a.where.userId_itemId.itemId)
+                    ? new Date()
+                    : null,
+                },
+              }
+            : null;
         },
       ),
     },
@@ -100,21 +111,17 @@ function fakeDb() {
         ? (arg as (tx: unknown) => unknown)(prisma)
         : Promise.all(arg as Promise<unknown>[]),
   );
-  return { prisma: { ...prisma, $transaction }, equipped, tombstones };
+  return { prisma: { ...prisma, $transaction }, equipped, tombstones, gone };
 }
 
 function setup() {
   const db = fakeDb();
-  const svc = new ItemsService(
-    db.prisma as unknown as PrismaService,
-    {} as GamificationService,
-    {} as UserPushService,
-    {} as AccessService,
-  );
-  // The avatar read is not under test: report the slots' current items.
-  jest.spyOn(svc, 'getAvatar').mockImplementation(async () => ({
-    config: null,
-    activePet: null,
+  const svc = new IdentityService(db.prisma as unknown as PrismaService);
+  // The identity read is not under test: report the slots' current items.
+  jest.spyOn(svc, 'get').mockImplementation(async () => ({
+    displayName: 'U',
+    pet: null,
+    color: null,
     equipped: Object.fromEntries(
       [...db.equipped].map(([slot, r]) => [slot, { itemId: r.itemId }]),
     ) as never,
@@ -123,33 +130,33 @@ function setup() {
     new Date(Date.UTC(2026, 10, 8, 10, min)).toISOString();
   const equip = (slot: ItemSlot, itemId: string | null, min?: number) =>
     svc.equip(USER, slot, itemId, min === undefined ? undefined : at(min));
-  const hat = () => db.equipped.get('HAT')?.itemId ?? null;
+  const hat = () => db.equipped.get('FRAME')?.itemId ?? null;
   return { ...db, svc, equip, hat, at };
 }
 
-describe('offline avatar equips: per-slot LWW with unequip tombstones', () => {
+describe('offline identity equips: per-slot LWW with unequip tombstones', () => {
   it('equip@1 → unequip@2 replayed in order leaves the slot empty', async () => {
     const t = setup();
-    await t.equip('HAT', 'h1', 1);
-    const res = await t.equip('HAT', null, 2);
+    await t.equip('FRAME', 'h1', 1);
+    const res = await t.equip('FRAME', null, 2);
     expect(res.stale).toBeUndefined();
     expect(t.hat()).toBeNull();
-    expect(t.tombstones.get('HAT')?.toISOString()).toBe(t.at(2));
+    expect(t.tombstones.get('FRAME')?.toISOString()).toBe(t.at(2));
   });
 
   it('equip@1 → unequip@2 replayed out of order still ends empty', async () => {
     const t = setup();
-    await t.equip('HAT', null, 2);
-    const res = await t.equip('HAT', 'h1', 1);
+    await t.equip('FRAME', null, 2);
+    const res = await t.equip('FRAME', 'h1', 1);
     expect(res.stale).toBe(true);
     expect(t.hat()).toBeNull();
   });
 
   it('an older queued equip loses to a live unequip made since', async () => {
     const t = setup();
-    await t.equip('HAT', 'h1'); // live, now
-    await t.equip('HAT', null); // live unequip, now
-    const res = await t.equip('HAT', 'h2', 1); // queued long ago
+    await t.equip('FRAME', 'h1'); // live, now
+    await t.equip('FRAME', null); // live unequip, now
+    const res = await t.equip('FRAME', 'h2', 1); // queued long ago
     expect(res.stale).toBe(true);
     expect(t.hat()).toBeNull();
   });
@@ -161,11 +168,11 @@ describe('offline avatar equips: per-slot LWW with unequip tombstones', () => {
     ] as const) {
       const t = setup();
       for (const item of order)
-        await t.equip('HAT', item, item === null ? 1 : 2);
+        await t.equip('FRAME', item, item === null ? 1 : 2);
       expect(t.hat()).toBe('h1');
       // In order the equip removes the tombstone; out of order the late
       // unequip leaves one older than the equip, which never blocks it.
-      const cleared = t.tombstones.get('HAT');
+      const cleared = t.tombstones.get('FRAME');
       if (order[0] === null) expect(cleared).toBeUndefined();
       else expect(cleared?.toISOString()).toBe(t.at(1));
     }
@@ -173,23 +180,23 @@ describe('offline avatar equips: per-slot LWW with unequip tombstones', () => {
 
   it('a stale unequip keeps the newer equip but still records its time', async () => {
     const t = setup();
-    await t.equip('HAT', 'h1', 5);
-    const res = await t.equip('HAT', null, 3);
+    await t.equip('FRAME', 'h1', 5);
+    const res = await t.equip('FRAME', null, 3);
     expect(res.stale).toBe(true);
     expect(t.hat()).toBe('h1');
     // An equip between the two stays stale against the row.
-    expect((await t.equip('HAT', 'h2', 4)).stale).toBe(true);
+    expect((await t.equip('FRAME', 'h2', 4)).stale).toBe(true);
     expect(t.hat()).toBe('h1');
   });
 
   it('the tombstone keeps the latest unequip time (max)', async () => {
     const t = setup();
-    await t.equip('HAT', null, 6);
-    await t.equip('HAT', null, 2);
-    expect(t.tombstones.get('HAT')?.toISOString()).toBe(t.at(6));
-    expect((await t.equip('HAT', 'h1', 4)).stale).toBe(true);
+    await t.equip('FRAME', null, 6);
+    await t.equip('FRAME', null, 2);
+    expect(t.tombstones.get('FRAME')?.toISOString()).toBe(t.at(6));
+    expect((await t.equip('FRAME', 'h1', 4)).stale).toBe(true);
     expect(t.hat()).toBeNull();
-    await t.equip('HAT', 'h1', 7);
+    await t.equip('FRAME', 'h1', 7);
     expect(t.hat()).toBe('h1');
   });
 
@@ -211,7 +218,7 @@ describe('offline avatar equips: per-slot LWW with unequip tombstones', () => {
       const t = setup();
       for (const i of order) {
         const [item, min] = writes[i] ?? [];
-        await t.equip('HAT', item ?? null, min);
+        await t.equip('FRAME', item ?? null, min);
       }
       expect([order, t.hat()]).toEqual([order, 'h2']);
     }
@@ -219,15 +226,25 @@ describe('offline avatar equips: per-slot LWW with unequip tombstones', () => {
 
   it('a tombstone on one slot never blocks another slot', async () => {
     const t = setup();
-    await t.equip('HAT', null, 5);
-    expect((await t.equip('GLASSES', 'p1', 1)).stale).toBeUndefined();
-    expect(t.equipped.get('GLASSES')?.itemId).toBe('p1');
+    await t.equip('FRAME', null, 5);
+    expect((await t.equip('BACKGROUND', 'p1', 1)).stale).toBeUndefined();
+    expect(t.equipped.get('BACKGROUND')?.itemId).toBe('p1');
+  });
+
+  it('a soft-deleted owned item is 404 identity.item_gone', async () => {
+    const t = setup();
+    t.gone.add('h1');
+    await expect(t.equip('FRAME', 'h1')).rejects.toMatchObject({
+      status: 404,
+      response: { code: 'identity.item_gone' },
+    });
+    expect(t.hat()).toBeNull();
   });
 
   it('a live unequip always removes the item, whatever its time', async () => {
     const t = setup();
-    await t.equip('HAT', 'h1', 5);
-    await t.equip('HAT', null);
+    await t.equip('FRAME', 'h1', 5);
+    await t.equip('FRAME', null);
     expect(t.hat()).toBeNull();
   });
 });

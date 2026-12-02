@@ -21,7 +21,11 @@ import {
   validateAvatarConfig,
 } from '@codify/ui-core';
 import { PrismaService } from '../prisma/prisma.service.js';
-import { avatarWriteTime, isStaleWrite } from './avatar-lww.js';
+import {
+  identityWriteTime as avatarWriteTime,
+  isStaleWrite,
+} from '../identity/identity-lww.js';
+import { IdentityService } from '../identity/identity.service.js';
 import { AccessService } from '../billing/access.service.js';
 import { isUniqueViolation } from '../prisma/prisma-errors.js';
 import {
@@ -103,7 +107,14 @@ export class ItemsService {
     @Optional() private readonly localizer?: ContentLocalizer,
     @Optional() private readonly drops?: ItemDropsService,
     @Optional() private readonly gamificationConfig?: GamificationConfigService,
-  ) {}
+    @Optional() identity?: IdentityService,
+  ) {
+    // Single slot writer; tests that build the service by hand get a default.
+    this.identity =
+      identity ?? new IdentityService(prisma, gamificationConfig, localizer);
+  }
+
+  private readonly identity: IdentityService;
 
   // ─── Categories (admin) ─────────────────────────────────────────────────
 
@@ -455,11 +466,7 @@ export class ItemsService {
       }
       if (equip) {
         // Equip in the same transaction — buying and wearing is atomic.
-        await tx.equippedItem.upsert({
-          where: { userId_slot: { userId, slot: item.slot } },
-          create: { userId, slot: item.slot, itemId: item.id },
-          update: { itemId: item.id },
-        });
+        await this.identity.equipSlotInTx(tx, userId, item.slot, item.id);
       }
       return spend.coins;
     });
@@ -712,11 +719,8 @@ export class ItemsService {
   }
 
   /**
-   * Equip an owned item into its slot, or unequip when itemId is null.
-   * With a `clientTimestamp` (offline queue) the change is last-write-wins
-   * per slot (docs/16 §8, `stale: true` when it lost): an equip loses to a
-   * newer `EquippedItem.updatedAt` and to a newer unequip, which leaves an
-   * `AvatarSlotTombstone` behind. Live writes (no timestamp) always win.
+   * Legacy `PUT /avatar/equip` (removed with the avatar routes, Task 22):
+   * the slot write is `IdentityService.equipSlot` (LWW + tombstones).
    */
   async equip(
     userId: string,
@@ -729,88 +733,12 @@ export class ItemsService {
         code: 'item.pet_accessory_not_equippable',
         message: 'Pet accessories are worn by pets (PUT /pets/:key/accessory)',
       });
-    const at = avatarWriteTime(clientTimestamp);
-    if (!itemId) return this.unequip(userId, slot, at, !!clientTimestamp);
-    if (clientTimestamp) {
-      const where = { userId_slot: { userId, slot } };
-      const [row, tombstone] = await Promise.all([
-        this.prisma.equippedItem.findUnique({
-          where,
-          select: { updatedAt: true },
-        }),
-        this.prisma.avatarSlotTombstone.findUnique({
-          where,
-          select: { clearedAt: true },
-        }),
-      ]);
-      if (
-        isStaleWrite(at, row?.updatedAt) ||
-        isStaleWrite(at, tombstone?.clearedAt)
-      )
-        return { ...(await this.getAvatar(userId)), stale: true };
-    }
-    const owned = await this.prisma.userItem.findUnique({
-      where: { userId_itemId: { userId, itemId } },
-      include: { item: true },
-    });
-    if (!owned) throw new ForbiddenException('You do not own this item');
-    if (owned.item.slot !== slot)
-      throw new BadRequestException(
-        `Item belongs to slot ${owned.item.slot}, not ${slot}`,
-      );
-    await this.prisma.$transaction([
-      this.prisma.equippedItem.upsert({
-        where: { userId_slot: { userId, slot } },
-        create: {
-          userId,
-          slot,
-          itemId,
-          ...(clientTimestamp ? { updatedAt: at } : {}),
-        },
-        update: { itemId, ...(clientTimestamp ? { updatedAt: at } : {}) },
-      }),
-      // The equip supersedes an older unequip of the slot.
-      this.prisma.avatarSlotTombstone.deleteMany({
-        where: { userId, slot, clearedAt: { lte: at } },
-      }),
-    ]);
-    return this.getAvatar(userId);
-  }
-
-  /**
-   * Empty a slot at `at`. The tombstone keeps the latest unequip time
-   * (max of the stored one and `at`) so an older queued equip replayed
-   * later loses. With `lww` (offline queue) the equipped row is removed
-   * only when it is not newer than `at`; otherwise the unequip is `stale`.
-   */
-  private async unequip(
-    userId: string,
-    slot: ItemSlot,
-    at: Date,
-    lww: boolean,
-  ): Promise<AvatarResponse> {
-    const where = { userId_slot: { userId, slot } };
-    const stale = await this.prisma.$transaction(async (tx) => {
-      const tombstone = await tx.avatarSlotTombstone.findUnique({
-        where,
-        select: { clearedAt: true },
-      });
-      if (!tombstone || tombstone.clearedAt.getTime() < at.getTime())
-        await tx.avatarSlotTombstone.upsert({
-          where,
-          create: { userId, slot, clearedAt: at },
-          update: { clearedAt: at },
-        });
-      const removed = await tx.equippedItem.deleteMany({
-        where: { userId, slot, ...(lww ? { updatedAt: { lte: at } } : {}) },
-      });
-      if (!lww || removed.count > 0) return false;
-      // Nothing removed: the slot was already empty, or a newer equip holds it.
-      return !!(await tx.equippedItem.findUnique({
-        where,
-        select: { updatedAt: true },
-      }));
-    });
+    const { stale } = await this.identity.equipSlot(
+      userId,
+      slot,
+      itemId,
+      clientTimestamp,
+    );
     const avatar = await this.getAvatar(userId);
     return stale ? { ...avatar, stale: true } : avatar;
   }

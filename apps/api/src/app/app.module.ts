@@ -19,6 +19,7 @@ import { BrowserExerciseModule } from './exercises/browser-exercise.module.js';
 import { SearchModule } from './search/search.module.js';
 import { GamificationModule } from './gamification/gamification.module.js';
 import { HealthModule } from './health/health.module.js';
+import { IdentityModule } from './identity/identity.module.js';
 import { ItemsModule } from './items/items.module.js';
 import { LeaguesModule } from './leagues/leagues.module.js';
 import { PetsModule } from './pets/pets.module.js';
@@ -62,6 +63,7 @@ import { PromoCodesModule } from './promo-codes/promo-codes.module.js';
     BillingModule,
     GamificationModule,
     HealthModule,
+    IdentityModule,
     ItemsModule,
     LeaguesModule,
     PetGrantsModule,

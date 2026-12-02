@@ -46,6 +46,7 @@ function setup() {
   const tx = {
     userItem: { create: jest.fn(async () => ({})) },
     equippedItem: { upsert: jest.fn(async () => ({})) },
+    avatarSlotTombstone: { deleteMany: jest.fn(async () => ({ count: 0 })) },
   };
   const prisma = {
     item: {
