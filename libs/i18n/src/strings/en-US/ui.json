@@ -125,10 +125,28 @@
       "noMatch": "No items match these filters."
     },
     "item": {
+      "body": {
+        "capivara": "Capybara",
+        "sapo": "Frog",
+        "morcego": "Bat",
+        "coruja": "Owl",
+        "pato": "Duck",
+        "robo": "Robot",
+        "axolote": "Axolotl",
+        "polvo": "Octopus",
+        "gato": "Cat",
+        "dragao": "Dragon",
+        "monstro_round": "Monster (round)",
+        "monstro_egg": "Monster (egg)",
+        "monstro_blob": "Monster (blob)",
+        "monstro_pear": "Monster (pear)"
+      },
       "cost": "{value, plural, one {# coin} other {# coins}}",
       "itemOnly": "Item only",
-      "onAvatar": "On avatar",
+      "onPet": "On a pet",
       "previewMode": "Preview mode",
+      "previewSpecies": "Sample pet",
+      "previewStage": "Growth stage",
       "rarity": {
         "COMMON": "Common",
         "UNCOMMON": "Uncommon",
@@ -148,6 +166,11 @@
         "EMOTE": "Emote",
         "HELD": "In hand",
         "BACK": "Back"
+      },
+      "stage": {
+        "baby": "Baby",
+        "teen": "Teen",
+        "adult": "Adult"
       },
       "untitled": "Untitled item"
     },

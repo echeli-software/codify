@@ -33,6 +33,8 @@ export interface Item {
   isLimitedDrop: boolean;
   dropStartsAt: string | null;
   dropEndsAt: string | null;
+  /** Seasonal habitat: sold during that pet event's window each year. */
+  seasonEventKey?: string | null;
   spriteAssetId: string;
   /**
    * Resolved image URL when the sprite is an uploaded Asset (or a URL);
@@ -130,6 +132,7 @@ export interface CreateItemBody {
   isLimitedDrop?: boolean;
   dropStartsAt?: string | null;
   dropEndsAt?: string | null;
+  seasonEventKey?: string | null;
   spriteAssetId: string;
   thumbnailAssetId?: string;
   isActive?: boolean;

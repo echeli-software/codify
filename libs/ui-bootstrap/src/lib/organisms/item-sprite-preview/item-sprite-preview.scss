@@ -46,6 +46,11 @@
     color: var(--cdf-color-text-muted);
   }
 
+  &__pickers {
+    display: flex;
+    gap: var(--cdf-space-2);
+  }
+
   &__toggle {
     display: inline-flex;
     border: 1px solid var(--cdf-color-border);

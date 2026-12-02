@@ -7,30 +7,74 @@ import {
 } from '@angular/core';
 import { TranslatePipe } from '@codify/i18n';
 import {
-  AvatarRenderer,
-  type AvatarConfigLike,
-  type AvatarSlot,
-  type AvatarSprite,
-} from '@codify/ui-ionic/avatar-renderer';
+  DEFAULT_SCENE_PET,
+  SPECIES_KEYS,
+  type MonstroArt,
+  type PetAccessory,
+  type PetArt,
+  type PetStage,
+  type SpeciesKey,
+} from '@codify/avatar-art';
+import {
+  parseCosmeticToken,
+  type IdentityColorKey,
+  type TrickKey,
+} from '@codify/domain';
+import { ItemSprite } from '@codify/ui-ionic/item-sprite';
+import {
+  PetPortrait,
+  type PortraitIdentity,
+} from '@codify/ui-ionic/pet-portrait';
 import { Badge, type BadgeVariant } from '../../atoms/badge/badge.js';
 
 export type ItemRarity = 'COMMON' | 'UNCOMMON' | 'RARE' | 'EPIC' | 'LEGENDARY';
+export type PreviewSlot =
+  | 'BACKGROUND'
+  | 'FRAME'
+  | 'PET_ACCESSORY'
+  | 'EMOTE'
+  | (string & {});
 
 /** The parts of an `Item` the preview needs (admin form state or API row). */
 export interface PreviewItem {
   name: string;
-  slot: AvatarSlot;
+  slot: PreviewSlot;
   rarity?: ItemRarity;
   /**
-   * `Item.spriteAssetId`: "part:<key>" (app-drawn art, docs/08 §3a),
-   * "emoji:🎉" (EMOTE), "color:#hex" (BACKGROUND/FRAME) or an uploaded
-   * Asset id — docs/08 §3.
+   * `Item.spriteAssetId`: "habitat:sky", "frame:leaves", "trick:spin",
+   * "petacc:laco", "color:#hex" (BACKGROUND/FRAME) or an uploaded Asset
+   * id / URL.
    */
   spriteAssetId: string;
+  /** Resolved URL of an uploaded sprite (BACKGROUND/FRAME). */
+  spriteUrl?: string | null;
   costCoins?: number;
   requiredLevel?: number;
   isPremiumOnly?: boolean;
 }
+
+/** The body choices of the preview: the species plus the 4 monster bodies. */
+export const PREVIEW_BODIES: readonly string[] = [
+  ...SPECIES_KEYS,
+  'monstro:round',
+  'monstro:egg',
+  'monstro:blob',
+  'monstro:pear',
+];
+export const PREVIEW_STAGES: readonly PetStage[] = ['baby', 'teen', 'adult'];
+
+const MONSTRO_BASE: Omit<MonstroArt, 'body'> = {
+  kind: 'monstro',
+  c1: '#8e7cc3',
+  c2: '#5d4a96',
+  material: 'none',
+  rarePart: 'none',
+  accessory: 'none',
+  eyes: 'two',
+  mouth: 'smile',
+  top: 'none',
+  pattern: 'none',
+};
 
 const RARITY_VARIANT: Record<ItemRarity, BadgeVariant> = {
   COMMON: 'neutral',
@@ -40,26 +84,45 @@ const RARITY_VARIANT: Record<ItemRarity, BadgeVariant> = {
   LEGENDARY: 'premium',
 };
 
+/** The sample pet for a picker value (`capivara`, `monstro:egg`, ...). */
+export function previewPetArt(body: string): PetArt {
+  if (body.startsWith('monstro:'))
+    return {
+      ...MONSTRO_BASE,
+      body: body.slice(8) as MonstroArt['body'],
+    };
+  return { ...DEFAULT_SCENE_PET, species: body as SpeciesKey };
+}
+
 /**
- * Admin preview of an `Item` rendered over the avatar canvas — the same
- * `AvatarRenderer` the student app uses (single source of truth, docs/03
- * "Truly shared visuals"), so what the author sees is what students see.
- * Toggle between "on a sample avatar" and "item only".
+ * Admin preview of an `Item` on a sample pet: the same `cdf-pet-portrait`
+ * the student app draws, so what the author sees is what students see.
+ * Pick the species / stage, or toggle to "item only".
  *
- *   <cdf-item-sprite-preview [item]="form.value" [baseEquipped]="sampleOutfit" />
+ *   <cdf-item-sprite-preview [item]="form.value" />
  */
 @Component({
   selector: 'cdf-item-sprite-preview',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [AvatarRenderer, Badge, TranslatePipe],
+  imports: [ItemSprite, PetPortrait, Badge, TranslatePipe],
   template: `
     <figure class="cdf-item-preview">
       <div class="cdf-item-preview__stage" [style.--stage-size.px]="size()">
-        <cdf-avatar-renderer
-          [config]="config()"
-          [equipped]="equipped()"
-          [size]="size()"
-        />
+        @if (onPet()) {
+          <cdf-pet-portrait
+            [identity]="identity()"
+            variant="scene"
+            [size]="size()"
+            [own]="true"
+          />
+        } @else {
+          <cdf-item-sprite
+            [token]="item().spriteAssetId"
+            [url]="item().spriteUrl"
+            [size]="size()"
+            [rarity]="item().rarity"
+          />
+        }
       </div>
       <figcaption class="cdf-item-preview__caption">
         <strong class="cdf-item-preview__name">{{
@@ -102,47 +165,86 @@ const RARITY_VARIANT: Record<ItemRarity, BadgeVariant> = {
       >
         <button
           type="button"
-          [attr.aria-pressed]="onAvatar()"
-          (click)="onAvatar.set(true)"
+          [attr.aria-pressed]="onPet()"
+          (click)="onPet.set(true)"
         >
-          {{ 'ui.item.onAvatar' | translate }}
+          {{ 'ui.item.onPet' | translate }}
         </button>
         <button
           type="button"
-          [attr.aria-pressed]="!onAvatar()"
-          (click)="onAvatar.set(false)"
+          [attr.aria-pressed]="!onPet()"
+          (click)="onPet.set(false)"
         >
           {{ 'ui.item.itemOnly' | translate }}
         </button>
       </div>
+      @if (onPet()) {
+        <div class="cdf-item-preview__pickers">
+          <select
+            class="form-select form-select-sm"
+            data-testid="preview-species"
+            [attr.aria-label]="'ui.item.previewSpecies' | translate"
+            (change)="body.set($any($event.target).value)"
+          >
+            @for (b of bodies; track b) {
+              <option [value]="b" [selected]="b === body()">
+                {{ 'ui.item.body.' + bodyKey(b) | translate }}
+              </option>
+            }
+          </select>
+          <select
+            class="form-select form-select-sm"
+            data-testid="preview-stage"
+            [attr.aria-label]="'ui.item.previewStage' | translate"
+            (change)="stage.set($any($event.target).value)"
+          >
+            @for (g of stages; track g) {
+              <option [value]="g" [selected]="g === stage()">
+                {{ 'ui.item.stage.' + g | translate }}
+              </option>
+            }
+          </select>
+        </div>
+      }
     </figure>
   `,
   styleUrl: './item-sprite-preview.scss',
 })
 export class ItemSpritePreview {
   readonly item = input.required<PreviewItem>();
-  /** Other equipped items for context (the previewed slot is overridden). */
-  readonly baseEquipped = input<Partial<Record<AvatarSlot, AvatarSprite>>>({});
-  readonly config = input<AvatarConfigLike | null>({
-    skinColor: '#d39a6a',
-  });
   readonly size = input(200);
 
-  protected readonly onAvatar = signal(true);
+  protected readonly bodies = PREVIEW_BODIES;
+  protected readonly stages = PREVIEW_STAGES;
+  protected readonly onPet = signal(true);
+  protected readonly body = signal<string>('capivara');
+  protected readonly stage = signal<PetStage>('adult');
 
-  protected readonly equipped = computed<
-    Partial<Record<AvatarSlot, AvatarSprite>>
-  >(() => {
+  /** The sample pet wearing / standing in the item, or the item alone. */
+  protected readonly identity = computed<PortraitIdentity>(() => {
     const it = this.item();
-    const sprite: AvatarSprite = {
-      spriteAssetId: it.spriteAssetId,
-      name: it.name,
-      rarity: it.rarity,
+    const ref = { spriteAssetId: it.spriteAssetId, spriteUrl: it.spriteUrl };
+    const token = parseCosmeticToken(it.spriteAssetId);
+    const onPet = this.onPet();
+    let art = onPet ? previewPetArt(this.body()) : null;
+    if (art && it.slot === 'PET_ACCESSORY' && token?.kind === 'petacc')
+      art = { ...art, accessory: token.key as PetAccessory };
+    return {
+      displayName: it.name,
+      pet: art ? { art, stage: this.stage() } : null,
+      frame: it.slot === 'FRAME' ? ref : null,
+      background: it.slot === 'BACKGROUND' ? ref : null,
+      color: 'c12' as IdentityColorKey,
+      trick:
+        it.slot === 'EMOTE' && token?.kind === 'trick'
+          ? (token.key as TrickKey)
+          : null,
     };
-    return this.onAvatar()
-      ? { ...this.baseEquipped(), [it.slot]: sprite }
-      : { [it.slot]: sprite };
   });
+
+  protected bodyKey(b: string): string {
+    return b.replace(':', '_');
+  }
 
   protected rarityVariant(r: ItemRarity): BadgeVariant {
     return RARITY_VARIANT[r];

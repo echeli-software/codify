@@ -101,6 +101,7 @@ async function mount(
   };
   const pets = {
     userPets: jest.fn().mockResolvedValue(petsOverview()),
+    clearPetName: jest.fn().mockResolvedValue({ ok: true, cleared: true }),
     grantWallet: jest.fn().mockResolvedValue({
       requested: { invites: 1, treats: 0 },
       granted: { invites: 1, treats: 0 },
@@ -427,6 +428,35 @@ describe('UserDetailPage — Pets tab grant warnings', () => {
       'Wallet cap applied: only 1 invite and 1 treat were granted.',
     );
     expect(toast.success).not.toHaveBeenCalled();
+  });
+
+  it('clear nickname on the Pets tab calls DELETE and refreshes', async () => {
+    const { openTab, click, pets, confirm, toast, el } = await mount();
+    await openTab('pets');
+    await new Promise((r) => setTimeout(r, 0));
+    // Only the named pet (Bolt) has the button.
+    expect(
+      el.querySelectorAll('[data-testid="pet-clear-nickname"]'),
+    ).toHaveLength(1);
+    expect(
+      el
+        .querySelector('[data-testid="pet-reports-link"]')
+        ?.getAttribute('href'),
+    ).toBe('/user-reports?target=u1');
+    expect(pets.userPets).toHaveBeenCalledTimes(1);
+    await click('[data-testid="pet-clear-nickname"] button');
+    expect(confirm.open).toHaveBeenCalled();
+    expect(pets.clearPetName).toHaveBeenCalledWith('u1', pet0.key);
+    expect(pets.userPets).toHaveBeenCalledTimes(2);
+    expect(toast.success).toHaveBeenCalled();
+  });
+
+  it('a declined confirmation clears no nickname', async () => {
+    const { openTab, click, pets } = await mount({ confirm: false });
+    await openTab('pets');
+    await new Promise((r) => setTimeout(r, 0));
+    await click('[data-testid="pet-clear-nickname"] button');
+    expect(pets.clearPetName).not.toHaveBeenCalled();
   });
 
   it('resets the amounts after a grant, but keeps them on a replay', async () => {

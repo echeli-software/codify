@@ -142,6 +142,12 @@ export const SHELL_ROUTES: Route[] = [
           import('./pages/pet-events.page').then((m) => m.PetEventsPage),
       },
       {
+        path: 'user-reports',
+        canActivate: [sectionGuard('userReports')],
+        loadComponent: () =>
+          import('./pages/user-reports.page').then((m) => m.UserReportsPage),
+      },
+      {
         path: 'users',
         canActivate: [sectionGuard('users')],
         loadComponent: () =>

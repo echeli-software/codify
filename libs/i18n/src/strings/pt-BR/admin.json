@@ -30,7 +30,8 @@
       "exerciseHealth": "Saúde dos exercícios",
       "promoCodes": "Códigos promocionais",
       "petsCatalog": "Pets: catálogo",
-      "petEvents": "Pets: eventos"
+      "petEvents": "Pets: eventos",
+      "userReports": "Denúncias"
     },
     "roles": {
       "ADMIN": "Admin",
@@ -718,7 +719,10 @@
         "emoji": "Emoji",
         "color": "Cor",
         "part": "Arte do app",
-        "petacc": "Acessório de pet"
+        "petacc": "Acessório de pet",
+        "habitat": "Habitat",
+        "frame": "Moldura",
+        "trick": "Truque"
       },
       "emoji": "Emoji",
       "color": "Cor",
@@ -789,7 +793,15 @@
         "laco": "Laço",
         "flor": "Flor",
         "estrela": "Presilha de estrela",
-        "coroa": "Coroinha"
+        "coroa": "Coroinha",
+        "oculos": "Óculos",
+        "gravata": "Gravata",
+        "antena": "Antena",
+        "pena": "Pena",
+        "chapeu": "Chapéu",
+        "medalha": "Medalha",
+        "festa": "Chapéu de festa",
+        "cogumelo": "Cogumelo"
       },
       "collections": {
         "basics": "Básicos",
@@ -802,7 +814,60 @@
       },
       "errors": {
         "spriteSlot": "Esta arte não serve para o slot escolhido"
-      }
+      },
+      "habitat": "Habitat",
+      "frame": "Moldura",
+      "trick": "Truque",
+      "habitats": {
+        "sky": "Céu",
+        "jungle": "Selva",
+        "reef": "Recife",
+        "library": "Biblioteca",
+        "dev-desk": "Mesa de dev",
+        "mountain-lake": "Lago na montanha",
+        "arcade": "Fliperama",
+        "rooftop": "Terraço",
+        "night-city": "Cidade à noite",
+        "stage": "Palco",
+        "castle": "Castelo",
+        "space": "Espaço",
+        "pumpkin-patch": "Abobral",
+        "snowy-village": "Vila nevada",
+        "fireworks": "Fogos de artifício",
+        "carnival": "Carnaval",
+        "code-fest": "Festival de código",
+        "spring-meadow": "Campo na primavera",
+        "ember-valley": "Vale das brasas (prêmio)"
+      },
+      "frames": {
+        "leaves": "Folhas",
+        "waves": "Ondas",
+        "clouds": "Nuvens",
+        "stars": "Estrelas",
+        "pixels": "Pixels",
+        "circuit": "Circuito",
+        "laurel": "Louros"
+      },
+      "tricks": {
+        "spin": "Giro",
+        "wiggle": "Balanço",
+        "double-hop": "Pulo duplo",
+        "flip": "Cambalhota",
+        "dance": "Dança",
+        "sparkle": "Brilho"
+      },
+      "seasonEvent": "Evento sazonal",
+      "seasonEventNone": "Não sazonal",
+      "seasonEventHelp": "Só drops limitados de um fundo podem voltar com um evento.",
+      "seasonEvents": {
+        "bruxa": "Halloween",
+        "gorro": "Festas de fim de ano",
+        "cartola": "Ano novo",
+        "carnaval": "Carnaval",
+        "fone": "Festival de código",
+        "folhas": "Primavera"
+      },
+      "cosmeticPlaceholder": "Escolha uma opção…"
     },
     "gamification": {
       "title": "Gamificação",
@@ -2079,7 +2144,54 @@
         "confirmTitle": "Conceder a {name}?",
         "confirmMessage": "{invites, plural, one {# convite} other {# convites}} e {treats, plural, one {# petisco} other {# petiscos}}, limitados ao máximo da carteira.",
         "grantPartial": "Limite da carteira aplicado: só {invites, plural, one {# convite} other {# convites}} e {treats, plural, one {# petisco} other {# petiscos}} foram concedidos.",
-        "grantReplayed": "Este pedido já tinha sido concedido; nada foi concedido de novo."
+        "grantReplayed": "Este pedido já tinha sido concedido; nada foi concedido de novo.",
+        "clearNickname": "Limpar apelido",
+        "clearTitle": "Limpar este apelido?",
+        "clearMessage": "\"{nickname}\" é removido de {pet} e {name} recebe um aviso.",
+        "cleared": "Apelido limpo.",
+        "nothingToClear": "Este pet não tinha apelido.",
+        "reportsAbout": "Denúncias sobre este usuário"
+      }
+    },
+    "userReports": {
+      "title": "Denúncias",
+      "subtitle": "Denúncias abertas sobre nomes de exibição e apelidos de pets, das mais antigas.",
+      "filteredToUser": "Mostrando só denúncias sobre um usuário.",
+      "clearFilter": "Mostrar todas",
+      "emptyTitle": "Nenhuma denúncia aberta",
+      "emptyBody": "Nada para revisar agora.",
+      "reported": "Denunciado",
+      "reporter": "Denunciado por",
+      "snapshot": "Visto por quem denunciou",
+      "loadMore": "Carregar mais",
+      "reasons": {
+        "DISPLAY_NAME": "Nome de exibição",
+        "PET_NICKNAME": "Apelido do pet",
+        "OTHER": "Outro"
+      },
+      "actions": {
+        "clear_nickname": "Limpar apelido",
+        "reset_display_name": "Redefinir nome de exibição",
+        "dismiss": "Dispensar"
+      },
+      "confirm": {
+        "clear_nickname": {
+          "title": "Limpar o apelido?",
+          "message": "{name} recebe um aviso e o pet volta a mostrar o nome da espécie."
+        },
+        "reset_display_name": {
+          "title": "Redefinir o nome de exibição?",
+          "message": "{name} passa a se chamar \"Learner\" e recebe um aviso."
+        },
+        "dismiss": {
+          "title": "Dispensar esta denúncia?",
+          "message": "Nada muda para {name}; a denúncia é encerrada."
+        }
+      },
+      "applied": {
+        "clear_nickname": "Apelido limpo; {count, plural, one {# denúncia encerrada} other {# denúncias encerradas}}.",
+        "reset_display_name": "Nome redefinido; {count, plural, one {# denúncia encerrada} other {# denúncias encerradas}}.",
+        "dismiss": "Dispensada; {count, plural, one {# denúncia encerrada} other {# denúncias encerradas}}."
       }
     }
   }

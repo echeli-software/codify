@@ -24,6 +24,7 @@ export type AdminSection =
   | 'itemCategories'
   | 'promoCodes'
   | 'pets'
+  | 'userReports'
   | 'settings';
 
 /**
@@ -58,6 +59,8 @@ export const SECTION_ROLES: Record<AdminSection, readonly UserRole[]> = {
   promoCodes: ['ADMIN'],
   // Pets 2.0: catalog overrides, events, a student's pets (all audited).
   pets: ['ADMIN'],
+  // Reports about display names and pet nicknames (audited).
+  userReports: ['ADMIN', 'SUPPORT'],
   // docs/04 Settings: feature flags + Stripe status.
   settings: ['ADMIN'],
 };
@@ -198,6 +201,12 @@ export const ADMIN_NAV: readonly AdminNavGroup[] = [
         labelKey: 'admin.nav.promoCodes',
         icon: 'coins',
         link: '/promo-codes',
+      },
+      {
+        section: 'userReports',
+        labelKey: 'admin.nav.userReports',
+        icon: 'warning',
+        link: '/user-reports',
       },
       {
         section: 'users',

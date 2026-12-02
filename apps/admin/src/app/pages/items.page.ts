@@ -37,10 +37,14 @@ import {
 import { AuthService } from '@codify/auth';
 import {
   AVATAR_PARTS,
+  FRAME_KEYS,
+  HABITAT_KEYS,
   PET_SHOP_ACCESSORY_KEYS,
+  TRICK_KEYS,
   isValidSpriteForSlot,
   petAccessoryKeyOf,
   type AvatarCollection,
+  type PetEventKey,
 } from '@codify/domain';
 import {
   AdminCatalogClient,
@@ -87,7 +91,26 @@ const RARITY_VARIANT: Record<ItemRarity, BadgeVariant> = {
   LEGENDARY: 'premium',
 };
 
-type SpriteMode = 'asset' | 'part' | 'petacc' | 'emoji' | 'color';
+type SpriteMode =
+  | 'asset'
+  | 'part'
+  | 'petacc'
+  | 'habitat'
+  | 'frame'
+  | 'trick'
+  | 'emoji'
+  | 'color';
+
+const EVENT_KEY_SET: Record<PetEventKey, true> = {
+  bruxa: true,
+  gorro: true,
+  cartola: true,
+  carnaval: true,
+  fone: true,
+  folhas: true,
+};
+/** `PetEvent.key` values a seasonal habitat may point at (as the API accepts). */
+export const SEASON_EVENT_KEYS = Object.keys(EVENT_KEY_SET) as PetEventKey[];
 
 const COLLECTIONS: readonly AvatarCollection[] = [
   'basics',
@@ -119,14 +142,27 @@ export function spriteModesForSlot(slot: ItemSlot): SpriteMode[] {
   if (slot === 'PET_ACCESSORY') return ['petacc'];
   const modes: SpriteMode[] = ['asset'];
   if (partGroupsForSlot(slot).length) modes.push('part');
-  if (slot === 'EMOTE') modes.push('emoji');
+  if (slot === 'BACKGROUND') modes.push('habitat');
+  if (slot === 'FRAME') modes.push('frame');
+  if (slot === 'EMOTE') modes.push('trick', 'emoji');
   if (slot === 'BACKGROUND' || slot === 'FRAME') modes.push('color');
   return modes;
 }
 
 /** i18n key of the sprite problem for `slot`, or null when it can be saved. */
 export function spriteErrorKey(sprite: string, slot: ItemSlot): string | null {
-  if (!sprite || ['emoji:', 'color:', 'part:', 'petacc:'].includes(sprite))
+  if (
+    !sprite ||
+    [
+      'emoji:',
+      'color:',
+      'part:',
+      'petacc:',
+      'habitat:',
+      'frame:',
+      'trick:',
+    ].includes(sprite)
+  )
     return 'admin.items.spriteRequired';
   return isValidSpriteForSlot(sprite, slot)
     ? null
@@ -167,6 +203,14 @@ interface ItemForm {
   part: string;
   /** `PET_SHOP_ACCESSORY_KEYS` key for `petacc` mode. */
   petacc: string;
+  /** `HABITAT_KEYS` key for `habitat` mode. */
+  habitat: string;
+  /** `FRAME_KEYS` key for `frame` mode. */
+  frame: string;
+  /** `TRICK_KEYS` key for `trick` mode. */
+  trick: string;
+  /** Limited BACKGROUND only: the pet event whose window it is sold in. */
+  seasonEventKey: string;
 }
 
 /** Split a stored `spriteAssetId` into the editor's sprite mode + value. */
@@ -176,6 +220,9 @@ export function parseSpriteRef(ref: string): {
   color: string;
   part: string;
   petacc: string;
+  habitat: string;
+  frame: string;
+  trick: string;
   url: string | null;
 } {
   const base = {
@@ -183,12 +230,21 @@ export function parseSpriteRef(ref: string): {
     color: '#88ccff',
     part: '',
     petacc: '',
+    habitat: '',
+    frame: '',
+    trick: '',
     url: null,
   };
   if (ref.startsWith('part:'))
     return { ...base, mode: 'part', part: ref.slice(5) };
   if (ref.startsWith('petacc:'))
     return { ...base, mode: 'petacc', petacc: ref.slice(7) };
+  if (ref.startsWith('habitat:'))
+    return { ...base, mode: 'habitat', habitat: ref.slice(8) };
+  if (ref.startsWith('frame:'))
+    return { ...base, mode: 'frame', frame: ref.slice(6) };
+  if (ref.startsWith('trick:'))
+    return { ...base, mode: 'trick', trick: ref.slice(6) };
   if (ref.startsWith('emoji:'))
     return { ...base, mode: 'emoji', emoji: ref.slice(6) };
   if (ref.startsWith('color:'))
@@ -201,8 +257,13 @@ export function spriteRefOf(
   f: Pick<
     ItemForm,
     'spriteMode' | 'sprite' | 'emoji' | 'color' | 'part' | 'petacc'
-  >,
+  > &
+    Partial<Pick<ItemForm, 'habitat' | 'frame' | 'trick'>>,
 ): string {
+  if (f.spriteMode === 'habitat')
+    return f.habitat ? `habitat:${f.habitat}` : '';
+  if (f.spriteMode === 'frame') return f.frame ? `frame:${f.frame}` : '';
+  if (f.spriteMode === 'trick') return f.trick ? `trick:${f.trick}` : '';
   if (f.spriteMode === 'part') return f.part ? `part:${f.part}` : '';
   if (f.spriteMode === 'petacc') return f.petacc ? `petacc:${f.petacc}` : '';
   if (f.spriteMode === 'emoji') return `emoji:${f.emoji.trim()}`;
@@ -376,6 +437,33 @@ export function spriteRefOf(
                           />
                           <code class="small sprite-key">{{
                             it.spriteAssetId.slice(5)
+                          }}</code>
+                        }
+                        @case ('habitat') {
+                          <cdf-item-sprite
+                            [token]="it.spriteAssetId"
+                            [size]="32"
+                          />
+                          <code class="small sprite-key">{{
+                            it.spriteAssetId.slice(8)
+                          }}</code>
+                        }
+                        @case ('frame') {
+                          <cdf-item-sprite
+                            [token]="it.spriteAssetId"
+                            [size]="32"
+                          />
+                          <code class="small sprite-key">{{
+                            it.spriteAssetId.slice(6)
+                          }}</code>
+                        }
+                        @case ('trick') {
+                          <cdf-item-sprite
+                            [token]="it.spriteAssetId"
+                            [size]="32"
+                          />
+                          <code class="small sprite-key">{{
+                            it.spriteAssetId.slice(6)
                           }}</code>
                         }
                         @case ('petacc') {
@@ -692,6 +780,96 @@ export function spriteRefOf(
                 />
               }
             }
+            @case ('habitat') {
+              <cdf-form-field
+                [label]="'admin.items.habitat' | translate"
+                controlId="item-habitat"
+              >
+                <select
+                  id="item-habitat"
+                  class="form-select"
+                  data-testid="item-habitat"
+                  [(ngModel)]="form.habitat"
+                  (ngModelChange)="bump()"
+                >
+                  <option value="" disabled>
+                    {{ 'admin.items.cosmeticPlaceholder' | translate }}
+                  </option>
+                  @for (k of habitatKeys; track k) {
+                    <option [value]="k">
+                      {{ 'admin.items.habitats.' + k | translate }}
+                    </option>
+                  }
+                </select>
+              </cdf-form-field>
+              @if (form.habitat) {
+                <cdf-item-sprite
+                  class="petacc-thumb"
+                  [token]="'habitat:' + form.habitat"
+                  [size]="96"
+                />
+              }
+            }
+            @case ('frame') {
+              <cdf-form-field
+                [label]="'admin.items.frame' | translate"
+                controlId="item-frame"
+              >
+                <select
+                  id="item-frame"
+                  class="form-select"
+                  data-testid="item-frame"
+                  [(ngModel)]="form.frame"
+                  (ngModelChange)="bump()"
+                >
+                  <option value="" disabled>
+                    {{ 'admin.items.cosmeticPlaceholder' | translate }}
+                  </option>
+                  @for (k of frameKeys; track k) {
+                    <option [value]="k">
+                      {{ 'admin.items.frames.' + k | translate }}
+                    </option>
+                  }
+                </select>
+              </cdf-form-field>
+              @if (form.frame) {
+                <cdf-item-sprite
+                  class="petacc-thumb"
+                  [token]="'frame:' + form.frame"
+                  [size]="96"
+                />
+              }
+            }
+            @case ('trick') {
+              <cdf-form-field
+                [label]="'admin.items.trick' | translate"
+                controlId="item-trick"
+              >
+                <select
+                  id="item-trick"
+                  class="form-select"
+                  data-testid="item-trick"
+                  [(ngModel)]="form.trick"
+                  (ngModelChange)="bump()"
+                >
+                  <option value="" disabled>
+                    {{ 'admin.items.cosmeticPlaceholder' | translate }}
+                  </option>
+                  @for (k of trickKeys; track k) {
+                    <option [value]="k">
+                      {{ 'admin.items.tricks.' + k | translate }}
+                    </option>
+                  }
+                </select>
+              </cdf-form-field>
+              @if (form.trick) {
+                <cdf-item-sprite
+                  class="petacc-thumb"
+                  [token]="'trick:' + form.trick"
+                  [size]="96"
+                />
+              }
+            }
             @case ('emoji') {
               <cdf-form-field
                 [label]="'admin.items.emoji' | translate"
@@ -746,12 +924,38 @@ export function spriteRefOf(
             [(ngModel)]="form.isLimitedDrop"
             [label]="'admin.items.isLimitedDrop' | translate"
           />
-          @if (form.isLimitedDrop) {
+          @if (
+            form.isLimitedDrop &&
+            !(form.slot === 'BACKGROUND' && form.seasonEventKey)
+          ) {
             <cdf-date-range-picker
               [withTime]="true"
               [legend]="'admin.items.dropWindow' | translate"
               [(ngModel)]="form.drop"
             />
+          }
+          @if (form.isLimitedDrop && form.slot === 'BACKGROUND') {
+            <cdf-form-field
+              [label]="'admin.items.seasonEvent' | translate"
+              controlId="item-season-event"
+              [help]="'admin.items.seasonEventHelp' | translate"
+            >
+              <select
+                id="item-season-event"
+                class="form-select"
+                data-testid="item-season-event"
+                [(ngModel)]="form.seasonEventKey"
+              >
+                <option value="">
+                  {{ 'admin.items.seasonEventNone' | translate }}
+                </option>
+                @for (k of seasonEventKeys; track k) {
+                  <option [value]="k">
+                    {{ 'admin.items.seasonEvents.' + k | translate }}
+                  </option>
+                }
+              </select>
+            </cdf-form-field>
           }
         </fieldset>
         @if (formError(); as e) {
@@ -911,6 +1115,10 @@ export class ItemsPage implements HasUnsavedChanges {
   );
 
   protected readonly petAccessoryKeys = PET_SHOP_ACCESSORY_KEYS;
+  protected readonly habitatKeys = HABITAT_KEYS;
+  protected readonly frameKeys = FRAME_KEYS;
+  protected readonly trickKeys = TRICK_KEYS;
+  protected readonly seasonEventKeys = SEASON_EVENT_KEYS;
 
   protected readonly partGroups = computed(() => {
     this.version();
@@ -956,6 +1164,10 @@ export class ItemsPage implements HasUnsavedChanges {
       color: '#88ccff',
       part: '',
       petacc: '',
+      habitat: '',
+      frame: '',
+      trick: '',
+      seasonEventKey: '',
     };
   }
 
@@ -1013,8 +1225,19 @@ export class ItemsPage implements HasUnsavedChanges {
 
   protected spriteKind(
     ref: string,
-  ): 'emoji' | 'color' | 'part' | 'petacc' | 'url' {
+  ):
+    | 'emoji'
+    | 'color'
+    | 'part'
+    | 'petacc'
+    | 'habitat'
+    | 'frame'
+    | 'trick'
+    | 'url' {
     if (ref.startsWith('part:')) return 'part';
+    if (ref.startsWith('habitat:')) return 'habitat';
+    if (ref.startsWith('frame:')) return 'frame';
+    if (ref.startsWith('trick:')) return 'trick';
     if (petAccessoryKeyOf(ref)) return 'petacc';
     if (ref.startsWith('emoji:')) return 'emoji';
     if (ref.startsWith('color:')) return 'color';
@@ -1072,6 +1295,10 @@ export class ItemsPage implements HasUnsavedChanges {
       color: s.color,
       part: s.part,
       petacc: s.petacc,
+      habitat: s.habitat,
+      frame: s.frame,
+      trick: s.trick,
+      seasonEventKey: it.seasonEventKey ?? '',
     };
     this.errors.set({});
     this.formError.set(null);
@@ -1101,6 +1328,10 @@ export class ItemsPage implements HasUnsavedChanges {
     this.errors.set(errs);
     if (Object.keys(errs).length) return;
 
+    const season =
+      f.isLimitedDrop && f.slot === 'BACKGROUND' && f.seasonEventKey
+        ? f.seasonEventKey
+        : null;
     const body: CreateItemBody = {
       slug: f.slug.trim(),
       name: f.name.trim(),
@@ -1112,8 +1343,11 @@ export class ItemsPage implements HasUnsavedChanges {
       requiredLevel: Math.max(1, Math.round(Number(f.requiredLevel) || 1)),
       isPremiumOnly: f.isPremiumOnly,
       isLimitedDrop: f.isLimitedDrop,
-      dropStartsAt: f.isLimitedDrop ? localToIso(f.drop.start) : null,
-      dropEndsAt: f.isLimitedDrop ? localToIso(f.drop.end) : null,
+      // A seasonal habitat sells in its event's window: no stored dates.
+      dropStartsAt:
+        f.isLimitedDrop && !season ? localToIso(f.drop.start) : null,
+      dropEndsAt: f.isLimitedDrop && !season ? localToIso(f.drop.end) : null,
+      seasonEventKey: season,
       spriteAssetId: sprite,
       isActive: f.isActive,
     };

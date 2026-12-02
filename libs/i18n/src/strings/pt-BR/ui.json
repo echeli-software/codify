@@ -125,10 +125,28 @@
       "noMatch": "Nenhum item corresponde a estes filtros."
     },
     "item": {
+      "body": {
+        "capivara": "Capivara",
+        "sapo": "Sapo",
+        "morcego": "Morcego",
+        "coruja": "Coruja",
+        "pato": "Pato",
+        "robo": "Robô",
+        "axolote": "Axolote",
+        "polvo": "Polvo",
+        "gato": "Gato",
+        "dragao": "Dragão",
+        "monstro_round": "Monstrinho (redondo)",
+        "monstro_egg": "Monstrinho (ovo)",
+        "monstro_blob": "Monstrinho (gosma)",
+        "monstro_pear": "Monstrinho (pera)"
+      },
       "cost": "{value, plural, one {# moeda} other {# moedas}}",
       "itemOnly": "Só o item",
-      "onAvatar": "No avatar",
+      "onPet": "Num pet",
       "previewMode": "Modo de prévia",
+      "previewSpecies": "Pet de exemplo",
+      "previewStage": "Fase de crescimento",
       "rarity": {
         "COMMON": "Comum",
         "UNCOMMON": "Incomum",
@@ -148,6 +166,11 @@
         "EMOTE": "Emote",
         "HELD": "Na mão",
         "BACK": "Costas"
+      },
+      "stage": {
+        "baby": "Filhote",
+        "teen": "Jovem",
+        "adult": "Adulto"
       },
       "untitled": "Item sem nome"
     },

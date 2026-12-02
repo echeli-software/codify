@@ -1,65 +1,58 @@
 import type { Meta, StoryObj } from '@storybook/angular';
 import { ItemSpritePreview, type PreviewItem } from './item-sprite-preview.js';
 
-const OUTFIT = {
-  TOP: { spriteAssetId: 'emoji:👕', name: 'Tee' },
-  HELD: { spriteAssetId: 'emoji:☕', name: 'Mug' },
-  BACK: { spriteAssetId: 'emoji:🦸', name: 'Cape' },
-};
-
-const HAT: PreviewItem = {
-  name: 'Wizard hat',
-  slot: 'HAT',
-  rarity: 'EPIC',
-  spriteAssetId: 'emoji:🎩',
-  costCoins: 450,
-  requiredLevel: 8,
+const BOW: PreviewItem = {
+  name: 'Bow',
+  slot: 'PET_ACCESSORY',
+  rarity: 'UNCOMMON',
+  spriteAssetId: 'petacc:laco',
+  costCoins: 150,
+  requiredLevel: 1,
 };
 
 const meta: Meta<ItemSpritePreview> = {
   title: 'Organisms/ItemSpritePreview',
   component: ItemSpritePreview,
-  args: { baseEquipped: OUTFIT, size: 200 },
+  args: { size: 200 },
 };
 export default meta;
 type Story = StoryObj<ItemSpritePreview>;
 
-export const Hat: Story = { args: { item: HAT } };
-export const LegendaryPremiumGlasses: Story = {
+export const PetAccessory: Story = { args: { item: BOW } };
+export const Habitat: Story = {
   args: {
     item: {
-      name: 'Golden shades',
-      slot: 'GLASSES',
-      rarity: 'LEGENDARY',
-      spriteAssetId: 'emoji:🕶️',
-      costCoins: 1200,
+      name: 'Castle',
+      slot: 'BACKGROUND',
+      rarity: 'EPIC',
+      spriteAssetId: 'habitat:castle',
       isPremiumOnly: true,
     },
   },
 };
-export const ColorBackground: Story = {
+export const Frame: Story = {
   args: {
     item: {
-      name: 'Sunset backdrop',
-      slot: 'BACKGROUND',
+      name: 'Laurel',
+      slot: 'FRAME',
       rarity: 'RARE',
-      spriteAssetId: 'color:#fde68a',
+      spriteAssetId: 'frame:laurel',
     },
   },
 };
-export const Emote: Story = {
+export const Trick: Story = {
   args: {
     item: {
-      name: 'Party time',
+      name: 'Spin',
       slot: 'EMOTE',
-      rarity: 'UNCOMMON',
-      spriteAssetId: 'emoji:🎉',
+      rarity: 'COMMON',
+      spriteAssetId: 'trick:spin',
     },
   },
 };
 export const Untitled: Story = {
   args: {
-    item: { name: '', slot: 'ACCESSORY', spriteAssetId: 'emoji:🎒' },
+    item: { name: '', slot: 'PET_ACCESSORY', spriteAssetId: 'petacc:coroa' },
     size: 140,
   },
 };

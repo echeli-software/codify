@@ -30,7 +30,8 @@
       "exerciseHealth": "Exercise health",
       "promoCodes": "Promo codes",
       "petsCatalog": "Pets: catalog",
-      "petEvents": "Pets: events"
+      "petEvents": "Pets: events",
+      "userReports": "Reports"
     },
     "roles": {
       "ADMIN": "Admin",
@@ -718,7 +719,10 @@
         "emoji": "Emoji",
         "color": "Color",
         "part": "App art",
-        "petacc": "Pet accessory art"
+        "petacc": "Pet accessory art",
+        "habitat": "Habitat",
+        "frame": "Frame",
+        "trick": "Trick"
       },
       "emoji": "Emoji",
       "color": "Color",
@@ -789,7 +793,15 @@
         "laco": "Bow",
         "flor": "Flower",
         "estrela": "Star clip",
-        "coroa": "Tiny crown"
+        "coroa": "Tiny crown",
+        "oculos": "Glasses",
+        "gravata": "Bow tie",
+        "antena": "Antenna",
+        "pena": "Feather",
+        "chapeu": "Hat",
+        "medalha": "Medal",
+        "festa": "Party hat",
+        "cogumelo": "Mushroom"
       },
       "collections": {
         "basics": "Basics",
@@ -802,7 +814,60 @@
       },
       "errors": {
         "spriteSlot": "This art doesn't fit the selected slot"
-      }
+      },
+      "habitat": "Habitat",
+      "frame": "Frame",
+      "trick": "Trick",
+      "habitats": {
+        "sky": "Sky",
+        "jungle": "Jungle",
+        "reef": "Reef",
+        "library": "Library",
+        "dev-desk": "Dev desk",
+        "mountain-lake": "Mountain lake",
+        "arcade": "Arcade",
+        "rooftop": "Rooftop",
+        "night-city": "Night city",
+        "stage": "Stage",
+        "castle": "Castle",
+        "space": "Space",
+        "pumpkin-patch": "Pumpkin patch",
+        "snowy-village": "Snowy village",
+        "fireworks": "Fireworks",
+        "carnival": "Carnival",
+        "code-fest": "Code fest",
+        "spring-meadow": "Spring meadow",
+        "ember-valley": "Ember valley (reward)"
+      },
+      "frames": {
+        "leaves": "Leaves",
+        "waves": "Waves",
+        "clouds": "Clouds",
+        "stars": "Stars",
+        "pixels": "Pixels",
+        "circuit": "Circuit",
+        "laurel": "Laurel"
+      },
+      "tricks": {
+        "spin": "Spin",
+        "wiggle": "Wiggle",
+        "double-hop": "Double hop",
+        "flip": "Flip",
+        "dance": "Dance",
+        "sparkle": "Sparkle"
+      },
+      "seasonEvent": "Seasonal event",
+      "seasonEventNone": "Not seasonal",
+      "seasonEventHelp": "Only limited drops of a background can return with an event.",
+      "seasonEvents": {
+        "bruxa": "Halloween",
+        "gorro": "Winter holidays",
+        "cartola": "New Year",
+        "carnaval": "Carnival",
+        "fone": "Code fest",
+        "folhas": "Spring"
+      },
+      "cosmeticPlaceholder": "Choose one…"
     },
     "gamification": {
       "title": "Gamification",
@@ -2079,7 +2144,54 @@
         "confirmTitle": "Grant to {name}?",
         "confirmMessage": "{invites, plural, one {# invite} other {# invites}} and {treats, plural, one {# treat} other {# treats}}, capped at the wallet maximum.",
         "grantPartial": "Wallet cap applied: only {invites, plural, one {# invite} other {# invites}} and {treats, plural, one {# treat} other {# treats}} were granted.",
-        "grantReplayed": "This request was already granted; nothing was granted again."
+        "grantReplayed": "This request was already granted; nothing was granted again.",
+        "clearNickname": "Clear nickname",
+        "clearTitle": "Clear this nickname?",
+        "clearMessage": "\"{nickname}\" is removed from {pet} and {name} gets a notice.",
+        "cleared": "Nickname cleared.",
+        "nothingToClear": "This pet had no nickname.",
+        "reportsAbout": "Reports about this user"
+      }
+    },
+    "userReports": {
+      "title": "Reports",
+      "subtitle": "Open reports about display names and pet nicknames, oldest first.",
+      "filteredToUser": "Showing only reports about one user.",
+      "clearFilter": "Show all",
+      "emptyTitle": "No open reports",
+      "emptyBody": "Nothing to review right now.",
+      "reported": "Reported",
+      "reporter": "Reported by",
+      "snapshot": "Seen by the reporter",
+      "loadMore": "Load more",
+      "reasons": {
+        "DISPLAY_NAME": "Display name",
+        "PET_NICKNAME": "Pet nickname",
+        "OTHER": "Other"
+      },
+      "actions": {
+        "clear_nickname": "Clear nickname",
+        "reset_display_name": "Reset display name",
+        "dismiss": "Dismiss"
+      },
+      "confirm": {
+        "clear_nickname": {
+          "title": "Clear the nickname?",
+          "message": "{name} gets a notice and their pet shows its species name again."
+        },
+        "reset_display_name": {
+          "title": "Reset the display name?",
+          "message": "{name} is renamed to \"Learner\" and gets a notice."
+        },
+        "dismiss": {
+          "title": "Dismiss this report?",
+          "message": "Nothing changes for {name}; the report is closed."
+        }
+      },
+      "applied": {
+        "clear_nickname": "Nickname cleared; {count, plural, one {# report} other {# reports}} closed.",
+        "reset_display_name": "Display name reset; {count, plural, one {# report} other {# reports}} closed.",
+        "dismiss": "Dismissed; {count, plural, one {# report} other {# reports}} closed."
       }
     }
   }

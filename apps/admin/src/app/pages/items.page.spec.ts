@@ -59,7 +59,13 @@ describe('items page part sprites', () => {
   it('offers emoji/color only where valid and round-trips part refs', () => {
     expect(spriteModesForSlot('HAT')).toEqual(['asset', 'part']);
     expect(spriteModesForSlot('PET_ACCESSORY')).toEqual(['petacc']);
-    expect(spriteModesForSlot('FRAME')).toEqual(['asset', 'color']);
+    expect(spriteModesForSlot('FRAME')).toEqual(['asset', 'frame', 'color']);
+    expect(spriteModesForSlot('BACKGROUND')).toEqual([
+      'asset',
+      'part',
+      'habitat',
+      'color',
+    ]);
     const p = parseSpriteRef('part:hat.wizard');
     expect(p).toMatchObject({ mode: 'part', part: 'hat.wizard' });
     expect(
@@ -111,6 +117,47 @@ describe('items page pet accessory sprites', () => {
     const back = { ...f, slot: 'HAT' as const };
     reconcileSpriteForSlot(back);
     expect(back.spriteMode).toBe('asset');
+  });
+});
+
+describe('items page habitat/frame/trick sprites', () => {
+  const blank = {
+    sprite: null,
+    emoji: '',
+    color: '',
+    part: '',
+    petacc: '',
+    habitat: '',
+    frame: '',
+    trick: '',
+  };
+
+  it('habitat/frame/trick modes build the right token', () => {
+    expect(
+      spriteRefOf({ ...blank, spriteMode: 'habitat', habitat: 'castle' }),
+    ).toBe('habitat:castle');
+    expect(
+      spriteRefOf({ ...blank, spriteMode: 'frame', frame: 'laurel' }),
+    ).toBe('frame:laurel');
+    expect(
+      spriteRefOf({ ...blank, spriteMode: 'trick', trick: 'double-hop' }),
+    ).toBe('trick:double-hop');
+    expect(spriteRefOf({ ...blank, spriteMode: 'habitat' })).toBe('');
+    expect(parseSpriteRef('habitat:sky')).toMatchObject({
+      mode: 'habitat',
+      habitat: 'sky',
+    });
+    expect(parseSpriteRef('frame:leaves')).toMatchObject({ mode: 'frame' });
+    expect(parseSpriteRef('trick:spin')).toMatchObject({ mode: 'trick' });
+    expect(spriteErrorKey('habitat:castle', 'BACKGROUND')).toBeNull();
+    expect(spriteErrorKey('frame:laurel', 'FRAME')).toBeNull();
+    expect(spriteErrorKey('trick:spin', 'EMOTE')).toBeNull();
+    expect(spriteErrorKey('habitat:castle', 'FRAME')).toBe(
+      'admin.items.errors.spriteSlot',
+    );
+    expect(spriteErrorKey('habitat:', 'BACKGROUND')).toBe(
+      'admin.items.spriteRequired',
+    );
   });
 });
 
@@ -253,6 +300,37 @@ describe('ItemsPage wiring', () => {
     expect(createItem).not.toHaveBeenCalled();
     expect(page.errors()['sprite']).toBe(
       "This art doesn't fit the selected slot",
+    );
+  });
+
+  it('offers a season event only for limited BACKGROUND items and sends it without dates', async () => {
+    const { fixture, page, createItem } = await setup();
+    page.startCreate();
+    Object.assign(page.form, {
+      slug: 'pumpkins',
+      name: 'Pumpkins',
+      slot: 'BACKGROUND',
+      categorySlug: 'hats',
+      spriteMode: 'habitat',
+      habitat: 'pumpkin-patch',
+      isLimitedDrop: true,
+      seasonEventKey: 'bruxa',
+    });
+    createItem.mockResolvedValue({ id: 'n', slot: 'BACKGROUND' });
+    page.bump();
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(
+      el.querySelector('[data-testid="item-season-event"]'),
+    ).not.toBeNull();
+    await page.save();
+    expect(createItem).toHaveBeenCalledWith(
+      expect.objectContaining({
+        spriteAssetId: 'habitat:pumpkin-patch',
+        seasonEventKey: 'bruxa',
+        dropStartsAt: null,
+        dropEndsAt: null,
+      }),
     );
   });
 });

@@ -31,6 +31,12 @@
     },
     {
       "path": "../i18n/tsconfig.lib.json"
+    },
+    {
+      "path": "../avatar-art/tsconfig.lib.json"
+    },
+    {
+      "path": "../domain/tsconfig.lib.json"
     }
   ]
 }

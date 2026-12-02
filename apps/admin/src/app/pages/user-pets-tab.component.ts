@@ -9,6 +9,7 @@ import {
   untracked,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { I18nService, LocalePipe, TranslatePipe } from '@codify/i18n';
 import {
   Badge,
@@ -20,6 +21,10 @@ import {
   ToastService,
 } from '@codify/ui-bootstrap';
 import { PetComponent } from '@codify/avatar-art';
+import {
+  PetPortrait,
+  type PortraitIdentity,
+} from '@codify/ui-ionic/pet-portrait';
 import {
   AdminPetsClient,
   type AdminPetWalletGrantResult,
@@ -74,6 +79,8 @@ export function petGrantError(
     Input,
     LoadError,
     PetComponent,
+    PetPortrait,
+    RouterLink,
     Skeleton,
     TranslatePipe,
     LocalePipe,
@@ -209,11 +216,10 @@ export function petGrantError(
           <ul class="pets">
             @for (p of d.owned; track p.key) {
               <li [attr.data-key]="p.key">
-                <cdf-pet
-                  [art]="p.art"
-                  [stage]="p.stage"
-                  [size]="56"
-                  [animate]="false"
+                <cdf-pet-portrait
+                  [identity]="portrait(p)"
+                  variant="card"
+                  [size]="72"
                 />
                 <span>
                   <strong>{{ p.nickname ?? p.names[locale()] }}</strong>
@@ -242,10 +248,30 @@ export function petGrantError(
                       | translate: { date: (p.adoptedAt | locale: 'date') }
                   }}
                 </span>
+                @if (p.nickname) {
+                  <cdf-button
+                    kind="secondary"
+                    size="sm"
+                    [loading]="clearing() === p.key"
+                    data-testid="pet-clear-nickname"
+                    (click)="clearNickname(p)"
+                    >{{
+                      'admin.pets.user.clearNickname' | translate
+                    }}</cdf-button
+                  >
+                }
               </li>
             }
           </ul>
         }
+        <p class="small">
+          <a
+            [routerLink]="['/user-reports']"
+            [queryParams]="{ target: userId() }"
+            data-testid="pet-reports-link"
+            >{{ 'admin.pets.user.reportsAbout' | translate }}</a
+          >
+        </p>
       </section>
     } @else {
       <cdf-skeleton shape="rect" height="200px" />
@@ -307,6 +333,8 @@ export class UserPetsTab {
   protected readonly data = signal<AdminUserPets | null>(null);
   protected readonly error = signal<unknown>(null);
   protected readonly granting = signal(false);
+  /** Key of the pet whose nickname is being cleared. */
+  protected readonly clearing = signal<string | null>(null);
   protected readonly grantError = signal<string | null>(null);
   protected form = emptyGrantForm();
   protected readonly locale = computed(() =>
@@ -318,6 +346,53 @@ export class UserPetsTab {
       this.userId();
       untracked(() => void this.load());
     });
+  }
+
+  protected portrait(p: PetView): PortraitIdentity {
+    return {
+      displayName: this.displayName(),
+      pet: {
+        art: p.art,
+        stage: p.stage,
+        nickname: p.nickname,
+        names: p.names,
+      },
+      frame: null,
+      background: null,
+      color: 'c12',
+    };
+  }
+
+  /** Moderation: removes the nickname (the owner gets a notice), then reloads. */
+  protected async clearNickname(p: PetView): Promise<void> {
+    if (!p.nickname) return;
+    const ok = await this.confirm.open({
+      title: this.i18n.t('admin.pets.user.clearTitle'),
+      message: this.i18n.t('admin.pets.user.clearMessage', {
+        nickname: p.nickname,
+        pet: p.names[this.locale()],
+        name: this.displayName(),
+      }),
+      confirmLabel: this.i18n.t('admin.pets.user.clearNickname'),
+      confirmKind: 'danger',
+    });
+    if (!ok) return;
+    this.clearing.set(p.key);
+    try {
+      const res = await this.client.clearPetName(this.userId(), p.key);
+      this.toast.success(
+        this.i18n.t(
+          res.cleared
+            ? 'admin.pets.user.cleared'
+            : 'admin.pets.user.nothingToClear',
+        ),
+      );
+      await this.load();
+    } catch (e) {
+      this.errors.toast(e, 'admin.errors.actionFailed');
+    } finally {
+      this.clearing.set(null);
+    }
   }
 
   protected isActive(p: PetView): boolean {
