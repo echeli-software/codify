@@ -951,8 +951,8 @@ export function dropCopy(
 }
 
 /**
- * The sprite must suit the item's slot: a `part:` key of that slot, `emoji:`
- * only on EMOTE, `color:` only on BACKGROUND/FRAME (uploads fit any).
+ * The sprite must suit the item's slot (see `isValidSpriteForSlot`): each
+ * typed prefix fits its own slot; `color:` and uploads fit BACKGROUND/FRAME.
  */
 function assertSpriteFitsSlot(spriteAssetId: string, slot: ItemSlot): void {
   if (!isValidSpriteForSlot(spriteAssetId, slot))

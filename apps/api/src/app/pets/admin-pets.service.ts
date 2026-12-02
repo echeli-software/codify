@@ -7,6 +7,7 @@ import {
 import type { Prisma } from '@prisma/client';
 import {
   PET_EVENT_NAMES,
+  nextEventWindow,
   petEntry,
   type PetAvailability,
   type PetEventKey,
@@ -30,7 +31,6 @@ import type {
   UpdatePetEventDto,
 } from './admin-pets.dto.js';
 import { PET_GRANT_SCOPE, PetGrantsService } from './pet-grants.service.js';
-import { nextEventWindow } from './pet-events.service.js';
 import { PetWalletService } from './pet-wallet.service.js';
 import { effectiveAvailability } from './pet-views.js';
 import { PetsService } from './pets.service.js';

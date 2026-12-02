@@ -1,5 +1,5 @@
 import { petEntry } from '@codify/domain';
-import { PetEventsService, eventWindowAt } from './pet-events.service.js';
+import { PetEventsService } from './pet-events.service.js';
 import { PetFamilyBadgesService } from './pet-family-badges.service.js';
 import { PetGrantsService } from './pet-grants.service.js';
 import { PetWalletService } from './pet-wallet.service.js';
@@ -87,31 +87,6 @@ function own(
     ...over,
   });
 }
-
-describe('eventWindowAt', () => {
-  const ev = {
-    startsAt: new Date('2026-12-30T00:00:00Z'),
-    endsAt: new Date('2027-01-07T00:00:00Z'),
-  };
-  it('is half-open and recurs yearly from the seeded window (never before it)', () => {
-    expect(eventWindowAt(ev, new Date('2026-12-30T00:00:00Z'))).toEqual({
-      startsAt: new Date('2026-12-30T00:00:00Z'),
-      endsAt: new Date('2027-01-07T00:00:00Z'),
-      year: 2026,
-    });
-    expect(eventWindowAt(ev, new Date('2027-01-06T23:59:59Z'))?.year).toBe(
-      2026,
-    );
-    expect(eventWindowAt(ev, new Date('2027-01-07T00:00:00Z'))).toBeNull();
-    // Next year's occurrence, across the new year: still keyed by its start.
-    expect(eventWindowAt(ev, new Date('2028-01-03T00:00:00Z'))).toEqual({
-      startsAt: new Date('2027-12-30T00:00:00Z'),
-      endsAt: new Date('2028-01-07T00:00:00Z'),
-      year: 2027,
-    });
-    expect(eventWindowAt(ev, new Date('2025-12-31T00:00:00Z'))).toBeNull();
-  });
-});
 
 describe('PetEventsService.onLessonComplete', () => {
   it('5 lessons inside the window award the event pet once', async () => {

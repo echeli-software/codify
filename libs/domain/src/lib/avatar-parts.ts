@@ -4,8 +4,6 @@
  * the key must exist here with the same slot as the item. Shared by the API
  * (admin validation) and the clients (rendering).
  */
-import type { ItemSlot } from './items.js';
-
 /** The slots that have drawable part art. */
 export type AvatarPartSlot =
   | 'TOP'
@@ -104,52 +102,4 @@ export function partKeyOf(spriteAssetId: string): string | null {
   if (!spriteAssetId.startsWith(PART_PREFIX)) return null;
   const key = spriteAssetId.slice(PART_PREFIX.length);
   return key.length > 0 ? key : null;
-}
-
-/** The accessories a pet can wear from the shop (`petacc:<key>` items). */
-export const PET_SHOP_ACCESSORY_KEYS = [
-  'laco',
-  'flor',
-  'estrela',
-  'coroa',
-] as const;
-export type PetShopAccessoryKey = (typeof PET_SHOP_ACCESSORY_KEYS)[number];
-
-const PET_ACCESSORY_PREFIX = 'petacc:';
-
-/** `'petacc:laco'` → `'laco'`; anything but a shop accessory ref → null. */
-export function petAccessoryKeyOf(
-  spriteAssetId: string | null | undefined,
-): PetShopAccessoryKey | null {
-  if (!spriteAssetId?.startsWith(PET_ACCESSORY_PREFIX)) return null;
-  const key = spriteAssetId.slice(PET_ACCESSORY_PREFIX.length);
-  return PET_SHOP_ACCESSORY_KEYS.find((k) => k === key) ?? null;
-}
-
-/**
- * Whether a sprite ref may be used by an item in `slot`:
- *   - PET_ACCESSORY — only `petacc:<key>` with a shop accessory key, and
- *     `petacc:` fits no other slot;
- *   - `part:<key>` — the key exists and its slot matches;
- *   - `emoji:` — EMOTE only;
- *   - `color:` — BACKGROUND and FRAME only;
- *   - anything else (uploaded asset id or URL) — any other slot.
- */
-export function isValidSpriteForSlot(
-  spriteAssetId: string,
-  slot: ItemSlot,
-): boolean {
-  if (slot === 'PET_ACCESSORY')
-    return petAccessoryKeyOf(spriteAssetId) !== null;
-  if (spriteAssetId.startsWith(PET_ACCESSORY_PREFIX)) return false;
-  if (spriteAssetId.startsWith(PART_PREFIX)) {
-    const key = partKeyOf(spriteAssetId);
-    const info =
-      key && Object.hasOwn(AVATAR_PARTS, key) ? AVATAR_PARTS[key] : null;
-    return info?.slot === slot;
-  }
-  if (spriteAssetId.startsWith('emoji:')) return slot === 'EMOTE';
-  if (spriteAssetId.startsWith('color:'))
-    return slot === 'BACKGROUND' || slot === 'FRAME';
-  return true;
 }

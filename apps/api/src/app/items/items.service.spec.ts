@@ -179,7 +179,7 @@ describe('ItemsService sprite URLs', () => {
     const { svc, prisma } = setup();
     prisma.asset.findMany.mockResolvedValueOnce([]);
     await expect(
-      svc.updateItem('i1', { spriteAssetId: ASSET }),
+      svc.updateItem('i1', { spriteAssetId: ASSET, slot: 'BACKGROUND' }),
     ).rejects.toBeInstanceOf(BadRequestException);
     expect(prisma.asset.findMany).toHaveBeenCalledWith({
       where: { id: { in: [ASSET] }, confirmed: true },
