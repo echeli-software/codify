@@ -168,6 +168,12 @@ export {
   type ShopItem,
 } from './lib/organisms/shop-grid/shop-item.js';
 export { ShopGrid } from './lib/organisms/shop-grid/shop-grid.js';
+export {
+  PetPortrait,
+  type CosmeticRef,
+  type PortraitIdentity,
+  type PetPortraitVariant,
+} from './lib/molecules/pet-portrait/pet-portrait.js';
 export { ItemSprite } from './lib/atoms/item-sprite/item-sprite.js';
 export {
   SPRITE_URL_RESOLVER,

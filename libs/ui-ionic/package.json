@@ -28,6 +28,12 @@
       "import": "./src/lib/atoms/item-sprite/item-sprite.ts",
       "default": "./src/lib/atoms/item-sprite/item-sprite.ts"
     },
+    "./pet-portrait": {
+      "@codify/source": "./src/lib/molecules/pet-portrait/pet-portrait.ts",
+      "types": "./src/lib/molecules/pet-portrait/pet-portrait.ts",
+      "import": "./src/lib/molecules/pet-portrait/pet-portrait.ts",
+      "default": "./src/lib/molecules/pet-portrait/pet-portrait.ts"
+    },
     "./avatar-reactions": {
       "@codify/source": "./src/lib/molecules/avatar-renderer/avatar-reaction.service.ts",
       "types": "./src/lib/molecules/avatar-renderer/avatar-reaction.service.ts",
@@ -40,7 +46,8 @@
     "name": "ui-ionic"
   },
   "dependencies": {
-    "@codify/avatar-art": "workspace:*"
+    "@codify/avatar-art": "workspace:*",
+    "@codify/domain": "workspace:*"
   },
   "peerDependencies": {
     "@angular/cdk": "^21.0.0",

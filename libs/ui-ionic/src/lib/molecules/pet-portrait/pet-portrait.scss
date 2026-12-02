@@ -1,0 +1,88 @@
+// Not encapsulated: the pet / habitat / frame SVGs are injected markup.
+.cdf-pet-portrait {
+  position: relative;
+  display: inline-block;
+  flex-shrink: 0;
+  line-height: 0;
+  vertical-align: middle;
+
+  &__disc,
+  &__bg,
+  &__frame,
+  &__ring {
+    position: absolute;
+    inset: 0;
+    display: block;
+    border-radius: inherit;
+  }
+  &__disc {
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  &__bg,
+  &__frame {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    pointer-events: none;
+    svg {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+  }
+  &__pet {
+    position: relative;
+    display: block;
+    width: 100%;
+    height: 100%;
+    svg {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+  }
+  &__initials {
+    font-weight: 600;
+    line-height: 1;
+  }
+  &__ring {
+    box-sizing: border-box;
+    border: 2px solid var(--cdf-color-primary, #4a70ec);
+    pointer-events: none;
+  }
+
+  &[data-variant='badge'] {
+    border-radius: 50%;
+    .cdf-pet-portrait__frame {
+      border-radius: 50%;
+      overflow: hidden;
+    }
+  }
+  // The badge is static even though pet-animations.scss (global, loaded by
+  // <cdf-pet>) targets every .cdf-pet-art on the page.
+  &[data-variant='badge'] .cdf-pet-art * {
+    animation: none !important;
+  }
+  &[data-variant='card'] {
+    border-radius: 18%;
+  }
+  &[data-variant='scene'] {
+    border-radius: 12%;
+  }
+  &[data-variant='card'] .cdf-pet-portrait__ring,
+  &[data-variant='scene'] .cdf-pet-portrait__ring {
+    border-width: 3px;
+  }
+
+  // The outline the pet prototype draws (also loaded by <cdf-pet>); the badge
+  // injects the SVG without the component.
+  .cdf-pet-art.outline .ol {
+    stroke: #2a2238;
+    stroke-width: var(--olw, 1.6);
+    stroke-linejoin: round;
+    stroke-linecap: round;
+  }
+}

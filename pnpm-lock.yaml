@@ -638,6 +638,9 @@ importers:
       '@codify/avatar-art':
         specifier: workspace:*
         version: link:../avatar-art
+      '@codify/domain':
+        specifier: workspace:*
+        version: link:../domain
       '@ionic/angular':
         specifier: ^8.0.0
         version: 8.8.5(9bf5131b4f21d0388ee985ad20fa6d91)

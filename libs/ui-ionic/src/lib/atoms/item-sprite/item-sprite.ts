@@ -8,8 +8,8 @@ import {
 } from '@angular/core';
 import { DomSanitizer } from '@angular/platform-browser';
 import {
+  renderCosmeticThumbnailSvg,
   renderPartThumbnailSvg,
-  renderPetAccessoryThumbnailSvg,
 } from '@codify/avatar-art';
 import { spriteGlyph } from '../../organisms/shop-grid/shop-item.js';
 import { SPRITE_URL_RESOLVER } from './sprite-url-resolver.js';
@@ -18,7 +18,7 @@ import { SPRITE_URL_RESOLVER } from './sprite-url-resolver.js';
  * One item sprite (docs/08 §3): the uploaded image when the API resolved a
  * `spriteUrl`, otherwise the inline token — `emoji:🎩` as a glyph,
  * `color:#hex` as a swatch, `part:<key>` as the app's own drawn art and
- * `petacc:<key>` as a pet wearing that accessory. A broken image falls back
+ * `habitat:` / `frame:` / `trick:` / `petacc:<key>` as their drawn thumbnails. A broken image falls back
  * to the token rendering. Decorative: the caller labels the surrounding control. An
  * optional `SPRITE_URL_RESOLVER` may swap the URL for a local copy.
  *
@@ -134,13 +134,13 @@ export class ItemSprite {
   private readonly sanitizer = inject(DomSanitizer);
   /**
    * App-drawn art for `part:` and `petacc:` tokens. Trusted: the SVG is
-   * built by `renderPartThumbnailSvg` / `renderPetAccessoryThumbnailSvg`
+   * built by `renderPartThumbnailSvg` / `renderCosmeticThumbnailSvg`
    * from registered keys only, never from input.
    */
   protected readonly partArt = computed(() => {
     const token = this.token();
     const svg =
-      renderPartThumbnailSvg(token) ?? renderPetAccessoryThumbnailSvg(token);
+      renderPartThumbnailSvg(token) ?? renderCosmeticThumbnailSvg(token);
     return svg ? this.sanitizer.bypassSecurityTrustHtml(svg) : null;
   });
   protected readonly glyph = computed(() => spriteGlyph(this.token()));

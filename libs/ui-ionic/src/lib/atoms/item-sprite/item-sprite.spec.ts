@@ -117,6 +117,25 @@ describe('ItemSprite petacc: art', () => {
   });
 });
 
+describe('ItemSprite cosmetic art', () => {
+  it('item-sprite renders habitat/frame/trick/petacc thumbnails', () => {
+    for (const [token, kind] of [
+      ['habitat:jungle', 'habitat'],
+      ['frame:laurel', 'frame'],
+      ['trick:flip', 'trick'],
+      ['petacc:chapeu', 'petacc'],
+    ] as const) {
+      const { el } = mount({ token, size: 56 });
+      const box = el.querySelector<HTMLElement>('.cdf-item-sprite__art');
+      expect(box?.style.width).toBe('56px');
+      expect(box?.querySelector('svg')).not.toBeNull();
+      expect(el.querySelector('.cdf-item-sprite__swatch')).toBeNull();
+      if (kind !== 'petacc')
+        expect(box?.querySelector(`.cdf-cosmetic-art--${kind}`)).not.toBeNull();
+    }
+  });
+});
+
 describe('AvatarRenderer + SPRITE_URL_RESOLVER', () => {
   it('renders equipped sprite images from the resolved URL', () => {
     TestBed.configureTestingModule({

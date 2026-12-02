@@ -3,10 +3,12 @@ import type { Meta, StoryObj } from '@storybook/angular';
 import {
   PET_ACCESSORIES,
   PET_MATERIALS,
+  PET_SHOP_ACCESSORIES,
   PET_RARE_PARTS,
   PetComponent,
   SPECIES_KEYS,
   type MonstroArt,
+  type PetAccessory,
   type PetArt,
   type SpeciesKey,
 } from '@codify/avatar-art';
@@ -58,10 +60,14 @@ const ROWS: { title: string; cells: Cell[] }[] = SPECIES_KEYS.map((key) => ({
   ],
 }));
 
-const ACCESSORY_ROW: Cell[] = PET_ACCESSORIES.filter((a) => a !== 'none').map((accessory) => ({
-  label: accessory,
-  art: species(accessory.startsWith('c_') ? 'capivara' : 'gato', { accessory }),
-}));
+const ACCESSORY_ROW: Cell[] = [
+  ...new Set<PetAccessory>([...PET_ACCESSORIES, ...PET_SHOP_ACCESSORIES]),
+]
+  .filter((a) => a !== 'none')
+  .map((accessory) => ({
+    label: accessory,
+    art: species(accessory.startsWith('c_') ? 'capivara' : 'gato', { accessory }),
+  }));
 
 const monstro = (extra: Partial<MonstroArt>): MonstroArt => ({
   kind: 'monstro',
