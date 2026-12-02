@@ -84,10 +84,10 @@ describe('tools/scripts/shop-catalog.json', () => {
           !(PET_SHOP_ACCESSORY_KEYS as readonly string[]).includes(a),
       ),
     );
+    // F3 list; `bandana` is in the PetArtAccessory type but no catalog pet wears it.
     expect([...builtIn].sort()).toEqual(
       [
         'laranja',
-        'bandana',
         'bruxa',
         'gorro',
         'fone',
