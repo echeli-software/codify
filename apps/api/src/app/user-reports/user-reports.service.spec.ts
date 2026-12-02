@@ -158,6 +158,33 @@ describe('UserReportsService.report (POST /users/:id/report)', () => {
     expect(db.reports).toHaveLength(11);
   });
 
+  it('12 concurrent posts at distinct targets: exactly 10 rows and two 429s', async () => {
+    const { db, svc } = setup({
+      users: [
+        { id: 'ana', displayName: 'Ana' },
+        ...Array.from({ length: 12 }, (_, i) => ({
+          id: `t${i}`,
+          displayName: `T${i}`,
+        })),
+      ],
+    });
+    const results = await Promise.allSettled(
+      Array.from({ length: 12 }, (_, i) =>
+        svc.report('ana', `t${i}`, 'OTHER', NOW),
+      ),
+    );
+    expect(db.reports).toHaveLength(10);
+    const rejected = results.filter(
+      (r): r is PromiseRejectedResult => r.status === 'rejected',
+    );
+    expect(rejected).toHaveLength(2);
+    for (const r of rejected)
+      expect(r.reason).toMatchObject({
+        status: 429,
+        response: { code: 'reports.rate_limited' },
+      });
+  });
+
   it('404 for a deleted target', async () => {
     const { svc } = setup();
     await expectError(
@@ -221,6 +248,7 @@ describe('UserReportsService admin queue', () => {
         displayName: 'BadName',
         currentNickname: 'Rude',
         petKey: RARE.key,
+        rarity: 'RARE',
       },
       snapshot: { displayName: 'BadName', nickname: 'Rude', petKey: RARE.key },
     });
@@ -282,13 +310,10 @@ describe('UserReportsService.resolve', () => {
 
   it('resolve clear_nickname clears, audits, notifies reporter and target, resolves siblings', async () => {
     const { db, svc, audit, sent } = await threeReports();
-    const res = await svc.resolve(
-      ADMIN,
-      db.reports[0].id,
-      'clear_nickname',
-      NOW,
-    );
-    expect(res).toEqual({ ok: true, resolved: 2 });
+    const res = await svc.resolve(ADMIN, db.reports[0].id, 'clear_nickname', {
+      now: NOW,
+    });
+    expect(res).toEqual({ ok: true, resolved: 2, applied: 'clear_nickname' });
 
     expect(db.pets[0].nickname).toBeNull();
     const [nick, other] = [
@@ -340,7 +365,9 @@ describe('UserReportsService.resolve', () => {
 
   it('resolve reset_display_name sets Learner, audits, notifies', async () => {
     const { db, svc, audit, sent } = await threeReports();
-    await svc.resolve(SUPPORT, db.reports[2].id, 'reset_display_name', NOW);
+    await svc.resolve(SUPPORT, db.reports[2].id, 'reset_display_name', {
+      now: NOW,
+    });
     expect(db.users.find((u) => u.id === 'troll')!.displayName).toBe('Learner');
     expect(db.reports[2]).toMatchObject({
       status: 'RESOLVED',
@@ -353,8 +380,10 @@ describe('UserReportsService.resolve', () => {
 
   it('dismiss changes nothing on the target', async () => {
     const { db, svc, audit, sent } = await threeReports();
-    const res = await svc.resolve(ADMIN, db.reports[1].id, 'dismiss', NOW);
-    expect(res).toEqual({ ok: true, resolved: 2 });
+    const res = await svc.resolve(ADMIN, db.reports[1].id, 'dismiss', {
+      now: NOW,
+    });
+    expect(res).toEqual({ ok: true, resolved: 2, applied: 'dismiss' });
     expect(db.pets[0].nickname).toBe('Rude');
     expect(db.users.find((u) => u.id === 'troll')!.displayName).toBe('BadName');
     expect(db.reports.slice(0, 2).map((r) => r.status)).toEqual([
@@ -367,22 +396,133 @@ describe('UserReportsService.resolve', () => {
     expect(sent.map((s) => s.userId).sort()).toEqual(['ana', 'bia']);
   });
 
+  it('clear_nickname clears the reported pet even after the active pet changed', async () => {
+    const OTHER_KEY = PET_CATALOG.filter((e) => e.rarity === 'COMMON')[1].key;
+    const { db, svc, sent } = setup({
+      users: [
+        { id: 'ana', displayName: 'Ana' },
+        { id: 'troll', displayName: 'BadName', activeKey: COMMON },
+      ],
+      pets: [
+        { userId: 'troll', entryKey: COMMON, nickname: 'Rude' },
+        { userId: 'troll', entryKey: OTHER_KEY, nickname: 'Fine' },
+      ],
+    });
+    await svc.report('ana', 'troll', 'PET_NICKNAME', NOW);
+    db.users.find((u) => u.id === 'troll')!.activeKey = OTHER_KEY;
+
+    const res = await svc.resolve(ADMIN, db.reports[0].id, 'clear_nickname', {
+      now: NOW,
+    });
+    expect(res.applied).toBe('clear_nickname');
+    expect(db.pets.find((p) => p.entryKey === COMMON)!.nickname).toBeNull();
+    expect(db.pets.find((p) => p.entryKey === OTHER_KEY)!.nickname).toBe(
+      'Fine',
+    );
+    expect(sent.map((x) => x.userId).sort()).toEqual(['ana', 'troll']);
+  });
+
+  it('clear_nickname takes an explicit petKey over the snapshot', async () => {
+    const OTHER_KEY = PET_CATALOG.filter((e) => e.rarity === 'COMMON')[1].key;
+    const { db, svc } = setup({
+      users: [
+        { id: 'ana', displayName: 'Ana' },
+        { id: 'troll', displayName: 'BadName', activeKey: COMMON },
+      ],
+      pets: [
+        { userId: 'troll', entryKey: COMMON, nickname: 'Rude' },
+        { userId: 'troll', entryKey: OTHER_KEY, nickname: 'AlsoRude' },
+      ],
+    });
+    await svc.report('ana', 'troll', 'PET_NICKNAME', NOW);
+    await svc.resolve(ADMIN, db.reports[0].id, 'clear_nickname', {
+      petKey: OTHER_KEY,
+      now: NOW,
+    });
+    expect(db.pets.map((p) => p.nickname)).toEqual(['Rude', null]);
+  });
+
+  it('nothing to clear is recorded as dismissed, never nickname_cleared', async () => {
+    const { db, svc, audit, sent } = setup({
+      users: [
+        { id: 'ana', displayName: 'Ana' },
+        { id: 'troll', displayName: 'BadName', activeKey: COMMON },
+      ],
+      pets: [{ userId: 'troll', entryKey: COMMON, nickname: 'Rude' }],
+    });
+    await svc.report('ana', 'troll', 'PET_NICKNAME', NOW);
+    db.pets[0].nickname = null; // the owner renamed it away meanwhile
+    const res = await svc.resolve(ADMIN, db.reports[0].id, 'clear_nickname', {
+      now: NOW,
+    });
+    expect(res).toEqual({ ok: true, resolved: 1, applied: 'dismiss' });
+    expect(db.reports[0]).toMatchObject({
+      status: 'DISMISSED',
+      resolution: 'dismissed',
+    });
+    expect(audited(audit, 'user.pet_name_cleared')).toHaveLength(0);
+    expect(audited(audit, 'user.report_resolved')[0][1]).toMatchObject({
+      diff: expect.objectContaining({
+        action: 'clear_nickname',
+        applied: 'dismiss',
+      }),
+    });
+    expect(sent.map((x) => x.userId)).toEqual(['ana']);
+  });
+
+  it('a deleted target: left out of the queue, and resolve acts as a dismiss', async () => {
+    const { db, svc, audit, sent } = await threeReports();
+    const troll = db.users.find((u) => u.id === 'troll')!;
+    troll.deletedAt = new Date();
+    expect((await svc.list({})).items).toHaveLength(0);
+
+    const res = await svc.resolve(
+      ADMIN,
+      db.reports[2].id,
+      'reset_display_name',
+      { now: NOW },
+    );
+    expect(res).toEqual({ ok: true, resolved: 1, applied: 'dismiss' });
+    expect(troll.displayName).toBe('BadName');
+    expect(db.reports[2]).toMatchObject({
+      status: 'DISMISSED',
+      resolution: 'dismissed',
+    });
+    expect(audited(audit, 'user.display_name_reset')).toHaveLength(0);
+    expect(sent.map((x) => x.userId)).toEqual(['cris']);
+  });
+
+  it('a notice failing for one reporter does not stop the others', async () => {
+    const { db, svc, sent, notifications } = await threeReports();
+    const real = notifications.notify.getMockImplementation()!;
+    notifications.notify.mockImplementation(async (userId, ...rest) => {
+      if (userId === 'ana') throw new Error('inbox down');
+      return real(userId, ...rest);
+    });
+    const res = await svc.resolve(ADMIN, db.reports[0].id, 'clear_nickname', {
+      now: NOW,
+    });
+    expect(res.resolved).toBe(2);
+    expect(db.pets[0].nickname).toBeNull();
+    expect(sent.map((x) => x.userId).sort()).toEqual(['bia', 'troll']);
+  });
+
   it('a closed or unknown report cannot be resolved again; two staff at once close it once', async () => {
     const { db, svc, sent } = await threeReports();
     const id = db.reports[0].id;
     const both = await Promise.allSettled([
-      svc.resolve(ADMIN, id, 'dismiss', NOW),
-      svc.resolve(SUPPORT, id, 'dismiss', NOW),
+      svc.resolve(ADMIN, id, 'dismiss', { now: NOW }),
+      svc.resolve(SUPPORT, id, 'dismiss', { now: NOW }),
     ]);
     expect(both.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
     expect(sent.filter((s) => s.userId === 'ana')).toHaveLength(1);
     await expectError(
-      svc.resolve(ADMIN, id, 'dismiss', NOW),
+      svc.resolve(ADMIN, id, 'dismiss', { now: NOW }),
       409,
       'reports.closed',
     );
     await expectError(
-      svc.resolve(ADMIN, 'missing', 'dismiss', NOW),
+      svc.resolve(ADMIN, 'missing', 'dismiss', { now: NOW }),
       404,
       'reports.not_found',
     );

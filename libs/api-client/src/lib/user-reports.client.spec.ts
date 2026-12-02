@@ -60,6 +60,15 @@ describe('UserReportsClient / AdminUserReportsClient', () => {
     resReq.flush({ ok: true, resolved: 2 });
     await c;
 
+    const e = admin.resolve('r2', 'clear_nickname', { petKey: 'gato.base' });
+    const withKey = http.expectOne('/api/admin/user-reports/r2/resolve');
+    expect(withKey.request.body).toEqual({
+      action: 'clear_nickname',
+      petKey: 'gato.base',
+    });
+    withKey.flush({});
+    await e;
+
     const d = admin.resetDisplayName('u1');
     const putReq = http.expectOne('/api/admin/users/u1/display-name/reset');
     expect(putReq.request.method).toBe('PUT');

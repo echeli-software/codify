@@ -16,6 +16,7 @@ import {
   type GamificationConfigService,
 } from '../gamification/gamification-config.service.js';
 import { loadSpriteUrls, spriteUrlFor } from '../items/sprite-urls.js';
+import type { Prisma } from '@prisma/client';
 import type { PrismaService } from '../prisma/prisma.service.js';
 import type {
   NestCandidateView,
@@ -192,7 +193,7 @@ export function identityEquippedSelect(userIds: readonly string[]) {
       slot: true,
       item: { select: { spriteAssetId: true, deletedAt: true } },
     },
-  } as const;
+  } satisfies Prisma.EquippedItemFindManyArgs;
 }
 
 export interface PublicIdentityUserRow {

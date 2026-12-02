@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import {
   BadRequestException,
   Injectable,
+  Logger,
   NotFoundException,
 } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
@@ -42,6 +43,27 @@ import { PetsService } from './pets.service.js';
 
 /** Audit action of an admin invite / treat grant. */
 export const PET_WALLET_GRANT_AUDIT_ACTION = 'user.pet_wallet_granted';
+/**
+ * Nulls the nickname of `userId`'s pet `entryKey` (in the caller's
+ * transaction when given one). Returns the nickname it cleared, or null
+ * when there was none (or no such pet): nothing written.
+ */
+export async function clearPetNickname(
+  db: Pick<Prisma.TransactionClient, 'petInstance'>,
+  userId: string,
+  entryKey: string,
+): Promise<string | null> {
+  const where = { userId_entryKey: { userId, entryKey } };
+  const pet = await db.petInstance.findUnique({
+    where,
+    select: { nickname: true },
+  });
+  const nickname = pet?.nickname ?? null;
+  if (nickname === null) return null;
+  await db.petInstance.update({ where, data: { nickname: null } });
+  return nickname;
+}
+
 /** Audit action of a staff nickname clear (Pets tab or the Reports queue). */
 export const PET_NAME_CLEARED_AUDIT_ACTION = 'user.pet_name_cleared';
 
@@ -80,6 +102,8 @@ const YEAR_MS = 365 * 86_400_000;
  */
 @Injectable()
 export class AdminPetsService {
+  private readonly logger = new Logger(AdminPetsService.name);
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly config: GamificationConfigService,
@@ -309,22 +333,32 @@ export class AdminPetsService {
     entryKey: string,
   ): Promise<{ ok: true; cleared: boolean }> {
     await this.requireUser(userId);
-    const where = { userId_entryKey: { userId, entryKey } };
-    const pet = await this.prisma.petInstance.findUnique({
-      where,
+    const owned = await this.prisma.petInstance.findUnique({
+      where: { userId_entryKey: { userId, entryKey } },
       select: { nickname: true },
     });
-    if (!pet)
+    if (!owned)
       throw new NotFoundException({
         code: 'pets.not_owned',
         message: 'The user has no such pet',
       });
-    const nickname = pet.nickname;
-    if (nickname === null) return { ok: true, cleared: false };
-    await this.prisma.petInstance.update({
-      where,
-      data: { nickname: null },
-    });
+    const before = await clearPetNickname(this.prisma, userId, entryKey);
+    if (before === null) return { ok: true, cleared: false };
+    await this.announcePetNameCleared(actor, userId, entryKey, before);
+    return { ok: true, cleared: true };
+  }
+
+  /**
+   * After a nickname clear has committed: the `user.pet_name_cleared`
+   * audit row and the owner's inbox notice. A failed notice never undoes
+   * the clear.
+   */
+  async announcePetNameCleared(
+    actor: ApiUser,
+    userId: string,
+    entryKey: string,
+    nickname: string,
+  ): Promise<void> {
     await this.audit.record(actor, {
       action: PET_NAME_CLEARED_AUDIT_ACTION,
       entity: 'User',
@@ -332,12 +366,17 @@ export class AdminPetsService {
       before: { entryKey, nickname },
       after: { entryKey, nickname: null },
     });
-    await this.notifications.notify(
-      userId,
-      ({ locale }) => petNameResetCopy(locale),
-      INBOX_ONLY,
-    );
-    return { ok: true, cleared: true };
+    try {
+      await this.notifications.notify(
+        userId,
+        ({ locale }) => petNameResetCopy(locale),
+        INBOX_ONLY,
+      );
+    } catch (err) {
+      this.logger.warn(
+        `Pet name notice to ${userId} failed: ${(err as Error).message}`,
+      );
+    }
   }
 
   private async requireUser(userId: string): Promise<void> {

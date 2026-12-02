@@ -119,6 +119,7 @@ export function makeFakeReportsDb(
     activePet: activePet(u),
   });
 
+  const locks = new Map<string, Promise<void>>();
   const prisma = {
     user: {
       findFirst: async ({ where }: { where: Row }) => {
@@ -226,7 +227,13 @@ export function makeFakeReportsDb(
         select?: Row;
       }) => {
         await tick();
-        let rows = reports.filter((r) => matches(r as never, args.where));
+        const { target: targetWhere, ...where } = (args.where ?? {}) as Row;
+        let rows = reports.filter((r) => matches(r as never, where));
+        if (targetWhere)
+          rows = rows.filter((r) => {
+            const t = users.find((u) => u.id === r.targetId);
+            return !!t && matches(t as never, targetWhere as Row);
+          });
         const dir = args.orderBy?.[0]?.createdAt ?? 'asc';
         rows = [...rows].sort((a, b) => {
           const d = a.createdAt.getTime() - b.createdAt.getTime();
@@ -259,8 +266,31 @@ export function makeFakeReportsDb(
     },
     // No isolation or rollback: the services only write in a transaction
     // once every guard has passed, so there is nothing to undo here.
-    $transaction: async <T>(fn: (tx: unknown) => Promise<T>): Promise<T> =>
-      fn(prisma),
+    // `lockUserRow` (`SELECT … FOR UPDATE` on User) is a per-user mutex
+    // held until the transaction callback settles. No rollback: the
+    // services write only after every guard in the transaction has passed.
+    $transaction: async <T>(fn: (tx: unknown) => Promise<T>): Promise<T> => {
+      const held: (() => void)[] = [];
+      const tx = Object.create(prisma) as Record<string, unknown>;
+      tx['$queryRaw'] = async (_sql: TemplateStringsArray, userId: string) => {
+        const prev = locks.get(userId) ?? Promise.resolve();
+        let release!: () => void;
+        const mine = new Promise<void>((r) => (release = r));
+        const chained = prev.then(() => mine);
+        locks.set(userId, chained);
+        await prev;
+        held.push(() => {
+          release();
+          if (locks.get(userId) === chained) locks.delete(userId);
+        });
+        return [{ id: userId }];
+      };
+      try {
+        return await fn(tx);
+      } finally {
+        for (const r of held) r();
+      }
+    },
   };
 
   const configService = {

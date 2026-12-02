@@ -3,6 +3,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
 import { API_CLIENT_CONFIG } from './api-config.js';
 import { withIdempotency } from './idempotency.js';
+import type { PetRarity } from '@codify/domain';
 import type { PublicIdentity } from './identity.client.js';
 
 /** Fixed reasons, no free text (spec §8). */
@@ -28,6 +29,8 @@ export interface AdminUserReportItem {
     currentNickname: string | null;
     /** Catalog key of the active pet (rarity via the domain catalog). */
     petKey: string | null;
+    /** Rarity of the active pet (catalog), staff only. */
+    rarity: PetRarity | null;
   };
   /** What the reporter saw when reporting. */
   snapshot: {
@@ -46,6 +49,8 @@ export interface ResolveUserReportResult {
   ok: true;
   /** Reports closed: this one and every other open one on the same target and reason. */
   resolved: number;
+  /** What was done: the action, or `dismiss` when there was nothing to act on. */
+  applied: UserReportAction;
 }
 
 /**
@@ -91,15 +96,19 @@ export class AdminUserReportsClient {
     );
   }
 
-  /** Closes the report and its open siblings (same target and reason). */
+  /**
+   * Closes the report and its open siblings (same target and reason).
+   * `petKey` (clear_nickname) defaults to the reported pet.
+   */
   resolve(
     reportId: string,
     action: UserReportAction,
+    opts: { petKey?: string } = {},
   ): Promise<ResolveUserReportResult> {
     return firstValueFrom(
       this.http.post<ResolveUserReportResult>(
         `${this.base}/user-reports/${encodeURIComponent(reportId)}/resolve`,
-        { action },
+        { action, ...(opts.petKey ? { petKey: opts.petKey } : {}) },
       ),
     );
   }

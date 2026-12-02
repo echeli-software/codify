@@ -1,4 +1,5 @@
 import { IsIn, IsOptional, IsString, MaxLength } from 'class-validator';
+import type { PetRarity } from '@codify/domain';
 import type { PublicIdentity } from '../pets/pets.dto.js';
 
 /** Fixed reasons, no free text: nothing extra is collected from minors (spec §8). */
@@ -37,10 +38,19 @@ export class ListUserReportsQueryDto {
   cursor?: string;
 }
 
-/** POST /admin/user-reports/:id/resolve */
+/**
+ * POST /admin/user-reports/:id/resolve. The action is not checked against
+ * the report's reason (staff discretion).
+ */
 export class ResolveUserReportDto {
   @IsIn(USER_REPORT_ACTIONS)
   action!: UserReportAction;
+
+  /** clear_nickname only: the pet to clear. Defaults to the reported one (`petKeySnapshot`). */
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  petKey?: string;
 }
 
 /** One row of the staff Reports queue. */
@@ -58,6 +68,8 @@ export interface AdminUserReportItem {
     currentNickname: string | null;
     /** Catalog key of the active pet (staff only; rarity via the catalog). */
     petKey: string | null;
+    /** Rarity of the active pet, from the catalog (staff only). */
+    rarity: PetRarity | null;
   };
   /** What the reporter saw when reporting. */
   snapshot: {
@@ -77,4 +89,9 @@ export interface ResolveUserReportResult {
   ok: true;
   /** Reports closed: this one and every other open one on the same target and reason. */
   resolved: number;
+  /**
+   * What was done: the requested action, or `dismiss` when there was
+   * nothing to act on (no nickname, already 'Learner', deleted account).
+   */
+  applied: UserReportAction;
 }

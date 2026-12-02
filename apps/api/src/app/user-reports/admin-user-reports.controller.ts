@@ -41,7 +41,9 @@ export class AdminUserReportsController {
     @Param('id', new ParseUUIDPipe()) id: string,
     @Body() body: ResolveUserReportDto,
   ): Promise<ResolveUserReportResult> {
-    return this.reports.resolve(actor, id, body.action);
+    return this.reports.resolve(actor, id, body.action, {
+      ...(body.petKey ? { petKey: body.petKey } : {}),
+    });
   }
 
   @Put('users/:id/display-name/reset')

@@ -1,10 +1,5 @@
 import { Cron } from '@nestjs/schedule';
-import {
-  Injectable,
-  Logger,
-  NotFoundException,
-  Optional,
-} from '@nestjs/common';
+import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import type { LeagueTier, Prisma } from '@prisma/client';
 import {
   computeRollover,
@@ -27,7 +22,6 @@ import { jobsEnabled, ENGAGEMENT_CRONS } from '../gamification/jobs.js';
 import { LeagueAccumulatorService } from './league-accumulator.service.js';
 import { loadPublicIdentities } from '../pets/pet-views.js';
 import type { PublicIdentity } from '../pets/pets.dto.js';
-import { ContentLocalizer } from '../translations/content-localizer.service.js';
 
 const WEEK_MS = 7 * 86_400_000;
 /** Accounts that take part in leagues: not deleted, not suspended. */
@@ -120,7 +114,6 @@ export class LeaguesService {
     private readonly config: GamificationConfigService,
     private readonly push: UserPushService,
     private readonly petGrants: PetGrantsService,
-    @Optional() private readonly localizer?: ContentLocalizer,
   ) {}
 
   /** The caller's current-week cohort leaderboard (lazy-assigns them in). */
