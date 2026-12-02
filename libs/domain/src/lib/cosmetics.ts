@@ -128,7 +128,9 @@ export function parseCosmeticToken(
   }
   if (prefix === 'color') {
     const hex = spriteAssetId.slice(colon + 1);
-    return /^#[0-9a-fA-F]{3,8}$/.test(hex) ? { kind: 'color', hex } : null;
+    return /^#(?:[0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/.test(hex)
+      ? { kind: 'color', hex }
+      : null;
   }
   if (RESERVED_PREFIXES.some((p) => spriteAssetId.startsWith(p))) return null;
   return { kind: 'upload', ref: spriteAssetId };

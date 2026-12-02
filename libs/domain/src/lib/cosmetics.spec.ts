@@ -84,7 +84,24 @@ describe('tools/scripts/shop-catalog.json', () => {
           !(PET_SHOP_ACCESSORY_KEYS as readonly string[]).includes(a),
       ),
     );
-    expect(builtIn.size).toBeGreaterThan(0);
+    expect([...builtIn].sort()).toEqual(
+      [
+        'laranja',
+        'bandana',
+        'bruxa',
+        'gorro',
+        'fone',
+        'cartola',
+        'carnaval',
+        'folhas',
+        'c_br',
+        'c_mx',
+        'c_jp',
+        'c_gr',
+        'c_cn',
+        'c_cr',
+      ].sort(),
+    );
     for (const i of catalog) {
       const t = parseCosmeticToken(i.token);
       if (t?.kind === 'petacc') expect(builtIn.has(t.key)).toBe(false);
@@ -129,9 +146,17 @@ describe('tools/scripts/shop-catalog.json', () => {
       'frame-neon',
       'frame-legendary',
       'founding-frame',
+      'pet-acc-laco',
+      'pet-acc-flor',
+      'pet-acc-estrela',
+      'pet-acc-coroa',
     ]);
     for (const i of catalog.filter((i) => !existing.has(i.slug)))
       expect([i.slug, i.rarity]).toEqual([i.slug, rarity(i.costCoins)]);
+    for (const k of ['laco', 'flor', 'estrela', 'coroa'])
+      expect(catalog.find((i) => i.slug === `pet-acc-${k}`)?.rarity).toBe(
+        'UNCOMMON',
+      );
     const price = (s: string) => catalog.find((i) => i.slug === s)?.costCoins;
     expect(price('habitat-space')).toBe(1500);
     expect(price('frame-legendary')).toBe(5000);
@@ -247,6 +272,7 @@ describe('parseCosmeticToken', () => {
       'trick:Spin',
       'petacc:bruxa',
       'color:red',
+      'color:#12345',
       'part:hat.wizard',
       'emoji:🎩',
       '',
