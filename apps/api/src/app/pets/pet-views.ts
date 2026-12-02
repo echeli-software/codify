@@ -269,11 +269,14 @@ export function toPublicIdentity(
  * equips, sprite assets and config. Every surface that shows other users
  * (league, friends, profile, report queue) goes through here, so the flag
  * is read in one place. Ids with no user row are absent from the map.
+ * `ownerView` (staff Reports queue only) ignores the flag: staff see the
+ * pet as its owner does, rare material and aura included.
  */
 export async function loadPublicIdentities(
   prisma: Pick<PrismaService, 'user' | 'equippedItem' | 'asset'>,
   config: Pick<GamificationConfigService, 'getMany'>,
   userIds: readonly string[],
+  options: { ownerView?: boolean } = {},
 ): Promise<Map<string, PublicIdentity>> {
   const ids = [...new Set(userIds)];
   if (ids.length === 0) return new Map();
@@ -302,7 +305,9 @@ export async function loadPublicIdentities(
   }
   const opts = {
     stageXp: cfg['pets.stageXp'],
-    publicBaseMaterial: cfg['identity.publicBaseMaterial'],
+    publicBaseMaterial: options.ownerView
+      ? false
+      : cfg['identity.publicBaseMaterial'],
   };
   return new Map(
     users.map((u) => [

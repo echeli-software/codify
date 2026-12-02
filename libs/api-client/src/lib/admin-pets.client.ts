@@ -84,7 +84,10 @@ export interface AdminPetWalletGrantResult {
   wallet: PetWalletView;
 }
 
-/** Typed client for the pets admin endpoints (ADMIN only, audited). */
+/**
+ * Typed client for the pets admin endpoints (ADMIN only, audited;
+ * `clearPetName` is open to SUPPORT too).
+ */
 @Injectable({ providedIn: 'root' })
 export class AdminPetsClient {
   private readonly http = inject(HttpClient);
@@ -147,6 +150,21 @@ export class AdminPetsClient {
         `${this.base}/users/${encodeURIComponent(userId)}/pets/wallet`,
         body,
         { context: withIdempotency() },
+      ),
+    );
+  }
+
+  /**
+   * Clears a pet's nickname (moderation). The owner gets an inbox notice;
+   * `cleared: false` when it had none.
+   */
+  clearPetName(
+    userId: string,
+    entryKey: string,
+  ): Promise<{ ok: true; cleared: boolean }> {
+    return firstValueFrom(
+      this.http.delete<{ ok: true; cleared: boolean }>(
+        `${this.base}/users/${encodeURIComponent(userId)}/pets/${encodeURIComponent(entryKey)}/name`,
       ),
     );
   }

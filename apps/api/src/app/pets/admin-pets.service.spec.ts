@@ -42,6 +42,7 @@ function setup(opts: Parameters<typeof makeFakePetsDb>[0] = {}) {
     grants,
     pets,
     audit as never,
+    { notify } as never,
   );
   return { db, svc, nests, notify, audit };
 }

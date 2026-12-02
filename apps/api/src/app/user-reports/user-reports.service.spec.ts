@@ -1,0 +1,468 @@
+import { PET_CATALOG } from '@codify/domain';
+import { AdminPetsService } from '../pets/admin-pets.service.js';
+import type { NotifyContentInput } from '../notifications/notification.service.js';
+import { makeFakeReportsDb } from './testing/fake-reports-db.js';
+import { UserReportsService } from './user-reports.service.js';
+
+const ADMIN = { userId: 'admin1', role: 'ADMIN' } as never;
+const SUPPORT = { userId: 'sup1', role: 'SUPPORT' } as never;
+const NOW = new Date('2026-12-02T12:00:00Z');
+const HOUR = 3_600_000;
+
+const COMMON = PET_CATALOG.find((e) => e.rarity === 'COMMON')!.key;
+const RARE = PET_CATALOG.find(
+  (e) => e.rarity === 'RARE' && e.art.material !== 'none',
+)!;
+
+function setup(init: Parameters<typeof makeFakeReportsDb>[0] = {}) {
+  const db = makeFakeReportsDb({
+    users: [
+      { id: 'ana', displayName: 'Ana' },
+      { id: 'bia', displayName: 'Bia', locale: 'pt-BR' },
+      {
+        id: 'troll',
+        displayName: 'BadName',
+        activeKey: COMMON,
+        locale: 'pt-BR',
+      },
+      { id: 'gone', displayName: 'Gone', deletedAt: new Date() },
+    ],
+    pets: [{ userId: 'troll', entryKey: COMMON, nickname: 'Rude' }],
+    ...init,
+  });
+  const sent: {
+    userId: string;
+    title: string;
+    body: string;
+    kind: string;
+    opts: unknown;
+  }[] = [];
+  const notifications = {
+    notify: jest.fn(
+      async (userId: string, content: NotifyContentInput, opts: unknown) => {
+        const u = db.users.find((x) => x.id === userId)!;
+        const c =
+          typeof content === 'function'
+            ? content({ locale: u.locale, displayName: u.displayName })
+            : content;
+        sent.push({ userId, title: c.title, body: c.body, kind: c.kind, opts });
+        return { status: 'ok' };
+      },
+    ),
+  };
+  const audit = { record: jest.fn(async () => undefined) };
+  const adminPets = new AdminPetsService(
+    db.prisma as never,
+    db.configService as never,
+    null as never,
+    null as never,
+    null as never,
+    audit as never,
+    notifications as never,
+  );
+  const svc = new UserReportsService(
+    db.prisma as never,
+    notifications as never,
+    audit as never,
+    adminPets,
+    db.configService as never,
+  );
+  return { db, svc, adminPets, audit, sent, notifications };
+}
+
+async function expectError(p: Promise<unknown>, status: number, code: string) {
+  await expect(p).rejects.toMatchObject({ status, response: { code } });
+}
+
+const audited = (audit: { record: jest.Mock }, action: string) =>
+  audit.record.mock.calls.filter(
+    (c) => (c as unknown as [unknown, { action: string }])[1].action === action,
+  ) as unknown as [unknown, Record<string, unknown>][];
+
+describe('UserReportsService.report (POST /users/:id/report)', () => {
+  it('one open report per reporter/target/reason under 2 concurrent posts', async () => {
+    const { db, svc } = setup();
+    const results = await Promise.all([
+      svc.report('ana', 'troll', 'PET_NICKNAME', NOW),
+      svc.report('ana', 'troll', 'PET_NICKNAME', NOW),
+    ]);
+    expect(results).toEqual([{ ok: true }, { ok: true }]);
+    expect(db.reports.filter((r) => r.status === 'OPEN')).toHaveLength(1);
+
+    // A sequential repeat is a no-op too; another reason is its own report.
+    await expect(
+      svc.report('ana', 'troll', 'PET_NICKNAME', NOW),
+    ).resolves.toEqual({ ok: true });
+    await svc.report('ana', 'troll', 'DISPLAY_NAME', NOW);
+    expect(db.reports).toHaveLength(2);
+  });
+
+  it('a closed report does not block a new one', async () => {
+    const { db, svc } = setup({
+      reports: [
+        {
+          reporterId: 'ana',
+          targetId: 'troll',
+          reason: 'OTHER',
+          status: 'DISMISSED',
+        },
+      ],
+    });
+    await svc.report('ana', 'troll', 'OTHER', NOW);
+    expect(db.reports.filter((r) => r.status === 'OPEN')).toHaveLength(1);
+  });
+
+  it('self-report 400; rate limit 429 after 10 in 24h, before target lookup', async () => {
+    const { db, svc } = setup({
+      users: [
+        { id: 'ana', displayName: 'Ana' },
+        ...Array.from({ length: 12 }, (_, i) => ({
+          id: `t${i}`,
+          displayName: `T${i}`,
+        })),
+      ],
+    });
+    await expectError(
+      svc.report('ana', 'ana', 'OTHER', NOW),
+      400,
+      'reports.self',
+    );
+
+    await expectError(
+      svc.report('ana', 'nobody', 'OTHER', NOW),
+      404,
+      'reports.user_not_found',
+    );
+    for (let i = 0; i < 10; i++)
+      await svc.report('ana', `t${i}`, 'OTHER', new Date(NOW.getTime() + i));
+    // The 11th: 429, the same for a real user and for an unknown id.
+    await expectError(
+      svc.report('ana', 't10', 'OTHER', NOW),
+      429,
+      'reports.rate_limited',
+    );
+    await expectError(
+      svc.report('ana', 'nobody', 'OTHER', NOW),
+      429,
+      'reports.rate_limited',
+    );
+    expect(db.reports).toHaveLength(10);
+
+    // Rolling window: 24 h after those, the reporter can report again.
+    await svc.report(
+      'ana',
+      't10',
+      'OTHER',
+      new Date(NOW.getTime() + 25 * HOUR),
+    );
+    expect(db.reports).toHaveLength(11);
+  });
+
+  it('404 for a deleted target', async () => {
+    const { svc } = setup();
+    await expectError(
+      svc.report('ana', 'gone', 'DISPLAY_NAME', NOW),
+      404,
+      'reports.user_not_found',
+    );
+  });
+
+  it('snapshot stores display name, pet key and nickname', async () => {
+    const { db, svc } = setup();
+    await svc.report('ana', 'troll', 'DISPLAY_NAME', NOW);
+    await svc.report('troll', 'ana', 'OTHER', NOW);
+    expect(db.reports[0]).toMatchObject({
+      reporterId: 'ana',
+      targetId: 'troll',
+      reason: 'DISPLAY_NAME',
+      status: 'OPEN',
+      displayNameSnapshot: 'BadName',
+      petKeySnapshot: COMMON,
+      nicknameSnapshot: 'Rude',
+    });
+    expect(db.reports[1]).toMatchObject({
+      displayNameSnapshot: 'Ana',
+      petKeySnapshot: null,
+      nicknameSnapshot: null,
+    });
+  });
+
+  it("does not change the reported user's data or hide anything", async () => {
+    const { db, svc, sent } = setup();
+    for (const r of ['ana', 'bia'])
+      await svc.report(r, 'troll', 'PET_NICKNAME', NOW);
+    expect(db.users.find((u) => u.id === 'troll')!.displayName).toBe('BadName');
+    expect(db.pets[0].nickname).toBe('Rude');
+    expect(sent).toHaveLength(0);
+  });
+});
+
+describe('UserReportsService admin queue', () => {
+  it('lists open reports with reporter, target identity (owner-view art), current nickname and snapshot', async () => {
+    const { svc } = setup({
+      users: [
+        { id: 'ana', displayName: 'Ana' },
+        { id: 'troll', displayName: 'BadName', activeKey: RARE.key },
+      ],
+      pets: [{ userId: 'troll', entryKey: RARE.key, nickname: 'Rude' }],
+      config: { 'identity.publicBaseMaterial': true },
+    });
+    await svc.report('ana', 'troll', 'PET_NICKNAME', NOW);
+    const page = await svc.list({});
+    expect(page.nextCursor).toBeNull();
+    expect(page.items).toHaveLength(1);
+    const item = page.items[0];
+    expect(item).toMatchObject({
+      reason: 'PET_NICKNAME',
+      status: 'OPEN',
+      reporter: { id: 'ana', displayName: 'Ana' },
+      target: {
+        id: 'troll',
+        displayName: 'BadName',
+        currentNickname: 'Rude',
+        petKey: RARE.key,
+      },
+      snapshot: { displayName: 'BadName', nickname: 'Rude', petKey: RARE.key },
+    });
+    expect(typeof item.createdAt).toBe('string');
+    // Staff see the real art even when the public flag strips materials.
+    expect(item.target.identity.pet?.art.material).toBe(RARE.art.material);
+    expect(item.target.identity.displayName).toBe('BadName');
+  });
+
+  it('pages with a cursor and filters by status', async () => {
+    const { svc } = setup({
+      users: Array.from({ length: 4 }, (_, i) => ({
+        id: `u${i}`,
+        displayName: `U${i}`,
+      })),
+      reports: Array.from({ length: 55 }, (_, i) => ({
+        reporterId: `u${i % 2}`,
+        targetId: 'u3',
+        reason: 'OTHER',
+        status: i === 0 ? 'DISMISSED' : 'OPEN',
+        createdAt: new Date(NOW.getTime() + i * 1000),
+      })),
+    });
+    const first = await svc.list({ status: 'OPEN' });
+    expect(first.items).toHaveLength(50);
+    expect(first.nextCursor).toBe(first.items[49].id);
+    const second = await svc.list({
+      status: 'OPEN',
+      cursor: first.nextCursor!,
+    });
+    expect(second.items).toHaveLength(4);
+    expect(second.nextCursor).toBeNull();
+    const dismissed = await svc.list({ status: 'DISMISSED' });
+    expect(dismissed.items).toHaveLength(1);
+  });
+});
+
+describe('UserReportsService.resolve', () => {
+  async function threeReports() {
+    const ctx = setup({
+      users: [
+        { id: 'ana', displayName: 'Ana' },
+        { id: 'bia', displayName: 'Bia', locale: 'pt-BR' },
+        { id: 'cris', displayName: 'Cris' },
+        {
+          id: 'troll',
+          displayName: 'BadName',
+          activeKey: COMMON,
+          locale: 'pt-BR',
+        },
+      ],
+    });
+    await ctx.svc.report('ana', 'troll', 'PET_NICKNAME', NOW);
+    await ctx.svc.report('bia', 'troll', 'PET_NICKNAME', NOW);
+    // Same target, other reason: stays open.
+    await ctx.svc.report('cris', 'troll', 'DISPLAY_NAME', NOW);
+    return ctx;
+  }
+
+  it('resolve clear_nickname clears, audits, notifies reporter and target, resolves siblings', async () => {
+    const { db, svc, audit, sent } = await threeReports();
+    const res = await svc.resolve(
+      ADMIN,
+      db.reports[0].id,
+      'clear_nickname',
+      NOW,
+    );
+    expect(res).toEqual({ ok: true, resolved: 2 });
+
+    expect(db.pets[0].nickname).toBeNull();
+    const [nick, other] = [
+      db.reports.filter((r) => r.reason === 'PET_NICKNAME'),
+      db.reports.filter((r) => r.reason === 'DISPLAY_NAME'),
+    ];
+    for (const r of nick)
+      expect(r).toMatchObject({
+        status: 'RESOLVED',
+        resolution: 'nickname_cleared',
+        resolverId: 'admin1',
+        resolvedAt: NOW,
+      });
+    expect(other[0].status).toBe('OPEN');
+
+    const resolved = audited(audit, 'user.report_resolved');
+    expect(resolved).toHaveLength(1);
+    expect(resolved[0][1]).toMatchObject({
+      entity: 'UserReport',
+      entityId: db.reports[0].id,
+      diff: expect.objectContaining({
+        action: 'clear_nickname',
+        targetId: 'troll',
+        reason: 'PET_NICKNAME',
+        resolved: 2,
+      }),
+    });
+    expect(audited(audit, 'user.pet_name_cleared')).toHaveLength(1);
+
+    // Every reporter whose report closed hears back, in their own locale;
+    // the third reporter (still open) does not. The target is told too.
+    const to = (id: string) => sent.filter((s) => s.userId === id);
+    expect(to('ana')).toHaveLength(1);
+    expect(to('ana')[0]).toMatchObject({
+      kind: 'SYSTEM',
+      body: 'Thanks. Our team took a look.',
+      opts: { channels: { push: false, email: false } },
+    });
+    expect(to('bia')[0].body).toBe('Obrigado. Nossa equipe deu uma olhada.');
+    expect(to('cris')).toHaveLength(0);
+    expect(to('troll')).toHaveLength(1);
+    expect(to('troll')[0].body).toMatch(/^O nome do seu pet foi redefinido\./);
+    // Never says who reported.
+    for (const s of to('troll')) {
+      expect(s.body).not.toMatch(/Ana|Bia/);
+      expect(s.title).not.toMatch(/Ana|Bia/);
+    }
+  });
+
+  it('resolve reset_display_name sets Learner, audits, notifies', async () => {
+    const { db, svc, audit, sent } = await threeReports();
+    await svc.resolve(SUPPORT, db.reports[2].id, 'reset_display_name', NOW);
+    expect(db.users.find((u) => u.id === 'troll')!.displayName).toBe('Learner');
+    expect(db.reports[2]).toMatchObject({
+      status: 'RESOLVED',
+      resolution: 'display_name_reset',
+    });
+    expect(db.reports[0].status).toBe('OPEN');
+    expect(audited(audit, 'user.display_name_reset')).toHaveLength(1);
+    expect(sent.map((s) => s.userId).sort()).toEqual(['cris', 'troll']);
+  });
+
+  it('dismiss changes nothing on the target', async () => {
+    const { db, svc, audit, sent } = await threeReports();
+    const res = await svc.resolve(ADMIN, db.reports[1].id, 'dismiss', NOW);
+    expect(res).toEqual({ ok: true, resolved: 2 });
+    expect(db.pets[0].nickname).toBe('Rude');
+    expect(db.users.find((u) => u.id === 'troll')!.displayName).toBe('BadName');
+    expect(db.reports.slice(0, 2).map((r) => r.status)).toEqual([
+      'DISMISSED',
+      'DISMISSED',
+    ]);
+    expect(db.reports[0].resolution).toBe('dismissed');
+    expect(audited(audit, 'user.report_resolved')).toHaveLength(1);
+    expect(audited(audit, 'user.pet_name_cleared')).toHaveLength(0);
+    expect(sent.map((s) => s.userId).sort()).toEqual(['ana', 'bia']);
+  });
+
+  it('a closed or unknown report cannot be resolved again; two staff at once close it once', async () => {
+    const { db, svc, sent } = await threeReports();
+    const id = db.reports[0].id;
+    const both = await Promise.allSettled([
+      svc.resolve(ADMIN, id, 'dismiss', NOW),
+      svc.resolve(SUPPORT, id, 'dismiss', NOW),
+    ]);
+    expect(both.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
+    expect(sent.filter((s) => s.userId === 'ana')).toHaveLength(1);
+    await expectError(
+      svc.resolve(ADMIN, id, 'dismiss', NOW),
+      409,
+      'reports.closed',
+    );
+    await expectError(
+      svc.resolve(ADMIN, 'missing', 'dismiss', NOW),
+      404,
+      'reports.not_found',
+    );
+  });
+});
+
+describe('Staff moderation routes', () => {
+  it('PUT display-name/reset sets Learner, audits user.display_name_reset, notifies in pt-BR', async () => {
+    const { db, svc, audit, sent } = setup();
+    const res = await svc.resetDisplayName(SUPPORT, 'troll');
+    expect(res).toEqual({ ok: true, displayName: 'Learner' });
+    expect(db.users.find((u) => u.id === 'troll')!.displayName).toBe('Learner');
+    const rows = audited(audit, 'user.display_name_reset');
+    expect(rows).toHaveLength(1);
+    expect(rows[0][1]).toMatchObject({
+      entity: 'User',
+      entityId: 'troll',
+      before: { displayName: 'BadName' },
+      after: { displayName: 'Learner' },
+    });
+    expect(sent).toHaveLength(1);
+    expect(sent[0]).toMatchObject({
+      userId: 'troll',
+      kind: 'SYSTEM',
+      opts: { channels: { push: false, email: false } },
+    });
+    expect(sent[0].body).toMatch(/^Seu nome de exibição foi redefinido\./);
+    await expectError(
+      svc.resetDisplayName(ADMIN, 'gone'),
+      404,
+      'users.not_found',
+    );
+  });
+
+  it('en-US user gets en-US display-name copy', async () => {
+    const { svc, sent } = setup();
+    await svc.resetDisplayName(ADMIN, 'ana');
+    expect(sent[0].body).toMatch(/^Your display name was reset\./);
+  });
+
+  it('DELETE pets/:key/name clears, audits user.pet_name_cleared, notifies the owner', async () => {
+    const { db, adminPets, audit, sent } = setup();
+    const res = await adminPets.clearPetName(SUPPORT, 'troll', COMMON);
+    expect(res).toEqual({ ok: true, cleared: true });
+    expect(db.pets[0].nickname).toBeNull();
+    const rows = audited(audit, 'user.pet_name_cleared');
+    expect(rows).toHaveLength(1);
+    expect(rows[0][1]).toMatchObject({
+      entity: 'User',
+      entityId: 'troll',
+      before: { entryKey: COMMON, nickname: 'Rude' },
+      after: { entryKey: COMMON, nickname: null },
+    });
+    expect(sent).toHaveLength(1);
+    expect(sent[0]).toMatchObject({
+      userId: 'troll',
+      kind: 'SYSTEM',
+      opts: { channels: { push: false, email: false } },
+    });
+    expect(sent[0].body).toMatch(/^O nome do seu pet foi redefinido\./);
+
+    // Already clear: nothing to audit or announce.
+    await expect(
+      adminPets.clearPetName(ADMIN, 'troll', COMMON),
+    ).resolves.toEqual({ ok: true, cleared: false });
+    expect(audited(audit, 'user.pet_name_cleared')).toHaveLength(1);
+    expect(sent).toHaveLength(1);
+    await expectError(
+      adminPets.clearPetName(ADMIN, 'troll', 'nope.base'),
+      404,
+      'pets.not_owned',
+    );
+  });
+
+  it('en-US owner gets en-US pet-name copy', async () => {
+    const { adminPets, sent } = setup({
+      users: [{ id: 'ana', displayName: 'Ana', activeKey: COMMON }],
+      pets: [{ userId: 'ana', entryKey: COMMON, nickname: 'Rude' }],
+    });
+    await adminPets.clearPetName(ADMIN, 'ana', COMMON);
+    expect(sent[0].body).toMatch(/^Your pet's name was reset\./);
+  });
+});

@@ -424,6 +424,14 @@ export class AccountExportService {
       }),
     ]);
 
+    // Reports this user made (spec §8): reason, time and status only. The
+    // target and the name snapshot are someone else's data.
+    const reportsMade = await p.userReport.findMany({
+      where: { reporterId: userId },
+      orderBy: { createdAt: 'asc' },
+      select: { reason: true, createdAt: true, status: true },
+    });
+
     const friends = [
       ...friendshipsA.map((f) => ({ ...f.userB, since: f.since })),
       ...friendshipsB.map((f) => ({ ...f.userA, since: f.since })),
@@ -459,6 +467,7 @@ export class AccountExportService {
       petWallet,
       petNests,
       petEventProgress,
+      reportsMade,
     };
   }
 }

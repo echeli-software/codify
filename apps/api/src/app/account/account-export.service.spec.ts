@@ -116,4 +116,26 @@ describe('AccountExportService.build (GET /me/export)', () => {
     expect(out['petNests']).toEqual([]);
     expect(out['petEventProgress']).toEqual([]);
   });
+
+  it('export lists reports made, without target', async () => {
+    const made = {
+      reason: 'PET_NICKNAME',
+      createdAt: new Date('2026-12-01T10:00:00Z'),
+      status: 'OPEN',
+    };
+    const { prisma, calls } = makePrisma(
+      { userReport: [made] },
+      { id: 'u1', activePetId: null },
+    );
+    const out = await new AccountExportService(prisma as never).build('u1');
+    expect(out['reportsMade']).toEqual([made]);
+    const call = calls.find((c) => c.model === 'userReport');
+    // Only reports the user made; never the target or the snapshot.
+    expect(call?.args).toMatchObject({ where: { reporterId: 'u1' } });
+    expect(call?.args['select']).toEqual({
+      reason: true,
+      createdAt: true,
+      status: true,
+    });
+  });
 });

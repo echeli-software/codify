@@ -505,3 +505,13 @@ export {
   type AdminPetWalletGrantBody,
   type AdminPetWalletGrantResult,
 } from './lib/admin-pets.client.js';
+export {
+  UserReportsClient,
+  AdminUserReportsClient,
+  type UserReportReason,
+  type UserReportStatus,
+  type UserReportAction,
+  type AdminUserReportItem,
+  type AdminUserReportPage,
+  type ResolveUserReportResult,
+} from './lib/user-reports.client.js';

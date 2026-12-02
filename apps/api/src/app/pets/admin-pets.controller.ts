@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   Headers,
   HttpCode,
@@ -27,6 +28,8 @@ import { AdminPetsService } from './admin-pets.service.js';
 /**
  * Pets admin (ADMIN only, every mutation audited): catalog overrides,
  * event windows, a student's pets and a capped invite / treat grant.
+ * Clearing a nickname is moderation, so SUPPORT may do it too (as from
+ * the Reports queue).
  */
 @Roles('ADMIN')
 @Controller('admin')
@@ -78,5 +81,15 @@ export class AdminPetsController {
   ): Promise<AdminPetWalletGrantResult> {
     // A retried POST (same key) is a replay: granted and audited once.
     return this.admin.grantWallet(actor, id, body, idempotencyKey);
+  }
+
+  @Delete('users/:id/pets/:key/name')
+  @Roles('ADMIN', 'SUPPORT')
+  clearPetName(
+    @CurrentUser() actor: ApiUser,
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Param('key') key: string,
+  ): Promise<{ ok: true; cleared: boolean }> {
+    return this.admin.clearPetName(actor, id, key);
   }
 }

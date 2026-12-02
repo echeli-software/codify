@@ -32,6 +32,8 @@ function fakeDb() {
     coinTransaction: [],
     payment: [],
     auditLog: [],
+    petInstance: [],
+    userReport: [],
   };
   const match = (row: Row, where: Row): boolean =>
     Object.entries(where).every(([k, c]) => {
@@ -273,6 +275,29 @@ describe('AccountPurgeService', () => {
       email: 'd@x.y',
       purgedAt: null,
     });
+  });
+
+  it('purge deletes reports by and about the user and nulls nicknames', async () => {
+    const db = seed();
+    db.t['petInstance'].push(
+      { userId: 'gone', entryKey: 'capivara.base', nickname: 'Bolota' },
+      { userId: 'gone', entryKey: 'gato.base', nickname: 'Miau' },
+      { userId: 'live', entryKey: 'capivara.base', nickname: 'Kept' },
+    );
+    db.t['userReport'].push(
+      { id: 'by', reporterId: 'gone', targetId: 'live' },
+      { id: 'about', reporterId: 'live', targetId: 'gone' },
+      { id: 'other', reporterId: 'live', targetId: 'grace' },
+    );
+    await new AccountPurgeService(db.prisma as never).purgeDue(now);
+    expect(
+      db.t['petInstance'].map((p) => [p['userId'], p['nickname']]),
+    ).toEqual([
+      ['gone', null],
+      ['gone', null],
+      ['live', 'Kept'],
+    ]);
+    expect(db.t['userReport'].map((r) => r['id'])).toEqual(['other']);
   });
 
   describe('guardian confirmation retention', () => {

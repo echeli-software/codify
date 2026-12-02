@@ -62,7 +62,8 @@ export interface PurgeOptions {
  * - Personal rows that are not accounting records are deleted: device
  *   tokens, notifications + preferences, friendships / requests / nudges,
  *   analytics events, certificates (they carry the recipient's name),
- *   guardian confirmations (a parent's name + email). The date of birth
+ *   guardian confirmations (a parent's name + email), user reports made
+ *   by or about the user. Pet nicknames are cleared. The date of birth
  *   is cleared. With `GUARDIAN_CONSENT_RETENTION_DAYS` > 0 the guardian
  *   confirmations stay for that long as consent records, stripped of IP
  *   and user agent, and the same daily job deletes them afterwards.
@@ -196,6 +197,16 @@ export class AccountPurgeService {
         where: { OR: [{ userAId: userId }, { userBId: userId }] },
       });
       await tx.analyticsEvent.deleteMany({ where: mine });
+      // Pet nicknames are user-authored names; the pets stay (ledger-like).
+      await tx.petInstance.updateMany({
+        where: mine,
+        data: { nickname: null },
+      });
+      // Reports made by or about the user (spec §8): the User row is kept,
+      // so the FK cascade never fires; delete them explicitly.
+      await tx.userReport.deleteMany({
+        where: { OR: [{ reporterId: userId }, { targetId: userId }] },
+      });
       await tx.certificate.deleteMany({ where: mine });
       // Guardian confirmations carry a third party's name + email. They go
       // with the account unless a retention window is configured; then the

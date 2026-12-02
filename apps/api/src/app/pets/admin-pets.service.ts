@@ -19,7 +19,12 @@ import { AuditService } from '../audit/audit.service.js';
 import type { ApiUser } from '../auth/auth.types.js';
 import { GamificationConfigService } from '../gamification/gamification-config.service.js';
 import { lockUserRow } from '../gamification/user-lock.js';
+import { NotificationService } from '../notifications/notification.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import {
+  INBOX_ONLY,
+  petNameResetCopy,
+} from '../user-reports/moderation-copy.js';
 import type {
   AdminPetCatalog,
   AdminPetCatalogEntry,
@@ -37,6 +42,8 @@ import { PetsService } from './pets.service.js';
 
 /** Audit action of an admin invite / treat grant. */
 export const PET_WALLET_GRANT_AUDIT_ACTION = 'user.pet_wallet_granted';
+/** Audit action of a staff nickname clear (Pets tab or the Reports queue). */
+export const PET_NAME_CLEARED_AUDIT_ACTION = 'user.pet_name_cleared';
 
 interface CatalogRow {
   key: string;
@@ -80,6 +87,7 @@ export class AdminPetsService {
     private readonly grants: PetGrantsService,
     private readonly pets: PetsService,
     private readonly audit: AuditService,
+    private readonly notifications: NotificationService,
   ) {}
 
   // ─── Catalog ───────────────────────────────────────────────────────────
@@ -287,6 +295,49 @@ export class AdminPetsService {
       });
     const wallet = await this.wallets.view(await this.wallets.snapshot(userId));
     return { requested, granted, replayed, wallet };
+  }
+
+  /**
+   * Clears a pet's nickname (staff moderation, spec §8). Audited
+   * `user.pet_name_cleared`; the owner gets a neutral inbox notice (no
+   * push, no email). A pet with no nickname is a no-op: nothing audited
+   * or announced.
+   */
+  async clearPetName(
+    actor: ApiUser,
+    userId: string,
+    entryKey: string,
+  ): Promise<{ ok: true; cleared: boolean }> {
+    await this.requireUser(userId);
+    const where = { userId_entryKey: { userId, entryKey } };
+    const pet = await this.prisma.petInstance.findUnique({
+      where,
+      select: { nickname: true },
+    });
+    if (!pet)
+      throw new NotFoundException({
+        code: 'pets.not_owned',
+        message: 'The user has no such pet',
+      });
+    const nickname = pet.nickname;
+    if (nickname === null) return { ok: true, cleared: false };
+    await this.prisma.petInstance.update({
+      where,
+      data: { nickname: null },
+    });
+    await this.audit.record(actor, {
+      action: PET_NAME_CLEARED_AUDIT_ACTION,
+      entity: 'User',
+      entityId: userId,
+      before: { entryKey, nickname },
+      after: { entryKey, nickname: null },
+    });
+    await this.notifications.notify(
+      userId,
+      ({ locale }) => petNameResetCopy(locale),
+      INBOX_ONLY,
+    );
+    return { ok: true, cleared: true };
   }
 
   private async requireUser(userId: string): Promise<void> {
