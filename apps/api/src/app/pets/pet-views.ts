@@ -226,7 +226,7 @@ function publicCosmetic(
  * The only way a user is shown to others. Carries no catalog key, rarity,
  * family, source, XP, mood or nickname. With `publicBaseMaterial` (config
  * `identity.publicBaseMaterial`) the pet keeps its shape and colours but
- * loses the rare material and aura; owner views (`toPetView`, `toPublicPet`)
+ * loses the rare material, rare part and aura; owner views (`toPetView`, `toPublicPet`)
  * never take the flag. Anything that can't be drawn (retired pet key,
  * deleted item, unknown token) is null, so the payload always renders.
  */
@@ -243,7 +243,7 @@ export function toPublicIdentity(
   if (user.activePet && entry) {
     const { aura, ...rest } = petViewArt(entry, user.activePet);
     const art: PetArtDef = opts.publicBaseMaterial
-      ? { ...rest, material: 'none' }
+      ? { ...rest, material: 'none', rarePart: 'none' }
       : { ...rest, ...(aura === undefined ? {} : { aura }) };
     pet = {
       art,

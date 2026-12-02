@@ -851,7 +851,7 @@
         "pets_maxTreats": "Most pet treats held",
         "pets_xpShare": "Share of earned XP the active pet also gets (staff grants excluded)",
         "pets_stageXp": "Pet XP per growth stage",
-        "identity_publicBaseMaterial": "Public portraits show the base material (no gold, galaxy, holo or aura)"
+        "identity_publicBaseMaterial": "Public portraits hide rare looks (no gold, galaxy, holo, crystal, wings, halo or aura)"
       },
       "rewardFields": {
         "xp": "XP",

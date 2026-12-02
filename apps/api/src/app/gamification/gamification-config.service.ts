@@ -95,7 +95,7 @@ export interface GamificationConfigValues {
   /**
    * Legal fallback (pets-only identity §5.3): when on, public identities
    * (league, friends, public profile) draw the active pet with the base
-   * material and no aura. The owner's own screens never read it.
+   * material, no rare part and no aura. The owner's own screens never read it.
    */
   'identity.publicBaseMaterial': boolean;
 }

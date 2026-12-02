@@ -21,10 +21,12 @@ const STAGE_XP = { teen: 500, adult: 2000 };
 const OFF = { stageXp: STAGE_XP, publicBaseMaterial: false };
 const ON = { stageXp: STAGE_XP, publicBaseMaterial: true };
 
-/** A legendary-looking entry: rare material and an aura. */
+/** A legendary-looking entry: rare material, rare part and an aura. */
 const RARE: PetCatalogEntryDef = (() => {
-  const e = PET_CATALOG.find((x) => x.art.material !== 'none' && x.art.aura);
-  if (!e) throw new Error('catalog has no material + aura entry');
+  const e = PET_CATALOG.find(
+    (x) => x.art.material !== 'none' && x.art.rarePart !== 'none' && x.art.aura,
+  );
+  if (!e) throw new Error('catalog has no material + rarePart + aura entry');
   return e;
 })();
 const COMMON = PET_CATALOG.find((x) => x.art.material === 'none')!;
@@ -108,25 +110,32 @@ describe('toPublicIdentity', () => {
     expect(id.frame).toEqual({ spriteAssetId: 'frame:stars', spriteUrl: null });
   });
 
-  it('publicBaseMaterial strips material and aura; owner PetView unchanged', () => {
+  it('publicBaseMaterial strips material, rarePart and aura; owner PetView unchanged', () => {
+    expect(['crystal', 'wings', 'halo']).toContain(RARE.art.rarePart);
     const off = toPublicIdentity(user(pet(RARE.key)), [], OFF);
     expect(off.pet!.art.material).toBe(RARE.art.material);
+    expect(off.pet!.art.rarePart).toBe(RARE.art.rarePart);
     expect(off.pet!.art.aura).toBe(true);
 
     const on = toPublicIdentity(user(pet(RARE.key)), [], ON);
     expect(on.pet!.art.material).toBe('none');
+    expect(on.pet!.art.rarePart).toBe('none');
     expect('aura' in on.pet!.art).toBe(false);
     // Everything else in the art is untouched.
     expect(on.pet!.art).toEqual(
       Object.fromEntries(
         Object.entries(RARE.art)
           .filter(([k]) => k !== 'aura')
-          .map(([k, v]) => [k, k === 'material' ? 'none' : v]),
+          .map(([k, v]) => [
+            k,
+            k === 'material' || k === 'rarePart' ? 'none' : v,
+          ]),
       ),
     );
 
     // The catalog entry was not mutated, and the owner view never reads the flag.
     expect(RARE.art.material).not.toBe('none');
+    expect(RARE.art.rarePart).not.toBe('none');
     expect(RARE.art.aura).toBe(true);
     const owner = toPetView(
       {
@@ -141,6 +150,7 @@ describe('toPublicIdentity', () => {
       STAGE_XP,
     );
     expect(owner!.art.material).toBe(RARE.art.material);
+    expect(owner!.art.rarePart).toBe(RARE.art.rarePart);
     expect(owner!.art.aura).toBe(true);
     expect(owner!.rarity).toBe(RARE.rarity);
   });
@@ -385,6 +395,7 @@ describe('loadPublicIdentities', () => {
     const on = makeDb({ 'identity.publicBaseMaterial': true });
     const map = await loadPublicIdentities(on.db, on.cfg, ['u1']);
     expect(map.get('u1')!.pet!.art.material).toBe('none');
+    expect(map.get('u1')!.pet!.art.rarePart).toBe('none');
     expect('aura' in map.get('u1')!.pet!.art).toBe(false);
   });
 

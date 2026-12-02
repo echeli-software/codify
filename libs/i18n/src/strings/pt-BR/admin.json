@@ -851,7 +851,7 @@
         "pets_maxTreats": "Máximo de petiscos guardados",
         "pets_xpShare": "Parte do XP ganho que o pet ativo também ganha (exceto concessões da equipe)",
         "pets_stageXp": "XP do pet por fase de crescimento",
-        "identity_publicBaseMaterial": "Retratos públicos mostram o material base (sem ouro, galáxia, holo ou aura)"
+        "identity_publicBaseMaterial": "Retratos públicos escondem visuais raros (sem ouro, galáxia, holo, cristal, asas, auréola ou aura)"
       },
       "rewardFields": {
         "xp": "XP",
