@@ -30,3 +30,6 @@ export {
 } from './lib/avatar/safe-image-url.js';
 export { renderPartThumbnailSvg } from './lib/avatar/part-thumbnail.js';
 export { renderPetAccessoryThumbnailSvg } from './lib/pet-accessory-thumbnail.js';
+export { renderHabitatSvg } from './lib/habitats/index.js';
+export { renderFrameSvg } from './lib/frames/frames.js';
+export { renderCosmeticThumbnailSvg } from './lib/cosmetic-thumbnail.js';
