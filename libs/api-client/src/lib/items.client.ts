@@ -46,6 +46,10 @@ export interface Item {
 }
 
 export interface ShopItem extends Item {
+  /** End of the current/next sale window (ISO); null when open-ended. */
+  availableUntil: string | null;
+  /** Seasonal: the item comes back every year. */
+  returnsYearly: boolean;
   owned: boolean;
   canBuy: boolean;
   reason: string;

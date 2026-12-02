@@ -664,7 +664,6 @@
       "emptyTitle": "Nada aqui ainda",
       "emptyBody": "Volte quando chegarem itens novos.",
       "limitedTitle": "Edição limitada",
-      "endsIn": "termina em {time}",
       "allItems": "Todos os itens",
       "tryingOn": "Prévia no seu avatar",
       "tryInRoom": "Provar no provador",
@@ -687,7 +686,11 @@
       "rarity": "Raridade",
       "anyRarity": "Qualquer raridade",
       "premiumOnly": "Só premium",
-      "limitedOnly": "Edições limitadas"
+      "limitedOnly": "Edições limitadas",
+      "availableUntil": "Disponível até {date}.",
+      "returnsYearly": "Disponível até {date}. Volta no ano que vem.",
+      "fitsPets": "Serve em {n} dos seus {total} pets possíveis",
+      "cantWear": "Seu pet ativo já usa um acessório próprio, então não pode usar este. Outros pets podem."
     },
     "avatar": {
       "title": "Provador",
@@ -1449,6 +1452,17 @@
           "noOpenNest": "Não há ninho aberto.",
           "alreadyOwned": "Você já tem esse pet. O ninho foi atualizado."
         }
+      },
+      "look": {
+        "title": "Visual",
+        "preview": "O retrato do seu pet",
+        "none": "Nenhum",
+        "frame": "Moldura",
+        "habitat": "Habitat",
+        "trick": "Truque",
+        "moreInShop": "Ver mais na loja",
+        "offline": "Você está offline: seu visual fica salvo neste aparelho e sincroniza quando voltar a conexão.",
+        "noPet": "Adote um pet para vesti-lo."
       }
     },
     "starterNest": {

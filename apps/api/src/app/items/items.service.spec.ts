@@ -562,6 +562,29 @@ describe('ItemsService seasonal habitats', () => {
     });
   });
 
+  it('inventory returns the current occurrence dates for an owned seasonal item', async () => {
+    jest.useFakeTimers().setSystemTime(new Date('2027-01-03T12:00:00Z'));
+    try {
+      const { svc, prisma } = setup();
+      prisma.userItem.findMany.mockResolvedValue([
+        {
+          itemId: 'h1',
+          acquiredAt: new Date('2026-12-31T12:00:00Z'),
+          source: 'PURCHASE',
+          item: habitat(),
+        },
+      ]);
+      prisma.petEvent.findMany.mockResolvedValue([cartola()]);
+      const inv = await svc.inventory('u1');
+      expect(inv[0].item).toMatchObject({
+        dropStartsAt: '2026-12-30T00:00:00.000Z',
+        dropEndsAt: '2027-01-07T00:00:00.000Z',
+      });
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
   it('createItem stores null drop dates for a seasonal item and accepts a limited drop without dates', async () => {
     const { svc, prisma } = setup();
     (prisma.item as Record<string, unknown>)['findUnique'] = jest.fn(

@@ -44,6 +44,8 @@ export interface ShopItem {
   owned?: boolean;
   /** Inventory only. */
   equipped?: boolean;
+  /** One plain line under the tile (a date, how many pets it fits). */
+  note?: string | null;
 }
 
 export type Affordability = 'owned' | 'premium' | 'level' | 'short' | 'ok';

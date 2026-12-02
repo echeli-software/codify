@@ -111,6 +111,9 @@ import {
               <span class="cdf-shop__rarity">{{
                 'ui.item.rarity.' + item.rarity | translate
               }}</span>
+              @if (item.note && stateOf(item) !== 'premium') {
+                <span class="cdf-shop__note">{{ item.note }}</span>
+              }
               @switch (stateOf(item)) {
                 @case ('owned') {
                   <span class="cdf-shop__status">{{

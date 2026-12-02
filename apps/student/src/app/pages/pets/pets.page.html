@@ -143,6 +143,12 @@
           }
         </div>
       </div>
+      <cdf-look-panel
+        [identity]="lookIdentity()"
+        [owned]="look().owned"
+        [offline]="!online()"
+        (equip)="equipLook($event)"
+      />
       } @if (owned().length === 0) {
       <cdf-empty-state
         icon="paw"

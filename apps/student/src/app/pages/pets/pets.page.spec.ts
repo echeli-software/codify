@@ -14,6 +14,7 @@ import {
 import { PET_CATALOG, petEntry } from '@codify/domain';
 import { I18nService, provideI18n } from '@codify/i18n';
 import { NetworkStatusService } from '../../offline/network-status.service';
+import { OfflineSyncService } from '../../offline/offline-sync.service';
 import { AppToastService } from '../../platform/app-toast.service';
 import { ActivePetService } from '../../pets/active-pet.service';
 import { isNewEntry } from './codex-grid.component';
@@ -153,6 +154,26 @@ async function mount(
   };
   const items = {
     inventory: jest.fn().mockResolvedValue(opts.inventory ?? []),
+    equip: jest
+      .fn()
+      .mockImplementation(async (slot: string, itemId: string) => ({
+        config: null,
+        equipped: itemId
+          ? {
+              [slot]: {
+                itemId,
+                slug: itemId,
+                name: itemId,
+                slot,
+                rarity: 'COMMON',
+                spriteAssetId: 'frame:stars',
+              },
+            }
+          : {},
+      })),
+  };
+  const offlineSync = {
+    queueAvatarEquip: jest.fn().mockResolvedValue('evt-1'),
   };
   const online = signal(opts.online ?? true);
   const activePet = {
@@ -172,6 +193,7 @@ async function mount(
       { provide: NetworkStatusService, useValue: { online } },
       { provide: ActivePetService, useValue: activePet },
       { provide: AppToastService, useValue: toast },
+      { provide: OfflineSyncService, useValue: offlineSync },
     ],
   }).compileComponents();
   const fixture = TestBed.createComponent(PetsPage);
@@ -189,6 +211,7 @@ async function mount(
     items,
     activePet,
     online,
+    offlineSync,
     toast,
     tab,
     capi,
@@ -618,5 +641,53 @@ describe('isNewEntry', () => {
     expect(isNewEntry('2026-11-01T00:00:00Z', launch, now)).toBe(false);
     expect(isNewEntry('2026-11-25T00:00:00Z', launch, now)).toBe(true);
     expect(isNewEntry('2026-11-10T00:00:00Z', launch, now)).toBe(false);
+  });
+
+  describe('Look', () => {
+    const frame = owns('fr1', 'FRAME', 'frame:stars');
+    const unworn = (inv: InventoryItem) => ({ ...inv, equipped: false });
+
+    it('lists owned frames in the Look section under the hero', async () => {
+      const { el } = await mount({ inventory: [unworn(frame)] });
+      const look = el.querySelector('[data-testid="look-panel"]');
+      expect(look).not.toBeNull();
+      expect(
+        look?.querySelector('[data-slot="FRAME"] [data-option="fr1"]'),
+      ).not.toBeNull();
+    });
+
+    it('online equip calls PUT /avatar/equip', async () => {
+      const { el, items, fixture, offlineSync } = await mount({
+        inventory: [unworn(frame)],
+      });
+      el.querySelector<HTMLButtonElement>('[data-option="fr1"]')?.click();
+      await settle(fixture);
+      expect(items.equip).toHaveBeenCalledWith('FRAME', 'fr1');
+      expect(offlineSync.queueAvatarEquip).not.toHaveBeenCalled();
+    });
+
+    it('offline equip queues it (queueAvatarEquip), not the PUT, and shows it worn', async () => {
+      const first = await mount({ inventory: [unworn(frame)] });
+      const saved = { ...localStorage };
+      TestBed.resetTestingModule();
+
+      const { el, items, fixture, offlineSync } = await mount({
+        online: false,
+        storage: saved,
+        inventory: [unworn(frame)],
+      });
+      expect(first.items.inventory).toHaveBeenCalled();
+      expect(items.inventory).not.toHaveBeenCalled();
+      const btn = el.querySelector<HTMLButtonElement>('[data-option="fr1"]');
+      btn?.click();
+      await settle(fixture);
+      expect(offlineSync.queueAvatarEquip).toHaveBeenCalledWith([
+        { slot: 'FRAME', itemId: 'fr1' },
+      ]);
+      expect(items.equip).not.toHaveBeenCalled();
+      expect(
+        el.querySelector('[data-option="fr1"]')?.getAttribute('aria-pressed'),
+      ).toBe('true');
+    });
   });
 });

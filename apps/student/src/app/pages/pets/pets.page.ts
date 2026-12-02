@@ -15,6 +15,8 @@ import { AuthService } from '@codify/auth';
 import {
   ItemsClient,
   PetsClient,
+  type InventoryItem,
+  type ItemSlot,
   type PetCatalog,
   type PetView,
   type PetsOverview,
@@ -30,6 +32,7 @@ import {
   ErrorState,
   Icon,
 } from '@codify/ui-ionic';
+import { OfflineSyncService } from '../../offline/offline-sync.service.js';
 import { CachedDataChip } from '../../offline/cached-data-chip.component.js';
 import { NetworkStatusService } from '../../offline/network-status.service.js';
 import {
@@ -41,6 +44,13 @@ import {
   errorMessageKey,
 } from '../../platform/app-toast.service.js';
 import { ActivePetService } from '../../pets/active-pet.service.js';
+import { toPortraitIdentity } from '../../pets/portrait-identity.js';
+import {
+  LookPanel,
+  type LookEquip,
+  type LookOwned,
+  type LookSlot,
+} from './look-panel.component.js';
 import { CodexGrid } from './codex-grid.component.js';
 import { NestPanel } from './nest-panel.component.js';
 import { PetCard, type PetAccessoryChoice } from './pet-card.component.js';
@@ -49,6 +59,42 @@ import { PetRarityChip, petChipKind } from './pet-rarity-chip.component.js';
 export type PetsTab = 'mine' | 'codex' | 'nest';
 const TABS: readonly PetsTab[] = ['mine', 'codex', 'nest'];
 const NAME_MAX = 30;
+const LOOK_SLOTS: readonly LookSlot[] = ['FRAME', 'BACKGROUND', 'EMOTE'];
+
+/** The owned frames, habitats and tricks, and which are worn (`pets.look`). */
+export interface LookState {
+  owned: LookOwned[];
+  equipped: Partial<
+    Record<
+      LookSlot,
+      { itemId: string; spriteAssetId: string; spriteUrl?: string | null }
+    >
+  >;
+}
+
+function lookFrom(inv: InventoryItem[]): LookState {
+  const state: LookState = {
+    owned: LOOK_SLOTS.map((slot) => ({ slot, items: [] })),
+    equipped: {},
+  };
+  for (const row of inv) {
+    const slot = row.item.slot as LookSlot;
+    const group = state.owned.find((o) => o.slot === slot);
+    if (!group) continue;
+    group.items.push({
+      id: row.item.id,
+      name: row.item.name,
+      token: row.item.spriteAssetId,
+    });
+    if (row.equipped)
+      state.equipped[slot] = {
+        itemId: row.item.id,
+        spriteAssetId: row.item.spriteAssetId,
+        spriteUrl: row.item.spriteUrl ?? null,
+      };
+  }
+  return state;
+}
 
 /** Progress (0–100) through the current growth stage; adult is full. */
 export function stageProgress(
@@ -87,6 +133,7 @@ export function stageProgress(
     PetComponent,
     PetCard,
     PetRarityChip,
+    LookPanel,
     CodexGrid,
     NestPanel,
     TranslatePipe,
@@ -102,6 +149,7 @@ export class PetsPage {
   private readonly toast = inject(AppToastService);
   private readonly i18n = inject(I18nService);
   private readonly activePet = inject(ActivePetService);
+  private readonly offlineSync = inject(OfflineSyncService);
 
   protected readonly tabs = TABS;
   protected readonly nameMax = NAME_MAX;
@@ -130,6 +178,19 @@ export class PetsPage {
   protected readonly dressingKey = signal<string | null>(null);
   /** Owned pet accessories (PET_ACCESSORY items) the pets can wear. */
   protected readonly accessories = signal<PetAccessoryChoice[]>([]);
+  /** Owned frames/habitats/tricks and what is worn (the Look section). */
+  protected readonly look = signal<LookState>({ owned: [], equipped: {} });
+  protected readonly lookIdentity = computed(() =>
+    toPortraitIdentity(
+      {
+        displayName: this.auth.user()?.displayName ?? '',
+        activePet: this.active(),
+        equipped: this.look().equipped,
+      },
+      this.auth.user()?.id ?? '',
+      { own: true },
+    ),
+  );
   /** A pet change (active, name, accessory) is in flight: one at a time. */
   protected readonly petBusy = computed(
     () => !!this.settingKey() || this.savingName() || !!this.dressingKey(),
@@ -186,31 +247,80 @@ export class PetsPage {
     void this.loadAccessories(userId, online);
   }
 
-  /** The owned pet accessories (GET /inventory, cached for offline). */
+  /**
+   * The owned pet accessories and Look items (one GET /inventory, each
+   * cached for offline as `pets.accessories` / `pets.look`).
+   */
   private async loadAccessories(
     userId: string | undefined,
     online: boolean,
   ): Promise<void> {
+    let inv: Promise<InventoryItem[]> | null = null;
+    const inventory = () => (inv ??= this.items.inventory());
+    const [acc, look] = await Promise.allSettled([
+      withResponseCache(userId, 'pets.accessories', online, async () =>
+        (await inventory())
+          .filter((i) => i.item.slot === 'PET_ACCESSORY')
+          .map(
+            (i): PetAccessoryChoice => ({
+              id: i.item.id,
+              name: i.item.name,
+              token: i.item.spriteAssetId,
+            }),
+          ),
+      ),
+      withResponseCache(userId, 'pets.look', online, async () =>
+        lookFrom(await inventory()),
+      ),
+    ]);
+    // On failure keep what is shown (empty at first).
+    if (acc.status === 'fulfilled') this.accessories.set(acc.value.value);
+    if (look.status === 'fulfilled') this.look.set(look.value.value);
+  }
+
+  /**
+   * A Look pick: online PUT /avatar/equip, offline a queued equip applied
+   * to the local state. Phase 1 (Task 16 moves both to the identity API).
+   */
+  protected async equipLook(ev: LookEquip): Promise<void> {
+    const userId = this.auth.user()?.id;
+    const before = this.look();
     try {
-      const { value } = await withResponseCache(
-        userId,
-        'pets.accessories',
-        online,
-        async () =>
-          (await this.items.inventory())
-            .filter((i) => i.item.slot === 'PET_ACCESSORY')
-            .map(
-              (i): PetAccessoryChoice => ({
-                id: i.item.id,
-                name: i.item.name,
-                token: i.item.spriteAssetId,
-              }),
-            ),
-      );
-      this.accessories.set(value);
-    } catch {
-      /* none available: keep what is shown (empty at first) */
+      if (this.network.online()) {
+        const res = await this.items.equip(ev.slot as ItemSlot, ev.itemId);
+        const equipped = { ...before.equipped };
+        const ref = res.equipped[ev.slot as ItemSlot];
+        if (ref)
+          equipped[ev.slot] = {
+            itemId: ref.itemId,
+            spriteAssetId: ref.spriteAssetId,
+            spriteUrl: ref.spriteUrl ?? null,
+          };
+        else delete equipped[ev.slot];
+        this.setLook({ ...before, equipped }, userId);
+      } else {
+        await this.offlineSync.queueAvatarEquip([
+          { slot: ev.slot as ItemSlot, itemId: ev.itemId },
+        ]);
+        const equipped = { ...before.equipped };
+        const item = before.owned
+          .find((o) => o.slot === ev.slot)
+          ?.items.find((i) => i.id === ev.itemId);
+        if (item)
+          equipped[ev.slot] = { itemId: item.id, spriteAssetId: item.token };
+        else delete equipped[ev.slot];
+        this.setLook({ ...before, equipped }, userId);
+      }
+    } catch (err) {
+      this.toast.error(err);
+      // A fresh object: the panel drops its optimistic pick.
+      this.look.set({ ...before });
     }
+  }
+
+  private setLook(next: LookState, userId: string | undefined): void {
+    this.look.set(next);
+    saveResponse(userId, 'pets.look', next);
   }
 
   private entered = false;

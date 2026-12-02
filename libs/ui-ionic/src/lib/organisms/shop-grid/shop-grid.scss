@@ -111,8 +111,13 @@
   }
 
   &__rarity,
-  &__status {
+  &__status,
+  &__note {
     font-size: var(--cdf-font-size-xs);
     color: var(--cdf-color-text-muted);
+  }
+
+  &__note {
+    text-align: center;
   }
 }

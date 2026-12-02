@@ -21,6 +21,7 @@ import {
 } from '@codify/gamification-engine';
 import { I18nService, provideI18n } from '@codify/i18n';
 import { NetworkStatusService } from '../../offline/network-status.service';
+import { OfflineSyncService } from '../../offline/offline-sync.service';
 import { AppToastService } from '../../platform/app-toast.service';
 import { ActivePetService } from '../../pets/active-pet.service';
 import { PetsPage } from './pets.page';
@@ -154,6 +155,7 @@ async function mount(
       { provide: NetworkStatusService, useValue: { online } },
       { provide: ActivePetService, useValue: activePet },
       { provide: AppToastService, useValue: toast },
+      { provide: OfflineSyncService, useValue: {} },
       { provide: SoundService, useValue: sound },
       {
         provide: MotionAndSoundService,

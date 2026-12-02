@@ -664,7 +664,6 @@
       "emptyTitle": "Nothing here yet",
       "emptyBody": "Check back as new items drop.",
       "limitedTitle": "Limited drop",
-      "endsIn": "ends in {time}",
       "allItems": "All items",
       "tryingOn": "Preview on your avatar",
       "tryInRoom": "Try on in dressing room",
@@ -687,7 +686,11 @@
       "rarity": "Rarity",
       "anyRarity": "Any rarity",
       "premiumOnly": "Premium only",
-      "limitedOnly": "Limited drops"
+      "limitedOnly": "Limited drops",
+      "availableUntil": "Available until {date}.",
+      "returnsYearly": "Available until {date}. Returns next year.",
+      "fitsPets": "Fits {n} of your {total} possible pets",
+      "cantWear": "Your active pet already wears its own accessory, so it can't wear this one. Other pets can."
     },
     "avatar": {
       "title": "Dressing room",
@@ -1449,6 +1452,17 @@
           "noOpenNest": "There is no open nest.",
           "alreadyOwned": "You already have this pet. The nest was refreshed."
         }
+      },
+      "look": {
+        "title": "Look",
+        "preview": "Your pet portrait",
+        "none": "None",
+        "frame": "Frame",
+        "habitat": "Habitat",
+        "trick": "Trick",
+        "moreInShop": "Find more in the shop",
+        "offline": "You're offline: your look is saved on this device and syncs when you reconnect.",
+        "noPet": "Adopt a pet to dress it up."
       }
     },
     "starterNest": {

@@ -600,12 +600,20 @@ export class ItemsService {
       }),
     ]);
     const equippedIds = new Set(equipped.map((e) => e.itemId));
-    const urls = await this.spriteUrls(rows.map((r) => r.item));
+    const [urls, events] = await Promise.all([
+      this.spriteUrls(rows.map((r) => r.item)),
+      this.seasonEvents(rows.map((r) => r.item)),
+    ]);
+    const now = new Date();
     const out = rows
       .filter((r) => r.item.deletedAt === null)
       .map((r) => ({
         item: {
-          ...toItemResponse(r.item, urls),
+          ...toItemResponse(
+            r.item,
+            urls,
+            effectiveDropWindow(r.item, events, now),
+          ),
           categoryName: r.item.category?.name,
         },
         equipped: equippedIds.has(r.itemId),

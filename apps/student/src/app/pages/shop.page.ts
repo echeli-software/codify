@@ -36,6 +36,7 @@ import {
   type ItemSlot,
   type ShopItem,
 } from '@codify/api-client';
+import { PET_CATALOG, SHOP_ACCESSORY_WEARERS } from '@codify/domain';
 import { RewardOrchestrator, SoundService } from '@codify/gamification-engine';
 import { I18nService, TranslatePipe } from '@codify/i18n';
 import { AppToastService } from '../platform/app-toast.service.js';
@@ -43,7 +44,6 @@ import { OfflineGate } from '../platform/offline-gate.component.js';
 import { TelemetryService } from '../telemetry/telemetry.service.js';
 import { ActivePetService } from '../pets/active-pet.service.js';
 import { equippedSprites, toUiItem } from './shared/avatar.js';
-import { formatCountdown } from './shared/countdown.js';
 import { StaleGuard } from './shared/stale-guard.js';
 
 const SLOT_FILTERS: (ItemSlot | null)[] = [
@@ -78,7 +78,7 @@ const REASON_KEYS: Record<string, string> = {
 };
 
 /**
- * Shop (docs/08 §7): limited drops pinned with a countdown, filter chips by
+ * Shop (docs/08 §7): limited drops pinned with a plain "available until" date, filter chips by
  * slot (incl. EMOTE, preselected by `?slot=` from the dressing room),
  * category, rarity, "can afford", premium-only and limited-only (the
  * first five are API params), and the virtualized `ShopGrid`. Tapping an item
@@ -251,11 +251,6 @@ const REASON_KEYS: Record<string, string> = {
                   <h2 id="sh-limited">
                     <cdf-icon name="flame" size="sm" />
                     {{ 'student.shop.limitedTitle' | translate }}
-                    @if (countdown(); as c) {
-                      <span class="sh__count" data-testid="limited-countdown">{{
-                        'student.shop.endsIn' | translate: { time: c }
-                      }}</span>
-                    }
                   </h2>
                   <cdf-shop-grid
                     [items]="limitedUi()"
@@ -309,6 +304,11 @@ const REASON_KEYS: Record<string, string> = {
               <p class="sh__muted">
                 {{ 'student.shop.petAccessoryHint' | translate }}
               </p>
+              @if (activeCantWear() && !it.owned) {
+                <p class="sh__warn" role="note" data-testid="cant-wear">
+                  {{ 'student.shop.cantWear' | translate }}
+                </p>
+              }
             } @else {
               <cdf-avatar-renderer
                 [config]="avatar()?.config ?? null"
@@ -482,11 +482,6 @@ const REASON_KEYS: Record<string, string> = {
         margin: 0 0 var(--cdf-space-2);
         font-size: var(--cdf-font-size-md);
       }
-      .sh__count {
-        color: var(--cdf-color-text-muted);
-        font-weight: 500;
-        font-size: var(--cdf-font-size-sm);
-      }
       .sh__sr {
         position: absolute;
         width: 1px;
@@ -556,45 +551,60 @@ export class ShopPage {
   protected readonly selected = signal<ShopItem | null>(null);
   protected readonly sheetOpen = signal(false);
   protected readonly buying = signal<'plain' | 'equip' | null>(null);
-  protected readonly now = signal(Date.now());
-
   protected readonly limited = computed(() =>
     this.items().filter((i) => i.isLimitedDrop),
   );
   protected readonly limitedUi = computed(() =>
-    this.limited().map((i) => toUiItem(i, { owned: i.owned })),
+    this.limited().map((i) => this.toTile(i)),
   );
   protected readonly regularUi = computed(() =>
     this.items()
       .filter((i) => !i.isLimitedDrop)
-      .map((i) => toUiItem(i, { owned: i.owned })),
+      .map((i) => this.toTile(i)),
   );
   protected readonly previewSprites = computed(() =>
     equippedSprites(this.avatar(), this.selected()),
   );
-  protected readonly countdown = computed(() => {
-    const ends = this.limited()
-      .map((i) => (i.dropEndsAt ? new Date(i.dropEndsAt).getTime() : null))
-      .filter((t): t is number => t != null);
-    this.i18n.currentLocale();
-    if (ends.length === 0) return null;
-    return formatCountdown(
-      Math.min(...ends) - this.now(),
-      (k, p) => this.i18n.t(k, p),
-      true,
-    );
+  /** The active pet can't wear a shop accessory when it has its own. */
+  protected readonly activeCantWear = computed(() => {
+    const pet = this.activePet.pet();
+    return !!pet && pet.art.accessory !== 'none';
   });
 
   constructor() {
-    const timer = setInterval(() => this.now.set(Date.now()), 1000);
-    inject(DestroyRef).onDestroy(() => {
-      clearInterval(timer);
-      this.guard.cancel();
-    });
+    inject(DestroyRef).onDestroy(() => this.guard.cancel());
     const slot = this.route.snapshot.queryParamMap.get('slot');
     if (slot && (SLOT_FILTERS as (string | null)[]).includes(slot))
       this.slot.set(slot as ItemSlot);
     void this.load();
+  }
+
+  /** A grid tile: the plain date of a limited drop, or how many pets an accessory fits. */
+  private toTile(i: ShopItem): UiShopItem {
+    return {
+      ...toUiItem(i, { owned: i.owned }),
+      note: this.noteFor(i),
+    };
+  }
+
+  private noteFor(i: ShopItem): string | null {
+    if (i.slot === 'PET_ACCESSORY')
+      return this.i18n.t('student.shop.fitsPets', {
+        n: SHOP_ACCESSORY_WEARERS,
+        total: PET_CATALOG.length,
+      });
+    const until = i.availableUntil ?? (i.isLimitedDrop ? i.dropEndsAt : null);
+    if (!until) return null;
+    const date = new Intl.DateTimeFormat(this.i18n.currentLocale(), {
+      day: 'numeric',
+      month: 'short',
+    }).format(new Date(until));
+    return this.i18n.t(
+      i.returnsYearly
+        ? 'student.shop.returnsYearly'
+        : 'student.shop.availableUntil',
+      { date },
+    );
   }
 
   private async load(): Promise<void> {
