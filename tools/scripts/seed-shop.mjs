@@ -1,11 +1,14 @@
 #!/usr/bin/env node
 /**
- * Seed the shop catalog via the admin API: the Avatar 2.0 part items (48,
- * six collections, en-US source + pt-BR translations), the Pets 2.0 pet
- * accessories (`petacc:<key>`, category `pet-accessories`), plus the legacy
- * FRAME items. (The emoji PET items were removed by Pets 2.0.)
- * Idempotent: items/categories that 409 are skipped; translations are
- * upserts.
+ * Seed the shop catalog via the admin API: the 48-item pet cosmetics catalog
+ * from `shop-catalog.json` (habitats, frames, pet accessories, tricks; en-US
+ * source + pt-BR translations), plus the Avatar 2.0 part items (kept until
+ * the dressing room is removed). Seasonal habitats carry `seasonEventKey`
+ * (the PetEvent that sells them) and are limited drops with no stored dates.
+ * Idempotent: items/categories that 409 are skipped (existing rows are never
+ * updated); translations are upserts.
+ *
+ * `--dry` prints the item bodies (one JSON line each) without calling the API.
  *
  * Not here on purpose: the exclusive streak cosmetics (category
  * `streak-rewards`, items `streak-30-flame-frame`, `streak-100-blaze-hat`),
@@ -14,7 +17,7 @@
  * from the `20261108120000_gamification_defaults` migration, so every
  * database (dev, CI, prod) has them without running this script.
  *
- *   node tools/scripts/seed-shop.mjs
+ *   node tools/scripts/seed-shop.mjs [--dry]
  */
 
 import { readFileSync } from 'node:fs';
@@ -48,145 +51,56 @@ async function api(method, path, body) {
 
 // ITEM_CATEGORY: `name` is the en-US source; pt-BR goes in as a translation.
 const CATEGORIES = [
-  { slug: 'animals', name: 'Animals' },
-  { slug: 'scifi', name: 'Sci-fi' },
-  { slug: 'dev-culture', name: 'Dev culture' },
-  { slug: 'brazilian-flair', name: 'Brazilian flair' },
-  { slug: 'founding', name: 'Founding Codifier' },
+  { slug: 'habitats', name: 'Habitats', ptBR: 'Habitats' },
+  { slug: 'frames', name: 'Frames', ptBR: 'Molduras' },
+  {
+    slug: 'pet-accessories',
+    name: 'Pet accessories',
+    ptBR: 'Acessórios de pet',
+  },
+  { slug: 'tricks', name: 'Tricks', ptBR: 'Truques' },
+  // Avatar part collections: only while the part section below exists.
   { slug: 'basics', name: 'Basics', ptBR: 'Básicos' },
   { slug: 'medieval', name: 'Medieval', ptBR: 'Medieval' },
   { slug: 'futuristic', name: 'Futuristic', ptBR: 'Futurista' },
   { slug: 'gamer', name: 'Gamer', ptBR: 'Gamer' },
   { slug: 'music', name: 'Music', ptBR: 'Música' },
   { slug: 'world', name: 'Around the World', ptBR: 'Ao redor do mundo' },
-  {
-    slug: 'pet-accessories',
-    name: 'Pet accessories',
-    ptBR: 'Acessórios de pet',
-  },
 ];
 
-// Pets 2.0 shop accessories, worn by a pet (PUT /pets/:key/accessory), never
-// by the avatar. Keys = PET_SHOP_ACCESSORY_KEYS (@codify/domain), checked by
-// libs/domain/src/lib/avatar-parts.spec.ts.
-// [key, name en-US, name pt-BR, description en-US, description pt-BR]
-const PET_ACCESSORIES = [
-  [
-    'laco',
-    'Bow',
-    'Laço',
-    'A neat bow for your pet.',
-    'Um laço caprichado para o seu pet.',
-  ],
-  [
-    'flor',
-    'Flower',
-    'Flor',
-    'A little flower to wear.',
-    'Uma florzinha para enfeitar.',
-  ],
-  [
-    'estrela',
-    'Star clip',
-    'Presilha de estrela',
-    'A shiny star clip.',
-    'Uma presilha de estrela brilhante.',
-  ],
-  [
-    'coroa',
-    'Tiny crown',
-    'Coroinha',
-    'A tiny crown for a royal pet.',
-    'Uma coroinha para um pet da realeza.',
-  ],
-];
+// The pet cosmetics catalog: single source shared with the domain tests.
+// Frames all live in `frames` (the JSON still names their old categories).
+const CATALOG = JSON.parse(
+  readFileSync(new URL('./shop-catalog.json', import.meta.url), 'utf8'),
+);
 
-function petAccessoryItems() {
-  return PET_ACCESSORIES.map(
-    ([key, name, namePt, description, descriptionPt]) => ({
-      body: {
-        slug: `pet-acc-${key}`,
-        name,
-        description,
-        slot: 'PET_ACCESSORY',
-        categorySlug: 'pet-accessories',
-        rarity: 'UNCOMMON',
-        costCoins: 150,
-        spriteAssetId: `petacc:${key}`,
-        requiredLevel: 1,
-        isPremiumOnly: false,
-        isLimitedDrop: false,
-      },
-      namePt,
-      descriptionPt,
-    }),
-  );
+function catalogItems() {
+  return CATALOG.map((c) => ({
+    body: {
+      slug: c.slug,
+      name: c.name,
+      description: c.description,
+      slot: c.slot,
+      categorySlug: c.slot === 'FRAME' ? 'frames' : c.category,
+      rarity: c.rarity,
+      costCoins: c.costCoins,
+      spriteAssetId: c.token,
+      requiredLevel: c.requiredLevel,
+      isPremiumOnly: c.isPremiumOnly,
+      isLimitedDrop: !!(c.isLimitedDrop || c.seasonEventKey),
+      ...(c.seasonEventKey ? { seasonEventKey: c.seasonEventKey } : {}),
+      // Non-seasonal limited drops (the founder frame) keep a fixed window.
+      ...(c.isLimitedDrop && !c.seasonEventKey
+        ? {
+            dropStartsAt: '2026-01-01T00:00:00Z',
+            dropEndsAt: '2027-01-01T00:00:00Z',
+          }
+        : {}),
+    },
+    namePt: c.namePt,
+    descriptionPt: c.descriptionPt,
+  }));
 }
-
-// Legacy items: the FRAME ring colours.
-// [slug, name, slot, category, rarity, cost, emoji, {opts}]
-const LEGACY_ITEMS = [
-  [
-    'frame-gold',
-    'Gold Circle',
-    'FRAME',
-    'basics',
-    'RARE',
-    700,
-    null,
-    { color: '#ffd700' },
-  ],
-  [
-    'frame-wood',
-    'Wood Square',
-    'FRAME',
-    'basics',
-    'UNCOMMON',
-    300,
-    null,
-    { color: '#8b5a2b' },
-  ],
-  [
-    'frame-neon',
-    'Neon',
-    'FRAME',
-    'scifi',
-    'EPIC',
-    1400,
-    null,
-    { color: '#39ff14' },
-  ],
-  [
-    'frame-green',
-    'Verde-Amarelo',
-    'FRAME',
-    'brazilian-flair',
-    'RARE',
-    650,
-    null,
-    { color: '#009c3b' },
-  ],
-  [
-    'frame-legendary',
-    'Mythic Aura',
-    'FRAME',
-    'founding',
-    'LEGENDARY',
-    5000,
-    null,
-    { color: '#b14aff', requiredLevel: 30 },
-  ],
-  [
-    'founding-frame',
-    'Founder Frame',
-    'FRAME',
-    'founding',
-    'LEGENDARY',
-    2000,
-    null,
-    { color: '#caa64a', limited: true },
-  ],
-];
 
 // Part keys/slots/collections — verified against AVATAR_PARTS by
 // libs/domain/src/lib/avatar-parts.spec.ts.
@@ -597,37 +511,14 @@ function partItems() {
   });
 }
 
-function legacyBody([
-  slug,
-  name,
-  slot,
-  category,
-  rarity,
-  cost,
-  emoji,
-  opts = {},
-]) {
-  return {
-    slug,
-    name,
-    slot,
-    categorySlug: category,
-    rarity,
-    costCoins: cost,
-    spriteAssetId: emoji ? `emoji:${emoji}` : `color:${opts.color}`,
-    requiredLevel: opts.requiredLevel ?? 1,
-    isPremiumOnly: !!opts.isPremiumOnly,
-    isLimitedDrop: !!opts.limited,
-    ...(opts.limited
-      ? {
-          dropStartsAt: '2026-01-01T00:00:00Z',
-          dropEndsAt: '2027-01-01T00:00:00Z',
-        }
-      : {}),
-  };
-}
-
 async function main() {
+  const dry = process.argv.includes('--dry');
+  if (dry) {
+    for (const c of CATEGORIES) console.log(`category ${c.slug}`);
+    for (const { body } of [...catalogItems(), ...partItems()])
+      console.log(JSON.stringify(body));
+    return;
+  }
   console.log(`Seeding shop catalog → ${API}\n`);
   for (const c of CATEGORIES) {
     const r = await api('POST', '/item-categories', {
@@ -640,12 +531,8 @@ async function main() {
   }
 
   const parts = partItems();
-  const petAccessories = petAccessoryItems();
-  const all = [
-    ...LEGACY_ITEMS.map((i) => ({ body: legacyBody(i) })),
-    ...parts,
-    ...petAccessories,
-  ];
+  const cosmetics = catalogItems();
+  const all = [...cosmetics, ...parts];
   let created = 0;
   let skipped = 0;
   for (const { body } of all) {
@@ -660,7 +547,7 @@ async function main() {
     }
   }
   console.log(
-    `\nItems: ${created} created, ${skipped} skipped (existing/err). Total catalog: ${all.length} (${parts.length} avatar parts, ${petAccessories.length} pet accessories).`,
+    `\nItems: ${created} created, ${skipped} skipped (existing/err). Total catalog: ${all.length} (${cosmetics.length} cosmetics, ${parts.length} avatar parts).`,
   );
 
   // pt-BR translations (the en-US text above is the column source).
@@ -676,7 +563,7 @@ async function main() {
         locale: 'pt-BR',
         value: c.ptBR,
       });
-  for (const { body, namePt, descriptionPt } of [...parts, ...petAccessories]) {
+  for (const { body, namePt, descriptionPt } of [...cosmetics, ...parts]) {
     const id = idBySlug.get(body.slug);
     if (!id) {
       console.error(`  no id for ${body.slug}; translation skipped`);
