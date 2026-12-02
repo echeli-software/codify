@@ -172,6 +172,67 @@ describe('PetsService', () => {
     expect(o2.openNest?.candidates).toHaveLength(3);
   });
 
+  it('choosing a pet not owned or already adult is rejected', async () => {
+    const { db, svc } = setup();
+    adoptDirect(db, 'capivara.base', { xp: 10 });
+    adoptDirect(db, 'gato.base', { xp: 2500 });
+    await expectError(
+      svc.setMentored('u1', 'cachorro.base'),
+      404,
+      'pets.not_owned',
+    );
+    await expectError(
+      svc.setMentored('u1', 'gato.base'),
+      400,
+      'pets.mentor_adult',
+    );
+    expect(
+      (db.users.get('u1') as { mentoredPetId?: string | null }).mentoredPetId ??
+        null,
+    ).toBeNull();
+  });
+
+  it('choosing a non-adult pet stores it, null clears; the active non-adult pet is accepted', async () => {
+    const { db, svc } = setup();
+    const a = adoptDirect(db, 'capivara.base', { xp: 10 });
+    const b = adoptDirect(db, 'gato.base', { xp: 20 });
+    (db.users.get('u1') as { activePetId: string | null }).activePetId = a.id;
+    const stored = () =>
+      (db.users.get('u1') as { mentoredPetId?: string | null }).mentoredPetId;
+
+    const o = await svc.setMentored('u1', 'gato.base');
+    expect(stored()).toBe(b.id);
+    expect(o.mentoredKey).toBe('gato.base');
+    expect(o.growingKey).toBe('capivara.base'); // active is still below adult
+
+    const same = await svc.setMentored('u1', 'capivara.base');
+    expect(stored()).toBe(a.id);
+    expect(same.mentoredKey).toBe('capivara.base');
+
+    const cleared = await svc.setMentored('u1', null);
+    expect(stored()).toBeNull();
+    expect(cleared.mentoredKey).toBeNull();
+  });
+
+  it('overview growingKey: adult active → chosen pet, else most XP; all adult → null', async () => {
+    const { db, svc } = setup();
+    const a = adoptDirect(db, 'capivara.base', { xp: 2500 });
+    const b = adoptDirect(db, 'gato.base', { xp: 50 });
+    adoptDirect(db, 'cachorro.base', { xp: 900 });
+    const u = db.users.get('u1') as {
+      activePetId: string | null;
+      mentoredPetId?: string | null;
+    };
+    u.activePetId = a.id;
+    expect((await svc.overview('u1')).growingKey).toBe('cachorro.base');
+    u.mentoredPetId = b.id;
+    const o = await svc.overview('u1');
+    expect(o.growingKey).toBe('gato.base');
+    expect(o.mentoredKey).toBe('gato.base');
+    db.instances.forEach((i) => (i.xp = 2500));
+    expect((await svc.overview('u1')).growingKey).toBeNull();
+  });
+
   it('overview without a wallet or lessons: zeros, starter not eligible', async () => {
     const { db, svc } = setup();
     const o = await svc.overview('u1');

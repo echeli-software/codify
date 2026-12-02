@@ -8,6 +8,7 @@ import {
   effectiveStreak,
   localDateKey,
   localDayStart,
+  pickGrowthTarget,
   resolveMultiplier,
   splitCoinsByCap,
   type MultiplierRule,
@@ -391,7 +392,13 @@ export class GamificationService {
     await this.lockUser(tx, params.userId);
     const user = await tx.user.findUniqueOrThrow({
       where: { id: params.userId },
-      select: { totalXp: true, coins: true, timezone: true, activePetId: true },
+      select: {
+        totalXp: true,
+        coins: true,
+        timezone: true,
+        activePetId: true,
+        mentoredPetId: true,
+      },
     });
 
     // Idempotency: a replay with the same key returns the current state
@@ -506,21 +513,48 @@ export class GamificationService {
       select: { totalXp: true, coins: true },
     });
 
-    // 4a. Pets 2.0: the active pet grows with a share of all XP earned
-    //     (badge and league XP included); staff grants don't count.
+    // 4a. Pets 2.0: the growth target (the active pet, or the mentored /
+    //     most-advanced non-adult pet once the active one is adult) gains a
+    //     share of all XP earned (badge and league XP included); staff
+    //     grants don't count. Nothing is banked when every pet is adult.
     if (
       xp > 0 &&
       user.activePetId &&
       !PET_EXCLUDED_XP_SOURCES.has(params.xpSource)
     ) {
-      const share = Math.floor(
-        xp * (await this.config.get('pets.xpShare', tx)),
-      );
-      if (share > 0)
-        await tx.petInstance.updateMany({
-          where: { id: user.activePetId, userId: params.userId },
-          data: { xp: { increment: share } },
+      const [shareRate, stageXp] = await Promise.all([
+        this.config.get('pets.xpShare', tx),
+        this.config.get('pets.stageXp', tx),
+      ]);
+      const share = Math.floor(xp * shareRate);
+      if (share > 0) {
+        const owned = await tx.petInstance.findMany({
+          where: { userId: params.userId },
+          select: { id: true, xp: true, adoptedAt: true },
         });
+        const { targetId, clearMentored } = pickGrowthTarget({
+          active: owned.find((p) => p.id === user.activePetId) ?? null,
+          owned,
+          mentoredId: user.mentoredPetId,
+          adultXp: stageXp.adult,
+        });
+        if (targetId)
+          await tx.petInstance.updateMany({
+            where: { id: targetId, userId: params.userId },
+            data: { xp: { increment: share } },
+          });
+        // The chosen pet grew up (or the choice went stale): back to automatic.
+        const grewUp =
+          targetId !== null &&
+          targetId === user.mentoredPetId &&
+          (owned.find((p) => p.id === targetId)?.xp ?? 0) + share >=
+            stageXp.adult;
+        if (clearMentored || grewUp)
+          await tx.user.update({
+            where: { id: params.userId },
+            data: { mentoredPetId: null },
+          });
+      }
     }
 
     // 4b. Weekly league standing — earned XP counts toward the current

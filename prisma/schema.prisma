@@ -95,8 +95,11 @@ model User {
   avatarConfig Json?
 
   /// The pet shown beside the avatar (Pets 2.0). Null = none chosen.
-  activePetId String?      @unique
-  activePet   PetInstance? @relation("ActivePet", fields: [activePetId], references: [id], onDelete: SetNull)
+  activePetId   String?      @unique
+  activePet     PetInstance? @relation("ActivePet", fields: [activePetId], references: [id], onDelete: SetNull)
+  /// Growth target for XP beyond the active pet's adult stage (null = automatic).
+  mentoredPetId String?      @unique
+  mentoredPet   PetInstance? @relation("MentoredPet", fields: [mentoredPetId], references: [id], onDelete: SetNull)
 
   /// Identity colour (pets-only identity §5.4): an `IDENTITY_COLORS` key
   /// (`c01`…`c12`). Null = the per-user hash default (`defaultIdentityColor`).
@@ -1577,6 +1580,7 @@ model PetInstance {
   user            User            @relation(fields: [userId], references: [id], onDelete: Cascade)
   entry           PetCatalogEntry @relation(fields: [entryKey], references: [key])
   activeFor       User?           @relation("ActivePet")
+  mentoredFor     User?           @relation("MentoredPet")
 
   @@unique([userId, entryKey])
   @@index([userId])

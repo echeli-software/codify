@@ -762,6 +762,108 @@ describe('GamificationService pet growth (Pets 2.0)', () => {
     );
     expect(pets[0].xp).toBe(10);
   });
+  describe('mentor rule', () => {
+    const day = (d: number) => new Date(Date.UTC(2026, 10, d));
+    const grant = (
+      svc: { grantReward: (p: GrantRewardParams) => Promise<unknown> },
+      key: string,
+      over: Partial<GrantRewardParams> = {},
+    ) =>
+      svc.grantReward(
+        lesson({ baseXp: 20, idempotencyKey: key, flat: true, ...over }),
+      );
+    const user = (over: object = {}) => ({
+      id: 'u1',
+      coins: 0,
+      totalXp: 0,
+      timezone: 'UTC',
+      activePetId: 'a',
+      ...over,
+    });
+
+    it('active below adult gets the share', async () => {
+      const { svc, pets } = setup({
+        users: [user({ mentoredPetId: 'b' })],
+        pets: [
+          { id: 'a', userId: 'u1', xp: 0, adoptedAt: day(1) },
+          { id: 'b', userId: 'u1', xp: 0, adoptedAt: day(2) },
+        ],
+      });
+      await grant(svc, 'k1');
+      expect(pets.map((p) => p.xp)).toEqual([10, 0]);
+    });
+
+    it('active adult, no choice → the non-adult pet with most XP, ties by adoptedAt', async () => {
+      const { svc, pets } = setup({
+        users: [user()],
+        pets: [
+          { id: 'a', userId: 'u1', xp: 2000, adoptedAt: day(1) },
+          { id: 'b', userId: 'u1', xp: 300, adoptedAt: day(5) },
+          { id: 'c', userId: 'u1', xp: 300, adoptedAt: day(2) },
+        ],
+      });
+      await grant(svc, 'k1');
+      expect(pets.map((p) => p.xp)).toEqual([2000, 300, 310]);
+    });
+
+    it('active adult with a chosen pet → the chosen pet', async () => {
+      const { svc, pets, users } = setup({
+        users: [user({ mentoredPetId: 'c' })],
+        pets: [
+          { id: 'a', userId: 'u1', xp: 2000, adoptedAt: day(1) },
+          { id: 'b', userId: 'u1', xp: 900, adoptedAt: day(2) },
+          { id: 'c', userId: 'u1', xp: 10, adoptedAt: day(3) },
+        ],
+      });
+      await grant(svc, 'k1');
+      expect(pets.map((p) => p.xp)).toEqual([2000, 900, 20]);
+      expect(users.get('u1')!.mentoredPetId).toBe('c');
+    });
+
+    it('chosen pet reaches adult → choice cleared, automatic pick next time', async () => {
+      const { svc, pets, users } = setup({
+        users: [user({ mentoredPetId: 'c' })],
+        pets: [
+          { id: 'a', userId: 'u1', xp: 2000, adoptedAt: day(1) },
+          { id: 'b', userId: 'u1', xp: 900, adoptedAt: day(2) },
+          { id: 'c', userId: 'u1', xp: 1995, adoptedAt: day(3) },
+        ],
+      });
+      await grant(svc, 'k1');
+      expect(pets[2].xp).toBe(2005);
+      expect(users.get('u1')!.mentoredPetId).toBeNull();
+      await grant(svc, 'k2');
+      expect(pets.map((p) => p.xp)).toEqual([2000, 910, 2005]);
+    });
+
+    it('all adult → nothing applied, nothing banked', async () => {
+      const { svc, pets, users } = setup({
+        users: [user()],
+        pets: [
+          { id: 'a', userId: 'u1', xp: 2000, adoptedAt: day(1) },
+          { id: 'b', userId: 'u1', xp: 2500, adoptedAt: day(2) },
+        ],
+      });
+      await grant(svc, 'k1');
+      expect(pets.map((p) => p.xp)).toEqual([2000, 2500]);
+      expect(users.get('u1')!.mentoredPetId ?? null).toBeNull();
+    });
+
+    it('staff grant grows no pet', async () => {
+      const { svc, pets } = setup({
+        users: [user({ mentoredPetId: 'b' })],
+        pets: [
+          { id: 'a', userId: 'u1', xp: 2000, adoptedAt: day(1) },
+          { id: 'b', userId: 'u1', xp: 10, adoptedAt: day(2) },
+        ],
+      });
+      await grant(svc, 'k1', {
+        xpSource: 'ADMIN_GRANT',
+        coinSource: 'ADMIN_GRANT',
+      });
+      expect(pets.map((p) => p.xp)).toEqual([2000, 10]);
+    });
+  });
 });
 
 describe('GamificationService staff grants', () => {

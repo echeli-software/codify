@@ -19,6 +19,7 @@ import {
   type AdoptPetResponse,
   NamePetDto,
   OpenNestDto,
+  SetMentoredPetDto,
   SetPetAccessoryDto,
   type NestView,
   type PetCatalogResponse,
@@ -103,6 +104,16 @@ export class PetsController {
     @Body() body: AdoptPetDto,
   ): Promise<AdoptPetResponse> {
     return this.nests.adopt(actor.userId, body);
+  }
+
+  /** Growth target once the active pet is adult (null = automatic). */
+  @Roles('STUDENT')
+  @Put('mentored')
+  setMentored(
+    @CurrentUser() actor: ApiUser,
+    @Body() body: SetMentoredPetDto,
+  ): Promise<PetsOverview> {
+    return this.pets.setMentored(actor.userId, body.key);
   }
 
   @Roles('STUDENT')

@@ -13,12 +13,15 @@ export interface FakeUser {
   timezone: string;
   /** Pets 2.0: the active PetInstance (gains a share of earned XP). */
   activePetId?: string | null;
+  /** Pets-only identity: the chosen growth target once the active pet is adult. */
+  mentoredPetId?: string | null;
 }
 
 export interface FakePetInstance {
   id: string;
   userId: string;
   xp: number;
+  adoptedAt?: Date;
 }
 
 export interface FakeCoinTx {
@@ -152,10 +155,13 @@ export function makeFakeLedgerDb(opts: {
           data: {
             totalXp?: { increment: number };
             coins?: { increment: number };
+            mentoredPetId?: string | null;
           };
         }) => {
           await tick();
           const u = users.get(where.id)!;
+          if (data.mentoredPetId !== undefined)
+            u.mentoredPetId = data.mentoredPetId;
           u.totalXp += data.totalXp?.increment ?? 0;
           u.coins += data.coins?.increment ?? 0;
           return { totalXp: u.totalXp, coins: u.coins };
@@ -401,6 +407,16 @@ export function makeFakeLedgerDb(opts: {
       },
       subscription: { findMany: async () => [] },
       petInstance: {
+        findMany: async ({ where }: { where: { userId: string } }) => {
+          await tick();
+          return pets
+            .filter((p) => p.userId === where.userId)
+            .map((p) => ({
+              id: p.id,
+              xp: p.xp,
+              adoptedAt: p.adoptedAt ?? new Date(0),
+            }));
+        },
         updateMany: async ({
           where,
           data,

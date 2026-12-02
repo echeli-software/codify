@@ -111,6 +111,10 @@ export interface PetsOverview {
   starter: { eligible: boolean; used: boolean };
   openNest: NestView | null;
   mood: PetMood;
+  /** The stored mentor choice (catalog key); null = automatic. */
+  mentoredKey: string | null;
+  /** Who receives the pet XP share right now; null = nobody (all adult). */
+  growingKey: string | null;
   /** Pet XP where the teen and adult stages start (the XP bar). */
   stageXp: { teen: number; adult: number };
   /** Nest odds, always shown (both columns, before any nest is open). */
@@ -154,6 +158,7 @@ export type PetsErrorCode =
   | 'pets.not_a_candidate'
   | 'pets.already_owned'
   | 'pets.not_owned'
+  | 'pets.mentor_adult'
   | 'pets.accessory_slot_taken'
   | 'pets.accessory_not_owned'
   | 'pets.not_an_accessory';
@@ -238,6 +243,16 @@ export class PetsClient {
         `${this.base}/${encodeURIComponent(key)}/active`,
         {},
       ),
+    );
+  }
+
+  /**
+   * Chooses which non-adult pet grows once the active pet is adult; null
+   * returns to the automatic pick. 400 `pets.mentor_adult` for an adult pet.
+   */
+  setMentored(key: string | null): Promise<PetsOverview> {
+    return firstValueFrom(
+      this.http.put<PetsOverview>(`${this.base}/mentored`, { key }),
     );
   }
 

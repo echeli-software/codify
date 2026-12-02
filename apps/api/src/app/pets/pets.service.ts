@@ -8,6 +8,7 @@ import {
   PET_CATALOG_VERSION,
   PET_FAMILY_ORDER,
   localDateKey,
+  pickGrowthTarget,
   petEntry,
   type PetEventKey,
   type PetFamily,
@@ -56,7 +57,7 @@ export class PetsService {
       await Promise.all([
         this.prisma.user.findUnique({
           where: { id: userId },
-          select: { activePetId: true },
+          select: { activePetId: true, mentoredPetId: true },
         }),
         this.prisma.petInstance.findMany({
           where: { userId },
@@ -86,6 +87,22 @@ export class PetsService {
     );
     const active = (user?.activePetId && views.get(user.activePetId)) || null;
 
+    const mentored =
+      instances.find((i) => i.id === user?.mentoredPetId)?.entryKey ?? null;
+    const asGrowth = instances.map((i) => ({
+      id: i.id,
+      xp: i.xp,
+      adoptedAt: i.adoptedAt,
+    }));
+    const { targetId } = pickGrowthTarget({
+      active: asGrowth.find((p) => p.id === user?.activePetId) ?? null,
+      owned: asGrowth,
+      mentoredId: user?.mentoredPetId ?? null,
+      adultXp: stageXp.adult,
+    });
+    const growingKey =
+      instances.find((i) => i.id === targetId)?.entryKey ?? null;
+
     const families = PET_FAMILY_ORDER.map((family) => {
       const inFamily = catalog.entries.filter((e) => e.family === family);
       return {
@@ -110,6 +127,8 @@ export class PetsService {
       },
       openNest,
       mood,
+      mentoredKey: mentored,
+      growingKey,
       stageXp,
       odds: { invite: cfg['pets.odds.invite'], treat: cfg['pets.odds.treat'] },
       pityThreshold: cfg['pets.pityThreshold'],
@@ -161,6 +180,32 @@ export class PetsService {
       data: { activePetId: instance.id },
     });
     return { active: await this.view(instance) };
+  }
+
+  /**
+   * PUT /pets/mentored: the pet that grows once the active one is adult.
+   * Any owned non-adult pet, the active one included; null = automatic.
+   */
+  async setMentored(userId: string, key: string | null): Promise<PetsOverview> {
+    if (key === null) {
+      await this.prisma.user.update({
+        where: { id: userId },
+        data: { mentoredPetId: null },
+      });
+    } else {
+      const instance = await this.findOwned(userId, key);
+      const { adult } = await this.config.get('pets.stageXp');
+      if (instance.xp >= adult)
+        throw new BadRequestException({
+          code: 'pets.mentor_adult',
+          message: 'This pet is already an adult',
+        });
+      await this.prisma.user.update({
+        where: { id: userId },
+        data: { mentoredPetId: instance.id },
+      });
+    }
+    return this.overview(userId);
   }
 
   /**

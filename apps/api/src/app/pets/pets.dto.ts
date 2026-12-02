@@ -61,6 +61,14 @@ export class SetPetAccessoryDto {
   itemId!: string | null;
 }
 
+export class SetMentoredPetDto {
+  /** An owned non-adult pet's catalog key; null returns to the automatic pick. */
+  @ValidateIf((_o, v) => v !== null)
+  @IsString()
+  @Length(1, 120)
+  key!: string | null;
+}
+
 // ─── Responses ───────────────────────────────────────────────────────────
 
 export type PetSourceView = 'STARTER_NEST' | 'NEST' | 'EVENT' | 'ADMIN_GRANT';
@@ -159,6 +167,10 @@ export interface PetsOverview {
   starter: { eligible: boolean; used: boolean };
   openNest: NestView | null;
   mood: PetMood;
+  /** The stored mentor choice (catalog key); null = automatic. */
+  mentoredKey: string | null;
+  /** Who receives the pet XP share right now; null = nobody (all adult). */
+  growingKey: string | null;
   /** `pets.stageXp`: pet XP where the teen and adult stages start. */
   stageXp: { teen: number; adult: number };
   /** Nest odds, always shown (both columns, before any nest is open). */

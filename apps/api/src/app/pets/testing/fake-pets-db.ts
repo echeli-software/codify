@@ -97,6 +97,7 @@ export interface FakeUser {
   id: string;
   timezone: string;
   activePetId: string | null;
+  mentoredPetId?: string | null;
 }
 
 const tick = () => new Promise<void>((r) => setImmediate(r));
