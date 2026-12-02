@@ -6,7 +6,7 @@ export const SAMPLE_ITEMS: ShopItem[] = [
   {
     id: 'i0',
     name: 'Crown',
-    slot: 'HAT',
+    slot: 'FRAME',
     rarity: 'LEGENDARY',
     // An uploaded sprite: Asset id + the API-resolved image URL.
     spriteAssetId: '01960000-0000-7000-8000-000000000001',

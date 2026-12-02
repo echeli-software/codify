@@ -197,7 +197,9 @@ export class PetPortrait {
           ? { viewBox: headCropViewBox(pet.art, pet.stage) }
           : {}),
       });
-    } catch {
+    } catch (e) {
+      if (isDevMode())
+        console.warn('cdf-pet-portrait: cannot render pet, using initials', e);
       return null;
     }
   });

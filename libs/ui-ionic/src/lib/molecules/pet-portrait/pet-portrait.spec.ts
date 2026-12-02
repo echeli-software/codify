@@ -46,6 +46,12 @@ function mount(
 }
 
 describe('PetPortrait', () => {
+  let warn: jest.SpyInstance;
+  beforeEach(() => {
+    warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+  });
+  afterEach(() => warn.mockRestore());
+
   it('badge draws the head crop on the habitat swatch with the frame ring and no animation class', () => {
     const el = mount(
       identity({
@@ -193,5 +199,52 @@ describe('PetPortrait', () => {
     const deco = mount(identity());
     expect(deco.getAttribute('aria-hidden')).toBe('true');
     expect(deco.getAttribute('aria-label')).toBeNull();
+  });
+
+  const BAD_PETS: [string, PetArt][] = [
+    ['retired/unknown species key', { ...ART, species: 'unicornio' as never } as PetArt],
+    [
+      'bogus monstro body',
+      {
+        kind: 'monstro',
+        body: 'cube' as never,
+        eyes: 'two',
+        mouth: 'smile',
+        top: 'none',
+        pattern: 'none',
+        c1: '#8bd448',
+        c2: '#3ddbb0',
+        material: 'none',
+        rarePart: 'none',
+        accessory: 'none',
+      },
+    ],
+  ];
+  for (const [label, art] of BAD_PETS)
+    for (const variant of ['badge', 'card'] as const)
+      it(`${label} at ${variant} falls back to initials without throwing`, () => {
+        let el!: HTMLElement;
+        expect(() => {
+          el = mount(identity({ pet: { art, stage: 'adult' } }), { variant });
+        }).not.toThrow();
+        expect(el.querySelector('.cdf-pet-portrait__initials')?.textContent?.trim()).toBe('MS');
+        expect(el.querySelector('svg')).toBeNull();
+      });
+
+  it('an upload with no URL (soft-deleted item) is a ring on the identity colour', () => {
+    const el = mount(
+      identity({
+        frame: { spriteAssetId: 'asset-9', spriteUrl: null },
+        background: { spriteAssetId: 'asset-9', spriteUrl: null },
+      }),
+      { variant: 'card' },
+    );
+    expect(el.querySelector('img')).toBeNull();
+    expect(el.querySelector('.cdf-pet-portrait__bg')).toBeNull();
+    expect(el.querySelector('.cdf-pet-portrait__frame')).toBeNull();
+    expect(el.querySelector('.cdf-pet-portrait__ring')).not.toBeNull();
+    expect(el.querySelector<HTMLElement>('.cdf-pet-portrait__disc')!.style.background).toBe(
+      'rgb(74, 112, 236)',
+    );
   });
 });
