@@ -1,3 +1,4 @@
+import { TRICK_MS } from '@codify/avatar-art';
 import { TestBed } from '@angular/core/testing';
 import {
   PET_CHEER_REPLAY_MS,
@@ -31,5 +32,11 @@ describe('PetReactionService', () => {
     const at = s.lastCheerAt()!;
     expect(s.isCheerRecent(at + PET_CHEER_REPLAY_MS)).toBe(true);
     expect(s.isCheerRecent(at + PET_CHEER_REPLAY_MS + 1)).toBe(false);
+  });
+
+  it('PET_TRICK_MS covers the longest trick', () => {
+    expect(PET_TRICK_MS).toBeGreaterThanOrEqual(
+      Math.max(...Object.values(TRICK_MS)),
+    );
   });
 });

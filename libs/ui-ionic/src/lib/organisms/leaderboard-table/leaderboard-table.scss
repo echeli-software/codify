@@ -58,6 +58,12 @@
     display: inline-flex;
   }
 
+  // Always the last track, even when a `safe` row has no zone cell.
+  &__actions {
+    grid-column: 7;
+    justify-self: end;
+  }
+
   &__name {
     overflow: hidden;
     text-overflow: ellipsis;

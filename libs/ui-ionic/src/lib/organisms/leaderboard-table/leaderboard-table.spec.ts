@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { Component, provideZonelessChangeDetection } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { I18nService, provideI18n } from '@codify/i18n';
@@ -55,5 +57,24 @@ describe('LeaderboardTable slots', () => {
       pinned.querySelector('.cdf-board__actions .t-action')?.textContent,
     ).toBe('u5');
     expect(el.querySelector('.cdf-board__avatar')).toBeNull();
+  });
+
+  it('keeps the actions cell in the last column for a safe row', async () => {
+    const f = TestBed.createComponent(Host);
+    await f.whenStable();
+    const pinned = (f.nativeElement as HTMLElement).querySelector(
+      '.cdf-board__pinned',
+    )!;
+    // No promote/demote counts: the row is `safe`, so it has no zone cell.
+    expect(pinned.querySelector('.cdf-board__zone')).toBeNull();
+    const row = pinned.querySelector('.cdf-board__row')!;
+    const actions = row.querySelector<HTMLElement>('.cdf-board__actions')!;
+    expect(row.lastElementChild).toBe(actions);
+    const scss = readFileSync(
+      join(__dirname, 'leaderboard-table.scss'),
+      'utf8',
+    );
+    expect(scss).toMatch(/&__actions\s*\{[^}]*grid-column:\s*7/);
+    expect(scss).toMatch(/grid-template-columns:\s*(\S+\s+){6}\S+;/);
   });
 });

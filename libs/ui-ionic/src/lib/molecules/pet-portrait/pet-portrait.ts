@@ -219,6 +219,7 @@ export class PetPortrait {
     // The app-wide cheer already shown, so it plays only once.
     let shownCheerAt: number | null = null;
     const replayRecentCheer = () => {
+      if (!this.own()) return;
       const at = this.reactions.lastCheerAt();
       if (at === null || at === shownCheerAt) return;
       if (!this.reactions.isCheerRecent()) return;
@@ -235,7 +236,7 @@ export class PetPortrait {
 
     let observer: IntersectionObserver | null = null;
     afterNextRender(() => {
-      if (!this.own()) return;
+      // `own` may flip later: `replayRecentCheer` gates on it per call.
       if (canObserve) {
         observer = new IntersectionObserver((entries) => {
           const now = entries[entries.length - 1]?.isIntersecting ?? visible;

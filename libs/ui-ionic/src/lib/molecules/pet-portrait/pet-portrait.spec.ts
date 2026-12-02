@@ -340,4 +340,44 @@ describe('PetPortrait reactions', () => {
     f.detectChanges();
     expect(reactionOf(f)).toBe('none');
   });
+
+  it('nothing under OS-level reduced motion (no class)', async () => {
+    const orig = window.matchMedia;
+    window.matchMedia = ((q: string) => ({
+      matches: true,
+      media: q,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+      addListener: () => undefined,
+      removeListener: () => undefined,
+      dispatchEvent: () => false,
+      onchange: null,
+    })) as unknown as typeof window.matchMedia;
+    try {
+      expect(
+        document.documentElement.classList.contains('cdf-reduced-motion'),
+      ).toBe(false);
+      const f = mountF();
+      TestBed.inject(PetReactionService).cheer('lesson');
+      f.detectChanges();
+      await Promise.resolve();
+      f.detectChanges();
+      (f.nativeElement as HTMLElement).click();
+      f.detectChanges();
+      expect(reactionOf(f)).toBe('none');
+    } finally {
+      window.matchMedia = orig;
+    }
+  });
+
+  it('replays for a portrait whose own flips to true after mount', async () => {
+    const f = mountF({}, { own: false });
+    await f.whenStable();
+    TestBed.inject(PetReactionService).cheer('lesson');
+    f.componentRef.setInput('own', true);
+    f.detectChanges();
+    await Promise.resolve();
+    f.detectChanges();
+    expect(reactionOf(f)).toBe('hop');
+  });
 });
