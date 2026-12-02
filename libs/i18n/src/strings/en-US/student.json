@@ -296,7 +296,6 @@
       "title": "Today",
       "greeting": "Hi, {name}!",
       "greetingAnon": "Welcome back!",
-      "editAvatar": "Edit your avatar",
       "openShop": "Open shop",
       "continueTitle": "Continue learning",
       "resume": "Resume lesson",
@@ -311,7 +310,8 @@
       "recommendedTitle": "Recommended for you",
       "seeCatalog": "See catalog",
       "noRecommendations": "You're enrolled in everything we have — new courses are on the way.",
-      "estimated": "Pending: about +{coins} coins and +{xp} XP — estimated; final coins are applied when synced."
+      "estimated": "Pending: about +{coins} coins and +{xp} XP — estimated; final coins are applied when synced.",
+      "changeLook": "Change your pet's look"
     },
     "onboarding": {
       "label": "Get started with Codify",
@@ -651,15 +651,15 @@
     "shop": {
       "title": "Shop",
       "balance": "Your coins",
-      "dressingRoom": "Dressing room",
+      "dressingRoom": "Your look",
       "filterSlot": "Filter by slot",
       "canAfford": "I can afford",
       "emptyTitle": "Nothing here yet",
       "emptyBody": "Check back as new items drop.",
       "limitedTitle": "Limited drop",
       "allItems": "All items",
-      "tryingOn": "Preview on your avatar",
-      "tryInRoom": "Try on in dressing room",
+      "tryingOn": "Preview on your pet",
+      "tryInRoom": "Open your look",
       "buy": "Buy for {cost}",
       "buyAndWear": "Buy & wear now",
       "wear": "Wear it",
@@ -856,7 +856,8 @@
         "kenney": "Sounds and pet references: Kenney (CC0).",
         "fonts": "Fonts: Inter and JetBrains Mono (SIL OFL).",
         "adventurerLink": "Adventurer on Figma"
-      }
+      },
+      "changeLook": "Change look"
     },
     "publicProfile": {
       "tierLevel": "{tier} · Level {level}",
@@ -871,7 +872,8 @@
       "notFoundBody": "This learner may not exist anymore.",
       "pet": "with {name} 🐾",
       "courses": "Courses",
-      "items": "Items"
+      "items": "Items",
+      "species": "Species: {name}"
     },
     "forbidden": {
       "title": "No access",
@@ -1457,13 +1459,44 @@
         "trick": "Trick",
         "moreInShop": "Find more in the shop",
         "offline": "You're offline: your look is saved on this device and syncs when you reconnect.",
-        "noPet": "Adopt a pet to dress it up."
+        "noPet": "Adopt a pet to dress it up.",
+        "color": "Colour",
+        "colorOffline": "You're offline: connect to change your colour.",
+        "colorNames": {
+          "c01": "Red",
+          "c02": "Orange",
+          "c03": "Amber",
+          "c04": "Lime",
+          "c05": "Green",
+          "c06": "Teal",
+          "c07": "Cyan",
+          "c08": "Blue",
+          "c09": "Violet",
+          "c10": "Purple",
+          "c11": "Pink",
+          "c12": "Grey"
+        }
       }
     },
     "starterNest": {
       "title": "Choose your first pet!",
       "body": "Your first nest is a gift. Pick a baby pet to study with you.",
       "later": "Not now"
+    },
+    "report": {
+      "action": "Report",
+      "actionNamed": "Report {name}",
+      "more": "More options",
+      "title": "Report {name}",
+      "subtitle": "What's wrong? Pick one. We don't share who reported.",
+      "reasons": {
+        "DISPLAY_NAME": "Their display name",
+        "PET_NICKNAME": "Their pet's name",
+        "OTHER": "Something else"
+      },
+      "cancel": "Cancel",
+      "sent": "Thanks. Our team will take a look.",
+      "offline": "Reporting needs a connection."
     }
   }
 }

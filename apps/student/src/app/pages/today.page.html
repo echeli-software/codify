@@ -18,18 +18,19 @@
     <cdf-cached-data-chip [savedAt]="fromCache()" />
     <header class="hero" data-testid="today-hero">
       <a
-        class="hero__avatar"
-        routerLink="/avatar"
-        [attr.aria-label]="'student.today.editAvatar' | translate"
+        class="hero__portrait"
+        routerLink="/pets"
+        [attr.aria-label]="'student.today.changeLook' | translate"
       >
-        <cdf-avatar-renderer
-          [config]="avatar()?.config ?? null"
-          [equipped]="equipped()"
-          [pet]="activePet.pet()"
-          [size]="72"
-          [showLevelRing]="true"
-          [level]="xpSvc.level()"
+        @if (portrait(); as id) {
+        <cdf-pet-portrait
+          variant="scene"
+          [size]="128"
+          [own]="true"
+          [identity]="id"
+          [mood]="activePet.pet()?.mood"
         />
+        }
       </a>
       <div class="hero__copy">
         <h1 data-testid="greeting">

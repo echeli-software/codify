@@ -3,6 +3,7 @@ import { signal } from '@angular/core';
 import {
   BillingClient,
   GamificationClient,
+  IdentityClient,
   ItemsClient,
   MeClient,
 } from '@codify/api-client';
@@ -17,8 +18,19 @@ import { NetworkStatusService } from './network-status.service';
 const HAT = 'https://cdn.test/sprites/hat.png';
 const PET = 'https://cdn.test/sprites/pet.webp';
 const DEV = '/api/assets/dev/local.png';
+const FRAME = 'https://cdn.test/sprites/frame.png';
+/** The Clerk `imageUrl` (auth.service.ts) — must never be read or cached. */
+const PROVIDER_PHOTO = 'https://img.clerk.test/p.png';
 
 const flush = () => new Promise((r) => setTimeout(r, 0));
+
+const me = (patch: Record<string, unknown> = {}) => ({
+  displayName: 'A',
+  pet: null,
+  equipped: {},
+  color: null,
+  ...patch,
+});
 
 describe('IdentityCacheService — native sprites', () => {
   let sprites: {
@@ -98,18 +110,20 @@ describe('IdentityCacheService — native sprites', () => {
           },
         },
         {
-          provide: ItemsClient,
+          provide: IdentityClient,
           useValue: {
-            avatar: jest.fn().mockResolvedValue({
-              config: {},
+            get: jest.fn().mockResolvedValue({
+              displayName: 'A',
+              pet: null,
               equipped: {
-                HAT: { itemId: 'i1', spriteAssetId: 'a1', spriteUrl: HAT },
-                HELD: { itemId: 'i9', spriteAssetId: 'emoji:☕' },
+                FRAME: { itemId: 'i1', spriteAssetId: 'a1', spriteUrl: HAT },
+                EMOTE: { itemId: 'i9', spriteAssetId: 'trick:spin' },
               },
+              color: null,
             }),
-            inventory,
           },
         },
+        { provide: ItemsClient, useValue: { inventory } },
         {
           provide: BillingClient,
           useValue: {
@@ -118,7 +132,9 @@ describe('IdentityCacheService — native sprites', () => {
         },
         {
           provide: AuthService,
-          useValue: { user: signal({ id: 'u1', avatarUrl: null }) },
+          useValue: {
+            user: signal({ id: 'u1', avatarUrl: PROVIDER_PHOTO }),
+          },
         },
         { provide: NetworkStatusService, useValue: { online: signal(true) } },
         {
@@ -164,10 +180,10 @@ describe('IdentityCacheService — native sprites', () => {
     expect(sprites.retainOnly).not.toHaveBeenCalled();
   });
 
-  it('caches the active pet from GET /avatar and keeps it when that fails', async () => {
+  it('caches the active pet from GET /me/identity and keeps it when that fails', async () => {
     const svc = setup(false);
-    const items = TestBed.inject(ItemsClient) as unknown as {
-      avatar: jest.Mock;
+    const items = TestBed.inject(IdentityClient) as unknown as {
+      get: jest.Mock;
     };
     const activePet = {
       art: { kind: 'species', species: 'capivara', c1: '#b5835a' },
@@ -175,21 +191,21 @@ describe('IdentityCacheService — native sprites', () => {
       nickname: 'Bolota',
       names: { 'en-US': 'Capybara', 'pt-BR': 'Capivara' },
     };
-    items.avatar.mockResolvedValueOnce({ config: {}, equipped: {}, activePet });
+    items.get.mockResolvedValueOnce(me({ pet: activePet }));
     await svc.prime();
     expect(svc.identity()?.activePet).toEqual(activePet);
-    // GET /avatar fails next time: the stored bundle's pet stays.
+    // GET /me/identity fails next time: the stored bundle's pet stays.
     const stored = svc.identity();
     jest.spyOn(IdentityStore, 'get').mockResolvedValue(stored);
-    items.avatar.mockRejectedValueOnce(new Error('offline'));
+    items.get.mockRejectedValueOnce(new Error('offline'));
     await svc.prime();
     expect(svc.identity()?.activePet).toEqual(activePet);
   });
 
   it('prime keeps a pet mood that refresh() wrote while it was in flight', async () => {
     const svc = setup(false);
-    const items = TestBed.inject(ItemsClient) as unknown as {
-      avatar: jest.Mock;
+    const items = TestBed.inject(IdentityClient) as unknown as {
+      get: jest.Mock;
     };
     const activePet = {
       art: { kind: 'species', species: 'capivara', c1: '#b5835a' },
@@ -197,14 +213,12 @@ describe('IdentityCacheService — native sprites', () => {
       nickname: null,
       names: { 'en-US': 'Capybara', 'pt-BR': 'Capivara' },
     };
-    items.avatar.mockResolvedValue({ config: {}, equipped: {}, activePet });
+    items.get.mockResolvedValue(me({ pet: activePet }));
     await svc.prime();
     jest.spyOn(IdentityStore, 'get').mockResolvedValue(svc.identity());
     let release!: () => void;
-    items.avatar.mockReturnValueOnce(
-      new Promise(
-        (r) => (release = () => r({ config: {}, equipped: {}, activePet })),
-      ),
+    items.get.mockReturnValueOnce(
+      new Promise((r) => (release = () => r(me({ pet: activePet })))),
     );
     const pending = svc.prime();
     await flush();
@@ -222,5 +236,79 @@ describe('IdentityCacheService — native sprites', () => {
     expect(sprites.store).not.toHaveBeenCalled();
     await svc.clear();
     expect(sprites.clear).toHaveBeenCalled();
+  });
+  it('prime reads /me/identity and stores look + colour, no avatarUrl', async () => {
+    const svc = setup(false);
+    const client = TestBed.inject(IdentityClient) as unknown as {
+      get: jest.Mock;
+    };
+    client.get.mockResolvedValueOnce(
+      me({
+        color: 'c07',
+        equipped: {
+          FRAME: {
+            itemId: 'f1',
+            slug: 'frame-stars',
+            name: 'Stars',
+            slot: 'FRAME',
+            rarity: 'RARE',
+            spriteAssetId: 'frame:stars',
+            spriteUrl: null,
+          },
+          BACKGROUND: {
+            itemId: 'b1',
+            spriteAssetId: 'a9',
+            spriteUrl: FRAME,
+          },
+        },
+      }),
+    );
+    const set = jest.spyOn(IdentityStore, 'set');
+    await svc.prime();
+    const b = svc.identity();
+    expect(client.get).toHaveBeenCalled();
+    expect(b?.look).toEqual({
+      color: 'c07',
+      equipped: {
+        FRAME: { itemId: 'f1', spriteAssetId: 'frame:stars', spriteUrl: null },
+        BACKGROUND: { itemId: 'b1', spriteAssetId: 'a9', spriteUrl: FRAME },
+        EMOTE: undefined,
+      },
+    });
+    expect(b).not.toHaveProperty('avatarUrl');
+    expect(b).not.toHaveProperty('avatar');
+    expect(set).toHaveBeenCalledWith(expect.objectContaining({ look: b?.look }));
+  });
+
+  it('applyLook patches the cached look after an identity write', async () => {
+    const svc = setup(false);
+    await svc.prime();
+    await svc.applyLook(
+      me({
+        color: 'c02',
+        equipped: { EMOTE: { itemId: 't1', spriteAssetId: 'trick:dance' } },
+      }) as never,
+    );
+    expect(svc.identity()?.look?.color).toBe('c02');
+    expect(svc.identity()?.look?.equipped.EMOTE?.spriteAssetId).toBe(
+      'trick:dance',
+    );
+  });
+
+  it('never requests the provider photo', async () => {
+    const svc = setup(true);
+    const set = jest.spyOn(IdentityStore, 'set');
+    await svc.prime();
+    await flush();
+    const assets = TestBed.inject(AssetCacheService) as unknown as {
+      cacheUrls: jest.Mock;
+    };
+    const seen = JSON.stringify([
+      assets.cacheUrls.mock.calls,
+      sprites.store.mock.calls,
+      set.mock.calls,
+      svc.identity(),
+    ]);
+    expect(seen).not.toContain(PROVIDER_PHOTO);
   });
 });

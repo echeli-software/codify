@@ -19,6 +19,7 @@ import {
   StreakService,
   XpService,
 } from '@codify/gamification-engine';
+import { petEntry } from '@codify/domain';
 import { provideI18n } from '@codify/i18n';
 import { AgeGateService } from '../components/birth-date/birth-date';
 import { FriendsActivityComponent } from '../components/friends-activity.component';
@@ -28,6 +29,7 @@ import { StarterNestPromptComponent } from '../components/starter-nest-prompt.co
 import { OnboardingFlowComponent } from '../components/onboarding-flow.component';
 import { CachedDataChip } from '../offline/cached-data-chip.component';
 import { DownloadService } from '../offline/download.service';
+import { IdentityCacheService } from '../offline/identity-cache.service';
 import { NetworkStatusService } from '../offline/network-status.service';
 import { OfflineSyncService } from '../offline/offline-sync.service';
 import { ActivePetService } from '../pets/active-pet.service';
@@ -51,6 +53,96 @@ const LEAGUE = {
 // Weekday depends on the viewer's zone for an absolute instant.
 const DAY = /new week starts (Sunday|Monday|Tuesday)/;
 
+async function mount(
+  opts: { pet?: unknown; bundle?: unknown } = {},
+): Promise<ReturnType<typeof TestBed.createComponent<TodayPage>>> {
+  const fail = jest.fn().mockRejectedValue(new Error('x'));
+  await TestBed.configureTestingModule({
+    imports: [TodayPage],
+    providers: [
+      provideRouter([]),
+      provideIonicAngular(),
+      provideI18n(),
+      { provide: AuthService, useValue: { user: signal({ id: 'u1' }) } },
+      { provide: AppToastService, useValue: { error: jest.fn() } },
+      {
+        provide: RewardOrchestrator,
+        useValue: { reconcile: jest.fn(), toast: signal(null) },
+      },
+      {
+        provide: GamificationClient,
+        useValue: { summary: fail, questsToday: fail },
+      },
+      { provide: EnrollmentsClient, useValue: { mine: fail } },
+      { provide: CoursesClient, useValue: { list: fail } },
+      { provide: CategoriesClient, useValue: { list: fail } },
+      { provide: ProgressClient, useValue: {} },
+      {
+        provide: LeaguesClient,
+        useValue: { currentLeague: jest.fn(async () => LEAGUE) },
+      },
+      { provide: MeClient, useValue: { me: fail } },
+      { provide: ItemsClient, useValue: { avatar: fail } },
+      {
+        provide: ActivePetService,
+        useValue: { pet: signal(opts.pet ?? null), refresh: jest.fn() },
+      },
+      {
+        provide: IdentityCacheService,
+        useValue: { identity: signal(opts.bundle ?? null) },
+      },
+      { provide: GrowthLinksService, useValue: { hasPending: () => false } },
+      { provide: DownloadService, useValue: {} },
+      { provide: NetworkStatusService, useValue: { online: signal(true) } },
+      { provide: TelemetryService, useValue: { track: jest.fn() } },
+      {
+        provide: AgeGateService,
+        useValue: { todayOnboarding: signal(null), birthDate: signal(null) },
+      },
+      {
+        provide: OfflineSyncService,
+        useValue: {
+          pendingEstimate: signal(null),
+          pendingLessonIds: () => [],
+        },
+      },
+      {
+        provide: FeatureFlagsService,
+        useValue: { shopEnabled: signal(false) },
+      },
+      {
+        provide: XpService,
+        useValue: { level: signal(1), displayed: signal(0) },
+      },
+      { provide: CoinService, useValue: { displayed: signal(0) } },
+      {
+        provide: StreakService,
+        useValue: { currentDays: signal(0), freezesAvailable: signal(0) },
+      },
+    ],
+  })
+    // Heavy children are irrelevant to the league card.
+    .overrideComponent(TodayPage, {
+      remove: {
+        imports: [
+          OnboardingFlowComponent,
+          StarterNestPromptComponent,
+          FriendsActivityComponent,
+          NotificationBell,
+          PromoBanner,
+          CachedDataChip,
+        ],
+      },
+      add: { schemas: [CUSTOM_ELEMENTS_SCHEMA] },
+    })
+    .compileComponents();
+  const f = TestBed.createComponent(TodayPage);
+  f.detectChanges();
+  await jest.advanceTimersByTimeAsync(0);
+  f.detectChanges();
+  return f;
+}
+
 describe('TodayPage league card', () => {
   beforeEach(() => jest.useFakeTimers());
   afterEach(() => {
@@ -61,86 +153,7 @@ describe('TodayPage league card', () => {
 
   it('shows the plain weekday, never changes, and starts no interval', async () => {
     const interval = jest.spyOn(globalThis, 'setInterval');
-    const fail = jest.fn().mockRejectedValue(new Error('x'));
-    await TestBed.configureTestingModule({
-      imports: [TodayPage],
-      providers: [
-        provideRouter([]),
-        provideIonicAngular(),
-        provideI18n(),
-        { provide: AuthService, useValue: { user: signal({ id: 'u1' }) } },
-        { provide: AppToastService, useValue: { error: jest.fn() } },
-        {
-          provide: RewardOrchestrator,
-          useValue: { reconcile: jest.fn(), toast: signal(null) },
-        },
-        {
-          provide: GamificationClient,
-          useValue: { summary: fail, questsToday: fail },
-        },
-        { provide: EnrollmentsClient, useValue: { mine: fail } },
-        { provide: CoursesClient, useValue: { list: fail } },
-        { provide: CategoriesClient, useValue: { list: fail } },
-        { provide: ProgressClient, useValue: {} },
-        {
-          provide: LeaguesClient,
-          useValue: { currentLeague: jest.fn(async () => LEAGUE) },
-        },
-        { provide: MeClient, useValue: { me: fail } },
-        { provide: ItemsClient, useValue: { avatar: fail } },
-        {
-          provide: ActivePetService,
-          useValue: { pet: signal(null), refresh: jest.fn() },
-        },
-        { provide: GrowthLinksService, useValue: { hasPending: () => false } },
-        { provide: DownloadService, useValue: {} },
-        { provide: NetworkStatusService, useValue: { online: signal(true) } },
-        { provide: TelemetryService, useValue: { track: jest.fn() } },
-        {
-          provide: AgeGateService,
-          useValue: { todayOnboarding: signal(null), birthDate: signal(null) },
-        },
-        {
-          provide: OfflineSyncService,
-          useValue: {
-            pendingEstimate: signal(null),
-            pendingLessonIds: () => [],
-          },
-        },
-        {
-          provide: FeatureFlagsService,
-          useValue: { shopEnabled: signal(false) },
-        },
-        {
-          provide: XpService,
-          useValue: { level: signal(1), displayed: signal(0) },
-        },
-        { provide: CoinService, useValue: { displayed: signal(0) } },
-        {
-          provide: StreakService,
-          useValue: { currentDays: signal(0), freezesAvailable: signal(0) },
-        },
-      ],
-    })
-      // Heavy children are irrelevant to the league card.
-      .overrideComponent(TodayPage, {
-        remove: {
-          imports: [
-            OnboardingFlowComponent,
-            StarterNestPromptComponent,
-            FriendsActivityComponent,
-            NotificationBell,
-            PromoBanner,
-            CachedDataChip,
-          ],
-        },
-        add: { schemas: [CUSTOM_ELEMENTS_SCHEMA] },
-      })
-      .compileComponents();
-    const f = TestBed.createComponent(TodayPage);
-    f.detectChanges();
-    await jest.advanceTimersByTimeAsync(0);
-    f.detectChanges();
+    const f = await mount();
     const el = () =>
       f.nativeElement.querySelector('[data-testid="league-widget"]');
     const before = el()?.textContent?.replace(/\s+/g, ' ').trim() ?? '';
@@ -150,5 +163,55 @@ describe('TodayPage league card', () => {
     f.detectChanges();
     expect(el()?.textContent?.replace(/\s+/g, ' ').trim()).toBe(before);
     expect(interval).not.toHaveBeenCalled();
+  });
+});
+
+describe('TodayPage hero', () => {
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => {
+    jest.useRealTimers();
+    jest.restoreAllMocks();
+    TestBed.resetTestingModule();
+  });
+
+  it('today hero is a scene portrait linking to /pets', async () => {
+    const capi = petEntry('capivara.base');
+    if (!capi) throw new Error('catalog');
+    const pet = {
+      art: capi.art,
+      stage: 'teen',
+      nickname: 'Bolota',
+      names: capi.names,
+      mood: 'happy',
+    };
+    const f = await mount({
+      pet,
+      bundle: {
+        userId: 'u1',
+        serverUserId: 's1',
+        displayName: 'Ana',
+        activePet: pet,
+        look: {
+          equipped: {
+            FRAME: { itemId: 'f', spriteAssetId: 'frame:stars' },
+            BACKGROUND: undefined,
+            EMOTE: undefined,
+          },
+          color: 'c09',
+        },
+        fetchedAt: 0,
+      },
+    });
+    const hero = f.nativeElement.querySelector(
+      '[data-testid="today-hero"]',
+    ) as HTMLElement;
+    const link = hero.querySelector('a.hero__portrait');
+    expect(link?.getAttribute('href')).toBe('/pets');
+    expect(link?.getAttribute('aria-label')).toBe("Change your pet's look");
+    const portrait = link?.querySelector('cdf-pet-portrait');
+    expect(portrait?.getAttribute('data-variant')).toBe('scene');
+    expect(hero.querySelector('cdf-avatar-renderer')).toBeNull();
+    // The level stays beside the portrait (F39), not as a ring.
+    expect(hero.querySelector('cdf-level-badge')).not.toBeNull();
   });
 });

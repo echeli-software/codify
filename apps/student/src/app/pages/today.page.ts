@@ -21,9 +21,6 @@ import {
   AppCard,
   AppProgressBar,
   AppSkeleton,
-  AvatarRenderer,
-  type AvatarSlot,
-  type AvatarSprite,
   CoinBadge,
   CourseCard,
   DailyQuestList,
@@ -31,9 +28,11 @@ import {
   EmptyState,
   Icon,
   LevelBadge,
+  PetPortrait,
   StreakChip,
   XpBar,
   type OnboardingSlide,
+  type PortraitIdentity,
   Stagger,
 } from '@codify/ui-ionic';
 import { ContentTranslatePipe, I18nService, TranslatePipe } from '@codify/i18n';
@@ -50,11 +49,9 @@ import {
   CoursesClient,
   EnrollmentsClient,
   GamificationClient,
-  ItemsClient,
   LeaguesClient,
   MeClient,
   ProgressClient,
-  type AvatarResponse,
   type Category,
   type CourseListItem,
   type CurrentLeague,
@@ -90,6 +87,9 @@ import { resetWeekday } from './shared/reset-day.js';
 import { FeatureFlagsService } from '../platform/feature-flags.service.js';
 import { PromoBanner } from '../components/promotions/promo-banner.component.js';
 import { ActivePetService } from '../pets/active-pet.service.js';
+import { ownPortrait } from '../pets/portrait-identity.js';
+import { IdentityCacheService } from '../offline/identity-cache.service.js';
+import type { CachedIdentity } from '../offline/identity-store.js';
 
 const KIND_MAP: Record<QuestView['kind'], DailyQuest['kind']> = {
   LESSON_COUNT: 'lesson-count',
@@ -235,7 +235,6 @@ export function needsOnboarding(opts: {
     AppCard,
     AppProgressBar,
     AppSkeleton,
-    AvatarRenderer,
     CoinBadge,
     CoinTarget,
     CourseCard,
@@ -243,6 +242,7 @@ export function needsOnboarding(opts: {
     EmptyState,
     Icon,
     LevelBadge,
+    PetPortrait,
     StreakChip,
     XpBar,
     OnboardingFlowComponent,
@@ -269,8 +269,8 @@ export class TodayPage {
   private readonly progress = inject(ProgressClient);
   private readonly leagues = inject(LeaguesClient);
   private readonly meClient = inject(MeClient);
-  private readonly items = inject(ItemsClient);
   protected readonly activePet = inject(ActivePetService);
+  private readonly identity = inject(IdentityCacheService);
   private readonly growth = inject(GrowthLinksService);
   private readonly downloads = inject(DownloadService);
   private readonly network = inject(NetworkStatusService);
@@ -304,7 +304,6 @@ export class TodayPage {
   protected readonly catalog = signal<CourseListItem[]>([]);
   protected readonly categories = signal<Category[]>([]);
   protected readonly league = signal<CurrentLeague | null>(null);
-  protected readonly avatar = signal<AvatarResponse | null>(null);
   protected readonly onboarding = signal(false);
   private enrolledCourseIds = new Set<string>();
 
@@ -318,20 +317,22 @@ export class TodayPage {
   );
   private readonly goal = signal<OnboardingGoal | null>(null);
 
-  protected readonly equipped = computed<
-    Partial<Record<AvatarSlot, AvatarSprite>>
-  >(() => {
-    const out: Partial<Record<AvatarSlot, AvatarSprite>> = {};
-    for (const [slot, ref] of Object.entries(this.avatar()?.equipped ?? {})) {
-      if (ref)
-        out[slot as AvatarSlot] = {
-          spriteAssetId: ref.spriteAssetId,
-          spriteUrl: ref.spriteUrl ?? null,
-          name: ref.name,
-          rarity: ref.rarity,
-        };
-    }
-    return out;
+  /**
+   * The hero: my pet in its scene, from the offline identity bundle (so it
+   * renders offline), with today's mood from `ActivePetService`.
+   */
+  protected readonly portrait = computed<PortraitIdentity | null>(() => {
+    const userId = this.auth.user()?.id;
+    // Before the first prime: initials on the default colour.
+    const bundle =
+      this.identity.identity() ??
+      (userId
+        ? { userId, displayName: this.displayName(), fetchedAt: 0 }
+        : null);
+    return ownPortrait(bundle as CachedIdentity | null, {
+      pet: this.activePet.pet(),
+      displayName: this.displayName() || undefined,
+    });
   });
 
   protected readonly leagueReset = computed(() => {
@@ -464,7 +465,6 @@ export class TodayPage {
       this.loadSummary(),
       this.loadLearning(),
       this.loadLeague(),
-      this.loadAvatar(),
       this.loadGoal(),
     ]);
     if (totalXp !== null && enrollments !== null)
@@ -580,15 +580,6 @@ export class TodayPage {
     } catch {
       // No cohort yet this week (404) or offline — the widget just hides.
       this.league.set(null);
-    }
-  }
-
-  private async loadAvatar(): Promise<void> {
-    try {
-      this.avatar.set(await this.cached('avatar', () => this.items.avatar()));
-    } catch {
-      // Falls back to the initials avatar.
-      this.avatar.set(null);
     }
   }
 

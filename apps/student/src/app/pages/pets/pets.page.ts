@@ -13,16 +13,23 @@ import {
 } from '@ionic/angular/standalone';
 import { AuthService } from '@codify/auth';
 import {
+  IdentityClient,
   ItemsClient,
   PetsClient,
   type InventoryItem,
   type ItemSlot,
+  type MeIdentity,
   type PetCatalog,
   type PetView,
   type PetsOverview,
 } from '@codify/api-client';
 import { PetComponent } from '@codify/avatar-art';
-import { checkName, NICKNAME_MAX_LENGTH, type PetLocale } from '@codify/domain';
+import {
+  checkName,
+  NICKNAME_MAX_LENGTH,
+  type IdentityColorKey,
+  type PetLocale,
+} from '@codify/domain';
 import { I18nService, TranslatePipe } from '@codify/i18n';
 import {
   AppButton,
@@ -35,6 +42,9 @@ import {
 import { OfflineSyncService } from '../../offline/offline-sync.service.js';
 import { CachedDataChip } from '../../offline/cached-data-chip.component.js';
 import { NetworkStatusService } from '../../offline/network-status.service.js';
+import { IdentityCacheService } from '../../offline/identity-cache.service.js';
+import type { CachedLook } from '../../offline/identity-store.js';
+import { TelemetryService } from '../../telemetry/telemetry.service.js';
 import {
   saveResponse,
   withResponseCache,
@@ -150,6 +160,9 @@ export class PetsPage {
   private readonly i18n = inject(I18nService);
   private readonly activePet = inject(ActivePetService);
   private readonly offlineSync = inject(OfflineSyncService);
+  private readonly identityClient = inject(IdentityClient);
+  private readonly identityCache = inject(IdentityCacheService);
+  private readonly telemetry = inject(TelemetryService);
 
   protected readonly tabs = TABS;
   protected readonly nameMax = NICKNAME_MAX_LENGTH;
@@ -185,13 +198,16 @@ export class PetsPage {
   protected readonly lookIdentity = computed(() => {
     const user = this.auth.user();
     if (!user?.id) return null;
+    const bundle = this.identityCache.identity();
     return toPortraitIdentity(
       {
         displayName: user.displayName ?? '',
         activePet: this.active(),
         equipped: this.look().equipped,
+        color: bundle?.look?.color ?? null,
       },
-      user.id,
+      // The colour default hashes the server id, as the API does.
+      bundle?.serverUserId ?? user.id,
       { own: true },
     );
   });
@@ -283,17 +299,19 @@ export class PetsPage {
   }
 
   /**
-   * A Look pick: online PUT /avatar/equip, offline a queued equip applied
-   * to the local state. Phase 1 (Task 16 moves both to the identity API).
+   * A Look pick: online PUT /me/identity/equip, offline a queued equip
+   * applied to the local state (Task 16 renames the queue to the identity
+   * API). Either way the offline bundle's look follows, so Today, Profile
+   * and the shop show it.
    */
   protected async equipLook(ev: LookEquip): Promise<void> {
     const userId = this.auth.user()?.id;
     const before = this.look();
     try {
       if (this.network.online()) {
-        const res = await this.items.equip(ev.slot as ItemSlot, ev.itemId);
+        const res = await this.identityClient.equip(ev.slot, ev.itemId);
         const equipped = { ...before.equipped };
-        const ref = res.equipped[ev.slot as ItemSlot];
+        const ref = res.equipped[ev.slot];
         if (ref)
           equipped[ev.slot] = {
             itemId: ref.itemId,
@@ -302,6 +320,7 @@ export class PetsPage {
           };
         else delete equipped[ev.slot];
         this.setLook({ ...before, equipped }, userId);
+        await this.identityCache.applyLook(res);
       } else {
         await this.offlineSync.queueAvatarEquip([
           { slot: ev.slot as ItemSlot, itemId: ev.itemId },
@@ -314,12 +333,45 @@ export class PetsPage {
           equipped[ev.slot] = { itemId: item.id, spriteAssetId: item.token };
         else delete equipped[ev.slot];
         this.setLook({ ...before, equipped }, userId);
+        await this.patchBundleLook(equipped);
       }
     } catch (err) {
       this.toast.error(err);
       // A fresh object: the panel drops its optimistic pick.
       this.look.set({ ...before });
     }
+  }
+
+  /** Offline: the bundle's look follows the queued pick. */
+  private async patchBundleLook(
+    equipped: LookState['equipped'],
+  ): Promise<void> {
+    const prev = this.identityCache.identity()?.look;
+    const look: CachedLook = {
+      color: prev?.color ?? null,
+      equipped: {
+        FRAME: equipped.FRAME,
+        BACKGROUND: equipped.BACKGROUND,
+        EMOTE: equipped.EMOTE,
+      },
+    };
+    await this.identityCache.patch({ look });
+  }
+
+  /** The identity colour: PUT /me/identity/color (online-only). */
+  protected async setColor(color: IdentityColorKey): Promise<void> {
+    if (!this.network.online()) return;
+    let res: MeIdentity;
+    try {
+      res = await this.identityClient.setColor(color);
+    } catch (err) {
+      this.toast.error(err);
+      // A fresh look: the panel drops its optimistic pick.
+      this.look.set({ ...this.look() });
+      return;
+    }
+    this.telemetry.track('identity_color_set', { color });
+    await this.identityCache.applyLook(res);
   }
 
   private setLook(next: LookState, userId: string | undefined): void {

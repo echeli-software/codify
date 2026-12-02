@@ -5,6 +5,7 @@ import { provideRouter } from '@angular/router';
 import { provideIonicAngular } from '@ionic/angular/standalone';
 import { AuthService } from '@codify/auth';
 import {
+  IdentityClient,
   ItemsClient,
   PetsClient,
   type AdoptPetResponse,
@@ -24,6 +25,8 @@ import { NetworkStatusService } from '../../offline/network-status.service';
 import { OfflineSyncService } from '../../offline/offline-sync.service';
 import { AppToastService } from '../../platform/app-toast.service';
 import { ActivePetService } from '../../pets/active-pet.service';
+import { IdentityCacheService } from '../../offline/identity-cache.service';
+import { TelemetryService } from '../../telemetry/telemetry.service';
 import { PetsPage } from './pets.page';
 
 const AT = '2026-11-01T00:00:00.000Z';
@@ -162,6 +165,12 @@ async function mount(
         useValue: { reducedMotion: signal(true) },
       },
       { provide: RewardOrchestrator, useValue: orchestrator },
+      { provide: IdentityClient, useValue: {} },
+      { provide: TelemetryService, useValue: { track: jest.fn() } },
+      {
+        provide: IdentityCacheService,
+        useValue: { identity: signal(null), applyLook: jest.fn() },
+      },
     ],
   }).compileComponents();
   const fixture = TestBed.createComponent(PetsPage);

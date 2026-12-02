@@ -1,5 +1,5 @@
 import { defaultIdentityColor, petEntry } from '@codify/domain';
-import { toPortraitIdentity } from './portrait-identity';
+import { ownPortrait, toPortraitIdentity } from './portrait-identity';
 
 const capi = petEntry('capivara.base');
 if (!capi) throw new Error('catalog');
@@ -50,5 +50,49 @@ describe('toPortraitIdentity', () => {
     };
     expect(toPortraitIdentity(src, 'u1').trick).toBeUndefined();
     expect(toPortraitIdentity(src, 'u1', { own: true }).trick).toBe('dance');
+  });
+
+  it('maps a public identity: no nickname, colour kept, never a trick', () => {
+    const id = toPortraitIdentity(
+      {
+        displayName: 'Bia',
+        pet: { art: capi.art, stage: 'teen', names: capi.names },
+        frame: { spriteAssetId: 'frame:stars', spriteUrl: null },
+        background: null,
+        color: 'c05',
+      },
+      'u2',
+      { own: true },
+    );
+    expect(id).toEqual({
+      displayName: 'Bia',
+      pet: { art: capi.art, stage: 'teen', names: capi.names },
+      frame: { spriteAssetId: 'frame:stars', spriteUrl: null },
+      background: null,
+      color: 'c05',
+    });
+  });
+
+  it('ownPortrait reads the bundle look against the server user id', () => {
+    const bundle = {
+      userId: 'auth-1',
+      serverUserId: 'srv-1',
+      displayName: 'Ana',
+      activePet: pet,
+      look: {
+        equipped: {
+          FRAME: { itemId: 'f', spriteAssetId: 'frame:stars' },
+          BACKGROUND: undefined,
+          EMOTE: { itemId: 't', spriteAssetId: 'trick:dance' },
+        },
+        color: null,
+      },
+    } as never;
+    const id = ownPortrait(bundle);
+    expect(id?.color).toBe(defaultIdentityColor('srv-1'));
+    expect(id?.frame?.spriteAssetId).toBe('frame:stars');
+    expect(id?.trick).toBe('dance');
+    expect(id?.pet?.nickname).toBe('Capi');
+    expect(ownPortrait(null)).toBeNull();
   });
 });

@@ -161,6 +161,7 @@
         [owned]="look().owned"
         [offline]="!online()"
         (equip)="equipLook($event)"
+        (color)="setColor($event)"
       />
       } } @if (owned().length === 0) {
       <cdf-empty-state

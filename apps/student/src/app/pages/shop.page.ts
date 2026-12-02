@@ -16,24 +16,27 @@ import {
 import {
   AppButton,
   AppSkeleton,
-  AvatarRenderer,
   BottomSheet,
   CoinCounter,
   EmptyState,
   Icon,
   ItemSprite,
+  PetPortrait,
   ShopGrid,
+  type PortraitIdentity,
   type ShopItem as UiShopItem,
   Stagger,
 } from '@codify/ui-ionic';
 import {
   BillingClient,
   GamificationClient,
+  IdentityClient,
   ItemsClient,
   ProblemDetailsError,
-  type AvatarResponse,
+  type IdentitySlot,
   type ItemRarity,
   type ItemSlot,
+  type MeIdentity,
   type ShopItem,
 } from '@codify/api-client';
 import {
@@ -47,7 +50,14 @@ import { AppToastService } from '../platform/app-toast.service.js';
 import { OfflineGate } from '../platform/offline-gate.component.js';
 import { TelemetryService } from '../telemetry/telemetry.service.js';
 import { ActivePetService } from '../pets/active-pet.service.js';
-import { equippedSprites, toUiItem } from './shared/avatar.js';
+import { toUiItem } from './shared/avatar.js';
+import { toPortraitIdentity } from '../pets/portrait-identity.js';
+import { IdentityCacheService } from '../offline/identity-cache.service.js';
+
+/** The slots the identity API equips (the rest are dressing-room parts). */
+const IDENTITY_SLOTS: readonly string[] = ['FRAME', 'BACKGROUND', 'EMOTE'];
+const isIdentitySlot = (slot: string): slot is IdentitySlot =>
+  IDENTITY_SLOTS.includes(slot);
 import { StaleGuard } from './shared/stale-guard.js';
 
 const SLOT_FILTERS: (ItemSlot | null)[] = [
@@ -86,10 +96,10 @@ const REASON_KEYS: Record<string, string> = {
  * slot (incl. EMOTE, preselected by `?slot=` from the dressing room),
  * category, rarity, "can afford", premium-only and limited-only (the
  * first five are API params), and the virtualized `ShopGrid`. Tapping an item
- * opens its detail sheet with a live try-on, "Try on in the dressing
- * room", and Buy / Buy & wear (`{ equip: true }`, atomic server-side).
- * Pet accessories show a pet wearing them and are put on a pet in Meus pets
- * (never worn by the avatar).
+ * opens its detail sheet with a live try-on over my own pet portrait, a
+ * link to my look (/pets), and Buy / Buy & wear (`{ equip: true }`, atomic
+ * server-side). Pet accessories show a pet wearing them and are put on a
+ * pet in Meus pets.
  * Every API error is surfaced; online-only.
  */
 @Component({
@@ -103,12 +113,12 @@ const REASON_KEYS: Record<string, string> = {
     IonContent,
     AppButton,
     AppSkeleton,
-    AvatarRenderer,
     BottomSheet,
     ItemSprite,
     CoinCounter,
     EmptyState,
     Icon,
+    PetPortrait,
     ShopGrid,
     OfflineGate,
     TranslatePipe,
@@ -129,7 +139,7 @@ const REASON_KEYS: Record<string, string> = {
               }}</span>
               <cdf-coin-counter [value]="coins()" size="md" />
             </div>
-            <a routerLink="/avatar" class="sh__link">{{
+            <a routerLink="/pets" class="sh__link">{{
               'student.shop.dressingRoom' | translate
             }}</a>
           </div>
@@ -314,11 +324,12 @@ const REASON_KEYS: Record<string, string> = {
                 </p>
               }
             } @else {
-              <cdf-avatar-renderer
-                [config]="avatar()?.config ?? null"
-                [equipped]="previewSprites()"
-                [pet]="activePet.pet()"
+              <cdf-pet-portrait
+                data-testid="try-on-portrait"
+                variant="card"
                 [size]="160"
+                [own]="true"
+                [identity]="preview()"
               />
               <p class="sh__muted">
                 {{ 'student.shop.tryingOn' | translate }}
@@ -364,7 +375,7 @@ const REASON_KEYS: Record<string, string> = {
             } @else {
               <cdf-app-button
                 kind="ghost"
-                (buttonClick)="tryInDressingRoom(it)"
+                (buttonClick)="openLook()"
                 data-testid="try-on-room"
               >
                 {{ 'student.shop.tryInRoom' | translate }}
@@ -517,6 +528,8 @@ const REASON_KEYS: Record<string, string> = {
 })
 export class ShopPage {
   private readonly itemsClient = inject(ItemsClient);
+  private readonly identityClient = inject(IdentityClient);
+  private readonly identityCache = inject(IdentityCacheService);
   protected readonly activePet = inject(ActivePetService);
   private readonly gamification = inject(GamificationClient);
   private readonly billing = inject(BillingClient);
@@ -533,7 +546,8 @@ export class ShopPage {
   protected readonly rarityFilters = RARITY_FILTERS;
   protected readonly loading = signal(true);
   protected readonly items = signal<ShopItem[]>([]);
-  protected readonly avatar = signal<AvatarResponse | null>(null);
+  /** GET /me/identity: what I wear now (the try-on base). */
+  protected readonly me = signal<MeIdentity | null>(null);
   protected readonly coins = signal(0);
   protected readonly level = signal(1);
   protected readonly isPremium = signal(false);
@@ -566,9 +580,30 @@ export class ShopPage {
       .filter((i) => !i.isLimitedDrop)
       .map((i) => this.toTile(i)),
   );
-  protected readonly previewSprites = computed(() =>
-    equippedSprites(this.avatar(), this.selected()),
-  );
+  /** Try-on: my own portrait with the selected frame/habitat/trick in. */
+  protected readonly preview = computed<PortraitIdentity>(() => {
+    const me = this.me();
+    const bundle = this.identityCache.identity();
+    const equipped: Partial<
+      Record<string, { spriteAssetId: string; spriteUrl?: string | null }>
+    > = { ...(me?.equipped ?? bundle?.look?.equipped ?? {}) };
+    const it = this.selected();
+    if (it && isIdentitySlot(it.slot))
+      equipped[it.slot] = {
+        spriteAssetId: it.spriteAssetId,
+        spriteUrl: it.spriteUrl ?? null,
+      };
+    return toPortraitIdentity(
+      {
+        displayName: me?.displayName ?? bundle?.displayName ?? '',
+        activePet: this.activePet.pet() ?? me?.pet ?? null,
+        equipped,
+        color: me ? me.color : (bundle?.look?.color ?? null),
+      },
+      bundle?.serverUserId ?? bundle?.userId ?? '',
+      { own: true },
+    );
+  });
   /** The active pet can't wear a shop accessory when it has its own. */
   protected readonly activeCantWear = computed(() => {
     const pet = this.activePet.pet();
@@ -616,13 +651,13 @@ export class ShopPage {
 
   private async load(): Promise<void> {
     this.loading.set(true);
-    const [, av, summary, mine] = await Promise.allSettled([
+    const [, me, summary, mine] = await Promise.allSettled([
       this.loadItems(),
-      this.itemsClient.avatar(),
+      this.identityClient.get(),
       this.gamification.summary(),
       this.billing.mySubscription(),
     ]);
-    if (av.status === 'fulfilled') this.avatar.set(av.value);
+    if (me.status === 'fulfilled') this.me.set(me.value);
     if (summary.status === 'fulfilled') {
       this.coins.set(summary.value.coins);
       this.level.set(summary.value.level);
@@ -704,9 +739,9 @@ export class ShopPage {
     void this.router.navigate(['/pets']);
   }
 
-  protected tryInDressingRoom(it: ShopItem): void {
+  protected openLook(): void {
     this.sheetOpen.set(false);
-    void this.router.navigate(['/avatar'], { queryParams: { tryOn: it.id } });
+    void this.router.navigate(['/pets']);
   }
 
   protected async buy(it: ShopItem, equip: boolean): Promise<void> {
@@ -727,7 +762,7 @@ export class ShopPage {
       });
       if (res.equipped) this.telemetry.track('item_equip', { itemId: it.id });
       this.sheetOpen.set(false);
-      // A pet accessory is put on a pet in Meus pets, never on the avatar.
+      // A pet accessory is put on a pet in Meus pets, not on the portrait.
       const action = res.equipped
         ? null
         : this.isPetAccessory(it)
@@ -747,11 +782,12 @@ export class ShopPage {
         params: { name: it.name },
         ...(action ? { action } : {}),
       });
-      const [, av] = await Promise.all([
+      const [, me] = await Promise.all([
         this.loadItems(),
-        this.itemsClient.avatar(),
+        this.identityClient.get(),
       ]);
-      this.avatar.set(av);
+      this.me.set(me);
+      if (res.equipped) await this.identityCache.applyLook(me);
     } catch (err) {
       if (err instanceof ProblemDetailsError && err.status === 409) {
         this.toast.show({
@@ -770,7 +806,14 @@ export class ShopPage {
 
   protected async equip(it: ShopItem): Promise<void> {
     try {
-      this.avatar.set(await this.itemsClient.equip(it.slot, it.id));
+      if (isIdentitySlot(it.slot)) {
+        const me = await this.identityClient.equip(it.slot, it.id);
+        this.me.set(me);
+        await this.identityCache.applyLook(me);
+      } else {
+        // A dressing-room part (removed with the avatar in Task 16/23).
+        await this.itemsClient.equip(it.slot, it.id);
+      }
       this.telemetry.track('item_equip', { itemId: it.id });
       this.sheetOpen.set(false);
       this.toast.show({

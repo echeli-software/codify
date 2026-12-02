@@ -14,19 +14,19 @@ import {
   IonButtons,
   IonBackButton,
   IonContent,
+  ActionSheetController,
 } from '@ionic/angular/standalone';
 import {
   AppBadge,
   AppCard,
   AppSkeleton,
-  AvatarRenderer,
-  type AvatarSlot,
-  type AvatarSprite,
   EmptyState,
   ErrorState,
   Icon,
   type IconName,
   ICON_NAMES,
+  PetPortrait,
+  type PortraitIdentity,
 } from '@codify/ui-ionic';
 import {
   LeaguesClient,
@@ -34,11 +34,19 @@ import {
   type PublicProfile,
 } from '@codify/api-client';
 import { AuthService } from '@codify/auth';
-import { LocalePipe, TranslatePipe } from '@codify/i18n';
+import { I18nService, LocalePipe, TranslatePipe } from '@codify/i18n';
 import { errorMessageKey } from '../platform/app-toast.service.js';
 import { TelemetryService } from '../telemetry/telemetry.service.js';
+import { ReportSheet } from '../components/report-sheet.js';
+import { IdentityCacheService } from '../offline/identity-cache.service.js';
+import { toPortraitIdentity } from '../pets/portrait-identity.js';
 
-/** Public profile (docs/05 §3 Profile): avatar, tier / level, stats and badges. */
+/**
+ * Public profile (docs/05 §3 Profile): the pet portrait with the moderated
+ * nickname and species (no rarity, no mood; spec §5.5), tier / level, stats
+ * and badges. Someone else's profile has an overflow menu with "Report"
+ * (spec §8).
+ */
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
@@ -51,10 +59,10 @@ import { TelemetryService } from '../telemetry/telemetry.service.js';
     AppBadge,
     AppCard,
     AppSkeleton,
-    AvatarRenderer,
     EmptyState,
     ErrorState,
     Icon,
+    PetPortrait,
     TranslatePipe,
     LocalePipe,
   ],
@@ -70,6 +78,19 @@ import { TelemetryService } from '../telemetry/telemetry.service.js';
         <ion-title>{{
           profile()?.displayName ?? ('student.profile.title' | translate)
         }}</ion-title>
+        @if (canReport()) {
+          <ion-buttons slot="end">
+            <button
+              type="button"
+              class="up__more"
+              data-testid="profile-more"
+              [attr.aria-label]="'student.report.more' | translate"
+              (click)="openMore()"
+            >
+              <cdf-icon name="menu-h" size="sm" />
+            </button>
+          </ion-buttons>
+        }
       </ion-toolbar>
     </ion-header>
     <ion-content class="ion-padding">
@@ -78,19 +99,24 @@ import { TelemetryService } from '../telemetry/telemetry.service.js';
           <cdf-app-skeleton shape="rect" [height]="240" />
         } @else if (profile(); as p) {
           <div class="up__hero" data-testid="profile-hero">
-            <cdf-avatar-renderer
-              [config]="p.avatar.config"
-              [equipped]="equippedSprites()"
-              [seed]="p.userId"
-              [pet]="p.pet ?? null"
-              [size]="160"
-              [showLevelRing]="true"
-              [level]="p.level"
-            />
+            @if (portrait(); as id) {
+              <cdf-pet-portrait
+                class="up__portrait"
+                variant="card"
+                [size]="96"
+                [decorative]="false"
+                [identity]="id"
+              />
+            }
             <h1>{{ p.displayName }}</h1>
-            @if (p.pet?.nickname; as pet) {
+            @if (p.nickname; as nick) {
               <p class="up__pet" data-testid="profile-pet">
-                {{ 'student.publicProfile.pet' | translate: { name: pet } }}
+                {{ 'student.publicProfile.pet' | translate: { name: nick } }}
+              </p>
+            }
+            @if (species(); as sp) {
+              <p class="up__pet" data-testid="profile-species">
+                {{ 'student.publicProfile.species' | translate: { name: sp } }}
               </p>
             }
             <cdf-app-badge variant="primary" [subtle]="true">
@@ -195,6 +221,22 @@ import { TelemetryService } from '../telemetry/telemetry.service.js';
         margin: var(--cdf-space-2) 0 0;
         font-size: var(--cdf-font-size-xl);
       }
+      .up__more {
+        min-width: 44px;
+        min-height: 44px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        background: none;
+        border: 0;
+        border-radius: 50%;
+        color: inherit;
+        cursor: pointer;
+      }
+      .up__more:focus-visible {
+        outline: 2px solid var(--cdf-color-primary);
+        outline-offset: 2px;
+      }
       .up__pet {
         margin: 0;
         color: var(--cdf-color-text-muted);
@@ -252,25 +294,35 @@ export class UserProfilePage {
   private readonly client = inject(LeaguesClient);
   private readonly auth = inject(AuthService);
   private readonly telemetry = inject(TelemetryService);
+  private readonly i18n = inject(I18nService);
+  private readonly sheets = inject(ActionSheetController);
+  private readonly reportSheet = inject(ReportSheet);
+  private readonly identityCache = inject(IdentityCacheService);
 
   protected readonly loading = signal(true);
   protected readonly profile = signal<PublicProfile | null>(null);
   protected readonly errorKey = signal<string | null>(null);
 
-  protected readonly equippedSprites = computed<
-    Partial<Record<AvatarSlot, AvatarSprite>>
-  >(() => {
-    const out: Partial<Record<AvatarSlot, AvatarSprite>> = {};
-    for (const [slot, ref] of Object.entries(
-      this.profile()?.avatar.equipped ?? {},
-    )) {
-      out[slot as AvatarSlot] = {
-        spriteAssetId: ref.spriteAssetId,
-        spriteUrl: ref.spriteUrl ?? null,
-        name: ref.name,
-      };
-    }
-    return out;
+  /** The card portrait; the profile is the one public place a nickname shows. */
+  protected readonly portrait = computed<PortraitIdentity | null>(() => {
+    const p = this.profile();
+    if (!p) return null;
+    const id = toPortraitIdentity(p.identity, p.userId);
+    return id.pet ? { ...id, pet: { ...id.pet, nickname: p.nickname } } : id;
+  });
+  protected readonly species = computed(
+    () =>
+      this.profile()?.identity.pet?.names[this.i18n.currentLocale()] ?? null,
+  );
+  /** Not on my own profile (auth id, or the server id in dev stub mode). */
+  protected readonly canReport = computed(() => {
+    const p = this.profile();
+    if (!p) return false;
+    const mine = [
+      this.auth.user()?.id,
+      this.identityCache.identity()?.serverUserId,
+    ];
+    return !mine.includes(p.userId);
   });
 
   constructor() {
@@ -300,6 +352,26 @@ export class UserProfilePage {
     } finally {
       this.loading.set(false);
     }
+  }
+
+  /** Overflow menu → "Report" → the reasons sheet. */
+  protected async openMore(): Promise<void> {
+    const p = this.profile();
+    if (!p) return;
+    const sheet = await this.sheets.create({
+      buttons: [
+        {
+          text: this.i18n.t('student.report.action'),
+          data: 'report',
+          disabled: !this.reportSheet.enabled(),
+        },
+        { text: this.i18n.t('student.report.cancel'), role: 'cancel' },
+      ],
+    });
+    await sheet.present();
+    const { data } = await sheet.onDidDismiss<string>();
+    if (data === 'report')
+      await this.reportSheet.openReportSheet(p.userId, p.displayName);
   }
 
   protected badgeIcon(name: string | null): IconName {

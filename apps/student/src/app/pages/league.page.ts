@@ -17,8 +17,6 @@ import {
   type RefresherCustomEvent,
 } from '@ionic/angular/standalone';
 import {
-  AppAvatar,
-  AvatarRenderer,
   AppButton,
   AppCard,
   AppSkeleton,
@@ -27,15 +25,17 @@ import {
   EmptyState,
   ErrorState,
   Icon,
-  LeaderboardAvatar,
+  LeaderboardActions,
+  LeaderboardPortrait,
   LeaderboardTable,
+  PetPortrait,
   XpBadge,
   type LeaderboardRow,
+  type PortraitIdentity,
   Stagger,
 } from '@codify/ui-ionic';
 import {
   LeaguesClient,
-  type AvatarResponse,
   ProblemDetailsError,
   type CurrentLeague,
   type LastWeekResult,
@@ -46,7 +46,8 @@ import { OfflineGate } from '../platform/offline-gate.component.js';
 import { errorMessageKey } from '../platform/app-toast.service.js';
 import { TelemetryService } from '../telemetry/telemetry.service.js';
 import { resetWeekday } from './shared/reset-day.js';
-import { equippedSprites } from './shared/avatar.js';
+import { ReportSheet } from '../components/report-sheet.js';
+import { toPortraitIdentity } from '../pets/portrait-identity.js';
 
 const SEEN_KEY = 'codify.league.lastWeekSeen';
 
@@ -74,13 +75,10 @@ export function lastWeekSeen(
  * Weekly league (docs/07 §9): tier + rank, the plain weekday the new week starts,
  * the virtualized standings with promotion / demotion zones taken from the
  * API's counts, and — once per week — a summary sheet of last week's
- * result (promoted / held / demoted, rewards).
+ * result (promoted / held / demoted, rewards). Each row shows the member's
+ * pet as a 32 px `badge` portrait — never a nickname (spec §5.5) — and other
+ * members' rows carry a "Report" action (spec §8).
  */
-/** An avatar worth rendering: a saved config or at least one equipped item. */
-export function hasAvatar(a: AvatarResponse | null | undefined): boolean {
-  return !!a && (!!a.config || Object.values(a.equipped).some(Boolean));
-}
-
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
@@ -93,8 +91,6 @@ export function hasAvatar(a: AvatarResponse | null | undefined): boolean {
     IonContent,
     IonRefresher,
     IonRefresherContent,
-    AppAvatar,
-    AvatarRenderer,
     AppButton,
     AppCard,
     AppSkeleton,
@@ -103,8 +99,10 @@ export function hasAvatar(a: AvatarResponse | null | undefined): boolean {
     EmptyState,
     ErrorState,
     Icon,
-    LeaderboardAvatar,
+    LeaderboardActions,
+    LeaderboardPortrait,
     LeaderboardTable,
+    PetPortrait,
     XpBadge,
     OfflineGate,
     TranslatePipe,
@@ -134,114 +132,129 @@ export function hasAvatar(a: AvatarResponse | null | undefined): boolean {
             />
           } @else if (league(); as lg) {
             <div class="cdf-fade-in" cdfStagger>
-            <cdf-app-card
-              padding="normal"
-              class="lg__card"
-              data-testid="league-hero"
-            >
-              <div class="lg__hero">
-                <span class="lg__tier" aria-hidden="true">{{
-                  tierIcon(lg.tier)
-                }}</span>
-                <div class="lg__hero-copy">
-                  <h1>
-                    {{
-                      'student.league.tierLeague'
-                        | translate
-                          : { tier: ('ui.tier.' + lg.tier | translate) }
-                    }}
-                  </h1>
-                  <p class="lg__muted" data-testid="league-reset">
-                    <cdf-icon name="calendar" size="xs" />
-                    {{
-                      'student.league.newWeekOn'
-                        | translate: { day: resetDay() }
-                    }}
-                  </p>
-                </div>
-                <div class="lg__rank">
-                  <span class="lg__rank-num" data-testid="my-rank">{{
-                    'student.league.rank' | translate: { rank: lg.myRank }
+              <cdf-app-card
+                padding="normal"
+                class="lg__card"
+                data-testid="league-hero"
+              >
+                <div class="lg__hero">
+                  <span class="lg__tier" aria-hidden="true">{{
+                    tierIcon(lg.tier)
                   }}</span>
-                  <cdf-xp-badge [value]="lg.myWeeklyXp" size="sm" />
+                  <div class="lg__hero-copy">
+                    <h1>
+                      {{
+                        'student.league.tierLeague'
+                          | translate
+                            : { tier: ('ui.tier.' + lg.tier | translate) }
+                      }}
+                    </h1>
+                    <p class="lg__muted" data-testid="league-reset">
+                      <cdf-icon name="calendar" size="xs" />
+                      {{
+                        'student.league.newWeekOn'
+                          | translate: { day: resetDay() }
+                      }}
+                    </p>
+                  </div>
+                  <div class="lg__rank">
+                    <span class="lg__rank-num" data-testid="my-rank">{{
+                      'student.league.rank' | translate: { rank: lg.myRank }
+                    }}</span>
+                    <cdf-xp-badge [value]="lg.myWeeklyXp" size="sm" />
+                  </div>
                 </div>
-              </div>
-            </cdf-app-card>
+              </cdf-app-card>
 
-            <p class="lg__legend">
-              <span class="lg__zone lg__zone--up">
-                <cdf-icon name="chevron-up" size="xs" />
-                {{
-                  'student.league.promoteLegend'
-                    | translate: { count: lg.promoteCount }
-                }}
-              </span>
-              @if (lg.demoteCount > 0) {
-                <span class="lg__zone lg__zone--down">
-                  <cdf-icon name="chevron-down" size="xs" />
+              <p class="lg__legend">
+                <span class="lg__zone lg__zone--up">
+                  <cdf-icon name="chevron-up" size="xs" />
                   {{
-                    'student.league.demoteLegend'
-                      | translate: { count: lg.demoteCount }
+                    'student.league.promoteLegend'
+                      | translate: { count: lg.promoteCount }
                   }}
                 </span>
-              }
-              @if (lastWeek()) {
-                <button
-                  type="button"
-                  class="lg__link"
-                  (click)="sheetOpen.set(true)"
-                  data-testid="last-week-btn"
-                >
-                  {{ 'student.league.lastWeekButton' | translate }}
-                </button>
-              }
-            </p>
+                @if (lg.demoteCount > 0) {
+                  <span class="lg__zone lg__zone--down">
+                    <cdf-icon name="chevron-down" size="xs" />
+                    {{
+                      'student.league.demoteLegend'
+                        | translate: { count: lg.demoteCount }
+                    }}
+                  </span>
+                }
+                @if (lastWeek()) {
+                  <button
+                    type="button"
+                    class="lg__link"
+                    (click)="sheetOpen.set(true)"
+                    data-testid="last-week-btn"
+                  >
+                    {{ 'student.league.lastWeekButton' | translate }}
+                  </button>
+                }
+              </p>
 
-            <cdf-leaderboard-table
-              data-testid="leaderboard"
-              [rows]="rows()"
-              [promoteCount]="lg.promoteCount"
-              [demoteCount]="lg.demoteCount"
-              [visibleRows]="10"
-              [title]="'student.league.standings' | translate"
-            >
-              <ng-template cdfLeaderboardAvatar let-row>
-                <ng-template #rowAvatar>
-                  @if (sprites().get(row.userId); as av) {
-                    <cdf-avatar-renderer
-                      [config]="av.config"
-                      [equipped]="av.equipped"
-                      [seed]="row.userId"
-                      [size]="32"
-                    />
+              <cdf-leaderboard-table
+                data-testid="leaderboard"
+                [rows]="rows()"
+                [promoteCount]="lg.promoteCount"
+                [demoteCount]="lg.demoteCount"
+                [visibleRows]="10"
+                [title]="'student.league.standings' | translate"
+              >
+                <ng-template cdfLeaderboardPortrait let-row>
+                  <ng-template #rowPortrait>
+                    @if (portraits().get(row.userId); as id) {
+                      <cdf-pet-portrait
+                        variant="badge"
+                        [size]="32"
+                        [identity]="id"
+                      />
+                    }
+                  </ng-template>
+                  @if (hiddenProfiles().has(row.userId)) {
+                    <!-- docs/14 "Minors": name only, no profile link. -->
+                    <span
+                      class="lg__portrait"
+                      [attr.data-user-id]="row.userId"
+                      data-profile-hidden="true"
+                    >
+                      <ng-container [ngTemplateOutlet]="rowPortrait" />
+                    </span>
                   } @else {
-                    <cdf-app-avatar [name]="row.displayName" size="sm" />
+                    <a
+                      class="lg__portrait"
+                      [routerLink]="['/u', row.userId]"
+                      [attr.aria-label]="
+                        'student.league.viewProfile'
+                          | translate: { name: row.displayName }
+                      "
+                      [attr.data-user-id]="row.userId"
+                    >
+                      <ng-container [ngTemplateOutlet]="rowPortrait" />
+                    </a>
                   }
                 </ng-template>
-                @if (hiddenProfiles().has(row.userId)) {
-                  <!-- docs/14 "Minors": name only, no profile link. -->
-                  <span
-                    class="lg__avatar"
-                    [attr.data-user-id]="row.userId"
-                    data-profile-hidden="true"
-                  >
-                    <ng-container [ngTemplateOutlet]="rowAvatar" />
-                  </span>
-                } @else {
-                  <a
-                    class="lg__avatar"
-                    [routerLink]="['/u', row.userId]"
-                    [attr.aria-label]="
-                      'student.league.viewProfile'
-                        | translate: { name: row.displayName }
-                    "
-                    [attr.data-user-id]="row.userId"
-                  >
-                    <ng-container [ngTemplateOutlet]="rowAvatar" />
-                  </a>
-                }
-              </ng-template>
-            </cdf-leaderboard-table>
+                <ng-template cdfLeaderboardActions let-row>
+                  @if (!row.isMe) {
+                    <button
+                      type="button"
+                      class="lg__report"
+                      data-testid="report-member"
+                      [attr.data-user-id]="row.userId"
+                      [disabled]="!reportSheet.enabled()"
+                      [attr.aria-label]="
+                        'student.report.actionNamed'
+                          | translate: { name: row.displayName }
+                      "
+                      (click)="report(row)"
+                    >
+                      {{ 'student.report.action' | translate }}
+                    </button>
+                  }
+                </ng-template>
+              </cdf-leaderboard-table>
             </div>
           } @else {
             <cdf-empty-state
@@ -484,11 +497,28 @@ export function hasAvatar(a: AvatarResponse | null | undefined): boolean {
         cursor: pointer;
         text-decoration: underline;
       }
-      .lg__avatar {
+      .lg__portrait {
         display: inline-flex;
         border-radius: 50%;
       }
-      .lg__avatar:focus-visible,
+      .lg__report {
+        min-height: 44px;
+        padding: 0 8px;
+        background: none;
+        border: 0;
+        border-radius: 8px;
+        color: var(--cdf-color-text-muted);
+        font: inherit;
+        font-size: var(--cdf-font-size-sm);
+        text-decoration: underline;
+        cursor: pointer;
+      }
+      .lg__report:disabled {
+        opacity: 0.4;
+        cursor: not-allowed;
+      }
+      .lg__report:focus-visible,
+      .lg__portrait:focus-visible,
       .lg__link:focus-visible {
         outline: 2px solid var(--cdf-color-primary);
         outline-offset: 2px;
@@ -509,22 +539,12 @@ export function hasAvatar(a: AvatarResponse | null | undefined): boolean {
 })
 export class LeaguePage {
   private readonly client = inject(LeaguesClient);
-  /** userId → renderer inputs, for members who customised their avatar. */
-  protected readonly sprites = computed(() => {
-    const out = new Map<
-      string,
-      {
-        config: Record<string, unknown> | null;
-        equipped: ReturnType<typeof equippedSprites>;
-      }
-    >();
-    for (const m of this.league()?.members ?? []) {
-      if (!hasAvatar(m.avatar)) continue;
-      out.set(m.userId, {
-        config: m.avatar.config,
-        equipped: equippedSprites(m.avatar),
-      });
-    }
+  protected readonly reportSheet = inject(ReportSheet);
+  /** userId → the member's badge portrait (public identity: no nickname). */
+  protected readonly portraits = computed(() => {
+    const out = new Map<string, PortraitIdentity>();
+    for (const m of this.league()?.members ?? [])
+      out.set(m.userId, toPortraitIdentity(m.identity, m.userId));
     return out;
   });
   private readonly i18n = inject(I18nService);
@@ -616,6 +636,10 @@ export class LeaguePage {
   protected async onRefresh(ev: RefresherCustomEvent): Promise<void> {
     await this.load();
     await ev.target.complete();
+  }
+
+  protected report(row: LeaderboardRow): void {
+    void this.reportSheet.openReportSheet(row.userId, row.displayName);
   }
 
   protected onSheet(open: boolean): void {

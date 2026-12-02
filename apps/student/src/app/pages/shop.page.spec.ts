@@ -9,6 +9,7 @@ import { provideIonicAngular } from '@ionic/angular/standalone';
 import {
   BillingClient,
   GamificationClient,
+  IdentityClient,
   ItemsClient,
   type ShopItem,
 } from '@codify/api-client';
@@ -22,6 +23,7 @@ import { CapabilityService } from '../platform/capability.service';
 import { AppToastService } from '../platform/app-toast.service';
 import { TelemetryService } from '../telemetry/telemetry.service';
 import { ActivePetService } from '../pets/active-pet.service';
+import { IdentityCacheService } from '../offline/identity-cache.service';
 import { ShopPage } from './shop.page';
 
 function shopItem(over: Partial<ShopItem> = {}): ShopItem {
@@ -42,6 +44,7 @@ function shopItem(over: Partial<ShopItem> = {}): ShopItem {
     availableUntil: null,
     returnsYearly: false,
     spriteAssetId: 'habitat:sky',
+    thumbnailAssetId: null,
     isActive: true,
     owned: false,
     canBuy: true,
@@ -60,6 +63,39 @@ async function mount(
   const itemsClient = {
     shop: jest.fn().mockResolvedValue(items),
     avatar: jest.fn().mockResolvedValue({ config: null, equipped: {} }),
+    equip: jest.fn(),
+  };
+  const me = {
+    displayName: 'Ana',
+    pet: null,
+    equipped: {
+      FRAME: {
+        itemId: 'f1',
+        slug: 'f1',
+        name: 'Stars',
+        slot: 'FRAME',
+        rarity: 'COMMON',
+        spriteAssetId: 'frame:stars',
+        spriteUrl: null,
+      },
+    },
+    color: 'c06',
+  };
+  const identityClient = {
+    get: jest.fn().mockResolvedValue(me),
+    equip: jest
+      .fn()
+      .mockImplementation(async (slot: string, itemId: string) => ({
+        ...me,
+        equipped: {
+          ...me.equipped,
+          [slot]: { itemId, spriteAssetId: 'habitat:sky' },
+        },
+      })),
+  };
+  const identityCache = {
+    identity: signal({ userId: 'u1', serverUserId: 's1', displayName: 'Ana' }),
+    applyLook: jest.fn().mockResolvedValue(undefined),
   };
   const entry = pet === 'builtin' ? builtIn : bare;
   await TestBed.configureTestingModule({
@@ -73,6 +109,8 @@ async function mount(
         useValue: { snapshot: { queryParamMap: convertToParamMap({}) } },
       },
       { provide: ItemsClient, useValue: itemsClient },
+      { provide: IdentityClient, useValue: identityClient },
+      { provide: IdentityCacheService, useValue: identityCache },
       {
         provide: GamificationClient,
         useValue: {
@@ -122,7 +160,7 @@ async function mount(
       { provide: TelemetryService, useValue: { track: jest.fn() } },
     ],
   }).compileComponents();
-  await TestBed.inject(I18nService).use?.('en-US');
+  TestBed.inject(I18nService).setLocale('en-US');
   const fixture = TestBed.createComponent(ShopPage);
   fixture.detectChanges();
   for (let i = 0; i < 4; i++) await new Promise((r) => setTimeout(r, 0));
@@ -130,7 +168,7 @@ async function mount(
   const el = fixture.nativeElement as HTMLElement;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const page = fixture.componentInstance as any;
-  return { fixture, el, page };
+  return { fixture, el, page, itemsClient, identityClient, identityCache };
 }
 
 const text = (el: Element | null | undefined) =>
@@ -138,7 +176,7 @@ const text = (el: Element | null | undefined) =>
 
 /** The tiles the shop grids render (virtual scroll renders what fits). */
 const notes = (el: HTMLElement) =>
-  [...el.querySelectorAll('.cdf-shop__note')].map((n) => text(n));
+  Array.from(el.querySelectorAll('.cdf-shop__note')).map((n) => text(n));
 
 describe('ShopPage', () => {
   it('formats the last inclusive day in UTC whatever the viewer timezone', async () => {
@@ -234,5 +272,39 @@ describe('ShopPage', () => {
     expect(tile?.querySelector('cdf-app-button')).toBeNull();
     expect(notes(el)).toEqual([]);
     expect(page.limitedUi()).toHaveLength(1);
+  });
+
+  it('try-on is my own card portrait with the selected habitat swapped in', async () => {
+    const { el, page, fixture, itemsClient } = await mount([shopItem()]);
+    expect(itemsClient.avatar).not.toHaveBeenCalled();
+    page.open({ id: 'i1' });
+    fixture.detectChanges();
+    const portrait = el.ownerDocument.querySelector(
+      '[data-testid="try-on-portrait"]',
+    );
+    expect(portrait?.getAttribute('data-variant')).toBe('card');
+    const id = page.preview();
+    expect(id.background?.spriteAssetId).toBe('habitat:sky');
+    // What I already wear stays on.
+    expect(id.frame?.spriteAssetId).toBe('frame:stars');
+    expect(id.color).toBe('c06');
+    expect(el.ownerDocument.querySelector('cdf-avatar-renderer')).toBeNull();
+  });
+
+  it('links to /pets, never /avatar', async () => {
+    const { el } = await mount([shopItem()]);
+    const link = el.querySelector('a.sh__link');
+    expect(link?.getAttribute('href')).toBe('/pets');
+    expect(el.querySelector('a[href="/avatar"]')).toBeNull();
+  });
+
+  it('wearing an owned habitat equips through the identity API', async () => {
+    const { page, itemsClient, identityClient, identityCache } = await mount([
+      shopItem({ owned: true }),
+    ]);
+    await page.equip(shopItem({ owned: true }));
+    expect(identityClient.equip).toHaveBeenCalledWith('BACKGROUND', 'i1');
+    expect(itemsClient.equip).not.toHaveBeenCalled();
+    expect(identityCache.applyLook).toHaveBeenCalled();
   });
 });

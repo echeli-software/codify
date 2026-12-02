@@ -18,13 +18,14 @@ import {
   AppCard,
   AppInput,
   AppToggle,
-  AvatarRenderer,
   FormField,
   Icon,
   LanguageSwitcher,
   LevelBadge,
+  PetPortrait,
   ThemeToggle,
   type IconName,
+  type PortraitIdentity,
 } from '@codify/ui-ionic';
 import { AuthService } from '@codify/auth';
 import { checkName, DISPLAY_NAME_MAX_LENGTH } from '@codify/domain';
@@ -32,10 +33,8 @@ import { LocalePipe, TranslatePipe } from '@codify/i18n';
 import { APP_VERSION } from '../api-base-url.js';
 import { SUPPORT_EMAIL } from './account/suspended.page.js';
 import {
-  ItemsClient,
   LeaguesClient,
   MeClient,
-  type AvatarResponse,
   type PublicProfile,
   toProblemDetails,
 } from '@codify/api-client';
@@ -48,8 +47,10 @@ import { AppToastService } from '../platform/app-toast.service.js';
 import { AppSessionService } from '../platform/app-session.service.js';
 import { ProfileCertificatesComponent } from '../components/profile-certificates.component.js';
 import { ReferralCardComponent } from '../components/referral-card.component.js';
-import { equippedSprites } from './shared/avatar.js';
 import { ActivePetService } from '../pets/active-pet.service.js';
+import { ownPortrait } from '../pets/portrait-identity.js';
+import { IdentityCacheService } from '../offline/identity-cache.service.js';
+import type { CachedIdentity } from '../offline/identity-store.js';
 import { PromoCodeRedeem } from '../components/promotions/promo-code-redeem.component.js';
 
 interface NavLink {
@@ -130,7 +131,7 @@ const STAT_TILES: {
 ];
 
 /**
- * Profile & settings (docs/05 §3 Profile / Settings): avatar + level, stats
+ * Profile & settings (docs/05 §3 Profile / Settings): pet portrait + level, stats
  * (total XP, level, longest streak, courses completed, items owned,
  * badges), help / support / about,
  * display name, language (persisted to the profile), theme, sound and
@@ -151,12 +152,12 @@ const STAT_TILES: {
     AppCard,
     AppInput,
     AppToggle,
-    AvatarRenderer,
     FormField,
     Icon,
     LanguageSwitcher,
     LevelBadge,
     LocalePipe,
+    PetPortrait,
     ThemeToggle,
     ProfileCertificatesComponent,
     ReferralCardComponent,
@@ -175,18 +176,18 @@ const STAT_TILES: {
           <cdf-app-card padding="spacious">
             <header class="pf__hero" data-testid="profile-hero">
               <a
-                routerLink="/avatar"
-                class="pf__avatar"
-                [attr.aria-label]="'student.today.editAvatar' | translate"
+                routerLink="/pets"
+                class="pf__portrait"
+                [attr.aria-label]="'student.today.changeLook' | translate"
               >
-                <cdf-avatar-renderer
-                  [config]="avatar()?.config ?? null"
-                  [equipped]="sprites()"
-                  [pet]="activePet.pet()"
-                  [size]="96"
-                  [showLevelRing]="true"
-                  [level]="xp.level()"
-                />
+                @if (portrait(); as id) {
+                  <cdf-pet-portrait
+                    variant="card"
+                    [size]="96"
+                    [own]="true"
+                    [identity]="id"
+                  />
+                }
               </a>
               <div class="pf__copy">
                 <h1>{{ u.displayName }}</h1>
@@ -197,6 +198,12 @@ const STAT_TILES: {
                   </p>
                 }
                 <cdf-level-badge [level]="xp.level()" size="sm" />
+                <a
+                  class="pf__change"
+                  routerLink="/pets"
+                  data-testid="change-look"
+                  >{{ 'student.profile.changeLook' | translate }}</a
+                >
               </div>
             </header>
             <a class="pf__public" [routerLink]="['/u', u.id]">{{
@@ -434,9 +441,16 @@ const STAT_TILES: {
         align-items: center;
         gap: var(--cdf-space-3);
       }
-      .pf__avatar {
+      .pf__portrait {
         border-radius: 50%;
         display: inline-flex;
+      }
+      .pf__change {
+        display: block;
+        margin-top: var(--cdf-space-1);
+        color: var(--cdf-color-primary);
+        font-weight: 600;
+        font-size: var(--cdf-font-size-sm);
       }
       .pf__copy h1 {
         margin: 0;
@@ -482,7 +496,8 @@ const STAT_TILES: {
         color: var(--cdf-color-text-muted);
       }
       .pf__link:focus-visible,
-      .pf__avatar:focus-visible {
+      .pf__change:focus-visible,
+      .pf__portrait:focus-visible {
         outline: 2px solid var(--cdf-color-primary);
         outline-offset: 2px;
       }
@@ -564,8 +579,8 @@ const STAT_TILES: {
 export class ProfilePage {
   protected readonly auth = inject(AuthService);
   private readonly me = inject(MeClient);
-  private readonly items = inject(ItemsClient);
   protected readonly activePet = inject(ActivePetService);
+  private readonly identity = inject(IdentityCacheService);
   private readonly leagues = inject(LeaguesClient);
   private readonly sound = inject(SoundService);
   private readonly motion = inject(MotionAndSoundService);
@@ -585,8 +600,17 @@ export class ProfilePage {
     return STAT_TILES.map((t) => ({ key: t.key, value: t.value(p, level) }));
   });
   protected readonly user = this.auth.user;
-  protected readonly avatar = signal<AvatarResponse | null>(null);
-  protected readonly sprites = computed(() => equippedSprites(this.avatar()));
+  /** My card portrait from the offline bundle (renders offline). */
+  protected readonly portrait = computed<PortraitIdentity | null>(() => {
+    const u = this.user();
+    const bundle =
+      this.identity.identity() ??
+      (u ? { userId: u.id, displayName: u.displayName, fetchedAt: 0 } : null);
+    return ownPortrait(bundle as CachedIdentity | null, {
+      pet: this.activePet.pet(),
+      displayName: u?.displayName,
+    });
+  });
   protected readonly soundOn = this.sound.soundEnabled;
   protected readonly hapticsOn = this.motion.hapticsEnabled;
   protected readonly reducedMotion = this.motion.reducedMotion;
@@ -598,7 +622,6 @@ export class ProfilePage {
 
   constructor() {
     void this.activePet.refresh();
-    void this.loadAvatar();
     void this.loadStats();
   }
 
@@ -610,15 +633,6 @@ export class ProfilePage {
     } catch {
       // Offline: the stats card stays hidden.
       this.profile.set(null);
-    }
-  }
-
-  private async loadAvatar(): Promise<void> {
-    try {
-      this.avatar.set(await this.items.avatar());
-    } catch {
-      // The level ring + base body still render without equipment.
-      this.avatar.set(null);
     }
   }
 

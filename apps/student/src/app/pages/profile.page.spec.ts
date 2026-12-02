@@ -5,7 +5,8 @@ import { provideIonicAngular } from '@ionic/angular/standalone';
 import { CUSTOM_ELEMENTS_SCHEMA, signal } from '@angular/core';
 import { AuthService } from '@codify/auth';
 import { provideI18n } from '@codify/i18n';
-import { ItemsClient, LeaguesClient, MeClient } from '@codify/api-client';
+import { LeaguesClient, MeClient } from '@codify/api-client';
+import { petEntry } from '@codify/domain';
 import {
   MotionAndSoundService,
   SoundService,
@@ -17,9 +18,22 @@ import { ProfileCertificatesComponent } from '../components/profile-certificates
 import { ReferralCardComponent } from '../components/referral-card.component';
 import { PromoCodeRedeem } from '../components/promotions/promo-code-redeem.component';
 import { ActivePetService } from '../pets/active-pet.service';
+import { IdentityCacheService } from '../offline/identity-cache.service';
+
+const capi = petEntry('capivara.base');
+if (!capi) throw new Error('catalog');
+const PET = {
+  art: capi.art,
+  stage: 'teen',
+  nickname: 'Bolota',
+  names: capi.names,
+};
 import { ProfilePage } from './profile.page';
 
-async function mount(me: Record<string, unknown> = {}) {
+async function mount(
+  me: Record<string, unknown> = {},
+  opts: { pet?: unknown } = {},
+) {
   const reject = jest.fn().mockRejectedValue(new Error('offline'));
   const toast = { show: jest.fn(), error: jest.fn() };
   const updateProfile = jest.fn();
@@ -37,10 +51,22 @@ async function mount(me: Record<string, unknown> = {}) {
         },
       },
       { provide: MeClient, useValue: { me: reject, ...me } },
-      { provide: ItemsClient, useValue: { avatar: reject } },
       {
         provide: ActivePetService,
-        useValue: { pet: signal(null), refresh: jest.fn() },
+        useValue: { pet: signal(opts.pet ?? null), refresh: jest.fn() },
+      },
+      {
+        provide: IdentityCacheService,
+        useValue: {
+          identity: signal({
+            userId: 'u1',
+            serverUserId: 's1',
+            displayName: 'Ada',
+            activePet: opts.pet ?? null,
+            look: null,
+            fetchedAt: 0,
+          }),
+        },
       },
       { provide: LeaguesClient, useValue: { profile: reject } },
       {
@@ -79,6 +105,20 @@ async function mount(me: Record<string, unknown> = {}) {
 }
 
 describe('ProfilePage', () => {
+  it('hero is a card portrait with the nickname and a Change look link to /pets', async () => {
+    const { el } = await mount({}, { pet: PET });
+    const hero = el.querySelector('[data-testid="profile-hero"]');
+    const portrait = hero?.querySelector('.pf__portrait cdf-pet-portrait');
+    expect(portrait?.getAttribute('data-variant')).toBe('card');
+    expect(hero?.querySelector('cdf-avatar-renderer')).toBeNull();
+    expect(
+      el.querySelector('[data-testid="profile-pet"]')?.textContent,
+    ).toContain('Bolota');
+    const link = el.querySelector('[data-testid="change-look"]');
+    expect(link?.getAttribute('href')).toBe('/pets');
+    expect(link?.textContent?.trim()).toBe('Change look');
+  });
+
   it('profile shows the art & licenses section with the CC BY credit', async () => {
     const { el } = await mount();
     const credits = el.querySelector('[data-testid="art-credits"]');

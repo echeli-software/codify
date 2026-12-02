@@ -5,6 +5,7 @@ import { provideRouter } from '@angular/router';
 import { provideIonicAngular } from '@ionic/angular/standalone';
 import { AuthService } from '@codify/auth';
 import {
+  IdentityClient,
   ItemsClient,
   PetsClient,
   type InventoryItem,
@@ -15,6 +16,8 @@ import {
 import { PET_CATALOG, petEntry } from '@codify/domain';
 import { I18nService, provideI18n } from '@codify/i18n';
 import { NetworkStatusService } from '../../offline/network-status.service';
+import { IdentityCacheService } from '../../offline/identity-cache.service';
+import { TelemetryService } from '../../telemetry/telemetry.service';
 import { OfflineSyncService } from '../../offline/offline-sync.service';
 import { AppToastService } from '../../platform/app-toast.service';
 import { ActivePetService } from '../../pets/active-pet.service';
@@ -176,6 +179,49 @@ async function mount(
   const offlineSync = {
     queueAvatarEquip: jest.fn().mockResolvedValue('evt-1'),
   };
+  const meIdentity = (over: Record<string, unknown> = {}) => ({
+    displayName: 'Ana',
+    pet: null,
+    equipped: {},
+    color: null,
+    ...over,
+  });
+  const identityClient = {
+    equip: jest
+      .fn()
+      .mockImplementation(async (slot: string, itemId: string | null) =>
+        meIdentity({
+          equipped: itemId
+            ? {
+                [slot]: {
+                  itemId,
+                  slug: itemId,
+                  name: itemId,
+                  slot,
+                  rarity: 'COMMON',
+                  spriteAssetId: 'frame:stars',
+                },
+              }
+            : {},
+        }),
+      ),
+    setColor: jest
+      .fn()
+      .mockImplementation(async (color: string | null) =>
+        meIdentity({ color }),
+      ),
+  };
+  const identityCache = {
+    identity: signal({
+      userId: 'u1',
+      serverUserId: 's1',
+      displayName: 'Ana',
+      look: { equipped: {}, color: null },
+    }),
+    applyLook: jest.fn().mockResolvedValue(undefined),
+    patch: jest.fn().mockResolvedValue(undefined),
+  };
+  const telemetry = { track: jest.fn() };
   const online = signal(opts.online ?? true);
   const activePet = {
     pet: signal(null),
@@ -195,6 +241,9 @@ async function mount(
       { provide: ActivePetService, useValue: activePet },
       { provide: AppToastService, useValue: toast },
       { provide: OfflineSyncService, useValue: offlineSync },
+      { provide: IdentityClient, useValue: identityClient },
+      { provide: IdentityCacheService, useValue: identityCache },
+      { provide: TelemetryService, useValue: telemetry },
     ],
   }).compileComponents();
   const fixture = TestBed.createComponent(PetsPage);
@@ -213,6 +262,9 @@ async function mount(
     activePet,
     online,
     offlineSync,
+    identityClient,
+    identityCache,
+    telemetry,
     toast,
     tab,
     capi,
@@ -697,14 +749,44 @@ describe('isNewEntry', () => {
       ).not.toBeNull();
     });
 
-    it('online equip calls PUT /avatar/equip', async () => {
-      const { el, items, fixture, offlineSync } = await mount({
-        inventory: [unworn(frame)],
-      });
+    it('online equip calls PUT /me/identity/equip and refreshes the bundle look', async () => {
+      const { el, items, fixture, offlineSync, identityClient, identityCache } =
+        await mount({ inventory: [unworn(frame)] });
       el.querySelector<HTMLButtonElement>('[data-option="fr1"]')?.click();
       await settle(fixture);
-      expect(items.equip).toHaveBeenCalledWith('FRAME', 'fr1');
+      expect(identityClient.equip).toHaveBeenCalledWith('FRAME', 'fr1');
+      expect(items.equip).not.toHaveBeenCalled();
       expect(offlineSync.queueAvatarEquip).not.toHaveBeenCalled();
+      expect(identityCache.applyLook).toHaveBeenCalled();
+    });
+
+    it('picking a colour saves it (online), tracks identity_color_set, updates the bundle', async () => {
+      const { el, fixture, identityClient, identityCache, telemetry } =
+        await mount({ inventory: [unworn(frame)] });
+      el.querySelector<HTMLButtonElement>('[data-color="c07"]')?.click();
+      await settle(fixture);
+      expect(identityClient.setColor).toHaveBeenCalledWith('c07');
+      expect(telemetry.track).toHaveBeenCalledWith('identity_color_set', {
+        color: 'c07',
+      });
+      expect(identityCache.applyLook).toHaveBeenCalledWith(
+        expect.objectContaining({ color: 'c07' }),
+      );
+    });
+
+    it('the colour picker is disabled offline', async () => {
+      await mount({ inventory: [unworn(frame)] });
+      const saved = { ...localStorage };
+      TestBed.resetTestingModule();
+      const { el, identityClient } = await mount({
+        online: false,
+        storage: saved,
+        inventory: [unworn(frame)],
+      });
+      const sw = el.querySelector<HTMLButtonElement>('[data-color="c07"]');
+      expect(sw?.disabled).toBe(true);
+      sw?.click();
+      expect(identityClient.setColor).not.toHaveBeenCalled();
     });
 
     it('offline equip queues it (queueAvatarEquip), not the PUT, and shows it worn', async () => {
@@ -712,7 +794,7 @@ describe('isNewEntry', () => {
       const saved = { ...localStorage };
       TestBed.resetTestingModule();
 
-      const { el, items, fixture, offlineSync } = await mount({
+      const { el, items, fixture, offlineSync, identityClient } = await mount({
         online: false,
         storage: saved,
         inventory: [unworn(frame)],
@@ -726,6 +808,7 @@ describe('isNewEntry', () => {
         { slot: 'FRAME', itemId: 'fr1' },
       ]);
       expect(items.equip).not.toHaveBeenCalled();
+      expect(identityClient.equip).not.toHaveBeenCalled();
       expect(
         el.querySelector('[data-option="fr1"]')?.getAttribute('aria-pressed'),
       ).toBe('true');

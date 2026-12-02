@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  computed,
   inject,
   signal,
 } from '@angular/core';
@@ -15,7 +16,6 @@ import {
   IonContent,
 } from '@ionic/angular/standalone';
 import {
-  AppAvatar,
   AppButton,
   AppCard,
   AppInput,
@@ -26,6 +26,8 @@ import {
   FormField,
   Icon,
   LevelBadge,
+  PetPortrait,
+  type PortraitIdentity,
 } from '@codify/ui-ionic';
 import {
   LeaguesClient,
@@ -43,6 +45,8 @@ import { AppToastService } from '../platform/app-toast.service.js';
 import { OfflineGate } from '../platform/offline-gate.component.js';
 import { TelemetryService } from '../telemetry/telemetry.service.js';
 import { shareLink } from './shared/share.js';
+import { ReportSheet } from '../components/report-sheet.js';
+import { toPortraitIdentity } from '../pets/portrait-identity.js';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -62,7 +66,8 @@ const COMPARE_ROWS: (keyof CompareStats)[] = [
  * Friends (docs/05 Friends, docs/10 §5): share an invite link, add by
  * email, answer requests, nudge (rate-limited server-side), compare stats
  * side by side, open public profiles, opt in to sharing your activity and
- * see opted-in friends' recent activity.
+ * see opted-in friends' recent activity. Rows show each person's pet as a
+ * `badge` portrait (never a nickname) and a "Report" action (spec §5.5, §8).
  */
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -75,7 +80,6 @@ const COMPARE_ROWS: (keyof CompareStats)[] = [
     IonButtons,
     IonBackButton,
     IonContent,
-    AppAvatar,
     AppButton,
     AppCard,
     AppInput,
@@ -89,6 +93,7 @@ const COMPARE_ROWS: (keyof CompareStats)[] = [
     LevelBadge,
     LocalePipe,
     OfflineGate,
+    PetPortrait,
     TranslatePipe,
   ],
   template: `
@@ -188,7 +193,11 @@ const COMPARE_ROWS: (keyof CompareStats)[] = [
             <ul class="fr__list" data-testid="requests-list">
               @for (r of requests(); track r.id) {
                 <li class="fr__row">
-                  <cdf-app-avatar [name]="r.senderName" size="sm" />
+                  <cdf-pet-portrait
+                    variant="badge"
+                    [size]="32"
+                    [identity]="portraitOf(r.identity, r.senderId)"
+                  />
                   <span class="fr__name">{{ r.senderName }}</span>
                   <cdf-app-button
                     kind="primary"
@@ -213,6 +222,19 @@ const COMPARE_ROWS: (keyof CompareStats)[] = [
                   >
                     {{ 'student.friends.decline' | translate }}
                   </cdf-app-button>
+                  <button
+                    type="button"
+                    class="fr__report"
+                    data-testid="report-friend"
+                    [attr.data-user-id]="r.senderId"
+                    [disabled]="!reportSheet.enabled()"
+                    [attr.aria-label]="
+                      'student.report.actionNamed' | translate: { name: r.senderName }
+                    "
+                    (click)="report(r.senderId, r.senderName)"
+                  >
+                    {{ 'student.report.action' | translate }}
+                  </button>
                 </li>
               }
             </ul>
@@ -238,7 +260,11 @@ const COMPARE_ROWS: (keyof CompareStats)[] = [
               @for (f of friends(); track f.userId) {
                 <li class="fr__row" [attr.data-user-id]="f.userId">
                   <a class="fr__person" [routerLink]="['/u', f.userId]">
-                    <cdf-app-avatar [name]="f.displayName" size="sm" />
+                    <cdf-pet-portrait
+                      variant="badge"
+                      [size]="32"
+                      [identity]="portraitOf(f.identity, f.userId)"
+                    />
                     <span class="fr__name">{{ f.displayName }}</span>
                   </a>
                   <cdf-level-badge [level]="f.level" size="sm" />
@@ -276,6 +302,19 @@ const COMPARE_ROWS: (keyof CompareStats)[] = [
                       ) | translate
                     }}
                   </cdf-app-button>
+                  <button
+                    type="button"
+                    class="fr__report"
+                    data-testid="report-friend"
+                    [attr.data-user-id]="f.userId"
+                    [disabled]="!reportSheet.enabled()"
+                    [attr.aria-label]="
+                      'student.report.actionNamed' | translate: { name: f.displayName }
+                    "
+                    (click)="report(f.userId, f.displayName)"
+                  >
+                    {{ 'student.report.action' | translate }}
+                  </button>
                 </li>
               }
             </ul>
@@ -444,6 +483,26 @@ const COMPARE_ROWS: (keyof CompareStats)[] = [
       .fr__row {
         flex-wrap: wrap;
       }
+      .fr__report {
+        min-height: 44px;
+        padding: 0 8px;
+        background: none;
+        border: 0;
+        border-radius: 8px;
+        color: var(--cdf-color-text-muted);
+        font: inherit;
+        font-size: var(--cdf-font-size-sm);
+        text-decoration: underline;
+        cursor: pointer;
+      }
+      .fr__report:disabled {
+        opacity: 0.4;
+        cursor: not-allowed;
+      }
+      .fr__report:focus-visible {
+        outline: 2px solid var(--cdf-color-primary);
+        outline-offset: 2px;
+      }
       .fr__name {
         flex: 1;
         font-weight: 600;
@@ -460,6 +519,7 @@ export class FriendsPage {
   private readonly toast = inject(AppToastService);
   private readonly i18n = inject(I18nService);
   private readonly telemetry = inject(TelemetryService);
+  protected readonly reportSheet = inject(ReportSheet);
 
   protected email = '';
   protected readonly loading = signal(true);
@@ -478,6 +538,27 @@ export class FriendsPage {
   protected readonly savingOptIn = signal(false);
   /** docs/14 "Minors": under 18 (or no date of birth) can't share activity. */
   protected readonly feedLocked = signal(false);
+
+  /** Badge portraits by user id (public identity: no nickname). */
+  private readonly portraits = computed(() => {
+    const out = new Map<string, PortraitIdentity>();
+    for (const f of this.friends())
+      out.set(f.userId, toPortraitIdentity(f.identity, f.userId));
+    for (const r of this.requests())
+      out.set(r.senderId, toPortraitIdentity(r.identity, r.senderId));
+    return out;
+  });
+
+  protected portraitOf(
+    identity: Friend['identity'],
+    userId: string,
+  ): PortraitIdentity {
+    return this.portraits().get(userId) ?? toPortraitIdentity(identity, userId);
+  }
+
+  protected report(userId: string, name: string): void {
+    void this.reportSheet.openReportSheet(userId, name);
+  }
 
   constructor() {
     void this.refresh();

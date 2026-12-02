@@ -2,12 +2,14 @@ import { Injectable, inject, signal } from '@angular/core';
 import {
   BillingClient,
   GamificationClient,
+  IdentityClient,
   ItemsClient,
   MeClient,
-  type AvatarResponse,
   type BadgeView,
   type GamificationSummary,
+  type IdentitySlot,
   type InventoryItem,
+  type MeIdentity,
   type MySubscriptionResponse,
 } from '@codify/api-client';
 import { AuthService } from '@codify/auth';
@@ -20,6 +22,7 @@ import {
   IDENTITY_MAX_AGE_MS,
   IdentityStore,
   type CachedIdentity,
+  type CachedLook,
 } from './identity-store.js';
 import { NativeSpriteStore } from './native-image-store.service.js';
 import { NetworkStatusService } from './network-status.service.js';
@@ -27,12 +30,13 @@ import { NetworkStatusService } from './network-status.service.js';
 /**
  * Keeps the offline identity bundle (docs/16 §4) in sync with the server.
  * `prime()` runs on sign-in / app boot:
- *   - Online: `/me` + gamification summary + avatar + inventory +
- *     subscription + badges (in parallel; a failing part keeps its previous
- *     cached value) → IndexedDB, then prefetches avatar/owned/equipped
- *     sprites and badge icons into the persistent asset cache — and, in
- *     the native shell (no service worker), equipped/owned sprite images
- *     into `NativeSpriteStore` on the device filesystem.
+ *   - Online: `/me` + gamification summary + `/me/identity` (look + active
+ *     pet) + inventory + subscription + badges (in parallel; a failing part
+ *     keeps its previous cached value) → IndexedDB, then prefetches the
+ *     equipped/owned uploaded sprites and badge icons into the persistent
+ *     asset cache — and, in the native shell (no service worker),
+ *     equipped/owned sprite images into `NativeSpriteStore` on the device
+ *     filesystem. The auth provider's photo is never read or cached.
  *   - Offline / server unreachable: the cached bundle for the same user.
  *
  * `identity()` is the bundle for the signed-in user (null otherwise) — the
@@ -43,6 +47,7 @@ export class IdentityCacheService {
   private readonly meClient = inject(MeClient);
   private readonly gamification = inject(GamificationClient);
   private readonly items = inject(ItemsClient);
+  private readonly identityClient = inject(IdentityClient);
   private readonly billing = inject(BillingClient);
   private readonly auth = inject(AuthService);
   private readonly network = inject(NetworkStatusService);
@@ -61,10 +66,10 @@ export class IdentityCacheService {
     if (!this.network.online()) return cached;
     try {
       const me = await this.meClient.me();
-      const [summary, avatar, inventory, subscription, badges] =
+      const [summary, look, inventory, subscription, badges] =
         await Promise.allSettled([
           this.gamification.summary(),
-          this.items.avatar(),
+          this.identityClient.get(),
           this.items.inventory(),
           this.billing.mySubscription(),
           this.gamification.badges(),
@@ -73,17 +78,16 @@ export class IdentityCacheService {
         authId ?? me.id,
         me,
         settled(summary),
-        settled(avatar),
+        settled(look),
         settled(inventory),
         settled(subscription),
         settled(badges),
         cached,
-        this.auth.user()?.avatarUrl ?? null,
       );
       const bundle = withLatestPetMood(built, this._identity());
       await IdentityStore.set(bundle).catch(() => undefined);
       this._identity.set(bundle);
-      void this.prefetchAssets(bundle, settled(avatar), settled(inventory));
+      void this.prefetchAssets(bundle, settled(look), settled(inventory));
       return bundle;
     } catch {
       // Server unreachable mid-fetch → keep the cache. A 401 is handled by
@@ -95,6 +99,14 @@ export class IdentityCacheService {
   /** The stored bundle, if it belongs to the signed-in user and isn't expired. */
   async cached(): Promise<CachedIdentity | null> {
     return this.cachedFor(this.auth.user()?.id ?? null);
+  }
+
+  /**
+   * A `/me/identity` write landed (equip, colour): the look every own
+   * portrait (Today, Profile, shell, shop) reads from the bundle.
+   */
+  async applyLook(me: MeIdentity): Promise<void> {
+    await this.patch({ look: lookOf(me) });
   }
 
   /** Merge server-reconciled values (e.g. totals after a sync flush). */
@@ -131,18 +143,15 @@ export class IdentityCacheService {
     }
   }
 
-  /** Avatar base, equipped + owned sprites, badge icons → persistent cache. */
+  /** Equipped + owned uploaded sprites, badge icons → persistent cache. */
   private async prefetchAssets(
     bundle: CachedIdentity,
-    avatar: AvatarResponse | null,
+    look: MeIdentity | null,
     inventory: InventoryItem[] | null,
   ): Promise<void> {
     try {
-      if (avatar || inventory) {
-        await this.downloads.prefetchAssets({ avatar, inventory });
-      }
       const refs = [
-        ...Object.values(avatar?.equipped ?? {}).flatMap((e) => [
+        ...Object.values(bundle.look?.equipped ?? {}).flatMap((e) => [
           e?.spriteUrl,
           e?.spriteAssetId,
         ]),
@@ -152,17 +161,13 @@ export class IdentityCacheService {
         ]),
         ...(inventory ?? []).map((i) => i.item.thumbnailAssetId),
         ...(bundle.badges ?? []).map((b) => b.iconName),
-        bundle.avatarUrl,
-        typeof avatar?.config?.['baseUrl'] === 'string'
-          ? (avatar.config['baseUrl'] as string)
-          : null,
       ];
       const urls = refs
         .map((r) => this.assets.assetUrl(r ?? null))
         .filter((u): u is string => !!u);
       if (urls.length > 0)
         await this.assets.cacheUrls(urls, PERSISTENT_ASSET_CACHE);
-      await this.storeNativeSprites(bundle, avatar, inventory);
+      await this.storeNativeSprites(bundle, look, inventory);
     } catch {
       /* best-effort */
     }
@@ -171,29 +176,49 @@ export class IdentityCacheService {
   /**
    * Native shell: equipped + owned uploaded sprites → device filesystem
    * (rendered via `SPRITE_URL_RESOLVER`). Sprites of items no longer owned
-   * are pruned, but only when both avatar and inventory loaded fresh.
+   * are pruned, but only when both the look and inventory loaded fresh.
    */
   private async storeNativeSprites(
     bundle: CachedIdentity,
-    avatar: AvatarResponse | null,
+    look: MeIdentity | null,
     inventory: InventoryItem[] | null,
   ): Promise<void> {
     if (!this.sprites.supported) return;
     const urls = [
       ...new Set(
         [
-          ...Object.values(avatar?.equipped ?? {}).map((e) => e?.spriteUrl),
+          ...Object.values(bundle.look?.equipped ?? {}).map(
+            (e) => e?.spriteUrl,
+          ),
           ...(bundle.ownedItems ?? []).map((i) => i.spriteUrl),
         ].filter((u): u is string => !!u && /^https?:\/\//i.test(u)),
       ),
     ];
     await this.sprites.store(urls);
-    if (avatar && inventory) await this.sprites.retainOnly(urls);
+    if (look && inventory) await this.sprites.retainOnly(urls);
   }
 }
 
+const LOOK_SLOTS: readonly IdentitySlot[] = ['FRAME', 'BACKGROUND', 'EMOTE'];
+
+/** `/me/identity` → the cached look (identity slots only, trimmed refs). */
+export function lookOf(me: MeIdentity): CachedLook {
+  const equipped = {} as CachedLook['equipped'];
+  for (const slot of LOOK_SLOTS) {
+    const e = me.equipped[slot];
+    equipped[slot] = e
+      ? {
+          itemId: e.itemId,
+          spriteAssetId: e.spriteAssetId,
+          spriteUrl: e.spriteUrl ?? null,
+        }
+      : undefined;
+  }
+  return { equipped, color: me.color ?? null };
+}
+
 /**
- * GET /avatar has no mood: keep the one GET /pets last wrote — read when
+ * GET /me/identity has no mood: keep the one GET /pets last wrote — read when
  * the bundle is written, so a refresh() that landed while prime() was in
  * flight is not clobbered.
  */
@@ -221,12 +246,11 @@ function buildBundle(
   userId: string,
   me: Awaited<ReturnType<MeClient['me']>>,
   summary: GamificationSummary | null,
-  avatar: AvatarResponse | null,
+  look: MeIdentity | null,
   inventory: InventoryItem[] | null,
   subscription: MySubscriptionResponse | null,
   badges: BadgeView[] | null,
   prev: CachedIdentity | null,
-  avatarUrl: string | null,
 ): CachedIdentity {
   const active =
     subscription?.subscriptions.find((s) => s.grantsAccess) ?? null;
@@ -244,14 +268,8 @@ function buildBundle(
     longestStreakDays: summary?.streak.longestDays ?? prev?.longestStreakDays,
     freezesAvailable:
       summary?.streak.freezesAvailable ?? prev?.freezesAvailable,
-    avatarUrl: avatarUrl ?? prev?.avatarUrl ?? null,
-    avatar: avatar
-      ? {
-          config: avatar.config,
-          equipped: avatar.equipped as Record<string, unknown>,
-        }
-      : (prev?.avatar ?? null),
-    activePet: avatar ? (avatar.activePet ?? null) : (prev?.activePet ?? null),
+    look: look ? lookOf(look) : (prev?.look ?? null),
+    activePet: look ? (look.pet ?? null) : (prev?.activePet ?? null),
     ownedItems: inventory
       ? inventory.map((i) => ({
           id: i.item.id,

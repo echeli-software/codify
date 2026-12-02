@@ -3,9 +3,11 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { provideIonicAngular } from '@ionic/angular/standalone';
 import { LeaguesClient } from '@codify/api-client';
+import { petEntry } from '@codify/domain';
 import { provideI18n } from '@codify/i18n';
 import { TelemetryService } from '../telemetry/telemetry.service';
 import { OfflineGate } from '../platform/offline-gate.component';
+import { ReportSheet } from '../components/report-sheet';
 import { LeaguePage } from './league.page';
 
 const LEAGUE = {
@@ -47,6 +49,10 @@ describe('LeaguePage reset line', () => {
           },
         },
         { provide: TelemetryService, useValue: { track: jest.fn() } },
+        {
+          provide: ReportSheet,
+          useValue: { enabled: () => true, openReportSheet: jest.fn() },
+        },
       ],
     })
       // The offline gate drags in the whole sync stack; the card is what's tested.
@@ -68,5 +74,119 @@ describe('LeaguePage reset line', () => {
     f.detectChanges();
     expect(el()?.textContent?.trim()).toBe(before);
     expect(interval).not.toHaveBeenCalled();
+  });
+});
+
+const capi = petEntry('capivara.base');
+if (!capi) throw new Error('catalog');
+
+const member = (i: number, over: Record<string, unknown> = {}) => ({
+  userId: `u${i}`,
+  displayName: `User ${i}`,
+  weeklyXp: 100 - i,
+  level: 2,
+  rank: i,
+  isMe: false,
+  profileVisible: true,
+  identity: {
+    displayName: `User ${i}`,
+    pet: { art: capi.art, stage: 'baby', names: capi.names },
+    frame: null,
+    background: null,
+    color: 'c05',
+  },
+  ...over,
+});
+
+describe('LeaguePage rows', () => {
+  afterEach(() => {
+    jest.restoreAllMocks();
+    TestBed.resetTestingModule();
+  });
+
+  async function mount(members: unknown[], online = true) {
+    const reportSheet = {
+      enabled: () => online,
+      openReportSheet: jest.fn().mockResolvedValue(true),
+    };
+    await TestBed.configureTestingModule({
+      imports: [LeaguePage],
+      providers: [
+        provideRouter([]),
+        provideIonicAngular(),
+        provideI18n(),
+        {
+          provide: LeaguesClient,
+          useValue: {
+            currentLeague: jest.fn(async () => ({ ...LEAGUE, members })),
+            lastWeek: jest.fn().mockRejectedValue(new Error('none')),
+            history: jest.fn(async () => []),
+          },
+        },
+        { provide: TelemetryService, useValue: { track: jest.fn() } },
+        { provide: ReportSheet, useValue: reportSheet },
+      ],
+    })
+      .overrideComponent(LeaguePage, {
+        remove: { imports: [OfflineGate] },
+        add: { schemas: [CUSTOM_ELEMENTS_SCHEMA] },
+      })
+      .compileComponents();
+    const f = TestBed.createComponent(LeaguePage);
+    f.detectChanges();
+    for (let i = 0; i < 3; i++) await new Promise((r) => setTimeout(r, 0));
+    f.detectChanges();
+    await f.whenStable();
+    f.detectChanges();
+    return { el: f.nativeElement as HTMLElement, reportSheet };
+  }
+
+  it('league rows render badge portraits and never a nickname', async () => {
+    // Me far down so my row is pinned; another member pinned-adjacent rows.
+    const members = [
+      member(1, {
+        // A nickname must never reach a row, even if a payload carried one.
+        identity: {
+          ...member(1).identity,
+          pet: { ...member(1).identity.pet, nickname: 'Bolota' },
+        },
+      }),
+      ...Array.from({ length: 14 }, (_, i) => member(i + 2)),
+      member(16, { isMe: true }),
+    ];
+    const { el } = await mount(members);
+    const portraits = Array.from(
+      el.querySelectorAll('.lg__portrait cdf-pet-portrait'),
+    );
+    expect(portraits.length).toBeGreaterThan(0);
+    for (const p of portraits) {
+      expect(p.getAttribute('data-variant')).toBe('badge');
+      expect((p as HTMLElement).style.width).toBe('32px');
+    }
+    expect(el.querySelector('cdf-avatar-renderer')).toBeNull();
+    expect(el.querySelector('.lg__portrait')).not.toBeNull();
+    expect(el.textContent).not.toContain('Bolota');
+  });
+
+  it('report action hidden on my own row', async () => {
+    const members = [
+      member(1),
+      ...Array.from({ length: 14 }, (_, i) => member(i + 2)),
+      member(16, { isMe: true }),
+    ];
+    const { el, reportSheet } = await mount(members);
+    const pinned = el.querySelector('.cdf-board__pinned');
+    expect(pinned).not.toBeNull();
+    expect(pinned?.querySelector('[data-testid="report-member"]')).toBeNull();
+    const others = Array.from(
+      el.querySelectorAll<HTMLButtonElement>('[data-testid="report-member"]'),
+    );
+    expect(others.length).toBeGreaterThan(0);
+    expect(others.every((b) => b.dataset['userId'] !== 'u16')).toBe(true);
+    others[0]?.click();
+    expect(reportSheet.openReportSheet).toHaveBeenCalledWith(
+      others[0]?.dataset['userId'],
+      expect.stringMatching(/^User \d+$/),
+    );
   });
 });

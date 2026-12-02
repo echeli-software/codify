@@ -44,6 +44,7 @@ const identity = (over: Partial<PortraitIdentity> = {}): PortraitIdentity => ({
     [owned]="owned"
     [offline]="offline()"
     (equip)="events.push($event)"
+    (color)="colors.push($event)"
   />`,
 })
 class Host {
@@ -51,6 +52,7 @@ class Host {
   offline = signal(false);
   owned = OWNED;
   events: LookEquip[] = [];
+  colors: string[] = [];
 }
 
 async function mount() {
@@ -71,7 +73,7 @@ async function mount() {
 const group = (el: HTMLElement, slot: string) =>
   el.querySelector(`[data-slot="${slot}"]`) as HTMLElement;
 const opts = (g: HTMLElement) =>
-  [...g.querySelectorAll<HTMLElement>('[data-option]')].map(
+  Array.from(g.querySelectorAll<HTMLElement>('[data-option]')).map(
     (b) => b.dataset['option'],
   );
 
@@ -127,5 +129,57 @@ describe('LookPanel', () => {
       .querySelector<HTMLButtonElement>('[data-option="t1"]')
       ?.click();
     expect(host.events).toEqual([{ slot: 'EMOTE', itemId: 't1' }]);
+  });
+
+  it('offers the 12 identity colours, the current one pressed', async () => {
+    const { el } = await mount();
+    const swatches = Array.from(
+      group(el, 'COLOR').querySelectorAll<HTMLButtonElement>('[data-color]'),
+    );
+    expect(swatches.map((b) => b.dataset['color'])).toEqual([
+      'c01',
+      'c02',
+      'c03',
+      'c04',
+      'c05',
+      'c06',
+      'c07',
+      'c08',
+      'c09',
+      'c10',
+      'c11',
+      'c12',
+    ]);
+    expect(swatches.every((b) => !!b.getAttribute('aria-label'))).toBe(true);
+    const pressed = swatches.filter(
+      (b) => b.getAttribute('aria-pressed') === 'true',
+    );
+    expect(pressed.map((b) => b.dataset['color'])).toEqual(['c03']);
+  });
+
+  it('picking a colour emits it and previews at once', async () => {
+    const { fixture, host, el } = await mount();
+    const c07 = group(el, 'COLOR').querySelector<HTMLButtonElement>(
+      '[data-color="c07"]',
+    );
+    c07?.click();
+    fixture.detectChanges();
+    expect(host.colors).toEqual(['c07']);
+    expect(c07?.getAttribute('aria-pressed')).toBe('true');
+    // Picking the current colour again is not a write.
+    c07?.click();
+    expect(host.colors).toEqual(['c07']);
+  });
+
+  it('the colour picker is online-only: disabled offline', async () => {
+    const { fixture, host, el } = await mount();
+    host.offline.set(true);
+    fixture.detectChanges();
+    const swatches = Array.from(
+      group(el, 'COLOR').querySelectorAll<HTMLButtonElement>('[data-color]'),
+    );
+    expect(swatches.every((b) => b.disabled)).toBe(true);
+    swatches[0]?.click();
+    expect(host.colors).toEqual([]);
   });
 });

@@ -171,7 +171,7 @@ const DESKTOP_QUERY = '(min-width: 768px)';
         "
         (click)="openAccount()"
       >
-        <cdf-app-avatar size="sm" [src]="avatarUrl()" [name]="displayName()" />
+        <cdf-app-avatar size="sm" [name]="displayName()" />
         <span class="bar__name">{{ displayName() }}</span>
       </button>
 
@@ -545,12 +545,6 @@ export class ShellPage {
       this.identity.identity()?.displayName ??
       this.auth.user()?.displayName ??
       '',
-  );
-  protected readonly avatarUrl = computed(
-    () =>
-      this.identity.identity()?.avatarUrl ??
-      this.auth.user()?.avatarUrl ??
-      null,
   );
   protected readonly level = computed(() => this.xpState.level());
   protected readonly xp = computed(() => this.xpState.displayed());

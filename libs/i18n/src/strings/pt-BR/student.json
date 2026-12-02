@@ -296,7 +296,6 @@
       "title": "Hoje",
       "greeting": "Oi, {name}!",
       "greetingAnon": "Que bom te ver!",
-      "editAvatar": "Editar seu avatar",
       "openShop": "Abrir loja",
       "continueTitle": "Continue estudando",
       "resume": "Retomar lição",
@@ -311,7 +310,8 @@
       "recommendedTitle": "Recomendados para você",
       "seeCatalog": "Ver catálogo",
       "noRecommendations": "Você já está inscrito em todos os cursos — novos cursos estão a caminho.",
-      "estimated": "Pendente: cerca de +{coins} moedas e +{xp} XP — estimativa; as moedas finais entram ao sincronizar."
+      "estimated": "Pendente: cerca de +{coins} moedas e +{xp} XP — estimativa; as moedas finais entram ao sincronizar.",
+      "changeLook": "Mudar o visual do seu pet"
     },
     "onboarding": {
       "label": "Comece no Codify",
@@ -651,15 +651,15 @@
     "shop": {
       "title": "Loja",
       "balance": "Suas moedas",
-      "dressingRoom": "Provador",
+      "dressingRoom": "Seu visual",
       "filterSlot": "Filtrar por espaço",
       "canAfford": "Posso comprar",
       "emptyTitle": "Nada aqui ainda",
       "emptyBody": "Volte quando chegarem itens novos.",
       "limitedTitle": "Edição limitada",
       "allItems": "Todos os itens",
-      "tryingOn": "Prévia no seu avatar",
-      "tryInRoom": "Provar no provador",
+      "tryingOn": "Prévia no seu pet",
+      "tryInRoom": "Abrir seu visual",
       "buy": "Comprar por {cost}",
       "buyAndWear": "Comprar e usar agora",
       "wear": "Usar",
@@ -856,7 +856,8 @@
         "kenney": "Sons e referências de pets: Kenney (CC0).",
         "fonts": "Fontes: Inter e JetBrains Mono (SIL OFL).",
         "adventurerLink": "Adventurer no Figma"
-      }
+      },
+      "changeLook": "Mudar visual"
     },
     "publicProfile": {
       "tierLevel": "{tier} · Nível {level}",
@@ -871,7 +872,8 @@
       "notFoundBody": "Esta pessoa pode não existir mais.",
       "pet": "com {name} 🐾",
       "courses": "Cursos",
-      "items": "Itens"
+      "items": "Itens",
+      "species": "Espécie: {name}"
     },
     "forbidden": {
       "title": "Sem acesso",
@@ -1457,13 +1459,44 @@
         "trick": "Truque",
         "moreInShop": "Ver mais na loja",
         "offline": "Você está offline: seu visual fica salvo neste aparelho e sincroniza quando voltar a conexão.",
-        "noPet": "Adote um pet para vesti-lo."
+        "noPet": "Adote um pet para vesti-lo.",
+        "color": "Cor",
+        "colorOffline": "Você está offline: conecte-se para mudar sua cor.",
+        "colorNames": {
+          "c01": "Vermelho",
+          "c02": "Laranja",
+          "c03": "Âmbar",
+          "c04": "Lima",
+          "c05": "Verde",
+          "c06": "Verde-azulado",
+          "c07": "Ciano",
+          "c08": "Azul",
+          "c09": "Violeta",
+          "c10": "Roxo",
+          "c11": "Rosa",
+          "c12": "Cinza"
+        }
       }
     },
     "starterNest": {
       "title": "Escolha seu primeiro pet!",
       "body": "Seu primeiro ninho é presente. Escolha um filhote para estudar com você.",
       "later": "Agora não"
+    },
+    "report": {
+      "action": "Denunciar",
+      "actionNamed": "Denunciar {name}",
+      "more": "Mais opções",
+      "title": "Denunciar {name}",
+      "subtitle": "Qual é o problema? Escolha um. Não contamos quem denunciou.",
+      "reasons": {
+        "DISPLAY_NAME": "O nome de exibição",
+        "PET_NICKNAME": "O nome do pet",
+        "OTHER": "Outra coisa"
+      },
+      "cancel": "Cancelar",
+      "sent": "Obrigado. Nossa equipe vai dar uma olhada.",
+      "offline": "Denunciar precisa de conexão."
     }
   }
 }

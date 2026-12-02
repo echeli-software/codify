@@ -1,4 +1,9 @@
-import type { PetMood, PublicPet } from '@codify/api-client';
+import type {
+  IdentityColorKey,
+  IdentitySlot,
+  PetMood,
+  PublicPet,
+} from '@codify/api-client';
 import { idbAvailable, idbStores, tx } from './db.js';
 
 /** Owned item, trimmed to what the offline dressing room + header need. */
@@ -23,7 +28,7 @@ export interface CachedSubscription {
   grantsAccess: boolean;
 }
 
-/** The active pet (GET /avatar `activePet`, mood from GET /pets). */
+/** The active pet (GET /me/identity `pet`, mood from GET /pets). */
 export interface CachedActivePet extends PublicPet {
   mood?: PetMood;
   /**
@@ -31,6 +36,22 @@ export interface CachedActivePet extends PublicPet {
    * "studied today", so a mood from another day reads as sleepy.
    */
   moodDate?: string;
+}
+
+/** An equipped identity cosmetic (GET /me/identity `equipped`). */
+export interface CachedEquippedRef {
+  itemId: string;
+  /** `frame:<key>` / `habitat:<key>` / `trick:<key>` / `color:#hex` / upload ref. */
+  spriteAssetId: string;
+  /** Resolved uploaded-sprite URL (cached with the persistent assets). */
+  spriteUrl?: string | null;
+}
+
+/** The account-level look: frame, habitat, trick and the stored colour. */
+export interface CachedLook {
+  equipped: Record<IdentitySlot, CachedEquippedRef | undefined>;
+  /** As stored; null resolves to the per-user default. */
+  color: IdentityColorKey | null;
 }
 
 export interface CachedBadge {
@@ -42,8 +63,8 @@ export interface CachedBadge {
 /**
  * Identity bundle cached on sign-in so the app renders an authenticated
  * shell offline (docs/16 §4): user, locale, level, XP, coins, streak, owned
- * items, avatar config + equipped items, active pet, active subscription,
- * badges.
+ * items, the look (frame, habitat, trick, colour), active pet, active
+ * subscription, badges. Never the auth provider's photo (spec §5.5).
  * Server is the source of truth; this is a read-through cache.
  */
 export interface CachedIdentity {
@@ -61,14 +82,10 @@ export interface CachedIdentity {
   streakDays?: number;
   longestStreakDays?: number;
   freezesAvailable?: number;
-  avatarUrl?: string | null;
-  /** `AvatarResponse` (config + equipped refs). */
-  avatar?: {
-    config: Record<string, unknown> | null;
-    equipped: Record<string, unknown>;
-  } | null;
+  /** GET /me/identity equips + colour; null/absent before the first fetch. */
+  look?: CachedLook | null;
   ownedItems?: CachedOwnedItem[];
-  /** The pet beside the avatar and in the spot scenes; null when none. */
+  /** The pet in the portraits and the spot scenes; null when none. */
   activePet?: CachedActivePet | null;
   subscription?: CachedSubscription | null;
   activePlanIds?: string[];

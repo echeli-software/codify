@@ -11,7 +11,7 @@
  */
 
 const DB_NAME = 'codify-offline';
-const DB_VERSION = 3;
+const DB_VERSION = 4;
 const STORE_IDENTITY = 'identity';
 const STORE_QUEUE = 'queue';
 /** Per-course download records (keyPath 'courseId'). Phase 8b. */
@@ -34,40 +34,8 @@ function openDb(): Promise<IDBDatabase> {
   if (openP) return openP;
   openP = new Promise((resolve, reject) => {
     const req = indexedDB.open(DB_NAME, DB_VERSION);
-    req.onupgradeneeded = () => {
-      const db = req.result;
-      if (!db.objectStoreNames.contains(STORE_IDENTITY)) {
-        db.createObjectStore(STORE_IDENTITY);
-      }
-      if (!db.objectStoreNames.contains(STORE_QUEUE)) {
-        const store = db.createObjectStore(STORE_QUEUE, {
-          keyPath: 'clientEventId',
-        });
-        store.createIndex('byTimestamp', 'clientTimestamp', { unique: false });
-      }
-      // v2: download cache (Phase 8b).
-      if (!db.objectStoreNames.contains(STORE_DOWNLOADS)) {
-        db.createObjectStore(STORE_DOWNLOADS, { keyPath: 'courseId' });
-      }
-      if (!db.objectStoreNames.contains(STORE_DL_LESSONS)) {
-        const ls = db.createObjectStore(STORE_DL_LESSONS, {
-          keyPath: 'lessonId',
-        });
-        ls.createIndex('byCourse', 'courseId', { unique: false });
-      }
-      if (!db.objectStoreNames.contains(STORE_ASSETS)) {
-        db.createObjectStore(STORE_ASSETS);
-      }
-      // v3: offline telemetry buffer.
-      if (!db.objectStoreNames.contains(STORE_TELEMETRY)) {
-        db.createObjectStore(STORE_TELEMETRY);
-      }
-      if (!db.objectStoreNames.contains(STORE_DL_TRANSLATIONS)) {
-        const ts = db.createObjectStore(STORE_DL_TRANSLATIONS, {
-          keyPath: 'key',
-        });
-        ts.createIndex('byCourse', 'courseId', { unique: false });
-      }
+    req.onupgradeneeded = (ev) => {
+      upgradeDb(req.result, req.transaction, ev.oldVersion);
     };
     req.onsuccess = () => resolve(req.result);
     req.onerror = () => {
@@ -77,6 +45,64 @@ function openDb(): Promise<IDBDatabase> {
     };
   });
   return openP;
+}
+
+/**
+ * Schema upgrade from `oldVersion` (0 = fresh install). Exported for the
+ * spec; IndexedDB calls it from `onupgradeneeded`.
+ */
+export function upgradeDb(
+  db: IDBDatabase,
+  txn: IDBTransaction | null,
+  oldVersion: number,
+): void {
+  if (!db.objectStoreNames.contains(STORE_IDENTITY)) {
+    db.createObjectStore(STORE_IDENTITY);
+  }
+  if (!db.objectStoreNames.contains(STORE_QUEUE)) {
+    const store = db.createObjectStore(STORE_QUEUE, {
+      keyPath: 'clientEventId',
+    });
+    store.createIndex('byTimestamp', 'clientTimestamp', { unique: false });
+  }
+  // v2: download cache (Phase 8b).
+  if (!db.objectStoreNames.contains(STORE_DOWNLOADS)) {
+    db.createObjectStore(STORE_DOWNLOADS, { keyPath: 'courseId' });
+  }
+  if (!db.objectStoreNames.contains(STORE_DL_LESSONS)) {
+    const ls = db.createObjectStore(STORE_DL_LESSONS, {
+      keyPath: 'lessonId',
+    });
+    ls.createIndex('byCourse', 'courseId', { unique: false });
+  }
+  if (!db.objectStoreNames.contains(STORE_ASSETS)) {
+    db.createObjectStore(STORE_ASSETS);
+  }
+  // v3: offline telemetry buffer.
+  if (!db.objectStoreNames.contains(STORE_TELEMETRY)) {
+    db.createObjectStore(STORE_TELEMETRY);
+  }
+  if (!db.objectStoreNames.contains(STORE_DL_TRANSLATIONS)) {
+    const ts = db.createObjectStore(STORE_DL_TRANSLATIONS, {
+      keyPath: 'key',
+    });
+    ts.createIndex('byCourse', 'courseId', { unique: false });
+  }
+  // v4: pets-only identity. The bundle's avatar/provider-photo shape is
+  // gone (refilled by the next prime), and queued dressing-room edits
+  // (`avatar_*`) can no longer replay.
+  if (oldVersion > 0 && oldVersion < 4 && txn) {
+    txn.objectStore(STORE_IDENTITY).clear();
+    const cursorReq = txn.objectStore(STORE_QUEUE).openCursor();
+    cursorReq.onsuccess = () => {
+      const cursor = cursorReq.result;
+      if (!cursor) return;
+      const kind = (cursor.value as { kind?: unknown } | null)?.kind;
+      if (typeof kind === 'string' && kind.startsWith('avatar_'))
+        cursor.delete();
+      cursor.continue();
+    };
+  }
 }
 
 /**

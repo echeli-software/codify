@@ -1,20 +1,25 @@
-import type { EquippedRef, PublicPet } from '@codify/api-client';
+import type {
+  EquippedRef,
+  PublicIdentity,
+  PublicPet,
+} from '@codify/api-client';
 import {
   parseCosmeticToken,
   resolveIdentityColor,
   type IdentityColorKey,
 } from '@codify/domain';
 import type { PortraitIdentity } from '@codify/ui-ionic';
+import type { CachedIdentity } from '../offline/identity-store.js';
 
 /**
- * What every client surface hands over to build a `PortraitIdentity`. In
- * Phase 1 it is the GET /avatar equips plus the cached active pet; later
- * tasks add the stored colour (`MeIdentity.color`) and the public bundle.
+ * The user's own look, as every own surface hands it over: the identity
+ * equips (GET /me/identity or the offline bundle's `look`), the active pet
+ * and the stored colour (`MeIdentity.color`).
  */
-export interface PortraitSource {
+export interface OwnPortraitSource {
   displayName: string;
   activePet?: PublicPet | null;
-  /** GET /avatar `equipped`: only FRAME, BACKGROUND and EMOTE are read. */
+  /** Identity equips: only FRAME, BACKGROUND and EMOTE are read. */
   equipped?: Partial<
     Record<
       string,
@@ -25,6 +30,13 @@ export interface PortraitSource {
   color?: string | null;
 }
 
+/**
+ * What a surface hands over: the own look, or another user's server-built
+ * `PublicIdentity` (league, friends, public profile) — colour resolved, no
+ * nickname.
+ */
+export type PortraitSource = OwnPortraitSource | PublicIdentity;
+
 export interface PortraitOptions {
   /** The user's own portrait: the equipped trick plays (never on others'). */
   own?: boolean;
@@ -32,14 +44,35 @@ export interface PortraitOptions {
 
 /**
  * The single place a `PortraitIdentity` is built (Look panel, Today, Profile,
- * shop try-on, shell): every surface shows the same user in the same colour,
- * `resolveIdentityColor(userId, stored)`.
+ * shop try-on, shell, league, friends, public profile): every surface shows
+ * the same user in the same colour, `resolveIdentityColor(userId, stored)`.
  */
 export function toPortraitIdentity(
   src: PortraitSource,
   userId: string,
   opts: PortraitOptions = {},
 ): PortraitIdentity {
+  if (isPublic(src)) {
+    return {
+      displayName: src.displayName,
+      pet: src.pet
+        ? { art: src.pet.art, stage: src.pet.stage, names: src.pet.names }
+        : null,
+      frame: src.frame
+        ? {
+            spriteAssetId: src.frame.spriteAssetId,
+            spriteUrl: src.frame.spriteUrl,
+          }
+        : null,
+      background: src.background
+        ? {
+            spriteAssetId: src.background.spriteAssetId,
+            spriteUrl: src.background.spriteUrl,
+          }
+        : null,
+      color: resolveIdentityColor(userId, src.color) as IdentityColorKey,
+    };
+  }
   const ref = (slot: string) => {
     const e = src.equipped?.[slot];
     return e
@@ -66,4 +99,31 @@ export function toPortraitIdentity(
     out.trick = t?.kind === 'trick' ? t.key : null;
   }
   return out;
+}
+
+function isPublic(src: PortraitSource): src is PublicIdentity {
+  return 'frame' in src && 'background' in src && !('equipped' in src);
+}
+
+/**
+ * The signed-in user's own portrait from the offline identity bundle (Today,
+ * Profile, shop, shell): renders offline. `pet` overrides the bundle's pet
+ * (e.g. `ActivePetService.pet()`, which carries today's mood). Colour is
+ * resolved against the server user id, as the API does.
+ */
+export function ownPortrait(
+  bundle: CachedIdentity | null,
+  opts: { pet?: PublicPet | null; displayName?: string } = {},
+): PortraitIdentity | null {
+  if (!bundle) return null;
+  return toPortraitIdentity(
+    {
+      displayName: opts.displayName ?? bundle.displayName,
+      activePet: opts.pet !== undefined ? opts.pet : bundle.activePet,
+      equipped: bundle.look?.equipped ?? null,
+      color: bundle.look?.color ?? null,
+    },
+    bundle.serverUserId ?? bundle.userId,
+    { own: true },
+  );
 }
