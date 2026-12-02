@@ -64,6 +64,34 @@ describe('ItemDropsService.schedule', () => {
     });
   });
 
+  it('clears the per-year announce keys of seasonal items on reschedule', async () => {
+    const prisma = fakePrisma(['i1', 's1']);
+    (prisma.item.findMany as jest.Mock).mockResolvedValue([
+      { id: 'i1', seasonEventKey: null },
+      { id: 's1', seasonEventKey: 'cartola' },
+    ]);
+    const svc = new ItemDropsService(prisma as never);
+    await svc.schedule(
+      {
+        itemIds: ['i1', 's1'],
+        startsAt: '2026-11-09T12:00:00Z',
+        endsAt: null,
+        copy,
+      },
+      now,
+    );
+    expect(prisma.tx.idempotencyRecord.deleteMany).toHaveBeenCalledWith({
+      where: {
+        OR: [
+          { key: { in: ['item_drop:i1'] } },
+          { key: { startsWith: 'item_drop:s1:' } },
+        ],
+      },
+    });
+    // The seasonal item keeps null dates (its window is the event's).
+    expect(prisma.tx.item.updateMany).toHaveBeenCalledTimes(2);
+  });
+
   it('rejects bad windows and unknown items', async () => {
     const svc = new ItemDropsService(fakePrisma(['i1']) as never);
     await expect(

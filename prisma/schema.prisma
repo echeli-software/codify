@@ -756,9 +756,13 @@ model Item {
   isLimitedDrop    Boolean      @default(false)
   dropStartsAt     DateTime?
   dropEndsAt       DateTime?
-  /// Sprite ref: "part:<key>" (an AVATAR_PARTS key of the same slot),
-  /// "emoji:…" (EMOTE only), "color:#hex" (BACKGROUND/FRAME only), or an
-  /// uploaded Asset id/URL. See 08-avatar-and-shop.md §3.
+  /// A PetEvent.key (no FK): the item is a seasonal habitat sold during that
+  /// event's yearly window. Drop dates stay null; the window is computed.
+  seasonEventKey   String?
+  /// Cosmetic token: "habitat:<key>" (BACKGROUND), "frame:<key>" (FRAME),
+  /// "trick:<key>", "petacc:<key>" (PET_ACCESSORY), "color:#hex" or an
+  /// uploaded Asset id/URL (BACKGROUND/FRAME only). Legacy "part:"/"emoji:"
+  /// tokens are removed in a later task. See `parseCosmeticToken` in domain.
   spriteAssetId    String
   thumbnailAssetId String?
   isActive         Boolean      @default(true)

@@ -80,7 +80,10 @@ export function validateDropWindow(
   item: Pick<
     ItemEligibilityLike,
     'isLimitedDrop' | 'dropStartsAt' | 'dropEndsAt'
-  >,
+  > & {
+    /** A seasonal item's window is its event's: no stored dates needed. */
+    seasonEventKey?: string | null;
+  },
 ): string[] {
   const errors: string[] = [];
   const s = ms(item.dropStartsAt);
@@ -91,7 +94,7 @@ export function validateDropWindow(
     errors.push('dropEndsAt is not a valid date');
   if (s != null && e != null && e <= s)
     errors.push('dropEndsAt must be after dropStartsAt');
-  if (item.isLimitedDrop && item.dropStartsAt == null)
+  if (item.isLimitedDrop && item.dropStartsAt == null && !item.seasonEventKey)
     errors.push('a limited drop needs dropStartsAt');
   return errors;
 }

@@ -77,7 +77,7 @@ export class ItemDropsService {
     const ids = [...new Set(input.itemIds)];
     const items = await this.prisma.item.findMany({
       where: { id: { in: ids }, deletedAt: null },
-      select: { id: true },
+      select: { id: true, seasonEventKey: true },
     });
     if (items.length !== ids.length)
       throw new NotFoundException('One or more items were not found');
@@ -86,8 +86,13 @@ export class ItemDropsService {
     const endsAt = input.endsAt ? new Date(input.endsAt) : null;
     const future = startsAt.getTime() > now.getTime();
     await this.prisma.$transaction(async (tx) => {
+      // A seasonal item's window is its event's (dates stay null).
+      const seasonalIds = items
+        .filter((i) => i.seasonEventKey)
+        .map((i) => i.id);
+      const plainIds = ids.filter((id) => !seasonalIds.includes(id));
       await tx.item.updateMany({
-        where: { id: { in: ids } },
+        where: { id: { in: plainIds } },
         data: {
           isLimitedDrop: true,
           isActive: true,
@@ -95,6 +100,11 @@ export class ItemDropsService {
           dropEndsAt: endsAt,
         },
       });
+      if (seasonalIds.length)
+        await tx.item.updateMany({
+          where: { id: { in: seasonalIds } },
+          data: { isActive: true },
+        });
       for (const id of ids)
         for (const [locale, c] of Object.entries(input.copy))
           for (const [key, field] of Object.entries(DROP_COPY_FIELDS)) {
@@ -118,11 +128,21 @@ export class ItemDropsService {
               update: { value, outdated: false },
             });
           }
-      // A drop is announced once per item (`item_drop:<id>`); a new future
-      // window clears that marker so the re-drop gets its own push.
+      // A drop is announced once per item (`item_drop:<id>`), a seasonal one
+      // once per yearly occurrence (`item_drop:<id>:<year>`); a new future
+      // window clears those markers so the re-drop gets its own push.
       if (future)
         await tx.idempotencyRecord.deleteMany({
-          where: { key: { in: ids.map((id) => `item_drop:${id}`) } },
+          where: seasonalIds.length
+            ? {
+                OR: [
+                  { key: { in: plainIds.map((id) => `item_drop:${id}`) } },
+                  ...seasonalIds.map((id) => ({
+                    key: { startsWith: `item_drop:${id}:` },
+                  })),
+                ],
+              }
+            : { key: { in: ids.map((id) => `item_drop:${id}`) } },
         });
     });
     return {

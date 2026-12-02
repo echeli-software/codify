@@ -11,7 +11,6 @@ import {
 import type { Item, ItemSlot, Prisma } from '@prisma/client';
 import {
   evaluatePurchase,
-  isItemAvailable,
   isValidSpriteForSlot,
   validateDropWindow,
 } from '@codify/domain';
@@ -50,6 +49,12 @@ import type {
   ShopQueryDto,
   UpdateItemDto,
 } from './items.dto.js';
+import {
+  effectiveDropWindow,
+  withEffectiveWindow,
+  type EffectiveDropWindow,
+  type SeasonEvent,
+} from './effective-drop-window.js';
 import { ItemDropsService, renderDropCopy } from './item-drops.service.js';
 import {
   isAssetSpriteRef,
@@ -129,8 +134,42 @@ export class ItemsService {
       where: { deletedAt: null },
       orderBy: { createdAt: 'desc' },
     });
-    const urls = await this.spriteUrls(rows);
-    return rows.map((r) => toItemResponse(r, urls));
+    return this.responses(rows);
+  }
+
+  /** Item responses with each seasonal item's current/next occurrence dates. */
+  private async responses(rows: Item[]): Promise<ItemResponse[]> {
+    const [urls, events] = await Promise.all([
+      this.spriteUrls(rows),
+      this.seasonEvents(rows),
+    ]);
+    const now = new Date();
+    return rows.map((r) =>
+      toItemResponse(r, urls, effectiveDropWindow(r, events, now)),
+    );
+  }
+
+  /** The `PetEvent` rows the given items' seasonal windows are computed from. */
+  private async seasonEvents(
+    rows: Pick<Item, 'seasonEventKey'>[],
+  ): Promise<Map<string, SeasonEvent>> {
+    const keys = [
+      ...new Set(
+        rows.flatMap((r) => (r.seasonEventKey ? [r.seasonEventKey] : [])),
+      ),
+    ];
+    if (keys.length === 0) return new Map();
+    const events = await this.prisma.petEvent.findMany({
+      where: { key: { in: keys } },
+    });
+    return new Map(events.map((e) => [e.key, e]));
+  }
+
+  /** A seasonal item must point at an existing PetEvent. */
+  private async assertSeasonEvent(key: string | null | undefined) {
+    if (!key) return;
+    const ev = await this.prisma.petEvent.findUnique({ where: { key } });
+    if (!ev) throw new BadRequestException('Unknown season event');
   }
 
   async createItem(input: CreateItemDto): Promise<ItemResponse> {
@@ -144,10 +183,13 @@ export class ItemsService {
     if (!cat) throw new BadRequestException('Unknown category');
     assertSpriteFitsSlot(input.spriteAssetId, input.slot);
     await this.assertSpriteAssets(input.spriteAssetId, input.thumbnailAssetId);
+    await this.assertSeasonEvent(input.seasonEventKey);
+    const seasonEventKey = input.seasonEventKey ?? null;
     assertDropWindow({
       isLimitedDrop: input.isLimitedDrop ?? false,
       dropStartsAt: input.dropStartsAt || null,
       dropEndsAt: input.dropEndsAt || null,
+      seasonEventKey,
     });
     const created = await this.prisma.item.create({
       data: {
@@ -161,14 +203,22 @@ export class ItemsService {
         requiredLevel: input.requiredLevel ?? 1,
         isPremiumOnly: input.isPremiumOnly ?? false,
         isLimitedDrop: input.isLimitedDrop ?? false,
-        dropStartsAt: input.dropStartsAt ? new Date(input.dropStartsAt) : null,
-        dropEndsAt: input.dropEndsAt ? new Date(input.dropEndsAt) : null,
+        // A seasonal item's window is its event's: dates stay null.
+        dropStartsAt:
+          input.dropStartsAt && !seasonEventKey
+            ? new Date(input.dropStartsAt)
+            : null,
+        dropEndsAt:
+          input.dropEndsAt && !seasonEventKey
+            ? new Date(input.dropEndsAt)
+            : null,
+        seasonEventKey,
         spriteAssetId: input.spriteAssetId,
         thumbnailAssetId: input.thumbnailAssetId ?? null,
         isActive: input.isActive ?? true,
       },
     });
-    return toItemResponse(created, await this.spriteUrls([created]));
+    return (await this.responses([created]))[0];
   }
 
   /**
@@ -201,12 +251,20 @@ export class ItemsService {
     }
     // Validate the drop window as it will be stored after the patch (only
     // when the patch touches it, so legacy rows stay editable).
+    const seasonEventKey =
+      patch.seasonEventKey === undefined
+        ? target.seasonEventKey
+        : patch.seasonEventKey;
+    if (patch.seasonEventKey)
+      await this.assertSeasonEvent(patch.seasonEventKey);
     if (
       patch.isLimitedDrop !== undefined ||
       patch.dropStartsAt !== undefined ||
-      patch.dropEndsAt !== undefined
+      patch.dropEndsAt !== undefined ||
+      patch.seasonEventKey !== undefined
     ) {
       assertDropWindow({
+        seasonEventKey,
         isLimitedDrop: patch.isLimitedDrop ?? target.isLimitedDrop,
         dropStartsAt:
           patch.dropStartsAt === undefined
@@ -230,14 +288,18 @@ export class ItemsService {
         requiredLevel: patch.requiredLevel,
         isPremiumOnly: patch.isPremiumOnly,
         isLimitedDrop: patch.isLimitedDrop,
-        dropStartsAt:
-          patch.dropStartsAt === undefined
+        seasonEventKey: patch.seasonEventKey,
+        // A seasonal item's window is its event's: dates stay null.
+        dropStartsAt: seasonEventKey
+          ? null
+          : patch.dropStartsAt === undefined
             ? undefined
             : patch.dropStartsAt
               ? new Date(patch.dropStartsAt)
               : null,
-        dropEndsAt:
-          patch.dropEndsAt === undefined
+        dropEndsAt: seasonEventKey
+          ? null
+          : patch.dropEndsAt === undefined
             ? undefined
             : patch.dropEndsAt
               ? new Date(patch.dropEndsAt)
@@ -253,11 +315,8 @@ export class ItemsService {
       id,
       changedFields(target, patch, ['name', 'description']),
     );
-    const urls = await this.spriteUrls([target, updated]);
-    return {
-      before: toItemResponse(target, urls),
-      after: toItemResponse(updated, urls),
-    };
+    const [before, after] = await this.responses([target, updated]);
+    return { before, after };
   }
 
   /** Soft-delete an item; returns the row as it was (for the audit). */
@@ -270,7 +329,7 @@ export class ItemsService {
       where: { id },
       data: { deletedAt: new Date(), isActive: false },
     });
-    return toItemResponse(target, await this.spriteUrls([target]));
+    return (await this.responses([target]))[0];
   }
 
   // ─── Shop (student) ─────────────────────────────────────────────────────
@@ -288,13 +347,21 @@ export class ItemsService {
       this.ownedItemIds(userId),
     ]);
     const now = new Date();
-    const urls = await this.spriteUrls(items);
+    const [urls, events] = await Promise.all([
+      this.spriteUrls(items),
+      this.seasonEvents(items),
+    ]);
 
     let shop = items
-      .filter((i) => isItemAvailable(i, now) || !i.isLimitedDrop)
-      .map((i) => {
+      .map((i) => ({ i, eff: effectiveDropWindow(i, events, now) }))
+      // A limited or seasonal item outside its window is hidden.
+      .filter(
+        ({ i, eff }) =>
+          eff.available || (!i.isLimitedDrop && !i.seasonEventKey),
+      )
+      .map(({ i, eff }) => {
         const eligibility = evaluatePurchase({
-          item: i,
+          item: withEffectiveWindow(i, eff),
           userCoins: ctx.coins,
           userLevel: ctx.level,
           isPremium: ctx.isPremium,
@@ -302,7 +369,9 @@ export class ItemsService {
           now,
         });
         return {
-          ...toItemResponse(i, urls),
+          ...toItemResponse(i, urls, eff),
+          availableUntil: eff.availableUntil?.toISOString() ?? null,
+          returnsYearly: eff.returnsYearly,
           categoryName: i.category?.name,
           owned: owned.has(i.id),
           canBuy: eligibility.canBuy,
@@ -344,8 +413,13 @@ export class ItemsService {
       where: { userId_itemId: { userId, itemId } },
       select: { id: true },
     });
-    const eligibility = evaluatePurchase({
+    const eff = effectiveDropWindow(
       item,
+      await this.seasonEvents([item]),
+      new Date(),
+    );
+    const eligibility = evaluatePurchase({
+      item: withEffectiveWindow(item, eff),
       userCoins: ctx.coins,
       userLevel: ctx.level,
       isPremium: ctx.isPremium,
@@ -389,7 +463,7 @@ export class ItemsService {
       }
       return spend.coins;
     });
-    const bought = toItemResponse(item, await this.spriteUrls([item]));
+    const bought = toItemResponse(item, await this.spriteUrls([item]), eff);
     await this.localizeItems([bought]);
     return { item: bought, coins, equipped: equip };
   }
@@ -409,18 +483,36 @@ export class ItemsService {
   async announceDrops(
     now: Date = new Date(),
   ): Promise<{ drops: number; pushed: number }> {
-    const drops = await this.prisma.item.findMany({
+    // Plain drops by their stored dates; seasonal ones by `seasonEventKey`,
+    // their occurrence being computed from the event below.
+    const candidates = await this.prisma.item.findMany({
       where: {
         deletedAt: null,
         isActive: true,
-        isLimitedDrop: true,
-        dropStartsAt: {
-          lte: now,
-          gt: new Date(now.getTime() - DROP_ANNOUNCE_LOOKBACK_MS),
-        },
-        OR: [{ dropEndsAt: null }, { dropEndsAt: { gt: now } }],
+        OR: [
+          {
+            isLimitedDrop: true,
+            seasonEventKey: null,
+            dropStartsAt: {
+              lte: now,
+              gt: new Date(now.getTime() - DROP_ANNOUNCE_LOOKBACK_MS),
+            },
+            OR: [{ dropEndsAt: null }, { dropEndsAt: { gt: now } }],
+          },
+          { seasonEventKey: { not: null } },
+        ],
       },
       orderBy: { dropStartsAt: 'asc' },
+    });
+    const events = await this.seasonEvents(candidates);
+    const lookbackFrom = now.getTime() - DROP_ANNOUNCE_LOOKBACK_MS;
+    const drops = candidates.flatMap((item) => {
+      if (!item.seasonEventKey) return [{ item, key: `item_drop:${item.id}` }];
+      const eff = effectiveDropWindow(item, events, now);
+      // Live now, started within the lookback, once per yearly occurrence.
+      if (!eff.available || eff.year === null || !eff.dropStartsAt) return [];
+      if (eff.dropStartsAt.getTime() <= lookbackFrom) return [];
+      return [{ item, key: `item_drop:${item.id}:${eff.year}` }];
     });
     let announced = 0;
     let pushed = 0;
@@ -428,13 +520,13 @@ export class ItemsService {
     const names =
       (await this.localizer?.byLocale(
         'ITEM',
-        drops.map((d) => d.id),
+        drops.map((d) => d.item.id),
         'name',
       )) ?? new Map<string, string>();
-    for (const item of drops) {
+    for (const { item, key } of drops) {
       try {
         await this.prisma.idempotencyRecord.create({
-          data: { key: `item_drop:${item.id}`, scope: 'item_drop' },
+          data: { key, scope: 'item_drop' },
         });
       } catch (err) {
         if (isUniqueViolation(err)) continue; // already announced
@@ -459,7 +551,11 @@ export class ItemsService {
           u.id,
           ({ locale }) => {
             const name = names.get(`${item.id}|${locale}`) ?? item.name;
-            const base = dropCopy(locale, { ...item, name });
+            const base = dropCopy(locale, {
+              id: item.id,
+              name,
+              seasonal: !!item.seasonEventKey,
+            });
             const own = custom?.get(locale);
             return own ? { ...base, ...renderDropCopy(own, name) } : base;
           },
@@ -901,7 +997,11 @@ export function itemAuditSnapshot(i: ItemResponse): Record<string, unknown> {
   return stored;
 }
 
-export function toItemResponse(i: Item, urls: SpriteUrlMap): ItemResponse {
+export function toItemResponse(
+  i: Item,
+  urls: SpriteUrlMap,
+  eff?: EffectiveDropWindow,
+): ItemResponse {
   return {
     id: i.id,
     slug: i.slug,
@@ -914,8 +1014,11 @@ export function toItemResponse(i: Item, urls: SpriteUrlMap): ItemResponse {
     requiredLevel: i.requiredLevel,
     isPremiumOnly: i.isPremiumOnly,
     isLimitedDrop: i.isLimitedDrop,
-    dropStartsAt: i.dropStartsAt?.toISOString() ?? null,
-    dropEndsAt: i.dropEndsAt?.toISOString() ?? null,
+    // A seasonal item reports the current or next occurrence, never the stored one.
+    dropStartsAt:
+      (eff ? eff.dropStartsAt : i.dropStartsAt)?.toISOString() ?? null,
+    dropEndsAt: (eff ? eff.dropEndsAt : i.dropEndsAt)?.toISOString() ?? null,
+    seasonEventKey: i.seasonEventKey,
     spriteAssetId: i.spriteAssetId,
     spriteUrl: spriteUrlFor(i.spriteAssetId, urls),
     thumbnailAssetId: i.thumbnailAssetId,
@@ -928,23 +1031,23 @@ function assertDropWindow(w: Parameters<typeof validateDropWindow>[0]): void {
   if (errors.length) throw new BadRequestException(errors);
 }
 
-/** ITEM_DROP push copy (pt-BR / en-US). */
+/**
+ * ITEM_DROP push copy (pt-BR / en-US). Start-only: it says the item is in
+ * the shop now, never that it ends or is limited (spec §6.3).
+ */
 export function dropCopy(
   locale: string,
-  item: Pick<Item, 'id' | 'name' | 'dropEndsAt'>,
+  item: Pick<Item, 'id' | 'name'> & { seasonal?: boolean },
 ) {
   const pt = locale.startsWith('pt');
-  let body: string;
-  if (item.dropEndsAt)
-    body = pt
-      ? 'Disponível por tempo limitado na loja.'
-      : 'In the shop for a limited time.';
-  else body = pt ? 'Já disponível na loja.' : 'Now available in the shop.';
+  const body =
+    (pt ? 'Já na loja.' : 'Now in the shop.') +
+    (item.seasonal ? (pt ? ' Volta todo ano.' : ' Returns every year.') : '');
   return {
     kind: 'ITEM_DROP' as const,
     title: pt
-      ? `✨ Novo item limitado: ${item.name}`
-      : `✨ Limited drop: ${item.name}`,
+      ? `Novidade na loja: ${item.name}`
+      : `New in the shop: ${item.name}`,
     body,
     data: { itemId: item.id, route: '/shop' },
   };

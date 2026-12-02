@@ -25,6 +25,17 @@ const item = (over: Record<string, unknown> = {}) => ({
   ...over,
 });
 
+/** Stored window is the first occurrence; it recurs yearly. */
+const cartola = (over: Record<string, unknown> = {}) => ({
+  key: 'cartola',
+  entryKeys: [],
+  startsAt: new Date('2025-12-30T00:00:00Z'),
+  endsAt: new Date('2026-01-07T00:00:00Z'),
+  goalLessons: 5,
+  isActive: true,
+  ...over,
+});
+
 const uniqueError = () =>
   new Prisma.PrismaClientKnownRequestError('Unique constraint failed', {
     code: 'P2002',
@@ -58,6 +69,8 @@ function setup() {
       findMany: jest.fn(async () => [] as unknown[]),
     },
     idempotencyRecord: { create: jest.fn(async () => ({})) },
+    petEvent: { findMany: jest.fn(async () => [] as unknown[]) },
+    itemCategory: { findUnique: jest.fn(async () => ({ slug: 'habitats' })) },
     $transaction: jest.fn(async (fn: (t: typeof tx) => unknown) => fn(tx)),
   };
   const gamification = {
@@ -232,9 +245,9 @@ describe('ItemsService.announceDrops', () => {
     await svc.announceDrops(now);
     const where = (
       prisma.item.findMany.mock.calls[0] as unknown as [
-        { where: { dropStartsAt: { lte: Date; gt: Date } } },
+        { where: { OR: { dropStartsAt: { lte: Date; gt: Date } }[] } },
       ]
-    )[0].where;
+    )[0].where.OR[0];
     expect(where.dropStartsAt.lte).toEqual(now);
     expect(now.getTime() - where.dropStartsAt.gt.getTime()).toBe(
       24 * 3600 * 1000,
@@ -242,12 +255,70 @@ describe('ItemsService.announceDrops', () => {
   });
 
   it('copy is localized', () => {
+    expect(dropCopy('pt-BR', { id: 'i1', name: 'Hat' }).title).toBe(
+      'Novidade na loja: Hat',
+    );
+    expect(dropCopy('en-US', { id: 'i1', name: 'Hat' }).body).toBe(
+      'Now in the shop.',
+    );
+  });
+
+  it('drop copy never mentions an ending or limited time', () => {
+    for (const locale of ['pt-BR', 'en-US'])
+      for (const seasonal of [false, true]) {
+        const c = dropCopy(locale, { id: 'i1', name: 'Hat', seasonal });
+        const text = `${c.title} ${c.body}`.toLowerCase();
+        expect(text).not.toMatch(
+          /limit|tempo|until|ends|ending|acaba|termina|expira|last chance|ûltim/,
+        );
+      }
     expect(
-      dropCopy('pt-BR', { id: 'i1', name: 'Hat', dropEndsAt: null }).title,
-    ).toContain('Novo item');
+      dropCopy('en-US', { id: 'i1', name: 'Hat', seasonal: true }).body,
+    ).toBe('Now in the shop. Returns every year.');
     expect(
-      dropCopy('en-US', { id: 'i1', name: 'Hat', dropEndsAt: new Date() }).body,
-    ).toContain('limited time');
+      dropCopy('pt-BR', { id: 'i1', name: 'Hat', seasonal: true }).body,
+    ).toBe('Já na loja. Volta todo ano.');
+  });
+
+  it('a seasonal drop is announced once per yearly occurrence', async () => {
+    const { svc, prisma } = setup();
+    // First occurrence 2025-12-30..2026-01-07, recurring yearly.
+    prisma.item.findMany.mockResolvedValue([
+      item({
+        id: 'h1',
+        slot: 'BACKGROUND',
+        isLimitedDrop: true,
+        seasonEventKey: 'cartola',
+      }),
+    ]);
+    prisma.petEvent.findMany.mockResolvedValue([cartola()]);
+    await svc.announceDrops(new Date('2026-12-30T10:00:00Z'));
+    await svc.announceDrops(new Date('2027-12-30T10:00:00Z'));
+    const keys = prisma.idempotencyRecord.create.mock.calls.map(
+      (c) => (c[0] as { data: { key: string } }).data.key,
+    );
+    expect(keys).toEqual(['item_drop:h1:2026', 'item_drop:h1:2027']);
+    // Selected by seasonEventKey, not by stored dates.
+    const where = (
+      prisma.item.findMany.mock.calls[0] as unknown as [
+        { where: { OR: Record<string, unknown>[] } },
+      ]
+    )[0].where;
+    expect(where.OR[1]).toEqual({ seasonEventKey: { not: null } });
+  });
+
+  it('does not announce a seasonal habitat mid-window, outside it, or for an inactive event', async () => {
+    const { svc, prisma, push } = setup();
+    prisma.item.findMany.mockResolvedValue([
+      item({ id: 'h1', isLimitedDrop: true, seasonEventKey: 'cartola' }),
+    ]);
+    prisma.petEvent.findMany.mockResolvedValue([cartola()]);
+    await svc.announceDrops(new Date('2027-01-03T10:00:00Z'));
+    await svc.announceDrops(new Date('2026-06-01T10:00:00Z'));
+    prisma.petEvent.findMany.mockResolvedValue([cartola({ isActive: false })]);
+    await svc.announceDrops(new Date('2026-12-30T10:00:00Z'));
+    expect(prisma.idempotencyRecord.create).not.toHaveBeenCalled();
+    expect(push.sendToUser).not.toHaveBeenCalled();
   });
 });
 
@@ -407,5 +478,139 @@ describe('ItemsService sprite/slot validation', () => {
     await expect(
       svc.updateItem('i1', { spriteAssetId: 'emoji:🎩' }),
     ).rejects.toBeInstanceOf(BadRequestException);
+  });
+});
+
+describe('ItemsService seasonal habitats', () => {
+  const habitat = (over: Record<string, unknown> = {}) => ({
+    ...item({
+      id: 'h1',
+      slug: 'cartola-habitat',
+      slot: 'BACKGROUND',
+      spriteAssetId: 'habitat:fireworks',
+      isLimitedDrop: true,
+      seasonEventKey: 'cartola',
+      costCoins: 100,
+    }),
+    category: { name: 'Habitats' },
+    ...over,
+  });
+  const shopAt = async (at: string, events = [cartola()]) => {
+    jest.useFakeTimers().setSystemTime(new Date(at));
+    try {
+      const s = setup();
+      s.prisma.item.findMany.mockResolvedValue([habitat()]);
+      s.prisma.petEvent.findMany.mockResolvedValue(events);
+      return { ...s, list: await s.svc.shop('u1', {}) };
+    } finally {
+      jest.useRealTimers();
+    }
+  };
+
+  it('seasonal habitat is buyable inside its event window and hidden outside it', async () => {
+    const inside = await shopAt('2026-12-31T12:00:00Z');
+    expect(inside.list).toHaveLength(1);
+    expect(inside.list[0]).toMatchObject({ canBuy: true, reason: 'ok' });
+    expect((await shopAt('2026-06-01T12:00:00Z')).list).toHaveLength(0);
+  });
+
+  it('a seasonal habitat of an inactive event is neither shown nor sold', async () => {
+    const off = await shopAt('2026-12-31T12:00:00Z', [
+      cartola({ isActive: false }),
+    ]);
+    expect(off.list).toHaveLength(0);
+    jest.useFakeTimers().setSystemTime(new Date('2026-12-31T12:00:00Z'));
+    try {
+      const { svc, prisma } = setup();
+      prisma.item.findFirst.mockResolvedValue(habitat());
+      prisma.petEvent.findMany.mockResolvedValue([
+        cartola({ isActive: false }),
+      ]);
+      await expect(svc.purchase('u1', 'h1')).rejects.toBeInstanceOf(
+        BadRequestException,
+      );
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('cartola habitat is buyable on Jan 3 of the following year', async () => {
+    const jan3 = await shopAt('2027-01-03T12:00:00Z');
+    expect(jan3.list).toHaveLength(1);
+    expect(jan3.list[0].canBuy).toBe(true);
+    // ...and purchase() agrees.
+    jest.useFakeTimers().setSystemTime(new Date('2027-01-03T12:00:00Z'));
+    try {
+      const { svc, prisma } = setup();
+      prisma.item.findFirst.mockResolvedValue(habitat());
+      prisma.petEvent.findMany.mockResolvedValue([cartola()]);
+      await expect(svc.purchase('u1', 'h1')).resolves.toMatchObject({
+        coins: 50,
+      });
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('shop returns availableUntil/returnsYearly and the current occurrence dates', async () => {
+    const { list } = await shopAt('2027-01-03T12:00:00Z');
+    expect(list[0]).toMatchObject({
+      returnsYearly: true,
+      availableUntil: '2027-01-07T00:00:00.000Z',
+      dropStartsAt: '2026-12-30T00:00:00.000Z',
+      dropEndsAt: '2027-01-07T00:00:00.000Z',
+    });
+  });
+
+  it('createItem stores null drop dates for a seasonal item and accepts a limited drop without dates', async () => {
+    const { svc, prisma } = setup();
+    (prisma.item as Record<string, unknown>)['findUnique'] = jest.fn(
+      async () => null,
+    );
+    (prisma.item as Record<string, unknown>)['create'] = jest.fn(
+      async ({ data }: { data: Record<string, unknown> }) =>
+        item({ ...data, id: 'h1' }),
+    );
+    prisma.petEvent.findMany.mockResolvedValue([cartola()]);
+    (prisma.petEvent as Record<string, unknown>)['findUnique'] = jest.fn(
+      async () => cartola(),
+    );
+    await svc.createItem({
+      slug: 'cartola-habitat',
+      name: 'Palco',
+      slot: 'BACKGROUND',
+      categorySlug: 'habitats',
+      spriteAssetId: 'habitat:fireworks',
+      isLimitedDrop: true,
+      seasonEventKey: 'cartola',
+    } as never);
+    const create = (prisma.item as unknown as { create: jest.Mock }).create;
+    expect(create.mock.calls[0][0].data).toMatchObject({
+      seasonEventKey: 'cartola',
+      dropStartsAt: null,
+      dropEndsAt: null,
+    });
+  });
+
+  it('the service rejects habitat:/frame:/trick: tokens on the wrong slot', async () => {
+    const { svc, prisma } = setup();
+    (prisma.item as Record<string, unknown>)['findUnique'] = jest.fn(
+      async () => null,
+    );
+    for (const [slot, ref] of [
+      ['HAT', 'habitat:fireworks'],
+      ['BACKGROUND', 'frame:gold'],
+      ['FRAME', 'habitat:fireworks'],
+      ['BACKGROUND', 'trick:spin'],
+    ])
+      await expect(
+        svc.createItem({
+          slug: 'x-item',
+          name: 'X',
+          slot,
+          categorySlug: 'habitats',
+          spriteAssetId: ref,
+        } as never),
+      ).rejects.toBeInstanceOf(BadRequestException);
   });
 });

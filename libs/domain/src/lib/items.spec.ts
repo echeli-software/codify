@@ -105,6 +105,13 @@ describe('evaluatePurchase', () => {
 });
 
 describe('validateDropWindow', () => {
+  it('accepts a seasonal limited drop with no stored dates', () => {
+    expect(
+      validateDropWindow({ isLimitedDrop: true, seasonEventKey: 'cartola' }),
+    ).toEqual([]);
+    expect(validateDropWindow({ isLimitedDrop: true })).not.toEqual([]);
+  });
+
   it('accepts a normal item and a well-formed drop', () => {
     expect(validateDropWindow({ isLimitedDrop: false })).toEqual([]);
     expect(

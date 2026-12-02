@@ -14,6 +14,7 @@ import {
   Max,
   Min,
 } from 'class-validator';
+import type { PetEventKey } from '@codify/domain';
 import type { PublicPet } from '../pets/pets.dto.js';
 
 export const ITEM_SLOTS = [
@@ -37,6 +38,17 @@ export const RARITIES = [
   'LEGENDARY',
 ] as const;
 const SLUG = /^[a-z0-9](?:[a-z0-9-]{0,58}[a-z0-9])?$/;
+const EVENT_KEY_SET: Record<PetEventKey, true> = {
+  bruxa: true,
+  gorro: true,
+  cartola: true,
+  carnaval: true,
+  fone: true,
+  folhas: true,
+};
+/** `PetEvent.key` values a seasonal item may point at. */
+export const PET_EVENT_KEYS = Object.keys(EVENT_KEY_SET) as PetEventKey[];
+
 /**
  * A sprite/thumbnail reference: an avatar part (`part:hat.wizard`, a key of
  * `AVATAR_PARTS`), a pet shop accessory (`petacc:laco`, PET_ACCESSORY only),
@@ -47,9 +59,9 @@ const SLUG = /^[a-z0-9](?:[a-z0-9-]{0,58}[a-z0-9])?$/;
  * checked by the service (`isValidSpriteForSlot`).
  */
 export const SPRITE_REF =
-  /^(?:part:[a-z0-9.-]+|petacc:[a-z]+|emoji:\S.*|color:#[0-9a-fA-F]{3,8}|[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}|https:\/\/\S+|http:\/\/(?:localhost|127\.0\.0\.1)(?::\d+)?\/\S+|\/api\/assets\/dev\/\S+)$/u;
+  /^(?:part:[a-z0-9.-]+|petacc:[a-z]+|habitat:[a-z-]+|frame:[a-z-]+|trick:[a-z-]+|emoji:\S.*|color:#[0-9a-fA-F]{3,8}|[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}|https:\/\/\S+|http:\/\/(?:localhost|127\.0\.0\.1)(?::\d+)?\/\S+|\/api\/assets\/dev\/\S+)$/u;
 const SPRITE_REF_MESSAGE =
-  'must be a part:<key>, a petacc:<key>, an emoji:/color: placeholder, an uploaded asset id or an uploaded asset URL (https://… or /api/assets/dev/…)';
+  'must be a part:<key>, a petacc:<key>, a habitat:/frame:/trick:<key>, an emoji:/color: placeholder, an uploaded asset id or an uploaded asset URL (https://… or /api/assets/dev/…)';
 
 export class CreateItemCategoryDto {
   @IsString()
@@ -121,6 +133,11 @@ export class CreateItemDto {
   @IsDateString()
   dropEndsAt?: string | null;
 
+  /** A `PetEvent.key`: sold during that event's yearly window (dates stay null). */
+  @IsOptional()
+  @IsIn(PET_EVENT_KEYS)
+  seasonEventKey?: PetEventKey | null;
+
   /** Sprite token (part:/petacc:/emoji:/color:) or an uploaded Asset's URL. */
   @IsString()
   @Length(1, 500)
@@ -157,6 +174,7 @@ export class UpdateItemDto {
   @IsOptional() @IsBoolean() isLimitedDrop?: boolean;
   @IsOptional() @IsDateString() dropStartsAt?: string | null;
   @IsOptional() @IsDateString() dropEndsAt?: string | null;
+  @IsOptional() @IsIn(PET_EVENT_KEYS) seasonEventKey?: PetEventKey | null;
   @IsOptional()
   @IsString()
   @Length(1, 500)
@@ -246,6 +264,8 @@ export interface ItemResponse {
   isLimitedDrop: boolean;
   dropStartsAt: string | null;
   dropEndsAt: string | null;
+  /** The `PetEvent.key` of a seasonal habitat; its drop dates are the current or next occurrence. */
+  seasonEventKey: string | null;
   spriteAssetId: string;
   /** Resolved image URL for an uploaded sprite; null for `emoji:`/`color:` tokens. */
   spriteUrl: string | null;
@@ -256,6 +276,10 @@ export interface ItemResponse {
 }
 
 export interface ShopItem extends ItemResponse {
+  /** End of the current/next sale window (ISO); null when open-ended. */
+  availableUntil: string | null;
+  /** Seasonal: the item comes back every year. */
+  returnsYearly: boolean;
   owned: boolean;
   canBuy: boolean;
   reason: string;
