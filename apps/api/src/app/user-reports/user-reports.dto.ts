@@ -1,4 +1,4 @@
-import { IsIn, IsOptional, IsString, MaxLength } from 'class-validator';
+import { IsIn, IsOptional, IsString, IsUUID, MaxLength } from 'class-validator';
 import type { PetRarity } from '@codify/domain';
 import type { PublicIdentity } from '../pets/pets.dto.js';
 
@@ -36,6 +36,11 @@ export class ListUserReportsQueryDto {
   @IsString()
   @MaxLength(64)
   cursor?: string;
+
+  /** Only reports about this user. */
+  @IsOptional()
+  @IsUUID()
+  targetId?: string;
 }
 
 /**

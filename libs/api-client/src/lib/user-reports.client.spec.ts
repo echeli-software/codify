@@ -40,10 +40,11 @@ describe('UserReportsClient / AdminUserReportsClient', () => {
 
   it('lists the queue with status and cursor, resolves, resets a display name', async () => {
     const admin = TestBed.inject(AdminUserReportsClient);
-    const a = admin.list({ status: 'OPEN', cursor: 'c1' });
+    const a = admin.list({ status: 'OPEN', cursor: 'c1', targetId: 'u9' });
     const listReq = http.expectOne((r) => r.url === '/api/admin/user-reports');
     expect(listReq.request.params.get('status')).toBe('OPEN');
     expect(listReq.request.params.get('cursor')).toBe('c1');
+    expect(listReq.request.params.get('targetId')).toBe('u9');
     listReq.flush({ items: [], nextCursor: null });
     await expect(a).resolves.toEqual({ items: [], nextCursor: null });
 

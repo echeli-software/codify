@@ -258,6 +258,21 @@ describe('UserReportsService admin queue', () => {
     expect(item.target.identity.displayName).toBe('BadName');
   });
 
+  it('targetId narrows the queue to one user', async () => {
+    const { svc } = setup({
+      users: [
+        { id: 'ana', displayName: 'Ana' },
+        { id: 'troll', displayName: 'Troll' },
+        { id: 'other', displayName: 'Other' },
+      ],
+    });
+    await svc.report('ana', 'troll', 'DISPLAY_NAME', NOW);
+    await svc.report('ana', 'other', 'DISPLAY_NAME', NOW);
+    expect((await svc.list({})).items).toHaveLength(2);
+    const only = await svc.list({ targetId: 'troll' });
+    expect(only.items.map((i) => i.target.id)).toEqual(['troll']);
+  });
+
   it('pages with a cursor and filters by status', async () => {
     const { svc } = setup({
       users: Array.from({ length: 4 }, (_, i) => ({

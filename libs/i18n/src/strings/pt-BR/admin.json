@@ -2192,7 +2192,8 @@
         "clear_nickname": "Apelido limpo; {count, plural, one {# denúncia encerrada} other {# denúncias encerradas}}.",
         "reset_display_name": "Nome redefinido; {count, plural, one {# denúncia encerrada} other {# denúncias encerradas}}.",
         "dismiss": "Dispensada; {count, plural, one {# denúncia encerrada} other {# denúncias encerradas}}."
-      }
+      },
+      "alreadyClosed": "Esta denúncia já foi encerrada por outra pessoa."
     }
   }
 }

@@ -1,7 +1,6 @@
 import {
   ChangeDetectionStrategy,
   Component,
-  computed,
   inject,
   signal,
 } from '@angular/core';
@@ -22,6 +21,7 @@ import {
 } from '@codify/ui-ionic/pet-portrait';
 import {
   AdminUserReportsClient,
+  ProblemDetailsError,
   type AdminUserReportItem,
   type UserReportAction,
   type UserReportReason,
@@ -268,10 +268,7 @@ export class UserReportsPage {
   protected readonly targetFilter = signal<string | null>(
     this.route.snapshot.queryParamMap.get('target'),
   );
-  protected readonly visible = computed(() => {
-    const t = this.targetFilter();
-    return t ? this.rows().filter((r) => r.target.id === t) : this.rows();
-  });
+  protected readonly visible = this.rows;
 
   constructor() {
     void this.load(true);
@@ -291,6 +288,7 @@ export class UserReportsPage {
     try {
       const page = await this.client.list({
         status: 'OPEN',
+        ...(this.targetFilter() ? { targetId: this.targetFilter() } : {}),
         ...(reset || !this.nextCursor() ? {} : { cursor: this.nextCursor() }),
       });
       this.rows.update((cur) => (reset ? page.items : [...cur, ...page.items]));
@@ -334,7 +332,13 @@ export class UserReportsPage {
       );
       await this.load(true);
     } catch (err) {
-      this.errors.toast(err, 'admin.errors.actionFailed');
+      if (err instanceof ProblemDetailsError && err.status === 409) {
+        // Someone else closed it meanwhile: say so and drop the stale row.
+        this.toast.info(this.i18n.t('admin.userReports.alreadyClosed'));
+        await this.load(true);
+      } else {
+        this.errors.toast(err, 'admin.errors.actionFailed');
+      }
     } finally {
       this.busy.set(null);
     }

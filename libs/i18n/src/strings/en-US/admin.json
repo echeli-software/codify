@@ -2192,7 +2192,8 @@
         "clear_nickname": "Nickname cleared; {count, plural, one {# report} other {# reports}} closed.",
         "reset_display_name": "Display name reset; {count, plural, one {# report} other {# reports}} closed.",
         "dismiss": "Dismissed; {count, plural, one {# report} other {# reports}} closed."
-      }
+      },
+      "alreadyClosed": "This report was already closed by someone else."
     }
   }
 }

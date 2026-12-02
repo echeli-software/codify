@@ -9,6 +9,7 @@ import { ConfirmDialogService, ToastService } from '@codify/ui-bootstrap';
 import { PET_CATALOG } from '@codify/domain';
 import {
   AdminUserReportsClient,
+  ProblemDetailsError,
   type AdminUserReportItem,
 } from '@codify/api-client';
 import { UserReportsPage, reportActions } from './user-reports.page';
@@ -58,7 +59,7 @@ async function mount(
       .mockResolvedValue({ ok: true, resolved: 1, applied: 'clear_nickname' }),
   };
   const confirm = { open: jest.fn().mockResolvedValue(opts.confirm ?? true) };
-  const toast = { success: jest.fn(), error: jest.fn() };
+  const toast = { success: jest.fn(), error: jest.fn(), info: jest.fn() };
   await TestBed.configureTestingModule({
     imports: [UserReportsPage],
     providers: [
@@ -154,13 +155,35 @@ describe('UserReportsPage', () => {
     expect(client.resolve).not.toHaveBeenCalled();
   });
 
-  it('?target= narrows the list to that user', async () => {
-    const other = report({ id: 'r2' }, { id: 'u9', displayName: 'Zed' });
-    const { el } = await mount([report(), other], { target: 'u9' });
-    expect(el.querySelector('[data-report-id="r1"]')).toBeNull();
+  it('?target= asks the API for that user only and shows its page', async () => {
+    const { el, client } = await mount([report({ id: 'r2' }, { id: 'u9' })], {
+      target: 'u9',
+    });
+    expect(client.list).toHaveBeenCalledWith({
+      status: 'OPEN',
+      targetId: 'u9',
+    });
     expect(el.querySelector('[data-report-id="r2"]')).not.toBeNull();
     expect(
       el.querySelector('[data-testid="report-target-filter"]'),
     ).not.toBeNull();
+  });
+
+  it('a 409 (already closed) says so and reloads the queue', async () => {
+    const { el, client, toast, click } = await mount([report()]);
+    client.resolve.mockRejectedValueOnce(
+      new ProblemDetailsError({
+        status: 409,
+        title: 'Conflict',
+        code: 'reports.closed',
+      } as never),
+    );
+    await click('[data-action="dismiss"] button');
+    expect(toast.info).toHaveBeenCalledWith(
+      'This report was already closed by someone else.',
+    );
+    expect(toast.error).not.toHaveBeenCalled();
+    expect(client.list).toHaveBeenCalledTimes(2);
+    expect(el.querySelector('[data-report-id="r1"]')).toBeNull();
   });
 });

@@ -84,11 +84,16 @@ export class AdminUserReportsClient {
 
   /** OPEN (the default) oldest first; closed statuses newest first. */
   list(
-    query: { status?: UserReportStatus; cursor?: string | null } = {},
+    query: {
+      status?: UserReportStatus;
+      cursor?: string | null;
+      targetId?: string | null;
+    } = {},
   ): Promise<AdminUserReportPage> {
     let params = new HttpParams();
     if (query.status) params = params.set('status', query.status);
     if (query.cursor) params = params.set('cursor', query.cursor);
+    if (query.targetId) params = params.set('targetId', query.targetId);
     return firstValueFrom(
       this.http.get<AdminUserReportPage>(`${this.base}/user-reports`, {
         params,

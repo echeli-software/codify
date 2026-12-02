@@ -167,11 +167,16 @@ export class UserReportsService {
   async list(query: {
     status?: UserReportStatus;
     cursor?: string;
+    targetId?: string;
   }): Promise<AdminUserReportPage> {
     const status = query.status ?? 'OPEN';
     const dir = status === 'OPEN' ? 'asc' : 'desc';
     const rows = await this.prisma.userReport.findMany({
-      where: { status, target: { deletedAt: null } },
+      where: {
+        status,
+        ...(query.targetId ? { targetId: query.targetId } : {}),
+        target: { deletedAt: null },
+      },
       orderBy: [{ createdAt: dir }, { id: dir }],
       take: PAGE_SIZE + 1,
       ...(query.cursor ? { cursor: { id: query.cursor }, skip: 1 } : {}),
