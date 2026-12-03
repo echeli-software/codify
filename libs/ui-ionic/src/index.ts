@@ -153,7 +153,7 @@ export {
   RARITIES,
   SLOT_ORDER,
   affordability,
-  spriteGlyph,
+  spriteSwatch,
   type Affordability,
   type ItemRarity,
   type ShopItem,

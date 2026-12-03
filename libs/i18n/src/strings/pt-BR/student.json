@@ -326,7 +326,7 @@
         },
         "rewards": {
           "title": "Ganhe recompensas",
-          "body": "XP, moedas e níveis recompensam seu progresso — use as moedas no seu avatar."
+          "body": "XP, moedas e níveis recompensam seu progresso — use as moedas no seu pet."
         }
       },
       "goalTitle": "O que te trouxe aqui?",
@@ -1033,7 +1033,7 @@
           },
           {
             "title": "Dados que coletamos",
-            "body": "Dados de conta (nome, e-mail, data de nascimento, idioma, fuso horário) do cadastro; dados de aprendizado (matrículas, progresso nas aulas, respostas de quizzes, código enviado em exercícios, respostas a prompts corrigidos por IA, escolhas em cenários, certificados); dados de gamificação (XP, moedas, sequências, medalhas, missões, ligas, itens da loja, avatar); dados sociais (amigos, convites, cutucadas, códigos de indicação); dados de cobrança (plano, situação da assinatura e histórico de pagamentos — os dados do cartão são tratados pelo provedor de pagamento e nunca armazenados por nós); dados do dispositivo (tokens de notificação, plataforma e versão do app); preferências e histórico de notificações; e eventos de uso do produto. Não coletamos localização precisa; registramos apenas o país indicado pelo seu endereço IP (informado pelo nosso provedor de rede, a Cloudflare, e atualizado no máximo uma vez por dia), para entender onde estão nossos alunos e planejar preços e idiomas."
+            "body": "Dados de conta (nome, e-mail, data de nascimento, idioma, fuso horário) do cadastro; dados de aprendizado (matrículas, progresso nas aulas, respostas de quizzes, código enviado em exercícios, respostas a prompts corrigidos por IA, escolhas em cenários, certificados); dados de gamificação (XP, moedas, sequências, medalhas, missões, ligas, itens da loja, pet); dados sociais (amigos, convites, cutucadas, códigos de indicação); dados de cobrança (plano, situação da assinatura e histórico de pagamentos — os dados do cartão são tratados pelo provedor de pagamento e nunca armazenados por nós); dados do dispositivo (tokens de notificação, plataforma e versão do app); preferências e histórico de notificações; e eventos de uso do produto. Não coletamos localização precisa; registramos apenas o país indicado pelo seu endereço IP (informado pelo nosso provedor de rede, a Cloudflare, e atualizado no máximo uma vez por dia), para entender onde estão nossos alunos e planejar preços e idiomas."
           },
           {
             "title": "Como usamos seus dados",
@@ -1104,7 +1104,7 @@
           },
           {
             "title": "Moedas, XP e itens virtuais",
-            "body": "Moedas, XP, medalhas, itens de avatar e prêmios de liga fazem parte da experiência de aprendizado. Não têm valor monetário, não podem ser trocados por dinheiro e não podem ser transferidos nem vendidos. Podemos ajustar saldos para corrigir erros ou abusos."
+            "body": "Moedas, XP, medalhas, itens de pet e prêmios de liga fazem parte da experiência de aprendizado. Não têm valor monetário, não podem ser trocados por dinheiro e não podem ser transferidos nem vendidos. Podemos ajustar saldos para corrigir erros ou abusos."
           },
           {
             "title": "Uso aceitável",

@@ -207,7 +207,7 @@ describe('PetsCatalogPage override select', () => {
   it('hides the values the API rejects and hints the chosen one', async () => {
     const { el, refresh } = await mount();
     const values = (key: string) =>
-      [...el.querySelectorAll(`[data-key="${key}"] select option`)].map(
+      Array.from(el.querySelectorAll(`[data-key="${key}"] select option`)).map(
         (o) => (o as HTMLOptionElement).value,
       );
     expect(values(PET_CATALOG[0].key)).toEqual([

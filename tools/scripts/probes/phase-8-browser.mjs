@@ -1,16 +1,16 @@
 #!/usr/bin/env node
 /**
- * Phase 8 browser probe — shop buy → equip in dressing room + admin items.
+ * Phase 8 browser probe — shop buy → equip in the /pets Look panel + admin items.
  *
  * Requires API (:3000), student (:4201), admin (:4202), and a seeded catalog
  * (run tools/scripts/seed-shop.mjs first).
  *
  *   1. Reset dev-student, give 1000 coins.
- *   2. STUDENT Shop: filter to Hats, buy the first affordable hat through the
- *      UI → coin balance drops and the card flips to "Owned".
- *   3. STUDENT Dressing room: the hat is in the HAT slot's owned grid; equip
- *      it → the AvatarRenderer reports it is "wearing" an item.
- *   4. ADMIN Items page boots; adding an item through the UI appends a row.
+ *   2. STUDENT Shop: filter to Background, buy the Jungle habitat through the
+ *      item sheet → coin balance drops and the item is owned.
+ *   3. STUDENT /pets Look: the habitat is offered; equip it → the option is
+ *      pressed and an EquippedItem row exists.
+ *   4. ADMIN Items page boots; creating a habitat through the form appends a row.
  */
 
 import { execSync } from 'node:child_process';
@@ -29,7 +29,7 @@ function sql(q) {
 }
 async function authptr(page, role) {
   await page.evaluate((r) => {
-    localStorage.setItem('codify.auth.user', JSON.stringify({ id: `dev-${r}`, email: `${r}@codify.local`, displayName: r, role: r.toUpperCase(), avatarUrl: null, locale: 'pt-BR' }));
+    localStorage.setItem('codify.auth.user', JSON.stringify({ id: `dev-${r}`, email: `${r}@codify.local`, displayName: r, role: r.toUpperCase(), locale: 'pt-BR' }));
     localStorage.setItem('codify.auth.token', JSON.stringify({ token: `dev-token-${r}`, expiresAt: null }));
   }, role);
 }
@@ -60,97 +60,77 @@ try {
   must(!(await page.$('[data-testid="limited-countdown"]')), 'no limited-drop countdown element', '');
   const dateNote = await page.$eval('[data-testid="limited-section"] .cdf-shop__note', (el) => el.textContent || '').catch(() => '');
   must(/(Available until|Disponível até) (\d{1,2} \w{3,5}|\w{3,5} \d{1,2})\./.test(dateNote) && !/\bin \d+/i.test(dateNote), 'limited drop shows a plain date', JSON.stringify(dateNote.trim()));
-  must(!!(await page.$('[data-testid="premium-badge"]')), 'premium-only items show a Premium star badge', '');
+  must(!!(await page.$('[data-testid="premium-filter"]')), 'the shop offers a premium-only filter', '');
 
-  // Filter to Hats so the dressing room's default HAT slot has the bought item.
-  await page.evaluate(() => {
-    const chip = [...document.querySelectorAll('[data-testid="slot-filters"] .chip')].find((c) => c.textContent?.trim() === 'Hats');
-    chip?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
-  });
-  await page.waitForFunction(() => document.querySelectorAll('[data-testid="buy-btn"]').length > 0, { timeout: 10_000 }).catch(() => {});
-
-  const coinsBefore = await page.$eval('[data-testid="coin-balance"]', (el) => parseInt((el.textContent || '').replace(/\D/g, ''), 10)).catch(() => 0);
-  const buyBtn = await page.$('[data-testid="buy-btn"] ion-button');
-  must(!!buyBtn, 'an affordable hat has a Buy button', `coins=${coinsBefore}`);
-  if (buyBtn) {
-    await buyBtn.click();
-    const dropped = await page
-      .waitForFunction((before) => {
-        const el = document.querySelector('[data-testid="coin-balance"]');
-        const n = parseInt((el?.textContent || '').replace(/\D/g, ''), 10);
-        return Number.isFinite(n) && n < before;
-      }, { timeout: 12_000 }, coinsBefore)
-      .then(() => true)
-      .catch(() => false);
-    must(dropped, 'coin balance drops after buying', `before=${coinsBefore}`);
-    const ownedShown = await page
-      .waitForFunction(() => {
-        const grids = document.querySelectorAll('[data-testid="shop-grid"], [data-testid="limited-grid"]');
-        return [...grids].some((g) => (g.textContent || '').includes('Owned'));
-      }, { timeout: 8_000 })
-      .then(() => true)
-      .catch(() => false);
-    must(ownedShown, 'bought item shows "Owned"', '');
+  // Filter to Background; buy the Jungle habitat through its item sheet.
+  const habitatId = sql(`SELECT id FROM "Item" WHERE slug='habitat-jungle'`);
+  must(!!habitatId, 'seeded habitat-jungle exists (run seed-shop.mjs)', '');
+  await page.evaluate(() => [...document.querySelectorAll('[data-testid="slot-filters"] button')].find((c) => c.textContent?.trim() === 'Background')?.click());
+  await page.waitForFunction(() => document.querySelector('.cdf-shop__tile'), { timeout: 12_000 }).catch(() => {});
+    // The grid is virtual: scroll its viewport until the tile is rendered.
+  let clicked = false;
+  for (let i = 0; i < 40 && !clicked; i += 1) {
+    clicked = await page.evaluate(() => {
+      const tile = [...document.querySelectorAll('[data-testid="shop-grid"] .cdf-shop__tile')].find((t) => t.querySelector('.cdf-shop__name')?.textContent?.trim() === 'Jungle');
+      const btn = tile?.querySelector('button.cdf-shop__art');
+      btn?.click();
+      return !!btn;
+    });
+    if (!clicked) {
+      await page.evaluate(() => { const v = document.querySelector('[data-testid="shop-grid"] .cdf-shop__viewport'); if (v) v.scrollTop += 180; });
+      await new Promise((r) => setTimeout(r, 120));
+    }
+  }
+  must(clicked, 'the Jungle habitat tile is in the shop', '');
+  if (clicked) {
+    await page.waitForSelector('[data-testid="item-sheet"]', { timeout: 8_000 }).catch(() => {});
+    await page.evaluate(() => document.querySelector('[data-testid="buy-btn"] ion-button')?.click());
+    let have = '0';
+    for (let i = 0; i < 24 && have !== '1'; i += 1) {
+      await new Promise((r) => setTimeout(r, 500));
+      have = sql(`SELECT count(*) FROM "UserItem" WHERE "itemId"='${habitatId}' AND "userId" IN ${uid}`);
+    }
+    must(have === '1', 'buying the habitat through the sheet creates the inventory row', have);
+    const coinsAfter = Number(sql(`SELECT coins FROM "User" WHERE "clerkId"='dev-student'`));
+    must(coinsAfter < 1000, 'the coin balance dropped', `after=${coinsAfter}`);
   }
 
-  // 3. Dressing room: equip the hat
-  await page.goto(`${STU}/avatar`, { waitUntil: 'networkidle2' });
-  await page.waitForSelector('[data-testid="owned-grid"]', { timeout: 12_000 }).catch(() => {});
-  // The first owned card (after the "None" tile) is our hat — click to equip.
-  const equipped = await page.evaluate(() => {
-    const cards = [...document.querySelectorAll('[data-testid="owned-grid"] [data-item-id]')];
-    if (!cards.length) return false;
-    cards[0].dispatchEvent(new MouseEvent('click', { bubbles: true }));
-    return true;
-  });
-  must(equipped, 'dressing room shows an owned hat to equip', '');
-  // The equipped card gets an "On" badge; the renderer's inner aria-label
-  // (on .avatar, not the host) reports the worn item.
-  const wearing = await page
-    .waitForFunction(() => {
-      const onBadge = (document.querySelector('[data-testid="owned-grid"]')?.textContent || '').includes('On');
-      const label = (document.querySelector('[data-testid="dressing-avatar"] [aria-label]')?.getAttribute('aria-label') || '').toLowerCase();
-      return onBadge && label.includes('wearing');
-    }, { timeout: 8_000 })
+  // 3. /pets Look: equip the habitat
+  await page.goto(`${STU}/pets`, { waitUntil: 'networkidle2' });
+  await page.waitForSelector('[data-testid="look-panel"]', { timeout: 15_000 }).catch(() => {});
+  const optSel = `[data-testid="look-panel"] [data-slot="BACKGROUND"] [data-option="${habitatId}"]`;
+  must(!!(await page.$(optSel)), 'the bought habitat is offered in Look', '');
+  await page.evaluate((sel) => document.querySelector(sel)?.click(), optSel);
+  const pressed = await page
+    .waitForFunction((sel) => document.querySelector(sel)?.getAttribute('aria-pressed') === 'true', { timeout: 8_000 }, optSel)
     .then(() => true)
     .catch(() => false);
-  must(wearing, 'avatar renders the equipped hat (card "On" + aria "wearing")', '');
-
-  // 3b. Skin-tone config picker (free customization, persists).
-  await page.waitForSelector('[data-testid="skin-tones"]', { timeout: 8_000 }).catch(() => {});
-  await page.click('[data-tone="deep"]').catch(() => {});
-  const toneActive = await page
-    .waitForFunction(() => document.querySelector('[data-tone="deep"]')?.classList.contains('tone--active'), { timeout: 8_000 })
-    .then(() => true)
-    .catch(() => false);
-  must(toneActive, 'picking a skin tone activates it', '');
-  // Persisted: reload and the tone is still selected.
-  await page.reload({ waitUntil: 'networkidle2' });
-  const tonePersisted = await page
-    .waitForFunction(() => document.querySelector('[data-tone="deep"]')?.classList.contains('tone--active'), { timeout: 8_000 })
-    .then(() => true)
-    .catch(() => false);
-  must(tonePersisted, 'skin tone persists across reload', '');
+  must(pressed, 'picking the habitat marks it pressed', '');
+  const eq = sql(`SELECT count(*) FROM "EquippedItem" WHERE "itemId"='${habitatId}' AND "userId" IN ${uid}`);
+  must(eq === '1', 'the habitat is persisted as equipped', eq);
 
   // 4. Admin Items page
   await page.goto(`${ADM}/login`, { waitUntil: 'domcontentloaded' });
   await authptr(page, 'admin');
   await page.goto(`${ADM}/items`, { waitUntil: 'networkidle2' });
-  const sectionOk = await page.waitForSelector('[data-testid="items-section"]', { timeout: 12_000 }).then(() => true).catch(() => false);
+  const sectionOk = await page.waitForSelector('[data-testid="new-item"]', { timeout: 12_000 }).then(() => true).catch(() => false);
   must(sectionOk, 'admin Items page boots', '');
   if (sectionOk) {
-    const before = await page.$$eval('[data-testid="items-section"] .rows li', (els) => els.length);
+    const countRows = () => page.evaluate(() => document.querySelectorAll('table tbody tr, .rows li').length);
+    const before = await countRows();
+    must(before > 0, 'the seeded catalog is listed', `rows=${before}`);
+    await page.click('[data-testid="new-item"]');
+    await page.waitForSelector('[data-testid="item-slug"] input', { timeout: 8_000 });
     await page.type('[data-testid="item-slug"] input', `probe-item-${tag}`);
-    await page.type('[data-testid="item-sprite"] input', 'emoji:🧪');
-    // Name field is the 2nd input in the form-grid.
-    await page.evaluate((t) => {
-      const inputs = document.querySelectorAll('[data-testid="items-section"] .form-grid input');
-      const nameInput = inputs[1];
-      if (nameInput) { nameInput.value = `Probe Item ${t}`; nameInput.dispatchEvent(new Event('input', { bubbles: true })); }
-    }, tag);
-    await page.click('[data-testid="add-item-btn"] button');
-    const grew = await page.waitForFunction((n) => document.querySelectorAll('[data-testid="items-section"] .rows li').length > n, { timeout: 10_000 }, before).then(() => true).catch(() => false);
-    must(grew, 'adding an item via UI appends a row', `before=${before}`);
+    await page.type('#item-name', `Probe Item ${tag}`);
+    // The default new item is a BACKGROUND / habitat: pick the habitat + a category.
+    await page.select('[data-testid="item-habitat"]', 'sky');
+    await page.evaluate(() => { const s = document.querySelector('#item-cat'); if (s && s.options && s.options.length > 1) { s.selectedIndex = 1; s.dispatchEvent(new Event('change', { bubbles: true })); } });
+    await page.click('[data-testid="save-item"]');
+    const grew = await page.waitForFunction((n) => document.querySelectorAll('table tbody tr, .rows li').length > n, { timeout: 10_000 }, before).then(() => true).catch(() => false);
+    const created = sql(`SELECT count(*) FROM "Item" WHERE slug='probe-item-${tag}'`);
+    must(created === '1', 'creating an item via the form persists it', `grew=${grew}`);
+    sql(`DELETE FROM "Item" WHERE slug='probe-item-${tag}'`);
   }
 } finally {
   await browser.close();

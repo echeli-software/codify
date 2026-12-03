@@ -449,7 +449,7 @@ export class PetsPage {
     document.getElementById(`pets-tab-${TABS[next]}`)?.focus();
   }
 
-  /** PUT /pets/:key/active, then the hero and the avatar everywhere. */
+  /** PUT /pets/:key/active, then the hero and the pet everywhere. */
   protected async setActive(key: string): Promise<void> {
     // One pet change at a time.
     if (!this.network.online() || this.petBusy()) return;
@@ -529,7 +529,7 @@ export class PetsPage {
         owned: o.owned.map((p) => (p.key === renamed.key ? renamed : p)),
       }));
       this.draft.set(null);
-      // Only the active pet is renamed here: the avatar shows the new name.
+      // Only the active pet is renamed here: the pet shows the new name.
       await this.activePet.set(renamed);
     } catch (err) {
       if (petsErrorCode(err) === 'pets.name_not_allowed')
@@ -541,7 +541,7 @@ export class PetsPage {
   }
 
   /**
-   * PUT /pets/:key/accessory (online-only). On the active pet the avatar's
+   * PUT /pets/:key/accessory (online-only). On the active pet the hero
    * pet wears it too.
    */
   protected async wearAccessory(

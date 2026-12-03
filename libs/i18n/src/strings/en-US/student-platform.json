@@ -103,7 +103,7 @@
       "usedPct": "{pct}% of the storage budget used",
       "deviceEstimate": "This device: {usage} used by Codify of {quota} available to the browser.",
       "lowSpace": "You're running low — remove a course or raise the budget to free up space.",
-      "evictionPolicy": "When a new download doesn't fit, we'll ask before removing the courses you read least recently. Your avatar and progress are never removed.",
+      "evictionPolicy": "When a new download doesn't fit, we'll ask before removing the courses you read least recently. Your pet and progress are never removed.",
       "preferences": "Preferences",
       "wifiOnly": "Download on Wi-Fi only",
       "autoUpdate": "Update downloads automatically on Wi-Fi",

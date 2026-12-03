@@ -145,7 +145,7 @@ await page.goto('http://localhost:4201/login', { waitUntil: 'domcontentloaded' }
 await page.evaluate(() => {
   localStorage.setItem('codify.auth.user', JSON.stringify({
     id: 'dev-student', email: 'student@codify.local', displayName: 'Maria',
-    role: 'STUDENT', avatarUrl: null, locale: 'pt-BR',
+    role: 'STUDENT', locale: 'pt-BR',
   }));
   localStorage.setItem('codify.auth.token', JSON.stringify({
     token: 'dev-token-student', expiresAt: null,

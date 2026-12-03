@@ -36,7 +36,7 @@ export class AssetCacheService {
 
   /**
    * Item `spriteAssetId` / badge icon → fetchable URL, or null when the id
-   * is an inline glyph (`emoji:` / `color:`), a bundled icon name, or a
+   * is an inline colour (`color:`), a bundled icon name, or a
    * bare asset id the client can't resolve to a URL.
    */
   assetUrl(ref: string | null | undefined): string | null {

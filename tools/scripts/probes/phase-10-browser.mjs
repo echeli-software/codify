@@ -37,7 +37,7 @@ async function api(method, path, body, auth = tok('admin')) {
 function sql(q) { return execSync(`docker exec codify-postgres psql -U codify -d codify_dev -A -t -c "${q.replace(/"/g, '\\"')}"`, { encoding: 'utf8' }).trim(); }
 async function authptr(page, who, id) {
   await page.evaluate((w, uid) => {
-    localStorage.setItem('codify.auth.user', JSON.stringify({ id: uid, email: `${w}@codify.local`, displayName: w, role: w.toUpperCase(), avatarUrl: null, locale: 'pt-BR' }));
+    localStorage.setItem('codify.auth.user', JSON.stringify({ id: uid, email: `${w}@codify.local`, displayName: w, role: w.toUpperCase(), locale: 'pt-BR' }));
     localStorage.setItem('codify.auth.token', JSON.stringify({ token: `dev-token-${w}`, expiresAt: null }));
   }, who, id);
 }

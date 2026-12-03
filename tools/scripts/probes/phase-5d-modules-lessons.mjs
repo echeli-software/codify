@@ -58,7 +58,6 @@ async function seedAdmin(page) {
         email: 'admin@codify.local',
         displayName: 'Admin',
         role: 'ADMIN',
-        avatarUrl: null,
         locale: 'pt-BR',
       }),
     );

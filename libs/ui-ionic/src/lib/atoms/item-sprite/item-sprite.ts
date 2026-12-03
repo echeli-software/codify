@@ -8,12 +8,12 @@ import {
 } from '@angular/core';
 import { DomSanitizer } from '@angular/platform-browser';
 import { renderCosmeticThumbnailSvg } from '@codify/avatar-art';
-import { spriteGlyph } from '../../organisms/shop-grid/shop-item.js';
+import { spriteSwatch } from '../../organisms/shop-grid/shop-item.js';
 import { SPRITE_URL_RESOLVER } from './sprite-url-resolver.js';
 
 /**
  * One item sprite (docs/08 §3): the uploaded image when the API resolved a
- * `spriteUrl`, otherwise the inline token — `emoji:🎩` as a glyph,
+ * `spriteUrl`, otherwise the inline token —
  * `color:#hex` as a swatch and `habitat:` / `frame:` / `trick:` /
  * `petacc:<key>` as the app's drawn thumbnails. A broken image falls back
  * to the token rendering. Decorative: the caller labels the surrounding control. An
@@ -48,16 +48,12 @@ import { SPRITE_URL_RESOLVER } from './sprite-url-resolver.js';
         [style.height.px]="size()"
         [innerHTML]="art"
       ></span>
-    } @else if (glyph().kind === 'emoji') {
-      <span class="cdf-item-sprite__glyph" [style.font-size.px]="glyphPx()">{{
-        glyph().value
-      }}</span>
     } @else {
       <span
         class="cdf-item-sprite__swatch"
         [style.width.px]="size()"
         [style.height.px]="size()"
-        [style.background]="glyph().value"
+        [style.background]="swatch()"
       ></span>
     }
   `,
@@ -111,8 +107,6 @@ export class ItemSprite {
   readonly url = input<string | null | undefined>(null);
   /** Image / swatch edge in px. */
   readonly size = input(40);
-  /** Emoji font size in px (defaults to `size`). */
-  readonly glyphSize = input<number | null>(null);
   /** Item rarity → glow for UNCOMMON and up; null = plain. */
   readonly rarity = input<string | null | undefined>(null);
 
@@ -137,6 +131,5 @@ export class ItemSprite {
     const svg = renderCosmeticThumbnailSvg(this.token());
     return svg ? this.sanitizer.bypassSecurityTrustHtml(svg) : null;
   });
-  protected readonly glyph = computed(() => spriteGlyph(this.token()));
-  protected readonly glyphPx = computed(() => this.glyphSize() ?? this.size());
+  protected readonly swatch = computed(() => spriteSwatch(this.token()));
 }

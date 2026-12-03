@@ -51,8 +51,6 @@ export interface InventoryItem {
   equipped: boolean;
   acquiredAt: string;
   source: string;
-  /** The user's name for this item (pets, docs/08 §10). Optional for older APIs. */
-  nickname?: string | null;
 }
 
 export interface EquippedRef {

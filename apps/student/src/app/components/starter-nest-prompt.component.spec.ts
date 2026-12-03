@@ -48,6 +48,8 @@ function overview(over: Partial<PetsOverview> = {}): PetsOverview {
     codex: { total: 200, owned: 0, families: [] },
     starter: { eligible: true, used: false },
     openNest: null,
+    mentoredKey: null,
+    growingKey: null,
     mood: 'happy',
     stageXp: { teen: 500, adult: 2000 },
     odds: {

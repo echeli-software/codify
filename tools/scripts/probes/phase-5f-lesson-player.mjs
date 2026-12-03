@@ -267,7 +267,6 @@ await page.evaluate(() => {
       email: 'student@codify.local',
       displayName: 'Maria',
       role: 'STUDENT',
-      avatarUrl: null,
       locale: 'pt-BR',
     }),
   );

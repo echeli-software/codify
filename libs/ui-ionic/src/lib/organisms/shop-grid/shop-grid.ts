@@ -104,7 +104,6 @@ import {
                   [url]="item.spriteUrl"
                   [rarity]="item.rarity"
                   [size]="48"
-                  [glyphSize]="40"
                 />
               </button>
               <h3 class="cdf-shop__name">{{ item.name }}</h3>

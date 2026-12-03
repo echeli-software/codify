@@ -82,7 +82,7 @@ async function mount(
         useValue: { currentLeague: jest.fn(async () => LEAGUE) },
       },
       { provide: MeClient, useValue: { me: fail } },
-      { provide: ItemsClient, useValue: { avatar: fail } },
+      { provide: ItemsClient, useValue: {} },
       {
         provide: ActivePetService,
         useValue: { pet: signal(opts.pet ?? null), refresh: jest.fn() },
@@ -210,7 +210,6 @@ describe('TodayPage hero', () => {
     expect(link?.getAttribute('aria-label')).toBe("Change your pet's look");
     const portrait = link?.querySelector('cdf-pet-portrait');
     expect(portrait?.getAttribute('data-variant')).toBe('scene');
-    expect(hero.querySelector('cdf-avatar-renderer')).toBeNull();
     // The level stays beside the portrait (F39), not as a ring.
     expect(hero.querySelector('cdf-level-badge')).not.toBeNull();
   });

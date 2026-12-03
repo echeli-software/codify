@@ -51,7 +51,7 @@ import { AppToastService } from '../platform/app-toast.service.js';
 import { OfflineGate } from '../platform/offline-gate.component.js';
 import { TelemetryService } from '../telemetry/telemetry.service.js';
 import { ActivePetService } from '../pets/active-pet.service.js';
-import { toUiItem } from './shared/avatar.js';
+import { toUiItem } from './shared/shop-items.js';
 import { ownPortrait } from '../pets/portrait-identity.js';
 import { IdentityCacheService } from '../offline/identity-cache.service.js';
 import type { CachedIdentity } from '../offline/identity-store.js';

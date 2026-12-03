@@ -103,7 +103,7 @@
       "usedPct": "{pct}% do limite de armazenamento usado",
       "deviceEstimate": "Neste aparelho: {usage} usados pelo Codify de {quota} disponíveis para o navegador.",
       "lowSpace": "O espaço está acabando — remova um curso ou aumente o limite.",
-      "evictionPolicy": "Quando um novo download não couber, perguntaremos antes de remover os cursos lidos há mais tempo. Seu avatar e seu progresso nunca são removidos.",
+      "evictionPolicy": "Quando um novo download não couber, perguntaremos antes de remover os cursos lidos há mais tempo. Seu pet e seu progresso nunca são removidos.",
       "preferences": "Preferências",
       "wifiOnly": "Baixar só no Wi-Fi",
       "autoUpdate": "Atualizar downloads automaticamente no Wi-Fi",

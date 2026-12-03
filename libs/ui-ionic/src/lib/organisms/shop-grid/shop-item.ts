@@ -55,14 +55,7 @@ export function affordability(
   return 'ok';
 }
 
-/** Glyph or swatch for a placeholder sprite token. */
-export function spriteGlyph(token: string): {
-  kind: 'emoji' | 'color';
-  value: string;
-} {
-  if (token.startsWith('emoji:'))
-    return { kind: 'emoji', value: token.slice(6) };
-  if (token.startsWith('color:'))
-    return { kind: 'color', value: token.slice(6) };
-  return { kind: 'color', value: 'rgba(0,0,0,0.1)' };
+/** CSS colour for a `color:` sprite token; a neutral tint for anything else. */
+export function spriteSwatch(token: string): string {
+  return token.startsWith('color:') ? token.slice(6) : 'rgba(0,0,0,0.1)';
 }

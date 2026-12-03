@@ -51,7 +51,6 @@ function captureMeCalls(page) {
         email: 'student@codify.local',
         displayName: 'Maria Souza',
         role: 'STUDENT',
-        avatarUrl: null,
         locale: 'pt-BR',
       }),
     );
@@ -129,7 +128,6 @@ function captureMeCalls(page) {
         email: 'admin@codify.local',
         displayName: 'Admin',
         role: 'ADMIN',
-        avatarUrl: null,
         locale: 'pt-BR',
       }),
     );

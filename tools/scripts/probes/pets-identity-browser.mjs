@@ -2,7 +2,7 @@
 /**
  * Pets-identity browser probe. Sections are cumulative per phase:
  *   node tools/scripts/probes/pets-identity-browser.mjs [--phase=N]
- *   (no flag: phases 1, 2 and 3; --phase=N runs only that section)
+ *   (no flag: phases 1 to 4; --phase=N runs only that section)
  *
  * Requires API (:3000), student (:4201) and the seeded dev DB (seed-shop.mjs).
  *
@@ -39,6 +39,17 @@
  *     stored, the line moves to B. The next lesson raises B's XP, not A's.
  *   - Tap B again ("Let it pick for me"): back to automatic, the line returns to A.
  *   - Offline: the mentor button is disabled. No console / page errors.
+ *
+ * Phase 4 ("removal", the first-run check), at 430px, as a brand-new dev user
+ * (dev-token-student<N>, created on first request; removed again at the end):
+ *   - sign in -> onboarding (the Today flow) -> first lesson -> the starter
+ *     nest opens -> adopt and name the pet -> Today shows the scene portrait
+ *     -> shop (buy a habitat) -> league (own badge row) -> public profile.
+ *   - /avatar lands on Today (the catch-all) and the router config has no
+ *     `avatar` route.
+ *   - sql sets the streak to 99; one lesson grants `streak-100-ember-habitat`.
+ *   - The LGPD export has `identityColor` and no avatar keys.
+ *   - No console / page errors.
  */
 
 import { execSync } from 'node:child_process';
@@ -683,8 +694,179 @@ async function phase3() {
   must(errors.length === 0, 'no console or page errors', errors.slice(0, 5).join(' | '));
 }
 
+async function phase4() {
+  console.log('\nPhase 4 — removal: a brand-new student, first run (430px)\n');
+  if (!argPhase) await sleep(61_000); // phase 3 just used dev-student's request budget
+  const N = 7000 + (Date.now() % 90_000);
+  const who = `student${N}`, clerk = `dev-${who}`;
+  const tag = Date.now().toString(36);
+  const S1 = uidOf('dev-student');
+  const PET_NAME = 'Pipoca';
+  const browser = await puppeteer.launch({ headless: 'new', args: ['--no-sandbox'] });
+  const errors = [];
+  const reqs = [];
+  const state = { blockApi: false, quiet: false };
+  let courseId = null;
+  let uid = '';
+  try {
+    // The router config: no avatar route, and the catch-all is what answers /avatar.
+    const routes = readFileSync(new URL('../../../apps/student/src/app/app.routes.ts', import.meta.url), 'utf8');
+    must(!/path:\s*['"]avatar/.test(routes), 'the student router config has no avatar route');
+    must(/path:\s*'\*\*',\s*redirectTo:\s*''/.test(routes), 'the catch-all redirects unknown paths home');
+
+    // A published course with two free reading lessons.
+    const cat = (await api('POST', '/categories', { slug: `p4-${tag}`, name: 'P4' })).body;
+    const course = (await api('POST', '/courses', { slug: `p4-c-${tag}`, title: 'P4', categoryIds: [cat.id] })).body;
+    courseId = course.id;
+    const mod = (await api('POST', `/courses/${course.id}/modules`, { title: 'M' })).body;
+    const lessons = [];
+    for (const n of [1, 2]) {
+      const l = (await api('POST', `/modules/${mod.id}/lessons`, { title: `L${n}`, type: 'READING', isFree: true, baseXp: 40, baseCoins: 4 })).body;
+      await api('PATCH', `/lessons/${l.id}`, { contentJson: { type: 'doc', version: 1, content: [{ type: 'paragraph', content: [{ type: 'text', text: `p4 ${tag} ${n}` }] }] } });
+      lessons.push(l);
+    }
+    await api('POST', `/courses/${course.id}/publish`, {});
+
+    // The new user exists after its first request; give it a birth date so the age gate is out of the way.
+    const me = await api('GET', '/me', null, who);
+    uid = me.body?.id ?? '';
+    must(me.status === 200 && !!uid, 'a brand-new dev user is created on its first request', `${me.status}`);
+    sql(`UPDATE "User" SET "birthDate"='1995-05-05', coins=5000 WHERE id='${uid}'`);
+    must(sql(`SELECT count(*) FROM "PetInstance" WHERE "userId"='${uid}'`) === '0', 'the new user starts with no pet');
+
+    const page = await openPage(browser, { who: clerk, reqs, errors, state });
+
+    // Onboarding (the Today flow): skip through to Today.
+    await visit(page, '/today', '[data-testid="onboarding"]');
+    must(!!(await page.$('[data-testid="onboarding"]')), 'first run shows the onboarding flow on Today');
+    must(!(await page.$('[data-testid="onboarding-birth-date"]')), 'the age gate is not asked again (birth date on file)');
+    await page.evaluate(() => [...document.querySelectorAll('[data-testid="onboarding"] ion-button, [data-testid="onboarding"] button')].find((b) => /^Skip$/i.test(b.textContent?.trim() ?? ''))?.click());
+    const left = await page.waitForFunction(() => !document.querySelector('[data-testid="onboarding"]'), { timeout: 10_000 }).then(() => true).catch(() => false);
+    must(left, 'Skip leaves the onboarding flow');
+    must(!(await page.$('[data-testid="starter-nest"]')), 'no starter nest before the first lesson');
+
+    // First lesson, then the starter nest opens on Today.
+    await budget(clerk);
+    await visit(page, `/lessons/${lessons[0].id}`, '[data-testid="lesson-complete-btn"]');
+    await page.evaluate(() => document.querySelector('[data-testid="lesson-complete-btn"] ion-button')?.click());
+    const done = await page.waitForSelector('[data-testid="lesson-completed"]', { timeout: 12_000 }).then(() => true).catch(() => false);
+    must(done, 'the first lesson completes');
+    await goToday(page);
+    const nestOpen = await page.waitForSelector('[data-testid="starter-nest"] [data-testid="nest-candidate"]', { timeout: 15_000 }).then(() => true).catch(() => false);
+    must(nestOpen, 'the starter nest opens on Today after the first lesson');
+    const cands = await page.$$eval('[data-testid="starter-nest"] [data-testid="nest-candidate"]', (e) => e.length);
+    must(cands === 3, 'the starter nest offers 3 candidates', String(cands));
+
+    // Adopt and name.
+    await page.evaluate(() => document.querySelector('[data-testid="starter-nest"] [data-testid="nest-adopt"] ion-button')?.click());
+    const naming = await page.waitForSelector('[data-testid="nest-naming"]', { timeout: 10_000 }).then(() => true).catch(() => false);
+    must(naming, 'adopting asks for a name');
+    if (naming) {
+      await page.waitForSelector('input[data-testid="nest-name-input"]', { timeout: 8_000 });
+      // Fill the field the way the browser reports typing: set the value, then fire `input`.
+      await sleep(600);
+      const typed = await page.$eval('input[data-testid="nest-name-input"]', (e, v) => { e.focus(); e.value = v; e.dispatchEvent(new Event('input', { bubbles: true })); return e.value; }, PET_NAME);
+      must(typed === PET_NAME, 'the name is typed into the input', typed);
+      await page.evaluate(() => document.querySelector('[data-testid="nest-name-confirm"] ion-button')?.click());
+    }
+    const celebrated = await page.waitForSelector('[data-testid="nest-celebration"]', { timeout: 12_000 }).then(() => true).catch(() => false);
+    must(celebrated, 'the adoption celebration shows');
+    await page.evaluate(() => document.querySelector('[data-testid="nest-done"] ion-button')?.click());
+    const adopted = sql(`SELECT p."entryKey"||'|'||coalesce(p.nickname,'') FROM "User" u JOIN "PetInstance" p ON p.id=u."activePetId" WHERE u.id='${uid}'`);
+    must(adopted.endsWith(`|${PET_NAME}`), 'the adopted pet is active and carries the name', adopted);
+
+    // Today: the scene portrait of the new pet, in the hero (not the shell badge).
+    await visit(page, '/today', 'a.hero__portrait cdf-pet-portrait');
+    const scene = await page.evaluate(() => {
+      const p = document.querySelector('a.hero__portrait cdf-pet-portrait');
+      return { variant: p?.getAttribute('data-variant'), pet: !!p?.querySelector('.cdf-pet'), href: p?.closest('a')?.getAttribute('href') };
+    });
+    must(scene.variant === 'scene' && scene.pet && scene.href === '/pets', 'Today shows the scene portrait of the pet, linking to /pets', JSON.stringify(scene));
+    must(await noHuman(page), 'Today: no human avatar');
+
+    // Shop: buy a habitat.
+    await visit(page, '/shop', '[data-testid="shop-grid"] .cdf-shop__tile');
+    await page.evaluate(() => [...document.querySelectorAll('[data-testid="slot-filters"] button')].find((c) => c.textContent?.trim() === 'Background')?.click());
+    await sleep(600);
+    const habitatId = sql(`SELECT id FROM "Item" WHERE slug='habitat-jungle'`);
+    let clicked = false;
+    for (let i = 0; i < 40 && !clicked; i += 1) {
+      clicked = await page.evaluate(() => {
+        const tile = [...document.querySelectorAll('[data-testid="shop-grid"] .cdf-shop__tile')].find((t) => t.querySelector('.cdf-shop__name')?.textContent?.trim() === 'Jungle');
+        const btn = tile?.querySelector('button.cdf-shop__art');
+        btn?.click();
+        return !!btn;
+      });
+      if (!clicked) { await page.evaluate(() => { const v = document.querySelector('[data-testid="shop-grid"] .cdf-shop__viewport'); if (v) v.scrollTop += 180; }); await sleep(120); }
+    }
+    must(clicked, 'the Jungle habitat tile is in the shop');
+    await page.waitForSelector('[data-testid="item-sheet"]', { timeout: 8_000 }).catch(() => {});
+    await page.evaluate(() => document.querySelector('[data-testid="buy-btn"] ion-button')?.click());
+    let have = '0';
+    for (let i = 0; i < 24 && have !== '1'; i += 1) {
+      await sleep(500);
+      have = sql(`SELECT count(*) FROM "UserItem" WHERE "userId"='${uid}' AND "itemId"='${habitatId}'`);
+    }
+    must(have === '1', 'buying the habitat through the sheet puts it in the new user\'s inventory', have);
+
+    // League: the user's own badge row has the pet.
+    await visit(page, '/league', `.lg__portrait[data-user-id="${uid}"] cdf-pet-portrait`);
+    const badge = await rowBadge(page, uid);
+    must(!!badge && badge.pet && badge.w === 32, 'league: the own row has a 32 px pet badge', JSON.stringify(badge));
+    must(await noHuman(page, 'ion-content'), 'League: no human avatar');
+
+    // Public profile, seen by another student.
+    const other = await openPage(browser, { who: 'dev-student1', reqs, errors, state });
+    await visit(other, `/u/${uid}`, '[data-testid="profile-hero"] cdf-pet-portrait');
+    const pub = await other.evaluate(() => {
+      const hero = document.querySelector('[data-testid="profile-hero"]');
+      return { pet: !!hero?.querySelector('cdf-pet-portrait .cdf-pet'), text: hero?.textContent ?? '' };
+    });
+    must(pub.pet, 'the public profile draws the new pet', JSON.stringify(pub).slice(0, 160));
+    must(pub.text.includes(PET_NAME), 'the public profile shows the pet nickname', pub.text.slice(0, 120));
+    must(await noHuman(other, '[data-testid="profile-hero"]'), 'Public profile: no human avatar');
+    await other.close();
+
+    // /avatar is gone: the catch-all lands on Today.
+    await budget(clerk);
+    await page.goto(`${STU}/avatar`, { waitUntil: 'networkidle2' });
+    await sleep(500);
+    must(new URL(page.url()).pathname === '/today', '/avatar lands on Today (catch-all)', page.url());
+
+    // Streak 99 -> one lesson -> the 100-day habitat.
+    sql(`UPDATE "Streak" SET "currentDays"=99, "longestDays"=99, "lastActivityDate"=((now() at time zone (SELECT timezone FROM "User" WHERE id='${uid}'))::date - 1) WHERE "userId"='${uid}'`);
+    must(sql(`SELECT "currentDays" FROM "Streak" WHERE "userId"='${uid}'`) === '99', 'sql: the streak is 99');
+    // One more lesson, completed through the API as this user (the browser flow is covered above).
+    const lesson2 = await api('POST', `/lessons/${lessons[1].id}/complete`, {}, who);
+    must(lesson2.status === 201, 'the next lesson completes', `${lesson2.status}: ${lesson2.text.slice(0, 120)}`);
+    const streak = sql(`SELECT "currentDays" FROM "Streak" WHERE "userId"='${uid}'`);
+    must(streak === '100', 'the streak reaches 100', streak);
+    const ember = sql(`SELECT count(*) FROM "UserItem" ui JOIN "Item" i ON i.id=ui."itemId" WHERE ui."userId"='${uid}' AND i.slug='streak-100-ember-habitat'`);
+    must(ember === '1', 'the 100-day streak granted streak-100-ember-habitat', ember);
+
+    // LGPD export.
+    const exp = await api('GET', '/me/export', null, who);
+    const flat = exp.text;
+    must(exp.status === 200 && /"identityColor"/.test(flat), 'the LGPD export downloads and has identityColor', `${exp.status}`);
+    must(!/avatarConfig|"avatar"/.test(flat), 'the export has no avatar keys');
+  } finally {
+    await browser.close();
+    // Remove what the probe created: the new user (cascades) and the probe course.
+    if (uid) {
+      try { sql(`DELETE FROM "User" WHERE id='${uid}'`); } catch { console.error(`  note: could not delete the probe user ${clerk}; it is harmless`); }
+    }
+    if (courseId) {
+      const del = await api('DELETE', `/courses/${courseId}`);
+      if (del.status >= 300) await api('POST', `/courses/${courseId}/archive`, {});
+    }
+    if (errors.length) console.error('  page errors so far:', errors.slice(0, 8).join(' | '));
+  }
+  must(errors.length === 0, 'no console or page errors', errors.slice(0, 5).join(' | '));
+}
+
 if (!argPhase || argPhase === 1) await phase1();
 if (!argPhase || argPhase === 2) await phase2();
 if (!argPhase || argPhase === 3) await phase3();
+if (!argPhase || argPhase === 4) await phase4();
 console.log(failures ? `\n${failures} FAILURE(S)` : '\nALL PASS');
 process.exit(failures ? 1 : 0);

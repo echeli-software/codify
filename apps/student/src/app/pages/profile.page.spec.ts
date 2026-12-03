@@ -110,7 +110,6 @@ describe('ProfilePage', () => {
     const hero = el.querySelector('[data-testid="profile-hero"]');
     const portrait = hero?.querySelector('.pf__portrait cdf-pet-portrait');
     expect(portrait?.getAttribute('data-variant')).toBe('card');
-    expect(hero?.querySelector('cdf-avatar-renderer')).toBeNull();
     expect(
       el.querySelector('[data-testid="profile-pet"]')?.textContent,
     ).toContain('Bolota');

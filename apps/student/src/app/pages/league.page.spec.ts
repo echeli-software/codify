@@ -163,7 +163,6 @@ describe('LeaguePage rows', () => {
       expect(p.getAttribute('data-variant')).toBe('badge');
       expect((p as HTMLElement).style.width).toBe('32px');
     }
-    expect(el.querySelector('cdf-avatar-renderer')).toBeNull();
     expect(el.querySelector('.lg__portrait')).not.toBeNull();
     expect(el.textContent).not.toContain('Bolota');
   });

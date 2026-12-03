@@ -28,10 +28,14 @@ describe('ItemSprite', () => {
     expect(el.getAttribute('aria-hidden')).toBe('true');
   });
 
-  it('renders emoji and color tokens without an image', () => {
-    const emoji = mount({ token: 'emoji:🎩' }).el;
+  it('renders a color token as a swatch and a retired emoji token as the neutral tint', () => {
+    const emoji = mount({ token: 'emoji:🎩', size: 24 }).el;
     expect(emoji.querySelector('img')).toBeNull();
-    expect(emoji.textContent).toContain('🎩');
+    expect(emoji.textContent?.trim()).toBe('');
+    expect(
+      emoji.querySelector<HTMLElement>('.cdf-item-sprite__swatch')?.style
+        .background,
+    ).toContain('rgba(0, 0, 0, 0.1)');
     const color = mount({ token: 'color:#ffd700', size: 30 }).el;
     const swatch = color.querySelector<HTMLElement>('.cdf-item-sprite__swatch');
     expect(swatch?.style.background).toContain('rgb(255, 215, 0)');
@@ -40,13 +44,16 @@ describe('ItemSprite', () => {
 
   it('falls back to the token when the image fails, and retries a new URL', () => {
     const { fixture, el } = mount({
-      token: 'emoji:🧢',
+      token: 'color:#00ff00',
       url: 'https://cdn.test/broken.png',
     });
     el.querySelector('img')?.dispatchEvent(new Event('error'));
     fixture.detectChanges();
     expect(el.querySelector('img')).toBeNull();
-    expect(el.textContent).toContain('🧢');
+    expect(
+      el.querySelector<HTMLElement>('.cdf-item-sprite__swatch')?.style
+        .background,
+    ).toContain('rgb(0, 255, 0)');
     fixture.componentRef.setInput('url', 'https://cdn.test/ok.png');
     fixture.detectChanges();
     expect(el.querySelector('img')?.getAttribute('src')).toBe(

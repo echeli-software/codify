@@ -46,7 +46,7 @@ try {
   await page.evaluate(() => {
     localStorage.setItem(
       'codify.auth.user',
-      JSON.stringify({ id: 'dev-admin', email: 'admin@codify.local', displayName: 'Ana', role: 'ADMIN', avatarUrl: null, locale: 'pt-BR' }),
+      JSON.stringify({ id: 'dev-admin', email: 'admin@codify.local', displayName: 'Ana', role: 'ADMIN', locale: 'pt-BR' }),
     );
     localStorage.setItem('codify.auth.token', JSON.stringify({ token: 'dev-token-admin', expiresAt: null }));
   });

@@ -191,7 +191,7 @@ export interface ItemResponse {
   slug: string;
   name: string;
   description: string | null;
-  /** The stored slot (legacy avatar slots remain in the DB until Task 21). */
+  /** The stored slot (always one of the 4 pet-identity slots). */
   slot: ItemSlot;
   categorySlug: string;
   rarity: (typeof RARITIES)[number];

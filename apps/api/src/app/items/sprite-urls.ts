@@ -2,7 +2,7 @@ import type { PrismaService } from '../prisma/prisma.service.js';
 
 /**
  * Item sprites (`Item.spriteAssetId`, docs/08) are one of:
- *   - an inline token rendered by the client: `emoji:🧢`, `color:#ffd700`;
+ *   - an inline token rendered by the client: `color:#ffd700`;
  *   - an uploaded `Asset` id (UUID) — rendered from `Asset.url`;
  *   - an absolute `http(s)://` URL or a root-relative `/path` (legacy seeds).
  *

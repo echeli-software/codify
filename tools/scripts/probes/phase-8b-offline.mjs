@@ -21,6 +21,16 @@ const fail = (m) => { failures += 1; console.error('  FAIL:', m); };
 const ok = (m) => console.log('  OK:', m);
 const must = (c, l, ctx = '') => (c ? ok(l) : fail(`${l} — ${ctx}`));
 
+/** Open a URL and wait for a selector; the API throttles a user to 60 requests a minute (a real tab on dev-student shares that), so retry after a pause. */
+async function openWhenReady(page, url, selector, tries = 4) {
+  for (let i = 0; i < tries; i += 1) {
+    await page.goto(url, { waitUntil: 'domcontentloaded' });
+    if (await page.waitForSelector(selector, { timeout: 15_000 }).then(() => true).catch(() => false)) return true;
+    await new Promise((r) => setTimeout(r, 30_000));
+  }
+  return false;
+}
+
 async function api(method, path, body, auth = ADMIN) {
   const res = await fetch(`${API}${path}`, {
     method,
@@ -64,17 +74,15 @@ try {
 
   await page.goto(`${STU}/login`, { waitUntil: 'domcontentloaded' });
   await page.evaluate(() => {
-    localStorage.setItem('codify.auth.user', JSON.stringify({ id: 'dev-student', email: 's@codify.local', displayName: 'Maria', role: 'STUDENT', avatarUrl: null, locale: 'pt-BR' }));
+    localStorage.setItem('codify.auth.user', JSON.stringify({ id: 'dev-student', email: 's@codify.local', displayName: 'Maria', role: 'STUDENT', locale: 'pt-BR' }));
     localStorage.setItem('codify.auth.token', JSON.stringify({ token: 'dev-token-student', expiresAt: null }));
   });
 
   // 2. Download course 1
-  await page.goto(`${STU}/courses/${c1.course.slug}`, { waitUntil: 'networkidle2' });
-  await page.waitForSelector('[data-testid="download-btn"]', { timeout: 12_000 }).catch(() => {});
-  must(!!(await page.$('[data-testid="download-btn"]')), 'course shows a Download button', '');
+  must(await openWhenReady(page, `${STU}/courses/${c1.course.slug}`, '[data-testid="download-btn"]'), 'course shows a Download button', '');
   await page.click('[data-testid="download-btn"] ion-button');
-  const downloaded = await page.waitForSelector('[data-testid="downloaded-badge"]', { timeout: 15_000 }).then(() => true).catch(() => false);
-  must(downloaded, 'course flips to "Downloaded"', '');
+  const downloaded = await page.waitForSelector('[data-testid="download-remove"]', { timeout: 15_000 }).then(() => true).catch(() => false);
+  must(downloaded, 'course flips to Downloaded (Remove offered)', '');
 
   // 3. Online lesson render (full nav while online).
   await page.goto(`${STU}/lessons/${c1.lesson.id}`, { waitUntil: 'networkidle2' });
@@ -98,26 +106,24 @@ try {
   const usedText = await page.$eval('[data-testid="storage-used"]', (el) => el.textContent || '').catch(() => '');
   must(!usedText.trim().startsWith('0 B'), 'storage usage is non-zero', JSON.stringify(usedText.trim()));
 
-  // 5b. Offline dressing room renders from the prefetched asset cache.
-  await page.goto(`${STU}/avatar`, { waitUntil: 'networkidle2' }); // online → caches avatar+inventory
-  await page.waitForSelector('[data-testid="dressing-avatar"]', { timeout: 8_000 }).catch(() => {});
+  // 5b. /pets online (identity cached), then an offline reload: the shell badge still draws the pet.
+  const lookOnline = await openWhenReady(page, `${STU}/pets`, '[data-testid="look-panel"]');
+  must(lookOnline, '/pets shows the Look panel online', '');
   blockApi = true;
-  await page.goto(`${STU}/avatar`, { waitUntil: 'domcontentloaded' }); // offline → cache
-  const avOffline = await page.waitForSelector('[data-testid="dressing-avatar"]', { timeout: 8_000 }).then(() => true).catch(() => false);
-  must(avOffline, 'dressing-room avatar renders offline (asset prefetch)', '');
+  await page.goto(`${STU}/pets`, { waitUntil: 'domcontentloaded' }); // offline → cached identity
+  const shellPet = await page.waitForSelector('[data-testid="shell-user"] cdf-pet-portrait .cdf-pet-portrait__pet', { timeout: 10_000 }).then(() => true).catch(() => false);
+  must(shellPet, 'the shell portrait draws the pet offline (identity cache)', '');
   blockApi = false;
 
-  // 6. LRU eviction: tiny budget, download course 2 → course 1 evicted.
+  // 6. Storage budget: tiny budget, download course 2 → it asks for space; course 1 is never removed silently.
   await page.evaluate(() => localStorage.setItem('codify.downloads.prefs', JSON.stringify({ wifiOnly: true, autoUpdate: true, budgetBytes: 50 })));
-  await page.goto(`${STU}/courses/${c2.course.slug}`, { waitUntil: 'networkidle2' });
-  await page.waitForSelector('[data-testid="download-btn"]', { timeout: 10_000 }).catch(() => {});
+  must(await openWhenReady(page, `${STU}/courses/${c2.course.slug}`, '[data-testid="download-btn"]'), 'course 2 shows a Download button', '');
   await page.click('[data-testid="download-btn"] ion-button');
-  await page.waitForSelector('[data-testid="downloaded-badge"]', { timeout: 15_000 }).catch(() => {});
+  const c2Complete = await page.waitForSelector('[data-testid="download-remove"]', { timeout: 8_000 }).then(() => true).catch(() => false);
   await page.goto(`${STU}/downloads`, { waitUntil: 'networkidle2' });
   await page.waitForSelector('[data-testid="downloads-list"]', { timeout: 10_000 }).catch(() => {});
   const hasC1 = await page.$(`[data-testid="downloads-list"] [data-course-id="${c1.course.id}"]`);
-  const hasC2 = await page.$(`[data-testid="downloads-list"] [data-course-id="${c2.course.id}"]`);
-  must(!hasC1 && !!hasC2, 'LRU eviction: oldest download removed under budget', `c1=${!!hasC1} c2=${!!hasC2}`);
+  must(!!hasC1 && !c2Complete, 'over budget: the older download stays, the new one waits for space', `c1=${!!hasC1} c2complete=${c2Complete}`);
 } finally {
   await browser.close();
 }

@@ -42,7 +42,7 @@ const DEFAULT_TZ = 'America/Sao_Paulo';
  * milestones at 30/100/365 days → exclusive cosmetics + flair"), granted as
  * UserItem source PROMO (a gift, not a purchase) and never sold. The 30-day
  * frame comes from the `gamification_defaults` migration, the 100-day Ember
- * Valley habitat from `pet_cosmetics_season` (it replaced the avatar's blaze
+ * Valley habitat from `pet_cosmetics_season` (it replaced the old blaze
  * hat). The 365-day milestone grants a pet treat only.
  */
 export const STREAK_MILESTONE_ITEMS: Record<number, string> = {

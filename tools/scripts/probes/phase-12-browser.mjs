@@ -33,7 +33,7 @@ async function api(method, path, body) {
 function sql(q) { return execSync(`docker exec codify-postgres psql -U codify -d codify_dev -A -t -c "${q.replace(/"/g, '\\"')}"`, { encoding: 'utf8' }).trim(); }
 async function authStudent(page) {
   await page.evaluate(() => {
-    localStorage.setItem('codify.auth.user', JSON.stringify({ id: 'dev-student', email: 'student@codify.local', displayName: 'Student', role: 'STUDENT', avatarUrl: null, locale: 'pt-BR' }));
+    localStorage.setItem('codify.auth.user', JSON.stringify({ id: 'dev-student', email: 'student@codify.local', displayName: 'Student', role: 'STUDENT', locale: 'pt-BR' }));
     localStorage.setItem('codify.auth.token', JSON.stringify({ token: 'dev-token-student', expiresAt: null }));
   });
 }

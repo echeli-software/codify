@@ -299,7 +299,6 @@ describe('ShopPage', () => {
     // What I already wear stays on.
     expect(id?.frame?.spriteAssetId).toBe('frame:stars');
     expect(id?.color).toBe('c06');
-    expect(el.ownerDocument.querySelector('cdf-avatar-renderer')).toBeNull();
   });
 
   it('try-on colour resolves against the server id, else the auth id (never "")', async () => {

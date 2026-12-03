@@ -3,15 +3,16 @@
  * Phase 8b probe — shop eligibility + atomic purchase + equip + ledger.
  *
  *   0. Reset dev-student; give them a known coin balance.
- *   1. ADMIN seeds an item category + 3 items: a cheap HAT (affordable), an
- *      expensive FRAME (too pricey), a level-locked EMOTE.
+ *   1. ADMIN seeds an item category + 3 items: a cheap FRAME (affordable), an
+ *      expensive FRAME (too pricey), a level-locked EMOTE (trick).
  *   2. STUDENT GET /shop → eligibility per item (canBuy + reason).
- *   3. STUDENT buys the HAT → 201, coins debited exactly; ledger drift-free;
+ *   3. STUDENT buys the cheap FRAME → 201, coins debited exactly; ledger drift-free;
  *      re-buy → 409 (already owned), no double charge.
  *   4. STUDENT buys the expensive FRAME → 400 (not enough coins).
- *   5. STUDENT equips the HAT → GET /avatar shows it in the HAT slot;
- *      unequip → slot empty. Equipping an unowned item → 403.
- *   6. Inventory lists the owned HAT.
+ *   5. STUDENT equips the FRAME via PUT /me/identity/equip → GET /me/identity
+ *      shows it in the frame slot; unequip → slot empty. Equipping an unowned
+ *      item → 403.
+ *   6. Inventory lists the owned FRAME.
  */
 
 import { execSync } from 'node:child_process';
@@ -52,27 +53,27 @@ ok(`reset dev-student (500 coins, level 1)`);
 
 // 1. Seed category + items
 await api('POST', '/item-categories', { slug: `cat-${tag}`, name: 'Test' });
-const hat = (await api('POST', '/items', { slug: `hat-${tag}`, name: 'Cap', slot: 'HAT', categorySlug: `cat-${tag}`, costCoins: 100, spriteAssetId: 'emoji:🧢' })).body;
+const cheap = (await api('POST', '/items', { slug: `frame-cheap-${tag}`, name: 'Cap Frame', slot: 'FRAME', categorySlug: `cat-${tag}`, costCoins: 100, spriteAssetId: 'frame:stars' })).body;
 const frame = (await api('POST', '/items', { slug: `frame-${tag}`, name: 'Gold Frame', slot: 'FRAME', categorySlug: `cat-${tag}`, costCoins: 9000, rarity: 'EPIC', spriteAssetId: 'color:#ffd700' })).body;
-const pet = (await api('POST', '/items', { slug: `emote-${tag}`, name: 'Dragon', slot: 'EMOTE', categorySlug: `cat-${tag}`, costCoins: 50, requiredLevel: 20, spriteAssetId: 'emoji:🐉' })).body;
-must(hat?.id && frame?.id && pet?.id, 'seeded 3 items', JSON.stringify({ hat: hat?.id }));
+const pet = (await api('POST', '/items', { slug: `emote-${tag}`, name: 'Dragon', slot: 'EMOTE', categorySlug: `cat-${tag}`, costCoins: 50, requiredLevel: 20, spriteAssetId: 'trick:spin' })).body;
+must(cheap?.id && frame?.id && pet?.id, 'seeded 3 items', JSON.stringify({ cheap: cheap?.id }));
 
 // 2. Shop eligibility
 const shop = await api('GET', '/shop', null, STUDENT);
 const byId = Object.fromEntries((shop.body ?? []).map((s) => [s.id, s]));
-must(byId[hat.id]?.canBuy === true && byId[hat.id]?.reason === 'ok', 'hat is buyable', JSON.stringify(byId[hat.id]));
+must(byId[cheap.id]?.canBuy === true && byId[cheap.id]?.reason === 'ok', 'cheap is buyable', JSON.stringify(byId[cheap.id]));
 must(byId[frame.id]?.canBuy === false && byId[frame.id]?.reason === 'insufficient_coins', 'frame too expensive', JSON.stringify(byId[frame.id]?.reason));
 must(byId[pet.id]?.canBuy === false && byId[pet.id]?.reason === 'level_locked', 'pet level-locked', JSON.stringify(byId[pet.id]?.reason));
 
-// 3. Buy the hat
-const buy = await api('POST', `/shop/${hat.id}/purchase`, {}, STUDENT);
-must(buy.status === 201, 'buy hat → 201', `${buy.status}: ${buy.raw}`);
+// 3. Buy the cheap
+const buy = await api('POST', `/shop/${cheap.id}/purchase`, {}, STUDENT);
+must(buy.status === 201, 'buy cheap → 201', `${buy.status}: ${buy.raw}`);
 must(buy.body?.coins === 400, 'coins debited 500→400', JSON.stringify(buy.body?.coins));
 const balanceAfter = parseInt(sql(`SELECT "balanceAfter" FROM "CoinTransaction" WHERE "userId"='${studentId}' ORDER BY "createdAt" DESC LIMIT 1`), 10);
 const sumDelta = parseInt(sql(`SELECT COALESCE(SUM(delta),0) FROM "CoinTransaction" WHERE "userId"='${studentId}'`), 10);
 must(balanceAfter === sumDelta && balanceAfter === 400, 'ledger drift-free after purchase', `${balanceAfter} vs ${sumDelta}`);
-const rebuy = await api('POST', `/shop/${hat.id}/purchase`, {}, STUDENT);
-must(rebuy.status === 409, 're-buy hat → 409 (owned)', `${rebuy.status}`);
+const rebuy = await api('POST', `/shop/${cheap.id}/purchase`, {}, STUDENT);
+must(rebuy.status === 409, 're-buy cheap → 409 (owned)', `${rebuy.status}`);
 const coinsNow = await api('GET', '/me', null, STUDENT).then((r) => r.body?.coins);
 must(coinsNow === 400, 'no double charge on re-buy', `${coinsNow}`);
 
@@ -80,17 +81,17 @@ must(coinsNow === 400, 'no double charge on re-buy', `${coinsNow}`);
 const buyFrame = await api('POST', `/shop/${frame.id}/purchase`, {}, STUDENT);
 must(buyFrame.status === 400, 'buy frame → 400 (insufficient)', `${buyFrame.status}`);
 
-// 5. Equip / unequip
-const equip = await api('PUT', '/avatar/equip', { slot: 'HAT', itemId: hat.id }, STUDENT);
-must(equip.body?.equipped?.HAT?.itemId === hat.id, 'equip hat → shows in HAT slot', JSON.stringify(equip.body?.equipped?.HAT));
-const unequip = await api('PUT', '/avatar/equip', { slot: 'HAT', itemId: null }, STUDENT);
-must(!unequip.body?.equipped?.HAT, 'unequip → HAT slot empty', JSON.stringify(unequip.body?.equipped));
-const equipUnowned = await api('PUT', '/avatar/equip', { slot: 'EMOTE', itemId: pet.id }, STUDENT);
+// 5. Equip / unequip through the identity endpoint
+const equip = await api('PUT', '/me/identity/equip', { slot: 'FRAME', itemId: cheap.id }, STUDENT);
+must(equip.status === 200 && equip.body?.equipped?.FRAME?.itemId === cheap.id, 'equip frame → shows in the FRAME slot', `${equip.status} ${JSON.stringify(equip.body?.equipped?.FRAME)}`);
+const unequip = await api('PUT', '/me/identity/equip', { slot: 'FRAME', itemId: null }, STUDENT);
+must(unequip.status === 200 && !unequip.body?.equipped?.FRAME, 'unequip → FRAME slot empty', JSON.stringify(unequip.body?.equipped));
+const equipUnowned = await api('PUT', '/me/identity/equip', { slot: 'EMOTE', itemId: pet.id }, STUDENT);
 must(equipUnowned.status === 403, 'equip unowned item → 403', `${equipUnowned.status}`);
 
 // 6. Inventory
 const inv = await api('GET', '/inventory', null, STUDENT);
-must((inv.body ?? []).some((i) => i.item.id === hat.id), 'inventory lists owned hat', JSON.stringify((inv.body ?? []).map((i) => i.item.slug)));
+must((inv.body ?? []).some((i) => i.item.id === cheap.id), 'inventory lists owned cheap', JSON.stringify((inv.body ?? []).map((i) => i.item.slug)));
 
 console.log(`\n${failures === 0 ? '✅ PASS' : `❌ ${failures} FAILURE(S)`}`);
 process.exit(failures === 0 ? 0 : 1);

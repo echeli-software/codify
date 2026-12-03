@@ -11,7 +11,7 @@ const pet = {
 };
 
 describe('toPortraitIdentity', () => {
-  it('reads the frame, habitat and pet from the avatar equips', () => {
+  it('reads the frame, habitat and pet from the identity equips', () => {
     const id = toPortraitIdentity(
       {
         displayName: 'Ana',

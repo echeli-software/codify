@@ -60,7 +60,7 @@ try {
   page.on('pageerror', (e) => console.log('   [pageerror]', String(e).slice(0, 160)));
   await page.goto(`${STU}/login`, { waitUntil: 'domcontentloaded' });
   await page.evaluate(() => {
-    localStorage.setItem('codify.auth.user', JSON.stringify({ id: 'dev-student', email: 'student@codify.local', displayName: 'Maria', role: 'STUDENT', avatarUrl: null, locale: 'pt-BR' }));
+    localStorage.setItem('codify.auth.user', JSON.stringify({ id: 'dev-student', email: 'student@codify.local', displayName: 'Maria', role: 'STUDENT', locale: 'pt-BR' }));
     localStorage.setItem('codify.auth.token', JSON.stringify({ token: 'dev-token-student', expiresAt: null }));
   });
 

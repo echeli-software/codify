@@ -31,7 +31,7 @@ async function api(method, path, body) {
 }
 async function authStudent(page) {
   await page.evaluate(() => {
-    localStorage.setItem('codify.auth.user', JSON.stringify({ id: 'dev-student', email: 'student@codify.local', displayName: 'Student', role: 'STUDENT', avatarUrl: null, locale: 'pt-BR' }));
+    localStorage.setItem('codify.auth.user', JSON.stringify({ id: 'dev-student', email: 'student@codify.local', displayName: 'Student', role: 'STUDENT', locale: 'pt-BR' }));
     localStorage.setItem('codify.auth.token', JSON.stringify({ token: 'dev-token-student', expiresAt: null }));
   });
 }

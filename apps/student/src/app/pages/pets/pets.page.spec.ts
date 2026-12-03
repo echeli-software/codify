@@ -743,7 +743,7 @@ describe('PetsPage', () => {
     expect(use()?.disabled).toBe(false);
   });
 
-  it('accessory picker on pets without a built-in one; wearing updates the card and the avatar pet', async () => {
+  it('accessory picker on pets without a built-in one; wearing updates the card and the active pet', async () => {
     const { el, pets, activePet, fixture, capi } = await mount({
       extraOwned: [BUILT_IN],
       inventory: [
@@ -773,7 +773,7 @@ describe('PetsPage', () => {
     choice('capivara.base', 'bow')?.click();
     await settle(fixture);
     expect(pets.setAccessory).toHaveBeenCalledWith('capivara.base', 'bow');
-    // The active pet: the avatar pet wears it too.
+    // The active pet: the active pet wears it too.
     expect(activePet.set).toHaveBeenCalledWith(
       expect.objectContaining({
         key: 'capivara.base',
@@ -785,7 +785,7 @@ describe('PetsPage', () => {
       'true',
     );
 
-    // Another pet: the avatar pet is untouched.
+    // Another pet: the active pet is untouched.
     activePet.set.mockClear();
     choice('gato.base', 'bow')?.click();
     await settle(fixture);

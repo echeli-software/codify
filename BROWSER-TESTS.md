@@ -57,6 +57,12 @@ Open http://localhost:4201 → you'll hit the dev login.
       never a human avatar; tapping it opens Pets. Finish a lesson → the pet
       hops once (nothing under OS "reduce motion"). With no pet it shows your
       initials. Same pet badge in the header; `/avatar` lands on Today.
+- [ ] **First run** (a brand-new dev user: sign in with `dev-token-student<N>` for an
+      unused N): onboarding → first lesson → the starter nest opens on Today →
+      adopt one and name it → the Today hero shows that pet in its habitat →
+      Shop: buy a habitat → League: your row has the pet badge → another
+      student's `/u/<id>` shows the pet and its nickname. Automated by
+      `node tools/scripts/probes/pets-identity-browser.mjs --phase=4`.
 
 ---
 

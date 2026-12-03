@@ -14,7 +14,7 @@ const FEATURES: PlanFeature[] = [
   { label: 'Unlimited course access', included: true },
   { label: '2x coin earning rate', included: true, hint: 'premium multiplier' },
   { label: 'Daily quest reroll', included: true },
-  { label: 'Premium-only avatar items', included: true },
+  { label: 'Premium-only pet items', included: true },
   { label: 'Live cohort sessions', included: false, hint: 'higher tier' },
 ];
 

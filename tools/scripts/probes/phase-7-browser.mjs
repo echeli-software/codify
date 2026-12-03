@@ -42,7 +42,7 @@ function sql(q) {
 }
 async function authptr(page, role) {
   await page.evaluate((r) => {
-    localStorage.setItem('codify.auth.user', JSON.stringify({ id: `dev-${r}`, email: `${r}@codify.local`, displayName: r, role: r.toUpperCase(), avatarUrl: null, locale: 'pt-BR' }));
+    localStorage.setItem('codify.auth.user', JSON.stringify({ id: `dev-${r}`, email: `${r}@codify.local`, displayName: r, role: r.toUpperCase(), locale: 'pt-BR' }));
     localStorage.setItem('codify.auth.token', JSON.stringify({ token: `dev-token-${r}`, expiresAt: null }));
   }, role);
 }

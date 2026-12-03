@@ -326,7 +326,7 @@
         },
         "rewards": {
           "title": "Earn rewards",
-          "body": "XP, coins and levels reward your progress — spend coins on your avatar."
+          "body": "XP, coins and levels reward your progress — spend coins on your pet."
         }
       },
       "goalTitle": "Why are you here?",
@@ -1033,7 +1033,7 @@
           },
           {
             "title": "Data we collect",
-            "body": "Account data (name, e-mail address, date of birth, language, time zone) from sign-up; learning data (enrollments, lesson progress, quiz answers, code you submit to exercises, answers to AI-graded prompts, scenario choices, certificates); gamification data (XP, coins, streaks, badges, quests, league standings, shop items, avatar); social data (friends, friend requests, nudges, referral codes); billing data (plan, subscription status and payment history — card details are handled by the payment provider and never stored by us); device data (push notification tokens, app platform and version); notification settings and delivery history; and product analytics events about how the app is used. We do not collect precise location; we record only the country your IP address points to (provided by our network provider, Cloudflare, and refreshed at most once a day), to understand where our learners are and plan prices and languages."
+            "body": "Account data (name, e-mail address, date of birth, language, time zone) from sign-up; learning data (enrollments, lesson progress, quiz answers, code you submit to exercises, answers to AI-graded prompts, scenario choices, certificates); gamification data (XP, coins, streaks, badges, quests, league standings, shop items, pet); social data (friends, friend requests, nudges, referral codes); billing data (plan, subscription status and payment history — card details are handled by the payment provider and never stored by us); device data (push notification tokens, app platform and version); notification settings and delivery history; and product analytics events about how the app is used. We do not collect precise location; we record only the country your IP address points to (provided by our network provider, Cloudflare, and refreshed at most once a day), to understand where our learners are and plan prices and languages."
           },
           {
             "title": "How we use your data",
@@ -1104,7 +1104,7 @@
           },
           {
             "title": "Coins, XP and virtual items",
-            "body": "Coins, XP, badges, avatar items and league rewards are part of the learning experience. They have no monetary value, cannot be exchanged for money and cannot be transferred or sold. We may adjust balances to correct errors or abuse."
+            "body": "Coins, XP, badges, pet items and league rewards are part of the learning experience. They have no monetary value, cannot be exchanged for money and cannot be transferred or sold. We may adjust balances to correct errors or abuse."
           },
           {
             "title": "Acceptable use",
