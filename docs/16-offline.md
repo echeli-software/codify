@@ -4,7 +4,7 @@ The student app is **offline-capable for reading content** once a user has signe
 
 ## 1. Goals
 
-- A user with an expired token or no connection can still **read previously downloaded lessons** and customize their avatar offline.
+- A user with an expired token or no connection can still **read previously downloaded lessons** and re-equip their pet's look (frame, habitat, trick) offline; the pet portrait always renders.
 - A user can **explicitly download** a course (or selected modules/lessons) for offline use.
 - Lesson completions made offline are credited reliably with **no double-counting** when synced.
 - Streaks and daily quests are not unfairly broken by short connectivity gaps.
@@ -21,32 +21,32 @@ The student app is **offline-capable for reading content** once a user has signe
 
 ## 3. Capability matrix
 
-| Surface                                             | Online | Offline (post-download)                                                        | Offline (no download)    |
-| --------------------------------------------------- | ------ | ------------------------------------------------------------------------------ | ------------------------ |
-| Sign in                                             | ✅     | ❌ blocked, message shown                                                      | ❌ same                  |
-| Browse catalog                                      | ✅     | last-fetched cached list                                                       | last-fetched cached list |
-| Read downloaded lesson                              | ✅     | ✅                                                                             | ❌                       |
-| Read non-downloaded lesson                          | ✅     | ❌ "Download to read offline"                                                  | ❌ same                  |
-| Quiz lesson                                         | ✅     | ✅ (graded locally; reward queued)                                             | ❌                       |
-| Exercise lesson (Judge0)                            | ✅     | ❌ "Connect to run code"                                                       | ❌                       |
-| AI prompt lesson                                    | ✅     | ❌ "Connect to grade"                                                          | ❌                       |
-| Scenario lesson                                     | ✅     | ✅ (graded locally; reward queued)                                             | ❌                       |
-| Mark lesson complete                                | ✅     | ✅ (queued)                                                                    | n/a                      |
-| Update streak                                       | ✅     | ✅ (queued events)                                                             | ✅ from queued events    |
-| Daily quest progress                                | ✅     | ✅ (recomputed on sync)                                                        | ✅ same                  |
-| Avatar dressing room                                | ✅     | ✅ (re-equip from owned items only)                                            | ✅ same                  |
-| Buy item in shop                                    | ✅     | ❌ "Connect to purchase"                                                       | ❌ same                  |
-| Pets: nests, adopt, name, set active pet, accessory | ✅     | ❌ online-only, like coin spends                                               | ❌ same                  |
-| Pets: view collection, codex, active pet            | ✅     | ✅ cached (`pets.overview`, `pets.catalog`; active pet in the identity bundle) | active pet only          |
-| Send friend nudge                                   | ✅     | ❌                                                                             | ❌                       |
-| Push notifications                                  | ✅     | ✅ system-delivered; opening goes to last-cached state                         | ✅ same                  |
+| Surface                                                                                     | Online | Offline (post-download)                                                        | Offline (no download)    |
+| ------------------------------------------------------------------------------------------- | ------ | ------------------------------------------------------------------------------ | ------------------------ |
+| Sign in                                                                                     | ✅     | ❌ blocked, message shown                                                      | ❌ same                  |
+| Browse catalog                                                                              | ✅     | last-fetched cached list                                                       | last-fetched cached list |
+| Read downloaded lesson                                                                      | ✅     | ✅                                                                             | ❌                       |
+| Read non-downloaded lesson                                                                  | ✅     | ❌ "Download to read offline"                                                  | ❌ same                  |
+| Quiz lesson                                                                                 | ✅     | ✅ (graded locally; reward queued)                                             | ❌                       |
+| Exercise lesson (Judge0)                                                                    | ✅     | ❌ "Connect to run code"                                                       | ❌                       |
+| AI prompt lesson                                                                            | ✅     | ❌ "Connect to grade"                                                          | ❌                       |
+| Scenario lesson                                                                             | ✅     | ✅ (graded locally; reward queued)                                             | ❌                       |
+| Mark lesson complete                                                                        | ✅     | ✅ (queued)                                                                    | n/a                      |
+| Update streak                                                                               | ✅     | ✅ (queued events)                                                             | ✅ from queued events    |
+| Daily quest progress                                                                        | ✅     | ✅ (recomputed on sync)                                                        | ✅ same                  |
+| Pet Look: re-equip frame, habitat, trick                                                    | ✅     | ✅ (owned items only; queued as `identity_equip`)                              | ✅ same                  |
+| Buy item in shop                                                                            | ✅     | ❌ "Connect to purchase"                                                       | ❌ same                  |
+| Pets: nests, adopt, name, set active pet, accessory, mentor, identity colour, report a name | ✅     | ❌ online-only, like coin spends                                               | ❌ same                  |
+| Pets: view collection, codex, active pet                                                    | ✅     | ✅ cached (`pets.overview`, `pets.catalog`; active pet in the identity bundle) | active pet only          |
+| Send friend nudge                                                                           | ✅     | ❌                                                                             | ❌                       |
+| Push notifications                                                                          | ✅     | ✅ system-delivered; opening goes to last-cached state                         | ✅ same                  |
 
 ## 4. Sign-in & token semantics
 
 ### Initial sign-in
 
 - Always requires connection. Sign-in screen shows a banner if the device is offline: "You need to be online to sign in. Once signed in, you can use Codify offline."
-- After successful sign-in, the device is **bonded** to that user — we cache the user id, display name, locale, current avatar config, level, XP, coin balance, owned items list, and active subscription state in IndexedDB so the app can render an authenticated shell offline.
+- After successful sign-in, the device is **bonded** to that user — we cache the user id, display name, locale, identity look (equipped frame, habitat and trick, identity colour), active pet, level, XP, coin balance, owned items list, and active subscription state in IndexedDB so the app can render an authenticated shell offline.
 
 ### Token lifecycle
 
@@ -120,20 +120,22 @@ We deliberately **do not** ship `Exercise.solutionCode` or `hiddenTestsJson` to 
 
 ## 6. Asset caching strategy (beyond explicit downloads)
 
-| Asset class                                              | Strategy                                                      | Source of truth               |
-| -------------------------------------------------------- | ------------------------------------------------------------- | ----------------------------- |
-| App shell (HTML/JS/CSS)                                  | Bundled in Capacitor; SW precache on web                      | Build artifact                |
-| i18n chrome strings                                      | Cache-first SW; refreshed on app start                        | `/i18n/<locale>/<chunk>.json` |
-| Avatar base + owned item sprites                         | Eagerly cached on sign-in and on item acquisition; persistent | CDN `/img/<assetId>`          |
-| Equipped item sprites                                    | Always cached (since a subset of owned)                       | Same                          |
-| Owned badge icons                                        | Cached on unlock                                              | CDN                           |
-| Sound effects (reward chimes, etc.)                      | Bundled in app                                                | Build asset                   |
-| Lottie animations (level-up, badge unlock, celebrations) | Bundled in app                                                | Build asset                   |
-| Course covers visible on Today/Catalog                   | Cache-first, max 50 entries by LRU                            | CDN                           |
-| Shop catalog thumbnails                                  | Network-first; cache last viewed                              | CDN                           |
-| Limited-drop hero images                                 | Cache on first view                                           | CDN                           |
+| Asset class                                              | Strategy                                                                           | Source of truth               |
+| -------------------------------------------------------- | ---------------------------------------------------------------------------------- | ----------------------------- |
+| App shell (HTML/JS/CSS)                                  | Bundled in Capacitor; SW precache on web                                           | Build artifact                |
+| i18n chrome strings                                      | Cache-first SW; refreshed on app start                                             | `/i18n/<locale>/<chunk>.json` |
+| Pet, habitat, frame and trick art                        | Code in the app bundle: nothing to cache or prefetch                               | Build artifact                |
+| Uploaded item sprites (owned + equipped, when any)       | Eagerly cached on sign-in and on item acquisition; persistent (`codify-assets-v2`) | CDN `/img/<assetId>`          |
+| Owned badge icons                                        | Cached on unlock                                                                   | CDN                           |
+| Sound effects (reward chimes, etc.)                      | Bundled in app                                                                     | Build asset                   |
+| Lottie animations (level-up, badge unlock, celebrations) | Bundled in app                                                                     | Build asset                   |
+| Course covers visible on Today/Catalog                   | Cache-first, max 50 entries by LRU                                                 | CDN                           |
+| Shop catalog thumbnails                                  | Network-first; cache last viewed                                                   | CDN                           |
+| Limited-drop hero images                                 | Cache on first view                                                                | CDN                           |
 
-Critical rule: **a signed-in user's avatar must always render offline**. This means base body, current `AvatarConfig`, and all currently `EquippedItem` sprites must be in persistent cache. Eviction skips this set.
+Critical rule: **a signed-in user's identity portrait must always render offline**. The identity bundle (IndexedDB, `identity` store) holds the active pet (`CachedActivePet`, with its mood day rule `moodDate`: a mood from another day reads as sleepy), the equipped frame, habitat and trick, and the identity colour; the art itself is code. Only **uploaded** sprites of equipped and owned items need the persistent cache, and eviction skips that set. With no cached pet the shell draws the initials portrait on the identity colour.
+
+**No provider photo.** The auth provider's photo is never read, shown or cached, online or offline (data minimisation, docs/14). The Cache Storage name was bumped from `codify-assets-v1` to **`codify-assets-v2`** so a photo cached by an older build is deleted: the service worker lists `codify-assets-v1` as retired and drops it on activation.
 
 ## 7. Sync model
 
@@ -161,16 +163,9 @@ type QueuedEvent =
       rubricScore;
     }
   | {
-      kind: 'avatar_equip';
+      kind: 'identity_equip';
       userId;
-      slotChanges;
-      clientTimestamp;
-      clientEventId;
-    }
-  | {
-      kind: 'avatar_config_update';
-      userId;
-      config;
+      slotChanges; // [{ slot: FRAME | BACKGROUND | EMOTE, itemId | null, at }]
       clientTimestamp;
       clientEventId;
     }
@@ -241,12 +236,12 @@ These are the rules that prevent double-counting and weird divergence:
   - If server has a completion with a lower `scorePct`: server updates if `clientScorePct > stored.scorePct`.
   - If server has higher score: server keeps server score; client reconciles.
 
-### Avatar equip / config changes
+### Identity equip changes
 
-- Last-write-wins by `clientTimestamp`.
-- Server stores `lastUpdatedAt` for `User.avatarConfig` and `EquippedItem`. If the queued event's `clientTimestamp < server.lastUpdatedAt`, server ignores (a more recent change happened on another device or the server).
-- Client reconciles to server state after flush.
-- **AvatarConfig v2 (Avatar 2.0).** The `avatar_config_update` event's `config` is now a v2 patch (`v: 2`, Adventurer options: `hair`, `eyes`, `mouth`, `skinColor`, ...; docs/08 §5). Queued v1 events (the old `skinTone` / `baseHairStyle` / `pose` shape) fail the same server validation (`avatar.config_invalid`, 400) on flush, so they are rejected rather than merged: the dressing room only builds v2 patches, and a stale v1 event is dropped by the queue's non-retryable-4xx handling. Stored v1 configs are normalized to v2 on read.
+- Only the frame, habitat and trick (`FRAME`, `BACKGROUND`, `EMOTE`) are queued: one coalesced `identity_equip` event per user, latest change per slot. There is **no config event**: the identity colour, the active pet, names, the accessory and the mentor choice are online-only, and so is sending a report.
+- Last-write-wins by `clientTimestamp`, per slot. Server stores `EquippedItem.updatedAt` and an `IdentitySlotTombstone.clearedAt` for unequips; if a queued change is older than either, the server ignores it (a more recent change happened on another device or the server) and answers `stale: true`.
+- Client reconciles to the server state after flush (an equip answers with the whole identity).
+- An item that is no longer owned (403) or gone (404 `identity.item_gone`) can never succeed: that change is dropped with a toast and the rest still apply.
 
 ### Streak attribution
 
@@ -300,8 +295,8 @@ worker. `DownloadService.downloadedLessons(courseId)` /
 images (`spriteUrl`) of the user's equipped + owned items, filled by
 `IdentityCacheService.prime()` next to the web's persistent Cache Storage
 copy; sprites of items no longer owned are pruned, the folder is cleared on
-sign-out and untouched by "Remove all downloads". `cdf-item-sprite` and
-`cdf-avatar-renderer` resolve URLs through the optional `SPRITE_URL_RESOLVER`
+sign-out and untouched by "Remove all downloads". `cdf-item-sprite` resolves
+uploaded-sprite URLs through the optional `SPRITE_URL_RESOLVER`
 (ui-ionic), which the IonicRoot provides on native only.
 
 ### Web (PWA)
@@ -378,7 +373,7 @@ Privacy: aggregate only; not per-user dashboards beyond support tooling.
 | User pays / refunds offline                                                      | Disabled UI; prompts to come online.                                                                                                                                                                                                                                    |
 | Token revoked server-side while offline (e.g. password reset)                    | Local cache continues until reconnect; on reconnect, refresh fails, re-sign-in prompted; queue blocked until same-user sign-in.                                                                                                                                         |
 | Daylight-saving / clock drift                                                    | We treat client timestamps as advisory; server clamps wildly off times. Streak attribution uses normalized local TZ.                                                                                                                                                    |
-| Two devices customizing avatar offline                                           | LWW by `clientTimestamp`; one will win, the other reconciles.                                                                                                                                                                                                           |
+| Two devices changing the pet look offline                                        | LWW by `clientTimestamp`; one will win, the other reconciles.                                                                                                                                                                                                           |
 | Subscription expires while offline                                               | Cached `Subscription` lets app render entitlement; on next sync, server-canonical access enforced. If user happens to consume a paid lesson during a brief offline gap right after expiry, no refund/reversal — the offline data is already on-device and they used it. |
 
 ## 13. Implementation phasing
@@ -400,7 +395,7 @@ This work is split across two phases:
 
 - "Download" UX on course / module / lesson surfaces.
 - Storage manager (Settings → Downloads).
-- Asset prefetch on sign-in for owned items + avatar config.
+- Identity bundle on sign-in (pet, look, colour) and prefetch of uploaded sprites of owned items; pet, habitat and frame art is code and needs none.
 - Per-locale content translation prefetch.
 - Wi-Fi-only toggle + storage budget cap with LRU eviction.
 - Auto-download settings.
@@ -410,21 +405,20 @@ These feed naturally into the existing roadmap. See [15-roadmap.md](./15-roadmap
 ## 14. As built (round 3)
 
 **Queue kinds.** `OfflineEventQueue` (`apps/student/src/app/offline/event-queue.ts`)
-holds `lesson_complete`, `quiz_attempt`, `scenario_complete`, `avatar_equip`,
-`avatar_config_update`, `lesson_progress_seen` and `preference_update`. Every
+holds `lesson_complete`, `quiz_attempt`, `scenario_complete`, `identity_equip`,
+`lesson_progress_seen` and `preference_update`. Every
 event keeps `clientEventId` (Idempotency-Key) + `clientTimestamp`; queued
 completions also carry a local reward `estimate` (lesson base XP / coins).
 
-| Kind                   | Replayed as                                                                    | Notes                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| ---------------------- | ------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `scenario_complete`    | `POST /scenarios/:id/complete` `{ path, clientTimestamp }` + `Idempotency-Key` | Played from the downloaded graph; the server walks and scores the path again. A replayed key returns the recorded run (`replayed: true`, no new row, no cooldown). Best local play per lesson (a completed path beats a partial one).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| `avatar_equip`         | `PUT /avatar/equip` per slot with `clientTimestamp`                            | One coalesced event per user, latest change per slot, each slot stamped with its own change time (`slotChanges[].at`, replayed as that slot's `clientTimestamp`). Server: per-slot last-write-wins against `EquippedItem.updatedAt` (stored = the client time) and the slot's `AvatarSlotTombstone.clearedAt`. An unequip at T sets `clearedAt = max(clearedAt, T)` and deletes the row only if its `updatedAt ≤ T`; an equip at T loses when the row or the tombstone is newer, and a winning equip removes tombstones not newer than T. An older write answers `stale: true` and changes nothing; the client toasts "changed on another device". Live (untimestamped) writes always win and also leave a tombstone on unequip. |
-| `avatar_config_update` | `PUT /avatar/config` with `clientTimestamp`                                    | Merged patch; LWW against `User.avatarUpdatedAt`. `OfflineSyncService.queueAvatarEquip/queueAvatarConfig` are the entry points for the dressing room.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| `preference_update`    | `PATCH /me`                                                                    | Merged; used for the locale switch and the time-zone setting while offline.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| `lesson_progress_seen` | analytics event `lesson_progress_seen` with the original time                  | A lesson opened from the download while offline.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| Kind                   | Replayed as                                                                    | Notes                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| ---------------------- | ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `scenario_complete`    | `POST /scenarios/:id/complete` `{ path, clientTimestamp }` + `Idempotency-Key` | Played from the downloaded graph; the server walks and scores the path again. A replayed key returns the recorded run (`replayed: true`, no new row, no cooldown). Best local play per lesson (a completed path beats a partial one).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| `identity_equip`       | `PUT /me/identity/equip` per slot with `clientTimestamp`                       | One coalesced event per user (`OfflineSyncService.queueIdentityEquip`), latest change per slot, each slot stamped with its own change time (`slotChanges[].at`, replayed as that slot's `clientTimestamp`, and part of its Idempotency-Key). Server: per-slot last-write-wins against `EquippedItem.updatedAt` (stored = the client time) and the slot's `IdentitySlotTombstone.clearedAt`. An unequip at T sets `clearedAt = max(clearedAt, T)` and deletes the row only if its `updatedAt ≤ T`; an equip at T loses when the row or the tombstone is newer, and a winning equip removes tombstones not newer than T. An older write answers `stale: true` and changes nothing; the client toasts "changed on another device". Live (untimestamped) writes always win and also leave a tombstone on unequip. |
+| `preference_update`    | `PATCH /me`                                                                    | Merged; used for the locale switch and the time-zone setting while offline.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `lesson_progress_seen` | analytics event `lesson_progress_seen` with the original time                  | A lesson opened from the download while offline.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 
 **Offline lists.** Catalog (per filter set), Today (summary, quests,
-enrollments, catalog, categories, league, avatar, continue-card course +
+enrollments, catalog, categories, league, identity, continue-card course +
 progress) and My courses keep their last successful response in
 localStorage, scoped by user id (`offline/response-cache.ts`), and render it
 offline with an "Offline · showing what you saw …" chip. The lesson player
@@ -455,3 +449,5 @@ course_ / _Download the next 3 lessons_ / _Not now_.
 `sync_conflict`, `offline_session_minutes`; the old `download_*` /
 `download_eviction` names are sent as `course_download_*` / `cache_evicted`
 (docs/10 §14).
+
+**Database version 5 (pets-only identity).** `codify-offline` is at **v5** (`DB_VERSION`, `offline/db.ts`). v4 cleared the identity bundle (its old avatar and provider-photo shape is refilled by the next sign-in prime). v5 deleted queued `avatar_*` events (they can no longer replay; also run for devices that reached v4 first) and the retired dressing-room `assets` store. The Cache Storage cache is `codify-assets-v2` (the v1 cache, which could hold a provider photo, is deleted by the service worker). No avatar sprite is prefetched.

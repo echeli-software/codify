@@ -7,8 +7,8 @@ The single most important system in the product. Server is authoritative for all
 | System         | Purpose                                                                   |
 | -------------- | ------------------------------------------------------------------------- |
 | XP             | Long-arc progress. Drives level. Visible everywhere.                      |
-| Levels         | Unlock items, gate cosmetics, signal mastery.                             |
-| Coins          | Spendable currency for cosmetics.                                         |
+| Levels         | Unlock pet cosmetics (`Item.requiredLevel`), signal mastery.              |
+| Coins          | Spendable currency for pet cosmetics in the shop (docs/08).               |
 | Multipliers    | Configurable boosters (premium, course/lesson promo, streak, campaign).   |
 | Streaks        | Daily-loop driver. Freezes prevent loss.                                  |
 | Daily quests   | Variety + sub-daily goals.                                                |
@@ -144,7 +144,7 @@ Level 50 should take a determined daily learner ~6 months at default rates. Abov
 ## 5. Coins
 
 - Earned per the table above, multiplied per the resolver.
-- Spent in the shop, on mystery chests, on daily-quest rerolls (later).
+- Spent **in the shop only**, on named pet cosmetics at a fixed price (`ITEM_PURCHASE`). Nothing chance-based is ever bought with coins: if mystery chests (§10) are ever built, they are never coin-priced. Daily-quest rerolls are a later idea.
 - Server-authoritative ledger (`CoinTransaction`); client mirrors with optimistic UI but reconciles to server response.
 - Anti-abuse: daily caps per source (e.g. max 200 coins/day from `LESSON_COMPLETE`); excess goes to a "weekly bonus pool" capped at 500.
 
@@ -233,6 +233,7 @@ The single most powerful retention lever after streak.
 - Sharding: assigned at week-start by hashing `userId + weekStart`, ensuring stable assignment without database hot rows.
   - As built: cohorts fill first-come. A user joins on their first XP of the week (or when opening the league), at the tier carried from last week, into the first cohort of that (tier, week) with fewer than 30 members; a new cohort (random `cohortKey`) opens when all are full (`LeagueAccumulatorService.ensureMembership`).
 - Weekly XP from all sources accumulates into `LeagueMembership.weeklyXp`.
+- The league screen and the Today league card show the reset as a plain weekday ("New week starts Monday", the weekday of the UTC rollover in the learner's timezone), never a ticking countdown.
 - At week end (rollover job runs Monday 00:05 UTC; `weekStart` always refers to UTC Monday 00:00):
   - Top 7 promote to next tier.
   - Bottom 5 demote to previous tier (Bronze never demotes).
@@ -265,7 +266,7 @@ The single most powerful retention lever after streak.
 
 Concept locked but **not in v1**. The shipping cost (drop-table tooling, `Chest`/`ChestType`/`ChestOpen`/`PityCounter` data model, audit pipeline, drop-rate dashboards, RNG verification) is meaningful and chests aren't required to validate the engagement loop. Re-evaluate after Phase 9 once league + cosmetics are running. When shipped:
 
-- Earned primarily, not bought; coin-purchase optional and expensive.
+- Earned, never bought: never priced in coins or money (docs/08 §12; a chance mechanic sold to minors is a legal line).
 - **Drop tables published in-app** (no hidden gacha).
 - Three rarities (standard / rare / epic).
 - Server-rolled with CSPRNG; each open writes `(userId, chestType, rolledItemId, seed, dropTableVersion)` to an audit table; weekly rollup compares observed vs published rates.
@@ -347,7 +348,7 @@ Every reward event logs:
 Dashboards:
 
 - Distribution of effective multipliers (catch runaway stacking).
-- Coin earn vs spend ratio (calibrate shop pricing).
+- Coin earn vs spend ratio (calibrate shop pricing). The sink is the pet cosmetics catalog: 48 items, 28,650 coins to buy all (docs/08 §16). It is finite, so also track learners who own the whole catalog: that report starts the follow-up spec for a repeatable sink.
 - Time-to-level-up by cohort.
 - Streak length distribution; freeze usage.
 - Badge unlock distribution (avoid "30% of users have all badges" or "no one has them").
@@ -355,7 +356,7 @@ Dashboards:
 
 Weekly tuning rituals:
 
-- If shop spend > 0.6× shop earn for a week → ship more premium-ish items or raise prices.
+- If shop spend > 0.6× shop earn for a week → ship more cosmetics (about 6 per release) or raise prices.
 - If P50 streak < 3 → daily quest design too hard or notifications wrong.
 - If multiplier P95 > 12x → check for accidental campaign × promo overlap.
 
@@ -408,10 +409,12 @@ retake: true`.
   `/multipliers*`. The breakdown lists each factor with `appliesTo`
   (`xp` / `coins` / `both`).
 - **Streak cosmetics**: reaching 30 / 100 days grants
-  `streak-30-flame-frame`, `streak-100-blaze-hat` (category
-  `streak-rewards`, inactive = never sold) as `UserItem` source `PROMO`;
-  the milestone in the reward carries the item. (The 365-day
-  `streak-365-phoenix-pet` was removed with the PET slot by Pets 2.0.)
+  `streak-30-flame-frame` (a frame) and `streak-100-ember-habitat`, "Ember
+  valley", a habitat that every pet can use (category `streak-rewards`,
+  inactive = never sold) as `UserItem` source `PROMO`; the milestone in the
+  reward carries the item. Day 100 also grants a treat (§16). (The 365-day
+  `streak-365-phoenix-pet` was removed with the PET slot by Pets 2.0, and
+  `streak-100-blaze-hat` with the avatar HAT slot by the pets-only identity.)
 - **Badges** `where` filters: `scorePct` (numeric predicate; ai_prompt_pass,
   quiz_pass, exercise_pass) and `afterStreakLost: true` (any lesson event;
   counted at most once). Unknown filters / misuse are listed as validation
@@ -468,7 +471,13 @@ Collecting is driven by **study**, never by money. Mechanics and API: docs/08 §
 
 `streak:{days}` is once per user **forever** (like the coin milestones, so breaking and restarting a streak cannot farm invites): a user who loses a streak earns again only past their previous best. Events award a specific pet instead (docs/08 §10). Family badges pay 0 XP and 0 coins. Admins can grant invites and treats (audited, capped, idempotent; the student's notice reads as a gift from the Codify team, not a study reward).
 
-**Pet growth** (`pets.xpShare`, 0.5): the active pet earns that share of **all** XP the user earns — lessons, badges, league rewards — except staff `ADMIN_GRANT` XP (`PET_EXCLUDED_XP_SOURCES`), which is not earned by studying.
+**Pet growth** (`pets.xpShare`, 0.5): one pet earns that share of **all** XP the user earns — lessons, badges, league rewards — except staff `ADMIN_GRANT` XP (`PET_EXCLUDED_XP_SOURCES`), which is not earned by studying. Which pet is decided by the **mentor rule** (`pickGrowthTarget`, docs/08 §10):
+
+1. If the active pet is below adult (`pets.stageXp.adult`, 2000), it gets the share.
+2. If the active pet is adult, the **mentored** pet gets it: the one the user chose with "Mentor this one" in `/pets` (`User.mentoredPetId`, `PUT /pets/mentored`; any owned non-adult pet, the active one included), else automatically the non-adult pet with the most XP (ties: earliest adopted). The choice is optional, free and changeable, and it is cleared when that pet turns adult or is no longer owned, after which the automatic pick applies.
+3. If every owned pet is adult, the share is not applied and nothing is banked.
+
+So a learner keeps their favourite as the face while the collection still grows. `/pets` says "Growing with {nickname}" on the pet that receives the XP: no timers and no "XP wasted" copy.
 
 **Odds** (config `pets.odds.*`, always shown in the nest UI):
 
@@ -484,4 +493,4 @@ LEGENDARY pets are `TREAT_ONLY`, so only a treat nest can offer them. An empty t
 
 **Audit.** Each nest stores `seed`, a fresh CSPRNG `rerollSeed` if rerolled, `dropTableVersion` (`PET_CATALOG_VERSION`) and the candidates. `rollNest` is pure and seeded (mulberry32 over an FNV-1a hash), so any roll can be replayed.
 
-**Anti-goals.** Nests, invites and treats are never priced in coins or money and never purchasable. Odds are always visible. No countdown pressure and no "expiring" notifications (the grant copy never mentions expiry). No roulette, closed-box or near-miss visuals: candidates are shown revealed. Pets never get sad, sick or die.
+**Anti-goals.** Nests, invites and treats are never priced in coins or money and never purchasable. Odds are always visible. No countdown pressure anywhere in the app (shop, league reset, surprise boost) and no "expiring" notifications (the grant copy never mentions expiry). No roulette, closed-box or near-miss visuals: candidates are shown revealed. Pets never get sad, sick or die.

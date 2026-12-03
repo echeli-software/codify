@@ -66,7 +66,7 @@ As built: the partials live in `libs/ui-tokens/src/scss/` (`src/index.ts` is an 
 - `validate/` — zod schemas for primitives reused FE+BE: `Email`, `Slug`, `LocaleCode`, `Currency`, `HexColor`.
 - `color/` — `getContrastingTextColor(hex)`, palette adjusters.
 - `random/` — seeded RNG for reproducible animations (e.g. cohort-deterministic confetti).
-- As built, also `avatar/` — `AvatarConfig` v2 (the Adventurer allow-lists `ADVENTURER`, `SKIN_COLORS`, `HAIR_COLORS`, `SHIRT_COLORS`), `normalizeAvatarConfig` / `validateAvatarConfig` / `randomAvatarConfig`, shared by API and student app. Each module is a secondary entry point `@codify/ui-core/<module>`.
+- As built, `color/contrast.ts` also holds the contrast checks the 12-colour identity palette is validated with (light and dark, against the `#2a2238` outline and each other). The Avatar 2.0 `avatar/` module (AvatarConfig v2, allow-lists, random) was deleted by the pets-only identity. Each module is a secondary entry point `@codify/ui-core/<module>`.
 
 **Done when**:
 
@@ -187,7 +187,7 @@ See [11-i18n.md](./11-i18n.md) for full strategy.
 - `level/` — wraps `ui-core/level` for symmetry.
 - `progress/` — `courseCompletionPct(progressRows, lessonsInCourse)`.
 
-As built: flat modules in `libs/domain/src/lib/` rather than folders: `domain.ts` (access: `canUserAccessLesson`, `enrollmentGrantsAccess`, `subscriptionGrantsAccess`, `planIncludesCourse`, `plansIncludingCourse`), `multipliers.ts` (`resolveMultiplier`), `earning.ts`, `streaks.ts`, `leagues.ts`, `items.ts`, `exercises.ts`, `browser-exercise.ts`, `scenarios.ts`, `ai-grading.ts`, `certificates.ts` (`isCourseComplete`, serials). Level math stays in `ui-core/level` (no wrapper).
+As built: flat modules in `libs/domain/src/lib/` rather than folders: `domain.ts` (access: `canUserAccessLesson`, `enrollmentGrantsAccess`, `subscriptionGrantsAccess`, `planIncludesCourse`, `plansIncludingCourse`), `multipliers.ts` (`resolveMultiplier`), `earning.ts`, `streaks.ts`, `leagues.ts`, `items.ts`, `exercises.ts`, `browser-exercise.ts`, `scenarios.ts`, `ai-grading.ts`, `certificates.ts` (`isCourseComplete`, serials). Pets-only identity adds `cosmetics.ts` (the cosmetic registry: `HABITAT_KEYS`, `FRAME_KEYS`, `TRICK_KEYS`, `PET_SHOP_ACCESSORY_KEYS`, `HABITAT_SWATCH`, `parseCosmeticToken`, `isValidSpriteForSlot`, `petCanWearShopAccessory`, `SHOP_ACCESSORY_WEARERS`; it replaced `avatar-parts.ts`), `identity-colors.ts` (`IDENTITY_COLORS`, `defaultIdentityColor`, `resolveIdentityColor`), `moderation/` (`checkName`, `normalizeName`, the versioned `blocklist.v1.json`) and, in `pets/`, `pickGrowthTarget` (the mentor rule) and the shared yearly event windows (`eventWindowAt`, `nextEventWindow`; `isItemAvailable` in `items.ts` uses them). `ItemSlot` is `PET_ACCESSORY | BACKGROUND | FRAME | EMOTE`. Level math stays in `ui-core/level` (no wrapper).
 
 **Done when**:
 
@@ -245,6 +245,7 @@ See [09-billing.md](./09-billing.md).
 - Animation primitives: `coinFlyDirective`, `confettiBurst()`, `levelUpOverlayService`, `badgeUnlockService`.
 - Sound: `SoundService` — preloaded short SFX, respects user mute, falls back gracefully.
 - Haptics: thin wrapper around `Capacitor/Haptics` (no-op on web).
+- Pet reactions: the `PET_REACTIONS` token (`cheer(kind?: 'lesson' | 'levelUp')`, one method) lets `RewardOrchestrator` make the user's own pet portraits hop on a lesson or quiz completion and play the equipped trick on a level-up without depending on `ui-ionic`; the student app binds `PetReactionService` to it. Off under reduced motion.
 
 **Done when**:
 
@@ -259,7 +260,7 @@ See [07-gamification.md](./07-gamification.md) and [10-engagement.md](./10-engag
 
 ## `libs/avatar-art/`
 
-**Purpose**: renders the outlined pets (10 hand-drawn species + modular "monstrinhos") and, since Avatar 2.0, the avatar (DiceBear Adventurer head on a drawn bust, plus part layers) as SVG. A port of the approved prototype in `docs/superpowers/specs/assets/pet-prototype/`; art rules in [the avatar & pets spec §7.4](./superpowers/specs/2026-12-01-avatar-and-pets-design.md).
+**Purpose**: renders the outlined pets (10 hand-drawn species + modular "monstrinhos") and the code-drawn cosmetics that dress them (habitats, frames, accessories, tricks) as SVG and CSS. There is no human avatar: DiceBear and the Adventurer bust were removed by the pets-only identity (docs/08). The lib keeps its name for now; the rename to `pet-art` is a mechanical follow-up. A port of the approved prototype in `docs/superpowers/specs/assets/pet-prototype/`; art rules in [the avatar & pets spec §7.4](./superpowers/specs/2026-12-01-avatar-and-pets-design.md).
 
 **Exports**:
 
@@ -267,13 +268,14 @@ See [07-gamification.md](./07-gamification.md) and [10-engagement.md](./10-engag
 - `renderPetSvg(art, { outlineWidth = 1.6, idPrefix, seed, mood })` → SVG string. Species use viewBox `-8 -12 136 136`, monstrinhos `-4 -8 128 128`. Internal ids come from `idPrefix` (default: a fresh counter), sparkles/spots/stars from `seed`, so output is deterministic. `mood: 'sleepy'` closes the eyes. Colours must be `#rrggbb` (throws otherwise).
 - `DEFAULT_SCENE_PET` — the capybara used in spot illustrations when the user has no pet.
 - `<cdf-pet [art] [size] [animate] [mood]>` — OnPush component; injects the generated SVG (`bypassSecurityTrustHtml` on our own markup only). Decorative (`aria-hidden`); label the surrounding element when the pet carries meaning.
-- **Avatar API (Avatar 2.0).** `renderAvatarSvg(config, equipped, { idPrefix?, seedFallback?, allowLocalHttp? })` → SVG string (viewBox 0 0 256 256). `config` is any stored value (normalized to AvatarConfig v2); `equipped` maps slot → `{ spriteAssetId, imageUrl?, rarity? }`. It draws the DiceBear head (client-side only; the API stores options, never SVG), the bust, then layers in the order BACKGROUND, BACK, TOP, HAIR, GLASSES, HAT, ACCESSORY, HELD. `part:<key>` sprites come from the part registry (`AVATAR_PART_ART`, `registerAvatarParts`); an equipped HAIR hides the base hair and an equipped GLASSES hides the base glasses (`hidesHair` / `hidesGlasses`); uploaded images go through `safeImageUrl` (allows `https:`, `data:image/(png|webp|jpeg|gif)`, `blob:`, `capacitor://localhost/` and same-origin `/` paths; plain `http:` only for `localhost` / `127.0.0.1` with `allowLocalHttp`, i.e. dev builds); unknown keys, tokens in the wrong slot and unsafe URLs are skipped; `color:` on FRAME is drawn as a ring; rarity RARE and above (RARE, EPIC, LEGENDARY) adds a glow from `RARITY_GLOW`. Also exports `AVATAR_ANCHORS`, `safeImageUrl`, and the types `AvatarEquippedArt`, `RenderAvatarOptions`, `AvatarPartDef`, `AvatarPartLayer`, `PartKit`. The part keys and their slots live in `libs/domain` (`AVATAR_PARTS`, docs/08 §3a).
+- **Cosmetics API.** `renderHabitatSvg(key, …)` (a pet-independent scene; 18 sold habitats plus `ember-valley`), `renderFrameSvg(key, …)` (the 7 drawn frames), `renderCosmeticThumbnailSvg(token, …)` (shop and inventory thumbnails), `headCropViewBox(art)` (the head crop used by the `badge` portrait), `TRICK_MS` and `PET_HOP_MS` (the trick and hop durations). The 8 shop accessories are draw functions in `accessories.ts` placed by each body's head line, drawn with the pet. The tricks (spin, wiggle, double-hop, flip, dance, sparkle) are CSS only, in `scss/pet-animations`. The keys live in `libs/domain` (`cosmetics.ts`); `part:` and `emoji:` tokens no longer exist.
+- `safeImageUrl(url, { allowLocalHttp? })` for uploaded sprites (allows `https:`, `data:image/(png|webp|jpeg|gif)`, `blob:`, `capacitor://localhost/` and same-origin `/` paths; plain `http:` only for `localhost` / `127.0.0.1` with `allowLocalHttp`, i.e. dev builds).
 - `scss/pet-animations` — idle/blink/wing/halo/aura/sparkle/holo/tail/lantern/ball animations and the `#2a2238` outline, scoped by the root `.cdf-pet-art` class. Loaded by `<cdf-pet>`; stilled by `[animate]="false"`, `prefers-reduced-motion` and `html.cdf-reduced-motion`.
 
 **Done when**:
 
 - ✅ Output matches the prototype markup (a parity spec runs the prototype JS against every species × accessory × material × rare part and 600 random monstrinhos).
-- ✅ Storybook "Pets/Gallery" (in `ui-ionic`) shows every species with each material and rare part.
+- ✅ Storybook "Pets/Gallery" (in `ui-ionic`) shows every species with each material and rare part, and the cosmetics matrix shows each accessory on 10 species and 4 monster bodies at 3 stages, and each habitat and frame at 32, 96 and 160 px in light and dark.
 
 ---
 
@@ -296,7 +298,7 @@ As built: not strictly admin-only. `LessonBlockRenderer` (with its code block an
 | `Combobox`                    | typeahead with async source                                                                                      |
 | `Checkbox`, `Radio`, `Toggle` | accessible                                                                                                       |
 | `Tag`, `Badge`, `Chip`        | with optional remove                                                                                             |
-| `Avatar`                      | initials fallback, size variants                                                                                 |
+| `Avatar`                      | initials, size variants (staff have no pet)                                                                      |
 | `Spinner`, `Skeleton`         |                                                                                                                  |
 | `ProgressBar`                 | linear                                                                                                           |
 | `Tooltip`, `Popover`          | ng-bootstrap-backed                                                                                              |
@@ -332,10 +334,9 @@ As built: not strictly admin-only. `LessonBlockRenderer` (with its code block an
 | `LessonBlockEditor`         | Tiptap host with custom blocks (paragraph, heading, code, callout, quiz, exercise, AI-prompt, image, embed, video) |
 | `BlockToolbar`, `BlockMenu` | floating + side menus                                                                                              |
 | `MediaLibrary`              | grid + uploader                                                                                                    |
-| `ItemSpritePreview`         | renders an `Item` over the avatar canvas                                                                           |
+| `ItemSpritePreview`         | renders an `Item` over a sample pet (`DEFAULT_SCENE_PET`) with a species and stage picker                          |
 | `MultiplierEditor`          | builds a `Multiplier` row visually                                                                                 |
 | `CategoryAssignmentMatrix`  | toggle grid of categories × plans                                                                                  |
-| `AvatarRenderer`            | re-exported from `ui-ionic`/shared (see below)                                                                     |
 | `JsonEditor`                | for advanced fields (badge rules, exercise tests)                                                                  |
 
 **Naming**: every component is `Cdf` prefixed in selectors (`cdf-button`) but exported as `Button` in TS to avoid noise.
@@ -354,61 +355,60 @@ As built: not strictly admin-only. `LessonBlockRenderer` (with its code block an
 
 ### Atoms
 
-| Component                       | Notes                                                             |
-| ------------------------------- | ----------------------------------------------------------------- |
-| `AppButton`                     | wraps `<ion-button>` with token styling, `kind`/`size`/`loading`  |
-| `AppCard`                       | wraps `<ion-card>`, padding tokens, hover state on web            |
-| `AppInput`, `AppSelect`         | wrap Ionic equivalents                                            |
-| `AppCheckbox`, `AppToggle`      |                                                                   |
-| `AppAvatar`                     | renders user's `AvatarConfig` via `AvatarRenderer`; size variants |
-| `AppBadge`, `AppTag`, `AppChip` | rarity-aware (color tokens)                                       |
-| `AppSpinner`, `AppSkeleton`     |                                                                   |
-| `Icon`                          | same icon set as admin                                            |
-| `XpBadge`, `CoinBadge`          | inline icon + number; reused everywhere                           |
+| Component                       | Notes                                                            |
+| ------------------------------- | ---------------------------------------------------------------- |
+| `AppButton`                     | wraps `<ion-button>` with token styling, `kind`/`size`/`loading` |
+| `AppCard`                       | wraps `<ion-card>`, padding tokens, hover state on web           |
+| `AppInput`, `AppSelect`         | wrap Ionic equivalents                                           |
+| `AppCheckbox`, `AppToggle`      |                                                                  |
+| `AppAvatar`                     | initials on a colour: the portrait's no-pet fallback; sizes      |
+| `AppBadge`, `AppTag`, `AppChip` | rarity-aware (color tokens)                                      |
+| `AppSpinner`, `AppSkeleton`     |                                                                  |
+| `Icon`                          | same icon set as admin                                           |
+| `XpBadge`, `CoinBadge`          | inline icon + number; reused everywhere                          |
 
 ### Molecules
 
-| Component                                  | Notes                                                    |
-| ------------------------------------------ | -------------------------------------------------------- |
-| `FormField`                                | analogous to admin                                       |
-| `SearchBar`                                | debounced + voice (capacitor)                            |
-| `LessonItem`                               | row in module list: title, status icon, free-flag        |
-| `CourseCard`                               | mobile + desktop variants (responsive grid)              |
-| `PlanCard`                                 | with included-categories chips, price, installments      |
-| `PriceTag`                                 | identical contract to admin                              |
-| `XpBar`                                    | linear progress with level label                         |
-| `CoinCounter`                              | imperative `addCoins(n, fromEl?)` triggers fly animation |
-| `LevelBadge`                               | level number with tier ring                              |
-| `StreakChip`                               | flame icon + day count + freeze indicator                |
-| `AvatarWithFrame`                          | avatar + equipped frame + level ring                     |
-| `RewardToast`                              | small "+10 XP +5 coins" pill                             |
-| `BottomSheet`                              | mobile-first; expands to side panel on desktop           |
-| `EmptyState`, `ErrorState`, `OfflineState` |                                                          |
-| `LanguageSwitcher`, `ThemeToggle`          |                                                          |
+| Component                                  | Notes                                                                                                                                                                             |
+| ------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `FormField`                                | analogous to admin                                                                                                                                                                |
+| `SearchBar`                                | debounced + voice (capacitor)                                                                                                                                                     |
+| `LessonItem`                               | row in module list: title, status icon, free-flag                                                                                                                                 |
+| `CourseCard`                               | mobile + desktop variants (responsive grid)                                                                                                                                       |
+| `PlanCard`                                 | with included-categories chips, price, installments                                                                                                                               |
+| `PriceTag`                                 | identical contract to admin                                                                                                                                                       |
+| `XpBar`                                    | linear progress with level label                                                                                                                                                  |
+| `CoinCounter`                              | imperative `addCoins(n, fromEl?)` triggers fly animation                                                                                                                          |
+| `LevelBadge`                               | level number with tier ring                                                                                                                                                       |
+| `StreakChip`                               | flame icon + day count + freeze indicator                                                                                                                                         |
+| `PetPortrait`                              | `cdf-pet-portrait`: the user's identity as `badge` (24-48 px), `card` or `scene`; pet + habitat + frame + trick; initials fallback; own-portrait reactions (`PetReactionService`) |
+| `RewardToast`                              | small "+10 XP +5 coins" pill                                                                                                                                                      |
+| `BottomSheet`                              | mobile-first; expands to side panel on desktop                                                                                                                                    |
+| `EmptyState`, `ErrorState`, `OfflineState` |                                                                                                                                                                                   |
+| `LanguageSwitcher`, `ThemeToggle`          |                                                                                                                                                                                   |
 
 ### Organisms
 
-| Component            | Notes                                                                          |
-| -------------------- | ------------------------------------------------------------------------------ |
-| `AppShell`           | tabs (mobile) / sidebar (desktop ≥ md), header, slot                           |
-| `LessonPlayer`       | renders `LessonDoc` JSON via `BlockRendererProtocol` implementations           |
-| `QuizRenderer`       | radio/checkbox/match question types, immediate feedback                        |
-| `ExerciseRunner`     | Monaco editor + visible-tests panel + run/submit buttons + verdict UI          |
-| `ScenarioRunner`     | branching dialogue, choice scoring                                             |
-| `AiPromptPlayground` | textarea + "send" + rubric checklist that lights up                            |
-| `LeaderboardTable`   | virtualized; current-user pinned row                                           |
-| `ShopGrid`           | virtualized; rarity filters; affordability badge                               |
-| `Inventory`          | grouped by slot; equip/unequip                                                 |
-| `AvatarBuilder`      | dressing-room view; live preview while picking                                 |
-| `DailyQuestList`     | three quests with progress bars                                                |
-| `StreakWidget`       | calendar dots last 14 days, freezes shown                                      |
-| `LevelUpModal`       | full-screen celebration overlay                                                |
-| `BadgeUnlockOverlay` | full-screen, GSAP timeline                                                     |
-| `MysteryChestOpener` | shake-to-open animation, rarity reveal — _deferred to chest phase, see 07 §10_ |
-| `CelebrationOverlay` | confetti + Lottie + SFX coordinator                                            |
-| `OnboardingCarousel` | swipeable, 3-step intro                                                        |
-| `CoursePreviewModal` | shows free-lesson list + plans-included                                        |
-| `PaywallSheet`       | for content gated by plan; lists plans-that-include and CTA                    |
+| Component            | Notes                                                                             |
+| -------------------- | --------------------------------------------------------------------------------- |
+| `AppShell`           | tabs (mobile) / sidebar (desktop ≥ md), header, slot                              |
+| `LessonPlayer`       | renders `LessonDoc` JSON via `BlockRendererProtocol` implementations              |
+| `QuizRenderer`       | radio/checkbox/match question types, immediate feedback                           |
+| `ExerciseRunner`     | Monaco editor + visible-tests panel + run/submit buttons + verdict UI             |
+| `ScenarioRunner`     | branching dialogue, choice scoring                                                |
+| `AiPromptPlayground` | textarea + "send" + rubric checklist that lights up                               |
+| `LeaderboardTable`   | virtualized; current-user pinned row; a portrait slot per row and a report action |
+| `ShopGrid`           | virtualized; rarity filters; affordability badge                                  |
+| `Inventory`          | grouped by slot; rarity filter, name search, bulk equip                           |
+| `DailyQuestList`     | three quests with progress bars                                                   |
+| `StreakWidget`       | calendar dots last 14 days, freezes shown                                         |
+| `LevelUpModal`       | full-screen celebration overlay                                                   |
+| `BadgeUnlockOverlay` | full-screen, GSAP timeline                                                        |
+| `MysteryChestOpener` | shake-to-open animation, rarity reveal — _deferred to chest phase, see 07 §10_    |
+| `CelebrationOverlay` | confetti + Lottie + SFX coordinator                                               |
+| `OnboardingCarousel` | swipeable, 3-step intro                                                           |
+| `CoursePreviewModal` | shows free-lesson list + plans-included                                           |
+| `PaywallSheet`       | for content gated by plan; lists plans-that-include and CTA                       |
 
 ### Spot illustrations
 
@@ -418,9 +418,9 @@ As built: not strictly admin-only. `LessonBlockRenderer` (with its code block an
 
 These ship as framework-agnostic Angular standalone components and are re-exported by both `ui-bootstrap` and `ui-ionic` so they look identical:
 
-As built there is no separate shared lib: `AvatarRenderer` lives in `ui-ionic` (`molecules/avatar-renderer`, also published as the secondary entry `@codify/ui-ionic/avatar-renderer`, which `ui-bootstrap` re-exports), and `LessonBlockRenderer` lives in `ui-bootstrap` and is imported by the student app.
+As built there is no separate shared lib: `LessonBlockRenderer` lives in `ui-bootstrap` and is imported by the student app. The pet portrait lives in `ui-ionic` (`molecules/pet-portrait`, also published as the secondary entries `@codify/ui-ionic/pet-portrait` and `@codify/ui-ionic/pet-reactions`, which `ui-bootstrap` imports for the admin item preview). The old `AvatarRenderer`, `AvatarBuilder`, `AvatarWithFrame` and the `./avatar-renderer` and `./avatar-reactions` entries were deleted.
 
-- `AvatarRenderer` — composites SVG layers based on an `AvatarConfig`. Used in admin (item preview, user inspector) and student (everywhere). Props: `config`, `size`, `equippedItems?`, `pose?`, `frame?`.
+- `PetPortrait` — draws the active pet (art, stage, accessory) on its habitat or the identity colour, inside the frame, from a `PortraitIdentity` (`PublicIdentity` plus the owner extras). Inputs: `identity`, `variant`, `size?`, `mood?`, `own`, `decorative`. Used in admin (item preview) and student (every identity surface; see docs/08 §4).
 - `LessonBlockRenderer` (read-only) — given a `LessonDoc` and a host config, renders the canonical view. Used in admin preview and student player.
 
 **Done when**:

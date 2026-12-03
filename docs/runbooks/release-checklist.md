@@ -102,7 +102,7 @@ Run on a phone (390 px) and a desktop, in pt-BR and en-US.
 
 - [ ] Student: onboarding → enroll → reading, quiz, exercise, AI prompt,
       scenario and capstone lessons → rewards, streak, quests → league →
-      friends + nudge → shop + avatar → subscription purchase, cancel,
+      friends + nudge → pets, Look and shop → subscription purchase, cancel,
       resume → notifications inbox and settings → offline download and
       replay → data export → delete account and restore.
 - [ ] Admin (each role: ADMIN, TEACHER, SUPPORT): course + lesson authoring
@@ -194,6 +194,37 @@ from the public footer, the sign-in screen and Settings.
       is switched off (hide the Ninho tab and the starter-nest sheet) until it
       is. Also decide the yearly **carnaval window edit** owner (admin Pets >
       Events, docs/08 §10).
+- [ ] **Pets-only identity: widened legal packet** (spec
+      `docs/superpowers/specs/2026-12-02-pets-only-identity-design.md` §3 and
+      §12 phase 5). The app does not launch to minors before Legal answers.
+      The pet is now every learner's public face (league, friends, profile),
+      so Legal reviews:
+  - Public display of **chance-obtained pets and rare materials** to 12-17
+    users. The decision is to show the art as it is; the fallback is the
+    gamification config switch `identity.publicBaseMaterial` (admin
+    Gamification, default off), which makes public portraits draw the base
+    material with no rare part and no aura, without a release. Legal says
+    whether to turn it on at launch. Rarity, family, source, key, XP and mood
+    are never public.
+  - **Nickname moderation and reporting for minors**: the name filter, the
+    `Report` action on league, friends, request and profile rows, the staff
+    Reports queue and who can act on it (ADMIN, SUPPORT), the 10-reports-per-24-h
+    limit, and that nothing is hidden automatically (docs/14 §13.3).
+  - The **countdown removal** (no timers in the shop, the league reset or the
+    surprise boost; plain dates and "Boost active").
+  - The no-priced-chance position: nests, invites and treats are never sold
+    for money or coins, so no loot box is bought (ECA Digital art. 20, the
+    definition in art. 2 and its regulating decree).
+  - **International points** (a product reading, not legal advice): Belgium
+    and the Netherlands on paid chance; **EU DSA art. 28** and the
+    Commission's 2025 guidelines on minors (no exploiting commercial
+    inexperience, safe defaults, reporting tools a minor can use); the **UK
+    Children's Code** (data minimisation, no nudging; backs dropping the
+    provider photo and the countdown); **COPPA** (US users under 13: the
+    floor is 12, so a US launch needs verifiable parental consent for
+    12-year-olds or a floor of 13 there).
+  - Data: the provider photo is no longer read or cached; reports are in the
+    LGPD export and removed by the purge (docs/14 §12-13).
 
 ## 9. Content, pricing and configuration — Content + Product
 

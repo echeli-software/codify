@@ -80,20 +80,20 @@ codify/
 
 ### Frontend
 
-| Component     | Choice                                 | Notes                                                |
-| ------------- | -------------------------------------- | ---------------------------------------------------- |
-| Framework     | Angular 18+ standalone components      | Signals-first                                        |
-| Mobile shell  | Ionic 8 + Capacitor 6                  | iOS, Android, PWA                                    |
-| Admin UI      | ng-bootstrap 17+ + Bootstrap 5.3       | SCSS theme via tokens                                |
-| Student UI    | Ionic components                       | CSS vars themed via tokens                           |
-| Block editor  | Tiptap 2                               | Headless, custom node views                          |
-| Code editor   | Monaco                                 | Used inside ExerciseRunner                           |
-| Animations    | Angular Animations + GSAP 3 + Lottie   | RewardOrchestrator coordinates                       |
-| Forms         | Angular forms (mostly template-driven) | As built: no shared zod form adapter; see docs/04 §5 |
-| State         | Angular Signals + ngrx-signals         | Avoid full NgRx unless we need it                    |
-| HTTP          | HttpClient + hand-written `api-client` | Interceptors for auth + i18n + retries               |
-| i18n          | ngx-translate                          | Per-route lazy chunks                                |
-| Avatar render | SVG composite component                | Custom, framework-agnostic                           |
+| Component    | Choice                                 | Notes                                                         |
+| ------------ | -------------------------------------- | ------------------------------------------------------------- |
+| Framework    | Angular 18+ standalone components      | Signals-first                                                 |
+| Mobile shell | Ionic 8 + Capacitor 6                  | iOS, Android, PWA                                             |
+| Admin UI     | ng-bootstrap 17+ + Bootstrap 5.3       | SCSS theme via tokens                                         |
+| Student UI   | Ionic components                       | CSS vars themed via tokens                                    |
+| Block editor | Tiptap 2                               | Headless, custom node views                                   |
+| Code editor  | Monaco                                 | Used inside ExerciseRunner                                    |
+| Animations   | Angular Animations + GSAP 3 + Lottie   | RewardOrchestrator coordinates                                |
+| Forms        | Angular forms (mostly template-driven) | As built: no shared zod form adapter; see docs/04 §5          |
+| State        | Angular Signals + ngrx-signals         | Avoid full NgRx unless we need it                             |
+| HTTP         | HttpClient + hand-written `api-client` | Interceptors for auth + i18n + retries                        |
+| i18n         | ngx-translate                          | Per-route lazy chunks                                         |
+| Pet render   | SVG pet + habitat/frame portrait       | Custom, framework-agnostic (`avatar-art`, `cdf-pet-portrait`) |
 
 ### Backend
 

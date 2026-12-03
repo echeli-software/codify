@@ -21,14 +21,14 @@ All three need: short sessions, mobile-friendly, clear progress, social proof, r
 
 ### Tertiary: Operators / admins
 
-- Manage categories, plans, pricing, promotions, items in the avatar shop, moderation, payouts (later).
+- Manage categories, plans, pricing, promotions, pet cosmetics in the shop, name moderation and reports, payouts (later).
 
 ## Goals (12 months)
 
 1. **Daily-active retention competitive with Duolingo's reported D1/D7/D30** for the cohort that completes onboarding.
 2. **One block-editor lesson** authored by a non-developer in **under 20 minutes**.
 3. **Pay-converting trial flow** with PIX + installments — first-buy under 90 seconds from "subscribe" tap on Brazilian mobile.
-4. **Single shared design system** with no Bootstrap/Ionic visual divergence in branded primitives (button, card, avatar, price tag).
+4. **Single shared design system** with no Bootstrap/Ionic visual divergence in branded primitives (button, card, initials avatar, price tag).
 5. **Server-authoritative gamification** — no client can fabricate XP, coins, or streaks.
 
 ## Non-goals (initial scope)
@@ -60,7 +60,7 @@ These are aspirational benchmarks; they exist to align scope decisions, not as c
 
 1. **AI-usage as first-class subject matter** — not a sidebar. Prompt-grading, tool-use challenges, failure-mode hunts.
 2. **Soft skills with rigor** — branching scenarios + AI role-play + peer review, scored on rubrics, not just "watch this video".
-3. **Avatar economy** with a coin system that feels like a game, not a paywall — premium gives a multiplier, not exclusive access to advancement.
+3. **Pet and coin economy** — the learner's pet is their identity, and coins buy cosmetics for it, in a system that feels like a game, not a paywall. Premium gives a multiplier, not exclusive access to advancement. Nothing chance-based is sold, and there are no countdowns or guilt copy.
 4. **International first, with Brazilian-market polish** — English is the first language and USD the international currency; Portuguese (pt-BR) is the second language, and Brazilian users get BRL prices with PIX, Boleto and parcelamento (docs/15 Phase 15). Low-bandwidth-aware UX.
 5. **Engagement engineering as discipline** — single `RewardOrchestrator` for every reinforcement, animations + haptics + sound coupled, league system from launch.
 
@@ -80,7 +80,7 @@ These are aspirational benchmarks; they exist to align scope decisions, not as c
 | Engagement loop fails to retain                         | M          | H      | Ship onboarding + leagues + streak in M1; instrument retention from day 1                |
 | Code execution sandbox abuse                            | M          | H      | Judge0 isolated VPS, per-user rate limits, resource caps                                 |
 | Stripe BR limitations on PIX-recurring                  | H          | M      | Card-first for subscriptions; PIX as one-shot top-up of plans initially                  |
-| Asset production cost (avatar items, animations)        | H          | M      | Start with small curated set; rotate via "limited drops" to extract more value per asset |
+| Asset production cost (pet cosmetics, animations)       | H          | M      | Start with small curated set; rotate via "limited drops" to extract more value per asset |
 | Capacitor IAP friction with our coin/subscription model | M          | M      | Consult RevenueCat docs early; design entitlements around store rules                    |
 | Brazilian latency from non-SP hosts                     | H          | L      | Pin to DO São Paulo region from day 1                                                    |
 

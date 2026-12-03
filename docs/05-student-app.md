@@ -12,7 +12,7 @@ Same routes, same components — divergence only via responsive layout and Capac
 
 Ionic is mobile-optimized by default. To make the web experience comfortable on big screens, we apply three rules:
 
-1. **AppShell adapts**: tabs at the bottom on mobile, transformed into a left sidebar at `md` (768px+); a header bar appears on desktop with breadcrumb + global search + avatar/level summary.
+1. **AppShell adapts**: tabs at the bottom on mobile, transformed into a left sidebar at `md` (768px+); a header bar appears on desktop with breadcrumb + global search + the user's pet badge and level summary.
 2. **Content is bounded**: every route has `max-width: 720px` for reading content and `max-width: 1280px` for grid screens (catalog, shop, leaderboard). Centered with adaptive gutters. No edge-to-edge text on a 27" monitor.
 3. **Multi-column where it pays**: catalog → 1 col mobile, 2 col `sm`, 3 col `md`, 4 col `lg`. Lesson player stays single-column even on desktop (reading is single-column). Shop → 2 col mobile, 4 col `md`, 6 col `lg`. Inventory → grid scales similarly.
 
@@ -34,7 +34,7 @@ We **do not** build a separate web layout. Same components, responsive directive
 - **Bottom tabs → side rail**: `<ion-tab-bar slot="bottom">` shown `< md`; sidebar nav shown `≥ md`. Implemented with a single `AppShell` organism that swaps internally.
 - **Lesson player**: side rail with module outline appears `≥ lg`; on smaller screens, outline lives behind a hamburger button.
 - **Bottom sheets → side panels**: `BottomSheet` molecule renders as `<ion-modal>` on mobile, as a side `Drawer` (right-edge) on `≥ md`.
-- **Avatar / dressing room**: avatar canvas on the left, item grid on the right at `≥ md`; stacked on mobile.
+- **Pets / Look**: the portrait preview on the left, the frame, habitat, trick and colour pickers on the right at `≥ md`; stacked on mobile.
 - **Typography scales** with breakpoint via fluid type tokens (CSS `clamp()`).
 - **Hover states** only for `(hover: hover)` — never on touch.
 
@@ -44,7 +44,7 @@ We **do not** build a separate web layout. Same components, responsive directive
 Tabs (mobile) / Sidebar (desktop)
 ├── Today          (home / next-up)
 ├── Learn          (catalog → course → lesson)
-├── Avatar         (dressing room)
+├── Pets           (collection, Códex, nests, Look)
 ├── Shop
 └── Profile
         └── (drawer / sub-routes)
@@ -81,9 +81,9 @@ Total: ≤ 60 seconds to first reward (excluding lesson read time). Skip allowed
 - "Continue learning" card — last lesson resume button.
 - Daily quests (3 cards with progress bars).
 - "Recommended next" — 1–3 lessons based on track + drop-off prediction.
-- League rank widget (current tier, current rank, time-to-reset).
+- League rank widget (current tier, current rank, the plain reset day, no countdown).
 - Coin balance + "Open shop" link.
-- The active pet beside the avatar; it hops after a lesson. The free starter nest sheet shows after the first lesson (docs/08 §10).
+- The user's pet portrait in its habitat scene (`scene` size, with mood and reactions; initials on the identity colour before there is a pet), linking to `/pets`. It hops after a lesson and plays the equipped trick on a level-up. The free starter nest sheet shows after the first lesson (docs/08 §10). There is no human avatar.
 - Friends activity feed (opt-in; small).
 
 ### Learn → Catalog
@@ -164,21 +164,21 @@ Each lesson type has a dedicated runner:
 - **AI prompt** (`AiPromptPlayground`): user composes a prompt, submits. Server runs against a graded rubric (deterministic checks first; LLM-judged later). Rubric items light up green as criteria are met.
 - **Scenario** (`ScenarioRunner`): branching dialogue with choices; outcome scored on a rubric; can replay with different choices.
 
-### Avatar (dressing room)
+### Pets (`/pets`)
 
-- Live-rendered avatar in center.
-- Slot picker on the left (`md+`) or top tabs (mobile): hair, top, bottom, shoes, hat, glasses, accessory, frame, background, emote.
-- Item grid on the right (`md+`) or below (mobile): owned items per slot. Tap to preview, swipe to revert.
-- "Save" persists `EquippedItem` rows.
-- "Browse shop for [slot]" link.
+There is no Avatar tab and no avatar editor: `/avatar` is gone and falls to the catch-all redirect to Today. The pet is the user's identity (docs/08 §1), so its page is where the look is set.
+
+- Tabs **Meus / Codex / Ninho**: the collection (rarity and family are visible to the owner only), the Códex with silhouettes and a counter, and the nest panel (revealed candidates, the odds table, one free reroll, adopt and name). Choosing the active pet, naming (moderated, max 20), the accessory and "Mentor this one" are here; all are online-only (docs/16).
+- **Mentor rule.** The pet that receives the shared XP shows "Growing with {active pet nickname}"; once the active pet is adult, any non-adult pet has "Mentor this one", and a "Let it pick for me" action clears the choice (docs/08 §10).
+- **Look section**: a live preview of the user's own portrait and pickers for **frame**, **habitat**, **trick** and **identity colour** (12 free colours), plus the pet's accessory, each with a "Find more in the shop" link. Frame, habitat and trick equips are instant and work offline; colour and accessory need a connection and say so. With no pet: "Adopt a pet to dress it up", and the colour picker still works.
 
 ### Shop
 
 - Tabs / chip filters by item category.
 - Filter by rarity, affordability, premium-only, limited-drop.
 - Item card: thumbnail, name, rarity glow, cost (with affordability check), required level if any.
-- Limited-drop section pinned at top with countdown.
-- Item detail sheet (bottom on mobile, side on desktop): big preview, full description, "Try on" (preview on dressing room without buying), "Buy" CTA with coin balance check.
+- Limited-drop section pinned at top. It shows a plain date ("Available until 31 Oct. Returns next year."), never a countdown.
+- Item detail sheet (bottom on mobile, side on desktop): big preview, full description, "Try on" (preview over the user's own pet portrait without buying; an accessory card says "Fits N of your 200 possible pets" and the sheet warns if the active pet can't wear it), "Buy" CTA with coin balance check.
 - After buy: coin debit animation + unlock toast + offer to equip immediately.
 
 ### Inventory
@@ -188,10 +188,11 @@ Each lesson type has a dedicated runner:
 
 ### League
 
-- Current tier badge, week countdown.
+- Current tier badge and the plain reset day ("New week starts Monday"), no countdown.
 - Leaderboard table (virtualized, current user pinned to bottom or own row highlighted).
 - Promotion / relegation thresholds visualized.
 - Past weeks history.
+- Each row shows the member's **pet portrait** (`badge`, 32 px, the habitat as its swatch colour) and the display name; never a nickname, rarity or mood. A "Report" action sits on other members' rows (docs/14 §13.3).
 - As built (docs/14 "Minors"): every row shows the display name. Members with `profileVisible: false` (minors, or members with no date of birth, who aren't the viewer's friend) get no link to their profile.
 
 ### Friends
@@ -199,11 +200,13 @@ Each lesson type has a dedicated runner:
 - Friends list with quick "nudge" (sends `FRIEND_NUDGE` notification) and "compare" (mini side-by-side stats).
 - Add by email / by share link (`?ref=<userId>`).
 - Friend requests inbox.
+- Rows and requests show the friend's pet portrait (`badge`) and display name, with a "Report" action (docs/14 §13.3).
 - As built (docs/14 "Minors"): the "share my activity" toggle is disabled for users under 18 (or with no date of birth), with the reason shown. The API refuses the opt-in with 403 `AGE_RESTRICTED`.
 
 ### Profile
 
-- Public profile preview (what others see).
+- The user's own `card` portrait with the pet's nickname and a "Change look" link to `/pets`; the **public profile** preview shows what others see: the portrait, the moderated nickname and the species name, never rarity, mood, stage or a Códex count. A "Report" action is in the overflow menu of other people's profiles.
+- Credits (Kenney, fonts) in "Art & licenses" (pt-BR "Arte e licenças"); the old Adventurer and DiceBear lines are gone.
 - As built (docs/14 "Minors"): a minor's profile (`GET /users/:id/profile`) is visible only to them and their friends. Anyone else gets the same 404 as for an unknown user, and the app shows "not found".
 - Stats: total XP, level, longest streak, courses completed, badges, items owned.
 - Achievements / badges grid.
@@ -254,7 +257,7 @@ Full spec in [16-offline.md](./16-offline.md). Highlights:
 - Reward events queued in `OfflineEventQueue` (IndexedDB) and flushed on reconnect with idempotency keys; server enforces uniqueness on `Progress (userId, lessonId)` to prevent double-credit across devices.
 - **Streak grace**: completion events carry `clientTimestamp`; server normalizes to user-local TZ — a 23:55 local completion synced at 00:30 still counts for the prior day.
 - **Token expired offline**: cached identity stays valid for offline reads; sync queue holds until same-user re-sign-in. If a _different_ user signs in, the queue is discarded with an explanatory toast.
-- **Asset caching**: avatar (config + equipped items + base body) is always cached so the user's identity renders offline, even after eviction of older course downloads.
+- **Identity bundle**: the active pet, the equipped frame, habitat and trick, the identity colour and the display name are always cached (IndexedDB) so the portrait renders offline, even after eviction of older course downloads. Pet, habitat and frame art is code, so nothing is prefetched for it; only uploaded item sprites live in the `codify-assets-v2` cache. The auth provider's photo is never read or cached. With no cached pet the shell draws the initials portrait.
 - **Storage manager** (Settings → Downloads): per-course size, total used vs budget, Wi-Fi-only and auto-update toggles, LRU eviction.
 
 ## 6. Animations & feedback

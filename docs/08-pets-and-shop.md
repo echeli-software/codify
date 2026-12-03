@@ -1,6 +1,6 @@
 # 08 — Pets & Shop
 
-The user's **active pet is their visual identity** and the shop sells cosmetics for it. There is no human avatar: no bust, no dressing room, no body parts. Pets carry the behaviour loop (growth from study, mood, the Códex, events, naming) and coins buy the things that dress them. Inspired by Habitica's pixel-pet collecting energy. Design: `docs/superpowers/specs/2026-12-02-pets-only-identity-design.md`.
+The user's **active pet is their visual identity** and the shop sells cosmetics for it. There is no human avatar: no bust, no body parts and no avatar editor. Pets carry the behaviour loop (growth from study, mood, the Códex, events, naming) and coins buy the things that dress them. Inspired by Habitica's pixel-pet collecting energy. Design: `docs/superpowers/specs/2026-12-02-pets-only-identity-design.md`.
 
 ## 1. Identity
 
@@ -128,7 +128,7 @@ See [05-student-app.md §3 → Shop](./05-student-app.md). Highlights:
 
 ## 9. The Look section (`/pets`)
 
-There is no dressing room and no Avatar tab: `/avatar` is gone and falls to the catch-all redirect to Today. The Look section of `/pets` is where the rest of its job lives: pickers for **frame, habitat, trick and identity colour** next to the pet's accessory picker, over a live preview of the user's own portrait, with a "Find more in the shop" link per slot. Equips are instant and work offline (queued as `identity_equip`); the colour and the accessory are online-only and say so. Pets themselves (collection, Códex, nests, mentor) are §10. With no pet the section reads "Adopt a pet to dress it up", and the colour picker still works.
+There is no avatar editor and no Avatar tab: `/avatar` is gone and falls to the catch-all redirect to Today. The Look section of `/pets` is where the rest of its job lives: pickers for **frame, habitat, trick and identity colour** next to the pet's accessory picker, over a live preview of the user's own portrait, with a "Find more in the shop" link per slot. Equips are instant and work offline (queued as `identity_equip`); the colour and the accessory are online-only and say so. Pets themselves (collection, Códex, nests, mentor) are §10. With no pet the section reads "Adopt a pet to dress it up", and the colour picker still works.
 
 ## 10. Pets
 
@@ -259,7 +259,7 @@ identity surface. There is no human avatar. The old PET slot, emoji pets,
   changed. Enforced at `PUT /pets/:key/name` and at adoption. Nicknames show on the
   owner's screens, the public profile and the owner's Day-2 push, **never on
   league or friends rows**. Display names take the same filter where they are
-  written. Reports and the staff queue: docs/14 §6.
+  written. Reports and the staff queue: docs/14 §13.3.
 - **Legal gate.** The nest is a chance mechanic shown to minors, and a
   chance-obtained pet is now the public face: legal review under ECA Digital
   (Lei 15.211/2025) and the international points is required before launch
@@ -299,7 +299,7 @@ Spending:
 - Server is the only authority on coin balance — see [07-gamification.md §12](./07-gamification.md).
 - Admin grants > 1000 coins require admin role and surface in audit prominently.
 - Refund policy: if a real-money purchase is refunded, related `ITEM_PURCHASE` may be reverted (item removed) or kept (coins returned) per admin choice; both options audited.
-- Public names are moderated and reportable (§10 Nicknames; docs/14 §6). Nothing is hidden automatically on a report count, so reports can't be used to gang up on someone.
+- Public names are moderated and reportable (§10 Nicknames; docs/14 §13.3). Nothing is hidden automatically on a report count, so reports can't be used to gang up on someone.
 
 ## 14. Accessibility
 

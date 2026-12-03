@@ -49,7 +49,12 @@ model User {
   locale        String    @default("pt-BR")
   timezone      String    @default("America/Sao_Paulo")
   role          UserRole  @default(STUDENT)
-  avatarConfig  Json?     /// AvatarConfig — see 08-pets-and-shop.md
+  /// Pets-only identity (docs/08 §1): an IDENTITY_COLORS key (c01..c12); null =
+  /// the per-user hash default. `avatarConfig` and `avatarUpdatedAt` are gone.
+  identityColor String?
+  /// Growth target once the active pet is adult (docs/08 §10); null = automatic.
+  /// Set null when that PetInstance is deleted.
+  mentoredPetId String?   @unique
   /// Quiet-hours window in user-local minutes-from-midnight (e.g. 22*60..8*60).
   /// Null = use defaults (22:00–08:00). See 10-engagement.md §3.
   quietHoursStart Int?
@@ -70,7 +75,7 @@ model User {
   userBadges       UserBadge[]
   userItems        UserItem[]
   equippedItems    EquippedItem[]
-  activePetId      String?   @unique /// Pets 2.0: PetInstance shown beside the avatar
+  activePetId      String?   @unique /// The user's face: the PetInstance drawn as the portrait (docs/08 §1)
   pets             PetInstance[]
   petWallet        PetWallet?
   petNests         PetNest[]
@@ -566,24 +571,19 @@ model LeagueMembership {
 }
 
 // ─────────────────────────────────────────────────────────────────────
-// Avatar shop
+// Pet cosmetics shop (docs/08)
 // ─────────────────────────────────────────────────────────────────────
 
+/// Pets-only identity: the avatar slots (TOP, HAT, HAIR, GLASSES, ACCESSORY,
+/// HELD, BACK) are gone. Postgres can't drop enum values, so the migration
+/// deleted the affected Item/UserItem/EquippedItem/tombstone rows and
+/// recreated the type.
 enum ItemSlot {
-  PET_ACCESSORY // Pets 2.0: worn by the active pet, not the avatar (the old PET slot was removed)
-  BACKGROUND
-  TOP
-  HAT
-  HAIR
-  GLASSES
-  ACCESSORY
-  FRAME
-  EMOTE
-  HELD // Avatar 2.0: item in the avatar's hand
-  BACK // Avatar 2.0: back item (backpack, wings, case)
+  PET_ACCESSORY // worn by one pet (PetInstance.accessoryItemId), online-only
+  BACKGROUND    // "habitat": scene behind the pet, account-level
+  FRAME         // ring around the portrait, account-level
+  EMOTE         // "trick": the move played on a level-up, account-level
 }
-// BOTTOM and SHOES were removed by migration 20261201120000_avatar_v2
-// (existing rows of those slots are dropped; see docs/08 §2).
 
 enum ItemRarity {
   COMMON
@@ -613,7 +613,14 @@ model Item {
   isLimitedDrop   Boolean      @default(false)
   dropStartsAt    DateTime?
   dropEndsAt      DateTime?
-  spriteAssetId   String       /// SVG asset
+  /// A PetEvent.key (no FK): the item is a seasonal habitat sold during that
+  /// event's yearly window. Drop dates stay null; the window is computed
+  /// (`effectiveDropWindow`, docs/08 §6).
+  seasonEventKey  String?
+  /// Cosmetic token: "habitat:<key>", "frame:<key>", "trick:<key>",
+  /// "petacc:<key>", "color:#hex" or an uploaded asset id/URL (BACKGROUND and
+  /// FRAME only). `part:` and `emoji:` are removed. See docs/08 §3.
+  spriteAssetId   String
   thumbnailAssetId String?
   createdAt       DateTime     @default(now())
   updatedAt       DateTime     @updatedAt
@@ -646,7 +653,6 @@ model UserItem {
   item       Item                  @relation(fields: [itemId], references: [id])
   source     ItemAcquisitionSource
   acquiredAt DateTime              @default(now())
-  nickname   String?               /// Dead column: unused since Pets 2.0 (docs/08 §10); drop deferred
 
   @@unique([userId, itemId])
 }
@@ -657,6 +663,17 @@ model EquippedItem {
   itemId String
   user   User   @relation(fields: [userId], references: [id])
   item   Item   @relation(fields: [itemId], references: [id])
+  /// Last-write-wins clock for offline equips (docs/16 §8).
+  updatedAt DateTime @default(now()) @updatedAt
+  @@id([userId, slot])
+}
+
+/// An emptied identity slot (renamed from AvatarSlotTombstone): an offline
+/// equip of this slot queued before `clearedAt` must not win over the unequip.
+model IdentitySlotTombstone {
+  userId    String
+  slot      ItemSlot
+  clearedAt DateTime
   @@id([userId, slot])
 }
 
@@ -741,6 +758,36 @@ model PetEventProgress {
   awardedAt       DateTime?
   awardedEntryKey String?
   @@id([userId, eventKey, year])
+}
+
+// ─────────────────────────────────────────────────────────────────────
+// Moderation (docs/14 §13.3)
+// ─────────────────────────────────────────────────────────────────────
+
+enum UserReportReason { DISPLAY_NAME PET_NICKNAME OTHER }  // fixed reasons, no free text
+enum UserReportStatus { OPEN RESOLVED DISMISSED }
+
+/// A student's report of another user's display name or pet nickname. At most
+/// one OPEN row per (reporter, target, reason): the partial unique index
+/// `UserReport_open_unique` is in the migration (a repeat is a no-op). A
+/// reporter files at most 10 per rolling 24 h. Nothing is hidden automatically
+/// on a report count. Both users cascade-delete the row (the purge removes
+/// reports made by or about the user); reports made by a user are in their export.
+model UserReport {
+  id                  String   @id @default(dbgenerated("uuid_generate_v7()"))
+  reporterId          String
+  targetId            String
+  reason              UserReportReason
+  displayNameSnapshot String   /// what the reporter saw, kept for staff
+  petKeySnapshot      String?
+  nicknameSnapshot    String?
+  status              UserReportStatus @default(OPEN)
+  resolution          String?  /// 'nickname_cleared' | 'display_name_reset' | 'dismissed'
+  resolverId          String?
+  createdAt           DateTime @default(now())
+  resolvedAt          DateTime?
+  @@index([status, createdAt])
+  @@index([reporterId, createdAt])
 }
 
 // ─────────────────────────────────────────────────────────────────────
@@ -1065,7 +1112,7 @@ Add real indexes by running `EXPLAIN ANALYZE` on actual production queries; do n
 ## Migration & seed strategy
 
 - All migrations are generated by `prisma migrate dev` locally, committed to git, and applied via `prisma migrate deploy` in CI.
-- `prisma/seed.ts` populates: dev admin user (Clerk dev account), a few categories, two demo plans, a 3-lesson demo course (one free), 12 starter avatar items, 6 starter badges, 3 daily quest templates.
+- `prisma/seed.ts` populates: dev admin user (Clerk dev account), a few categories, two demo plans, a 3-lesson demo course (one free), 6 starter badges and the shop catalog via `tools/scripts/seed-shop.mjs` (the 48 pet cosmetics, docs/08 §16), 3 daily quest templates.
 - Seed is idempotent — safe to run repeatedly against a non-prod DB.
 
 ## Backup & retention

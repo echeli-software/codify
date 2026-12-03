@@ -84,7 +84,7 @@ off; caps / dormancy apply through NotificationService.
 | `DAILY_QUEST`     | Push                             | 30min after user's typical session start time, if no completion                               | Respect quiet hours         |
 | `FRIEND_NUDGE`    | Push (rate-limited 1/friend/day) | When a friend nudges                                                                          | Respect quiet hours         |
 | `LEAGUE_RESULT`   | Push                             | Monday 09:00 user-local                                                                       | Respect quiet hours         |
-| `ITEM_DROP`       | Push                             | At drop start (subject to opt-in)                                                             | Respect quiet hours         |
+| `ITEM_DROP`       | Push                             | At drop **start** only, once per occurrence, never an ending (subject to opt-in)              | Respect quiet hours         |
 | `PROMO`           | Push + Email (both opt-in)       | Campaign start (subject to opt-in, default off; adults only)                                  | Respect (email anytime)     |
 | `BILLING`         | Push + Email                     | On payment failure / before renewal (PIX)                                                     | Respect (email anytime)     |
 | `SYSTEM`          | Push                             | Critical (account suspended, terms update)                                                    | No quiet-hours override     |
@@ -310,7 +310,7 @@ Used carefully:
 - **Mystery chests** with **published drop tables** (see [07-gamification.md §10](./07-gamification.md)).
 - **Surprise XP boosts**: rare, ≤ 2/week, "next 15 minutes 2x XP — go!". Calibrated so a user who happens to be in-session sees them; non-spam.
   Implemented as a per-user `SURPRISE_BOOST` multiplier started after a completion (`boost.surprise`: 10 % chance,
-  2x XP, 15 min, ≤ 2 per rolling 7 days); the app shows a countdown chip (docs/07 §15).
+  2x XP, 15 min, ≤ 2 per rolling 7 days); the app shows a plain "Boost active" chip with no ticking time (no countdowns anywhere in the app, docs/07 §15); the boost still expires server-side.
 
 We deliberately **do not** use:
 
@@ -429,7 +429,7 @@ Alerts (page on-call):
 ## 11. Localization & engagement
 
 - Tone shifts per locale: pt-BR is warmer and uses humor; en-US is concise and outcome-focused. Copy is per-locale, not translated literally.
-- Festas regionais: Brazilian holidays get themed mini-events (Festa Junina, Carnaval) — small banner + a few themed items in shop.
+- Festas regionais: Brazilian holidays get themed mini-events (Festa Junina, Carnaval) — small banner + a few themed items in shop (the six seasonal habitats follow the pet event windows and return every year, docs/08 §6).
 - Currency-aware copy: "Earn coins" never expressed as "money" in user-facing strings.
 
 ## 12. Habit formation primitives
@@ -437,15 +437,15 @@ Alerts (page on-call):
 - **Cue**: push at user's typical session time + Today screen.
 - **Routine**: 1 quick lesson + 1 quick exercise = ~10 min.
 - **Reward**: coins + XP + cosmetic progress + streak save.
-- **Investment**: customized avatar, named pet, friends, league standing.
+- **Investment**: a named pet and its look, friends, league standing.
 
-The avatar is the long-term hook: every coin spent on it deepens user investment in the account, which is the strongest churn-reduction force we have.
+The pet is the long-term hook. It is named, it grows with study (the mentor rule keeps XP useful after adult, docs/08 §10), it is part of a collection, and it is the face on every screen, dressed with the cosmetics coins buy (docs/08). Every coin spent on its look and every pet added to the collection deepens investment in the account, which is the strongest churn-reduction force we have. The hook never turns into pressure: pets never get sad, sick or die, nothing expires, and there are no countdowns or guilt copy (§13).
 
 ## 13. Reactivation strategy
 
 For users who lapse 7+ days:
 
-- **Day 7**: gentle email — "Your pet [Name] misses you. Your streak freezes are gone but your progress isn't."
+- **Day 7**: one gentle email and inbox notice, guilt-free: "[Name], your progress is saved. Your streak freezes are gone, but everything you've learned is still here. One short lesson is all it takes to get back in." (`reactivationDay7Copy`, pt-BR and en-US.) The pet does not appear in the copy; at most it is a neutral presence, never "misses you" or "don't abandon".
 - **Day 14**: a "welcome back" quest — generous coin reward for returning, reduces re-onboarding friction.
 - **Day 30**: a single offer — limited-time discount on annual plan if they were free, or a 14-day "win-back" content pack.
 - **No daily nag email**. We respect the user's decision.
@@ -520,24 +520,26 @@ Common props on every event (added by the client SDK): `platform`
 
 **Reward**
 
-| Event                                                                                | When                                         | Props                                                                                        |
-| ------------------------------------------------------------------------------------ | -------------------------------------------- | -------------------------------------------------------------------------------------------- | -------- | ----- | ---------------- | ------------------------- |
-| `reward_granted`                                                                     | Server granted XP/coins (server-side)        | `source`, `xp`, `coins`, `multiplierEffective`, `multiplierCapped`, `lessonId?`, `courseId?` |
-| `reward_celebration_shown`                                                           | RewardOrchestrator played a celebration      | `kind` (`lesson                                                                              | level_up | badge | streak_milestone | league`), `reducedMotion` |
-| `level_up`                                                                           | Level increased                              | `newLevel`                                                                                   |
-| `streak_extended` / `streak_freeze_used` / `streak_lost`                             | Streak day counted / freeze consumed / reset | `days`, `freezesLeft`                                                                        |
-| `streak_milestone`                                                                   | One-time milestone paid                      | `days`, `coins`, `xp`                                                                        |
-| `quest_complete`                                                                     | Daily quest completed                        | `questTemplateId`, `kind`, `difficulty`                                                      |
-| `badge_unlocked`                                                                     | Badge awarded                                | `badgeSlug`                                                                                  |
-| `league_viewed`                                                                      | League screen opened                         | `tier`, `rank`, `cohortSize`                                                                 |
-| `league_result_viewed`                                                               | Last-week result card seen                   | `tier`, `newTier`, `promoted`, `demoted`, `finalRank`                                        |
-| `shop_view` / `item_purchase` / `item_equip`                                         | Shop browsed / bought / equipped             | `itemId`, `rarity`, `costCoins`, `equipOnPurchase`                                           |
-| `avatar_randomize` (the `starter_pet_*` events were removed with the starter kitten) | Dressing-room Random                         | `itemId?`                                                                                    |
-| `friend_compare_viewed` / `activity_feed_opt_in`                                     | Compare sheet opened / sharing toggled       | `optIn?`                                                                                     |
-| `skill_tree_viewed`                                                                  | Skill tree opened                            | `topics`, `gold`, `reviewsDue`                                                               |
-| `review_completed`                                                                   | Spaced-repetition review graded              | `lessonId`, `passed`, `scorePct`, `box`                                                      |
-| `local_reminder_scheduled`                                                           | Native backup reminder scheduled             | `minute`                                                                                     |
-| `promo_banner_view`                                                                  | Campaign/promo banner shown                  | `multiplierId`, `kind`, `value`                                                              |
+| Event                                                    | When                                         | Props                                                                                        |
+| -------------------------------------------------------- | -------------------------------------------- | -------------------------------------------------------------------------------------------- | -------- | ----- | ---------------- | ------------------------- |
+| `reward_granted`                                         | Server granted XP/coins (server-side)        | `source`, `xp`, `coins`, `multiplierEffective`, `multiplierCapped`, `lessonId?`, `courseId?` |
+| `reward_celebration_shown`                               | RewardOrchestrator played a celebration      | `kind` (`lesson                                                                              | level_up | badge | streak_milestone | league`), `reducedMotion` |
+| `level_up`                                               | Level increased                              | `newLevel`                                                                                   |
+| `streak_extended` / `streak_freeze_used` / `streak_lost` | Streak day counted / freeze consumed / reset | `days`, `freezesLeft`                                                                        |
+| `streak_milestone`                                       | One-time milestone paid                      | `days`, `coins`, `xp`                                                                        |
+| `quest_complete`                                         | Daily quest completed                        | `questTemplateId`, `kind`, `difficulty`                                                      |
+| `badge_unlocked`                                         | Badge awarded                                | `badgeSlug`                                                                                  |
+| `league_viewed`                                          | League screen opened                         | `tier`, `rank`, `cohortSize`                                                                 |
+| `league_result_viewed`                                   | Last-week result card seen                   | `tier`, `newTier`, `promoted`, `demoted`, `finalRank`                                        |
+| `shop_view` / `item_purchase` / `item_equip`             | Shop browsed / bought / equipped             | `itemId`, `rarity`, `costCoins`, `equipOnPurchase`                                           |
+| `identity_color_set`                                     | Identity colour picked in `/pets`            | `color`                                                                                      |
+| `pet_mentor_set`                                         | "Mentor this one" chosen or cleared          | `cleared`                                                                                    |
+| `user_report_sent`                                       | A learner reported a name                    | `reason` only (never the target id)                                                          |
+| `friend_compare_viewed` / `activity_feed_opt_in`         | Compare sheet opened / sharing toggled       | `optIn?`                                                                                     |
+| `skill_tree_viewed`                                      | Skill tree opened                            | `topics`, `gold`, `reviewsDue`                                                               |
+| `review_completed`                                       | Spaced-repetition review graded              | `lessonId`, `passed`, `scorePct`, `box`                                                      |
+| `local_reminder_scheduled`                               | Native backup reminder scheduled             | `minute`                                                                                     |
+| `promo_banner_view`                                      | Campaign/promo banner shown                  | `multiplierId`, `kind`, `value`                                                              |
 
 **Download / sync (offline, docs/16)**
 

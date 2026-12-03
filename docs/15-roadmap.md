@@ -192,19 +192,21 @@ Deliverables:
 
 ## Phase 8 — Avatar + shop (2–3 weeks)
 
+> **Superseded as built.** The human avatar and its editor were later removed: the active pet is the user's identity and the shop sells pet cosmetics, with no countdown. This phase text is kept as history; see [08-pets-and-shop.md](./08-pets-and-shop.md).
+
 **Goal**: cosmetic loop live; first batch of items shipped.
 
 Deliverables:
 
 - API: `Item`, `UserItem`, `EquippedItem`, item purchase endpoint with idempotency.
 - Admin: Items + Item Categories screens; sprite upload + preview; limited-drop scheduler.
-- Student: Avatar dressing room, Shop, Inventory, premium-only badge, limited-drop section + countdown, push notifications for drops.
+- Student: avatar customization (later replaced by the pet Look section), Shop, Inventory, premium-only badge, limited-drop section (as built: a plain date, no countdown), push notifications for drops.
 - First batch of ~60 items produced (see [08-pets-and-shop.md §16](./08-pets-and-shop.md)).
 - Avatar visible in profile, leaderboard placeholder, Today header.
 
 **Acceptance**:
 
-- ✅ User can preview any item on dressing room without buying ("Try on").
+- ✅ User can preview any item without buying ("Try on").
 - ✅ Buying debits coin balance, adds to inventory, optionally equips. Atomic.
 - ✅ Reduced-motion mode disables equip animations but UX still works.
 

@@ -2,6 +2,8 @@
 
 Status: draft for approval · 2026-12-01 · Owner: product (David) · Projects 2 and 3 of the "app vivo" review
 
+> **Status note (2026-12-02):** [Pets-only identity](./2026-12-02-pets-only-identity-design.md) supersedes this spec's **§5 (Avatar 2.0)** and the avatar parts of **§6 and §8**: the human avatar, the dressing room, the 48 avatar part items and DiceBear were removed, and the active pet is now the user's identity. The Pets 2.0 parts (the 200-pet catalog, nests, wallet, events, growth) stand as built, with the changes in the new spec (mentor rule, nickname moderation, public identity). Read the new spec and `docs/08-pets-and-shop.md` for the current system; this document is kept as history.
+
 ## 1. Why
 
 The student app's reward loop works, but its two identity carriers look unfinished:
