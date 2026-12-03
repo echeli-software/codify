@@ -4,7 +4,7 @@ import { IdentityService } from './identity.service.js';
 
 /**
  * LRN-2 (docs/16 §8): per-slot last-write-wins for offline identity equips,
- * with an `AvatarSlotTombstone` so an unequip is not forgotten. Runs the
+ * with an `IdentitySlotTombstone` so an unequip is not forgotten. Runs the
  * real service against a small in-memory store of the three tables.
  */
 
@@ -58,7 +58,7 @@ function fakeDb() {
         },
       ),
     },
-    avatarSlotTombstone: {
+    identitySlotTombstone: {
       findUnique: jest.fn(
         async (a: { where: { userId_slot: { slot: ItemSlot } } }) => {
           const t = tombstones.get(key(a.where));

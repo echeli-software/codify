@@ -69,7 +69,6 @@ const CATEGORIES = [
 ];
 
 // The pet cosmetics catalog: single source shared with the domain tests.
-// Frames all live in `frames` (the JSON still names their old categories).
 const CATALOG = JSON.parse(
   readFileSync(new URL('./shop-catalog.json', import.meta.url), 'utf8'),
 );
@@ -81,7 +80,7 @@ function catalogItems() {
       name: c.name,
       description: c.description,
       slot: c.slot,
-      categorySlug: c.slot === 'FRAME' ? 'frames' : c.category,
+      categorySlug: c.category,
       rarity: c.rarity,
       costCoins: c.costCoins,
       spriteAssetId: c.token,

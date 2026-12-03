@@ -54,6 +54,17 @@ describe('tools/scripts/shop-catalog.json', () => {
     }
   });
 
+  it('every item sits in its slot’s pet category', () => {
+    const categoryOf: Record<string, string> = {
+      BACKGROUND: 'habitats',
+      FRAME: 'frames',
+      PET_ACCESSORY: 'pet-accessories',
+      EMOTE: 'tricks',
+    };
+    for (const i of catalog)
+      expect([i.slug, i.category]).toEqual([i.slug, categoryOf[i.slot]]);
+  });
+
   it('total price is 28,650 and ≥ 27,000', () => {
     const total = catalog.reduce((a, i) => a + i.costCoins, 0);
     expect(total).toBe(28_650);

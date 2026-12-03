@@ -1,4 +1,3 @@
-import { Prisma } from '@prisma/client';
 import {
   AccountPurgeService,
   MAX_GUARDIAN_CONSENT_RETENTION_DAYS,
@@ -103,7 +102,8 @@ function seed() {
       email: 'ana@example.com',
       clerkId: 'user_ana',
       displayName: 'Ana',
-      avatarConfig: { hair: 1 },
+      identityColor: 'c03',
+      mentoredPetId: 'pet-ana',
       referralCode: 'ANA1',
       quietHoursStart: 1320,
       birthDate: new Date('2012-03-04T00:00:00Z'),
@@ -181,7 +181,6 @@ describe('AccountPurgeService', () => {
       email: purgedEmail('gone'),
       clerkId: 'purged:gone',
       displayName: PURGED_DISPLAY_NAME,
-      avatarConfig: Prisma.DbNull,
       referralCode: null,
       quietHoursStart: null,
       birthDate: null,
@@ -275,6 +274,28 @@ describe('AccountPurgeService', () => {
       email: 'd@x.y',
       purgedAt: null,
     });
+  });
+
+  it('purge nulls identityColor, mentoredPetId, nicknames', async () => {
+    const db = seed();
+    db.t['petInstance'].push(
+      { userId: 'gone', entryKey: 'capivara.base', nickname: 'Bolota' },
+      { userId: 'live', entryKey: 'gato.base', nickname: 'Kept' },
+    );
+    db.t['user'].find((u) => u['id'] === 'live')!['identityColor'] = 'c09';
+    await new AccountPurgeService(db.prisma as never).purgeDue(now);
+    const gone = db.t['user'].find((u) => u['id'] === 'gone')!;
+    expect(gone).toMatchObject({ identityColor: null, mentoredPetId: null });
+    expect(gone).not.toHaveProperty('avatarConfig');
+    expect(db.t['user'].find((u) => u['id'] === 'live')).toMatchObject({
+      identityColor: 'c09',
+    });
+    expect(
+      db.t['petInstance'].map((p) => [p['userId'], p['nickname']]),
+    ).toEqual([
+      ['gone', null],
+      ['live', 'Kept'],
+    ]);
   });
 
   it('purge deletes reports by and about the user and nulls nicknames', async () => {

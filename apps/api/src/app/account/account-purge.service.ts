@@ -56,9 +56,10 @@ export interface PurgeOptions {
  * - The User row stays (the gamification ledger, payments, subscriptions,
  *   enrollments and progress reference it and are "retained anonymized for
  *   accounting"), but every PII field is overwritten: email →
- *   `deleted+<id>@users.invalid`, display name, avatar, referral code,
- *   quiet hours, notification settings; `clerkId` → `purged:<id>` so the
- *   auth identity no longer maps to it (a new sign-up gets a new account).
+ *   `deleted+<id>@users.invalid`, display name, identity colour, mentored
+ *   pet, referral code, quiet hours, notification settings; `clerkId` →
+ *   `purged:<id>` so the auth identity no longer maps to it (a new sign-up
+ *   gets a new account).
  * - Personal rows that are not accounting records are deleted: device
  *   tokens, notifications + preferences, friendships / requests / nudges,
  *   analytics events, certificates (they carry the recipient's name),
@@ -167,7 +168,8 @@ export class AccountPurgeService {
           email: purgedEmail(userId),
           clerkId: `purged:${userId}`,
           displayName: PURGED_DISPLAY_NAME,
-          avatarConfig: Prisma.DbNull,
+          identityColor: null,
+          mentoredPetId: null,
           referralCode: null,
           quietHoursStart: null,
           quietHoursEnd: null,

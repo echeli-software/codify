@@ -26,7 +26,7 @@ import {
 /** The Prisma surface a slot write needs (the client or a transaction). */
 export type IdentityTx = Pick<
   Prisma.TransactionClient,
-  'equippedItem' | 'avatarSlotTombstone'
+  'equippedItem' | 'identitySlotTombstone'
 >;
 
 /**
@@ -133,7 +133,7 @@ export class IdentityService {
    * With a `clientTimestamp` (offline queue) the change is last-write-wins
    * per slot (docs/16 §8, `stale: true` when it lost): an equip loses to a
    * newer `EquippedItem.updatedAt` and to a newer unequip, which leaves an
-   * `AvatarSlotTombstone` behind. Live writes (no timestamp) always win.
+   * `IdentitySlotTombstone` behind. Live writes (no timestamp) always win.
    * Slot-agnostic: callers restrict the slots they accept.
    */
   async equipSlot(
@@ -151,7 +151,7 @@ export class IdentityService {
           where,
           select: { updatedAt: true },
         }),
-        this.prisma.avatarSlotTombstone.findUnique({
+        this.prisma.identitySlotTombstone.findUnique({
           where,
           select: { clearedAt: true },
         }),
@@ -201,7 +201,7 @@ export class IdentityService {
       create: { userId, slot, itemId, ...(withTime ? { updatedAt: at } : {}) },
       update: { itemId, ...(withTime ? { updatedAt: at } : {}) },
     });
-    await tx.avatarSlotTombstone.deleteMany({
+    await tx.identitySlotTombstone.deleteMany({
       where: { userId, slot, clearedAt: { lte: at } },
     });
   }
@@ -220,12 +220,12 @@ export class IdentityService {
   ): Promise<{ stale: boolean }> {
     const where = { userId_slot: { userId, slot } };
     const stale = await this.prisma.$transaction(async (tx) => {
-      const tombstone = await tx.avatarSlotTombstone.findUnique({
+      const tombstone = await tx.identitySlotTombstone.findUnique({
         where,
         select: { clearedAt: true },
       });
       if (!tombstone || tombstone.clearedAt.getTime() < at.getTime())
-        await tx.avatarSlotTombstone.upsert({
+        await tx.identitySlotTombstone.upsert({
           where,
           create: { userId, slot, clearedAt: at },
           update: { clearedAt: at },

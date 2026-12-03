@@ -571,6 +571,36 @@ describe('GamificationService exclusive milestone cosmetics (ECO-8)', () => {
       { userId: 'u1', itemId: 'i30', source: 'PROMO' },
     ]);
   });
+
+  it('streak 100 grants streak-100-ember-habitat as PROMO, plus a treat', async () => {
+    const { svc, streaks, userItems, petGrants } = setup({
+      users: [{ id: 'u1', coins: 0, totalXp: 0, timezone: 'UTC' }],
+      items: [
+        { id: 'i100', slug: 'streak-100-ember-habitat', name: 'Ember' },
+        { id: 'hat', slug: 'streak-100-blaze-hat', name: 'Blaze' },
+      ],
+    });
+    streaks.set('u1', {
+      userId: 'u1',
+      currentDays: 99,
+      longestDays: 99,
+      freezesAvailable: 0,
+      lastActivityDate: dayKeyAgo(1),
+    });
+    const r = await svc.grantReward(
+      lesson({ idempotencyKey: 'l1', countsForStreak: true }),
+    );
+    expect(r.streakMilestone).toMatchObject({
+      days: 100,
+      item: { id: 'i100', slug: 'streak-100-ember-habitat' },
+    });
+    expect(userItems).toEqual([
+      { userId: 'u1', itemId: 'i100', source: 'PROMO' },
+    ]);
+    expect(petGrants.calls).toEqual([
+      { userId: 'u1', amount: { invites: 0, treats: 1 }, key: 'streak:100' },
+    ]);
+  });
 });
 
 describe('GamificationService pet grants (Pets 2.0)', () => {

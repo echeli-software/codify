@@ -69,8 +69,6 @@ model User {
   theme             String?
   /// Opt-in: friends may see this user's learning activity (docs/05 Today).
   activityFeedOptIn Boolean   @default(false)
-  /// Last-write-wins clock for avatarConfig (docs/16 §8).
-  avatarUpdatedAt   DateTime?
   /// Onboarding goal (docs/10 §2): career | newTech | ai | softSkills.
   /// Drives "Recommended next" on every device.
   onboardingGoal    String?
@@ -91,10 +89,7 @@ model User {
   totalXp Int @default(0)
   coins   Int @default(0)
 
-  /// AvatarConfig JSON (base body, skin tone, hair). See 08-avatar-and-shop.md.
-  avatarConfig Json?
-
-  /// The pet shown beside the avatar (Pets 2.0). Null = none chosen.
+  /// The pet that is the user's identity (Pets 2.0). Null = none chosen.
   activePetId   String?      @unique
   activePet     PetInstance? @relation("ActivePet", fields: [activePetId], references: [id], onDelete: SetNull)
   /// Growth target for XP beyond the active pet's adult stage (null = automatic).
@@ -105,51 +100,51 @@ model User {
   /// (`c01`…`c12`). Null = the per-user hash default (`defaultIdentityColor`).
   identityColor String?
 
-  auditedActions       AuditLog[]
-  authoredCourses      Course[]                 @relation("CourseAuthor")
-  progress             Progress[]
-  subscriptions        Subscription[]
-  xpEvents             XpEvent[]
-  coinTransactions     CoinTransaction[]
-  streak               Streak?
-  deviceTokens         DeviceToken[]
-  userBadges           UserBadge[]
-  questAssignments     QuestAssignment[]
-  items                UserItem[]
-  avatarSlotTombstones AvatarSlotTombstone[]
-  webPushSubscriptions WebPushSubscription[]
-  guardianConsents     GuardianConsent[]
-  reviewCards          ReviewCard[]
-  equipped             EquippedItem[]
-  leagueMemberships    LeagueMembership[]
-  sentFriendRequests   FriendRequest[]          @relation("Sender")
-  recvFriendRequests   FriendRequest[]          @relation("Receiver")
-  friendshipsA         Friendship[]             @relation("FriendA")
-  friendshipsB         Friendship[]             @relation("FriendB")
-  sentNudges           FriendNudge[]            @relation("NudgeSender")
-  recvNudges           FriendNudge[]            @relation("NudgeReceiver")
-  submissions          Submission[]
-  aiSubmissions        AiSubmission[]
-  scenarioRuns         ScenarioRun[]
-  certificates         Certificate[]
-  enrollments          Enrollment[]
-  quizAttempts         QuizAttempt[]
-  uploadedAssets       Asset[]
-  analyticsEvents      AnalyticsEvent[]
-  referredBy           User?                    @relation("Referrals", fields: [referredById], references: [id])
-  referrals            User[]                   @relation("Referrals")
-  notifications        Notification[]
-  notificationPrefs    NotificationPreference[]
-  payments             Payment[]
-  promoRedemptions     PromoCodeRedemption[]
-  coinBonusPools       CoinBonusPool[]
-  multipliers          Multiplier[]
-  pets                 PetInstance[]
-  petWallet            PetWallet?
-  petNests             PetNest[]
-  petEventProgress     PetEventProgress[]
-  reportsMade          UserReport[]             @relation("ReportsMade")
-  reportsReceived      UserReport[]             @relation("ReportsReceived")
+  auditedActions         AuditLog[]
+  authoredCourses        Course[]                 @relation("CourseAuthor")
+  progress               Progress[]
+  subscriptions          Subscription[]
+  xpEvents               XpEvent[]
+  coinTransactions       CoinTransaction[]
+  streak                 Streak?
+  deviceTokens           DeviceToken[]
+  userBadges             UserBadge[]
+  questAssignments       QuestAssignment[]
+  items                  UserItem[]
+  identitySlotTombstones IdentitySlotTombstone[]
+  webPushSubscriptions   WebPushSubscription[]
+  guardianConsents       GuardianConsent[]
+  reviewCards            ReviewCard[]
+  equipped               EquippedItem[]
+  leagueMemberships      LeagueMembership[]
+  sentFriendRequests     FriendRequest[]          @relation("Sender")
+  recvFriendRequests     FriendRequest[]          @relation("Receiver")
+  friendshipsA           Friendship[]             @relation("FriendA")
+  friendshipsB           Friendship[]             @relation("FriendB")
+  sentNudges             FriendNudge[]            @relation("NudgeSender")
+  recvNudges             FriendNudge[]            @relation("NudgeReceiver")
+  submissions            Submission[]
+  aiSubmissions          AiSubmission[]
+  scenarioRuns           ScenarioRun[]
+  certificates           Certificate[]
+  enrollments            Enrollment[]
+  quizAttempts           QuizAttempt[]
+  uploadedAssets         Asset[]
+  analyticsEvents        AnalyticsEvent[]
+  referredBy             User?                    @relation("Referrals", fields: [referredById], references: [id])
+  referrals              User[]                   @relation("Referrals")
+  notifications          Notification[]
+  notificationPrefs      NotificationPreference[]
+  payments               Payment[]
+  promoRedemptions       PromoCodeRedemption[]
+  coinBonusPools         CoinBonusPool[]
+  multipliers            Multiplier[]
+  pets                   PetInstance[]
+  petWallet              PetWallet?
+  petNests               PetNest[]
+  petEventProgress       PetEventProgress[]
+  reportsMade            UserReport[]             @relation("ReportsMade")
+  reportsReceived        UserReport[]             @relation("ReportsReceived")
 
   @@index([role])
   @@index([lastSeenAt])
@@ -704,22 +699,15 @@ model GamificationConfig {
 }
 
 // ─────────────────────────────────────────────────────────────────────
-// Avatar & shop — see /docs/08-avatar-and-shop.md
+// Pets & shop — see /docs/08-pets-and-shop.md
 // ─────────────────────────────────────────────────────────────────────
 
 enum ItemSlot {
-  /// Worn by the active pet, not the avatar (Pets 2.0).
+  /// Worn by the active pet (Pets 2.0).
   PET_ACCESSORY
   BACKGROUND
-  TOP
-  HAT
-  HAIR
-  GLASSES
-  ACCESSORY
   FRAME
   EMOTE
-  HELD
-  BACK
 }
 
 enum ItemRarity {
@@ -770,8 +758,8 @@ model Item {
   seasonEventKey   String?
   /// Cosmetic token: "habitat:<key>" (BACKGROUND), "frame:<key>" (FRAME),
   /// "trick:<key>", "petacc:<key>" (PET_ACCESSORY), "color:#hex" or an
-  /// uploaded Asset id/URL (BACKGROUND/FRAME only). Legacy "part:"/"emoji:"
-  /// tokens are removed in a later task. See `parseCosmeticToken` in domain.
+  /// uploaded Asset id/URL (BACKGROUND/FRAME only). See `parseCosmeticToken`
+  /// in domain.
   spriteAssetId    String
   thumbnailAssetId String?
   isActive         Boolean      @default(true)
@@ -796,8 +784,6 @@ model UserItem {
   item       Item                  @relation(fields: [itemId], references: [id])
   source     ItemAcquisitionSource
   acquiredAt DateTime              @default(now())
-  /// Legacy per-item nickname (was used for PET items). Unused since Pets 2.0.
-  nickname   String?
 
   @@unique([userId, itemId])
   @@index([userId, acquiredAt])
@@ -816,9 +802,9 @@ model EquippedItem {
   @@index([userId])
 }
 
-/// An emptied avatar slot (docs/16 §8): an offline equip of this slot
+/// An emptied identity slot (docs/16 §8): an offline equip of this slot
 /// queued before `clearedAt` must not win over the unequip.
-model AvatarSlotTombstone {
+model IdentitySlotTombstone {
   userId    String
   slot      ItemSlot
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)

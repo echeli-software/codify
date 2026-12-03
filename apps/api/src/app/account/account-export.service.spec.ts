@@ -117,6 +117,41 @@ describe('AccountExportService.build (GET /me/export)', () => {
     expect(out['petEventProgress']).toEqual([]);
   });
 
+  it('export has identityColor and equips, no avatarConfig', async () => {
+    const { prisma, calls } = makePrisma(
+      {
+        equippedItem: [
+          { slot: 'FRAME', itemId: 'f1', item: { slug: 'frame-gold' } },
+          { slot: 'BACKGROUND', itemId: 'b1', item: { slug: 'habitat-sky' } },
+          { slot: 'PET_ACCESSORY', itemId: 'p1', item: { slug: 'petacc-x' } },
+        ],
+      },
+      {
+        id: 'u1',
+        activePetId: 'pet-1',
+        identityColor: 'c07',
+        mentoredPetId: 'pet-2',
+      },
+    );
+    const out = await new AccountExportService(prisma as never).build('u1');
+
+    const select = calls.find((c) => c.model === 'user')?.args[
+      'select'
+    ] as Record<string, unknown>;
+    expect(select).toMatchObject({ identityColor: true, mentoredPetId: true });
+    expect(select).not.toHaveProperty('avatarConfig');
+    expect(out['profile']).toMatchObject({
+      identityColor: 'c07',
+      mentoredPetId: 'pet-2',
+    });
+    expect(out['identity']).toEqual({
+      color: 'c07',
+      frame: 'frame-gold',
+      background: 'habitat-sky',
+      emote: null,
+    });
+  });
+
   it('export lists reports made, without target', async () => {
     const made = {
       reason: 'PET_NICKNAME',

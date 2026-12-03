@@ -60,7 +60,8 @@ export class AccountExportService {
         updatedAt: true,
         totalXp: true,
         coins: true,
-        avatarConfig: true,
+        identityColor: true,
+        mentoredPetId: true,
         pushDailyCap: true,
         pushWeeklyOptIn: true,
         reminderMinute: true,
@@ -432,6 +433,17 @@ export class AccountExportService {
       select: { reason: true, createdAt: true, status: true },
     });
 
+    // The pets-only identity (spec §5): colour plus the equipped identity
+    // slots, by item slug (null = nothing equipped).
+    const equippedSlug = (slot: string) =>
+      equipped.find((e) => e.slot === slot)?.item.slug ?? null;
+    const identity = {
+      color: profile.identityColor,
+      frame: equippedSlug('FRAME'),
+      background: equippedSlug('BACKGROUND'),
+      emote: equippedSlug('EMOTE'),
+    };
+
     const friends = [
       ...friendshipsA.map((f) => ({ ...f.userB, since: f.since })),
       ...friendshipsB.map((f) => ({ ...f.userA, since: f.since })),
@@ -452,6 +464,7 @@ export class AccountExportService {
       coinTransactions,
       items,
       equipped,
+      identity,
       badges,
       quests,
       leagueMemberships,
