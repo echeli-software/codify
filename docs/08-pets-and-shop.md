@@ -81,14 +81,14 @@ SVG uploads are rejected (docs/14 §3 wins), so uploaded sprites are PNG or WebP
 
 `ItemCategory` is a catalog grouping. The seeded categories are `habitats`, `frames`, `pet-accessories`, `tricks` and `streak-rewards`. Each item belongs to one category and one slot.
 
-`ItemRarity`:
-| Rarity | Visual treatment | Typical price (coins) |
+`ItemRarity` of the 48 sold items (as built in `tools/scripts/shop-catalog.json`; rarity is a label, price is set per item):
+| Rarity | Items | Price band (coins) |
 |---|---|---|
-| `COMMON` | Plain | 50-150 |
-| `UNCOMMON` | Subtle highlight | 200-400 |
-| `RARE` | Glow + shimmer on detail page | 500-800 |
-| `EPIC` | Gold border + particle on equip | 1000-2000 |
-| `LEGENDARY` | Animated background + unique hover | 3000-6000 |
+| `COMMON` | 6 | 200-250 |
+| `UNCOMMON` | 29 | 150-500 |
+| `RARE` | 8 | 600-900 |
+| `EPIC` | 3 | 1000-1500 |
+| `LEGENDARY` | 2 | 2000-5000 |
 
 Item rarity is a shop treatment (glow is a filter, never baked into the art) and is separate from **pet** rarity, which is private (§5). Prices are tunable in admin; shop balance is reviewed weekly (see [07-gamification.md §13](./07-gamification.md)). There are no chests: coins buy named items at fixed prices, and anything chance-based is never bought with coins.
 
@@ -102,7 +102,7 @@ Item rarity is a shop treatment (glow is a filter, never baked into the art) and
 
 - `isLimitedDrop = true` with a `dropStartsAt` / `dropEndsAt` window (`founding-frame` is the one stored-window limited item).
 - **Seasonal habitats.** Six habitats (`pumpkin-patch`, `snowy-village`, `fireworks`, `carnival`, `code-fest`, `spring-meadow`) carry `Item.seasonEventKey`, a `PetEvent.key` (`bruxa`, `gorro`, `cartola`, `carnaval`, `fone`, `folhas`; no FK). Their sale window is the event's **yearly occurrence**, computed by `effectiveDropWindow` (`apps/api/src/app/items/effective-drop-window.ts`) from `eventWindowAt` / `nextEventWindow`; stored dates are never consulted. A missing or inactive event means never shown, sold or announced. They come back every year, and the card says so. Movable holidays (carnaval) follow the admin-edited event window (§10).
-- **No countdown anywhere.** The shop shows a plain date ("Available until 31 Oct. Returns next year.": `student.shop.availableUntil` / `returnsYearly`), never an "ends in" timer. The rule covers the whole app: the league reset shows a plain weekday ("New week starts Monday") and the surprise-boost chip says "Boost active" with no ticking time (the boost still expires server-side). Timers sell through urgency, not through wanting the item, and regulators treat that pressure on minors as a dark pattern.
+- **No countdown anywhere.** The shop shows a plain date ("Available until 31 Oct. Returns next year.": `student.shop.availableUntil` / `returnsYearly`), never an "ends in" timer. The rule covers the whole app: the league reset shows a plain weekday ("New week starts Sunday" in Brazil, the weekday of the reset in the device's timezone) and the surprise-boost chip says "Boost active" with no ticking time (the boost still expires server-side). Timers sell through urgency, not through wanting the item, and regulators treat that pressure on minors as a dark pattern.
 - **`ITEM_DROP` push** announces a **start** only (once per occurrence), never an ending; per-kind opt-out (docs/10 §3).
 
 ### Required level

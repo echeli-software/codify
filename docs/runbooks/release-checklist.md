@@ -194,6 +194,9 @@ from the public footer, the sign-in screen and Settings.
       is switched off (hide the Ninho tab and the starter-nest sheet) until it
       is. Also decide the yearly **carnaval window edit** owner (admin Pets >
       Events, docs/08 §10).
+
+**No launch to minors before legal answers.**
+
 - [ ] **Pets-only identity: widened legal packet** (spec
       `docs/superpowers/specs/2026-12-02-pets-only-identity-design.md` §3 and
       §12 phase 5). The app does not launch to minors before Legal answers.

@@ -233,7 +233,7 @@ The single most powerful retention lever after streak.
 - Sharding: assigned at week-start by hashing `userId + weekStart`, ensuring stable assignment without database hot rows.
   - As built: cohorts fill first-come. A user joins on their first XP of the week (or when opening the league), at the tier carried from last week, into the first cohort of that (tier, week) with fewer than 30 members; a new cohort (random `cohortKey`) opens when all are full (`LeagueAccumulatorService.ensureMembership`).
 - Weekly XP from all sources accumulates into `LeagueMembership.weeklyXp`.
-- The league screen and the Today league card show the reset as a plain weekday ("New week starts Monday", the weekday of the UTC rollover in the learner's timezone), never a ticking countdown.
+- The league screen and the Today league card show the reset as a plain weekday (for example "New week starts Sunday" in Brazil: the weekday of `resetAt`, the Monday 00:00 UTC rollover, in the device's timezone), never a ticking countdown.
 - At week end (rollover job runs Monday 00:05 UTC; `weekStart` always refers to UTC Monday 00:00):
   - Top 7 promote to next tier.
   - Bottom 5 demote to previous tier (Bronze never demotes).

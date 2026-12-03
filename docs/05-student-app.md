@@ -188,7 +188,7 @@ There is no Avatar tab and no avatar editor: `/avatar` is gone and falls to the 
 
 ### League
 
-- Current tier badge and the plain reset day ("New week starts Monday"), no countdown.
+- Current tier badge and the plain reset day ("New week starts Sunday" in Brazil: the weekday of the reset time in the device's timezone), no countdown.
 - Leaderboard table (virtualized, current user pinned to bottom or own row highlighted).
 - Promotion / relegation thresholds visualized.
 - Past weeks history.
