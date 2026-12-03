@@ -4,18 +4,18 @@ import { validateSync } from 'class-validator';
 import { CreateItemDto, ITEM_SLOTS, SPRITE_REF } from './items.dto.js';
 
 describe('items DTO constants', () => {
-  it('ITEM_SLOTS has HELD and BACK and no BOTTOM/SHOES', () => {
-    expect(ITEM_SLOTS).toEqual(expect.arrayContaining(['HELD', 'BACK']));
-    expect(ITEM_SLOTS).not.toContain('BOTTOM');
-    expect(ITEM_SLOTS).not.toContain('SHOES');
-    expect(ITEM_SLOTS).toHaveLength(11);
+  it('ITEM_SLOTS is the 4 pet/identity slots', () => {
+    expect([...ITEM_SLOTS]).toEqual([
+      'PET_ACCESSORY',
+      'BACKGROUND',
+      'FRAME',
+      'EMOTE',
+    ]);
   });
 
-  it('SPRITE_REF accepts part:<key> refs', () => {
-    expect(SPRITE_REF.test('part:hat.wizard')).toBe(true);
-    expect(SPRITE_REF.test('part:held.bytebox-controller')).toBe(true);
-    expect(SPRITE_REF.test('part:')).toBe(false);
-    expect(SPRITE_REF.test('part:Hat Wizard')).toBe(false);
+  it('SPRITE_REF rejects the removed part: and emoji: refs', () => {
+    for (const ref of ['part:hat.wizard', 'part:held.guitar', 'emoji:🎉'])
+      expect([ref, SPRITE_REF.test(ref)]).toEqual([ref, false]);
   });
 
   it('SPRITE_REF accepts petacc:<key> refs', () => {

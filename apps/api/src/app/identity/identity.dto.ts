@@ -1,11 +1,23 @@
 import { IsOptional, IsString, Length, ValidateIf } from 'class-validator';
 import type { IdentityColorKey } from '@codify/domain';
 import type { PublicPet } from '../pets/pets.dto.js';
-import type { EquippedRef } from '../items/items.dto.js';
+import type { RARITIES } from '../items/items.dto.js';
 
-/** The slots the identity API equips (the rest are legacy avatar slots). */
+/** The slots the identity API equips (PET_ACCESSORY is worn by pets). */
 export const IDENTITY_SLOTS = ['FRAME', 'BACKGROUND', 'EMOTE'] as const;
 export type IdentitySlot = (typeof IDENTITY_SLOTS)[number];
+
+/** An equipped identity item, as `GET /me/identity` and public identities show it. */
+export interface EquippedRef {
+  itemId: string;
+  slug: string;
+  name: string;
+  slot: IdentitySlot;
+  rarity: (typeof RARITIES)[number];
+  spriteAssetId: string;
+  /** Resolved image URL for an uploaded sprite; null for tokens. */
+  spriteUrl: string | null;
+}
 
 /**
  * GET /me/identity: the owner's own identity. `pet` is the owner view (with

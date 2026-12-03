@@ -231,7 +231,7 @@ export class PetsService {
    * PUT /pets/:key/accessory: the pet wears an owned PET_ACCESSORY item, or
    * none with null. Only pets whose catalog art has no built-in accessory
    * can wear one (400 `pets.accessory_slot_taken`). The item is never
-   * equipped on the avatar; the same item may be worn by several pets.
+   * equipped in an identity slot; the same item may be worn by several pets.
    */
   async setAccessory(
     userId: string,

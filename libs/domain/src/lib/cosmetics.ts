@@ -6,7 +6,6 @@
  */
 import type { ItemSlot } from './items.js';
 import { PET_CATALOG } from './pets/pet-catalog.js';
-import { partKeyOf, AVATAR_PARTS } from './avatar-parts.js';
 
 export const HABITAT_KEYS = [
   'sky',
@@ -149,21 +148,13 @@ export function petAccessoryKeyOf(
  *   - PET_ACCESSORY — `petacc:` only;
  *   - BACKGROUND — `habitat:`, `color:` or an upload;
  *   - FRAME — `frame:`, `color:` or an upload;
- *   - EMOTE — `trick:` (and legacy `emoji:` until Task 22);
- *   - avatar slots — `part:` of the same slot (until Task 23);
- *   - each prefix fits only its own slot.
+ *   - EMOTE — `trick:`;
+ *   - each prefix fits only its own slot; `part:`/`emoji:` (removed) fit none.
  */
 export function isValidSpriteForSlot(
   spriteAssetId: string,
   slot: ItemSlot,
 ): boolean {
-  if (spriteAssetId.startsWith('part:')) {
-    const key = partKeyOf(spriteAssetId);
-    const info =
-      key && Object.hasOwn(AVATAR_PARTS, key) ? AVATAR_PARTS[key] : null;
-    return info?.slot === slot;
-  }
-  if (spriteAssetId.startsWith('emoji:')) return slot === 'EMOTE';
   const t = parseCosmeticToken(spriteAssetId);
   if (!t) return false;
   switch (t.kind) {

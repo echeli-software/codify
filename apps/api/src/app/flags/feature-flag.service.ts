@@ -39,7 +39,7 @@ export const DEFAULT_FLAGS: ReadonlyArray<{
   {
     key: 'shop.enabled',
     value: { enabled: true, surface: 'student' },
-    description: 'Avatar shop (docs/08): Shop tab and /shop API.',
+    description: 'Pet cosmetics shop (docs/08): Shop tab and /shop API.',
   },
   {
     key: GLOBAL_HOLDOUT_KEY,

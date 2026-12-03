@@ -5,7 +5,6 @@ import {
   partKeyOf,
   type AvatarPartSlot,
 } from './avatar-parts.js';
-import { isValidSpriteForSlot } from './cosmetics.js';
 
 const PREFIX_SLOT: Record<string, AvatarPartSlot> = {
   top: 'TOP',
@@ -73,18 +72,5 @@ describe('partKeyOf', () => {
     expect(partKeyOf('emoji:🎩')).toBeNull();
     expect(partKeyOf('part:')).toBeNull();
     expect(partKeyOf('https://cdn.test/part:hat.wizard')).toBeNull();
-  });
-});
-
-describe('isValidSpriteForSlot (part: refs)', () => {
-  it('part: the key must exist and its slot must match', () => {
-    expect(isValidSpriteForSlot('part:hat.wizard', 'HAT')).toBe(true);
-    expect(isValidSpriteForSlot('part:hat.wizard', 'TOP')).toBe(false);
-    expect(isValidSpriteForSlot('part:held.guitar', 'HELD')).toBe(true);
-    expect(isValidSpriteForSlot('part:back.cape', 'BACK')).toBe(true);
-    expect(isValidSpriteForSlot('part:hat.unknown', 'HAT')).toBe(false);
-    expect(isValidSpriteForSlot('part:hat.wizard', 'PET_ACCESSORY')).toBe(
-      false,
-    );
   });
 });

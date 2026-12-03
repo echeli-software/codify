@@ -14,25 +14,11 @@ import {
   isValidSpriteForSlot,
   validateDropWindow,
 } from '@codify/domain';
-import {
-  levelFromXp,
-  normalizeAvatarConfig,
-  randomAvatarConfig,
-  validateAvatarConfig,
-} from '@codify/ui-core';
+import { levelFromXp } from '@codify/ui-core';
 import { PrismaService } from '../prisma/prisma.service.js';
-import {
-  identityWriteTime as avatarWriteTime,
-  isStaleWrite,
-} from '../identity/identity-lww.js';
 import { IdentityService } from '../identity/identity.service.js';
 import { AccessService } from '../billing/access.service.js';
 import { isUniqueViolation } from '../prisma/prisma-errors.js';
-import {
-  GAMIFICATION_CONFIG_DEFAULTS,
-  GamificationConfigService,
-} from '../gamification/gamification-config.service.js';
-import { ACTIVE_PET_SELECT, toPublicPet } from '../pets/pet-views.js';
 import { GamificationService } from '../gamification/gamification.service.js';
 import { UserPushService } from '../gamification/user-push.service.js';
 import { HAS_PUSH_TARGET } from '../notifications/push.service.js';
@@ -42,10 +28,8 @@ import {
   changedFields,
 } from '../translations/content-localizer.service.js';
 import type {
-  AvatarResponse,
   CreateItemCategoryDto,
   CreateItemDto,
-  EquippedRef,
   InventoryItem,
   ItemResponse,
   PurchaseResponse,
@@ -74,22 +58,6 @@ const RARITY_ORDER: Record<string, number> = {
   EPIC: 3,
   LEGENDARY: 4,
 };
-/** Slots "Random" shuffles by default (EMOTE is a one-shot, docs/08 §2). */
-const RANDOM_SLOTS: ItemSlot[] = [
-  'TOP',
-  'HELD',
-  'BACK',
-  'HAT',
-  'HAIR',
-  'GLASSES',
-  'ACCESSORY',
-];
-/** Identity slots: written only by `IdentityService` (LWW + tombstones). */
-const IDENTITY_SLOT_SET: ReadonlySet<ItemSlot> = new Set([
-  'FRAME',
-  'BACKGROUND',
-  'EMOTE',
-]);
 /** Never announce a drop that went live longer ago than this. */
 const DROP_ANNOUNCE_LOOKBACK_MS = 24 * 60 * 60 * 1000;
 /** Drop pushes go to students seen in the last 30 days. */
@@ -108,18 +76,11 @@ export class ItemsService {
     private readonly gamification: GamificationService,
     private readonly push: UserPushService,
     private readonly access: AccessService,
+    /** The single slot writer (purchase-and-equip). */
+    private readonly identity: IdentityService,
     @Optional() private readonly localizer?: ContentLocalizer,
     @Optional() private readonly drops?: ItemDropsService,
-    @Optional() private readonly gamificationConfig?: GamificationConfigService,
-    @Optional() identity?: IdentityService,
-  ) {
-    // Transitional @Optional fallback, removed in T22 with the legacy avatar routes.
-    // Single slot writer; tests that build the service by hand get a default.
-    this.identity =
-      identity ?? new IdentityService(prisma, gamificationConfig, localizer);
-  }
-
-  private readonly identity: IdentityService;
+  ) {}
 
   // ─── Categories (admin) ─────────────────────────────────────────────────
 
@@ -444,7 +405,7 @@ export class ItemsService {
     if (!eligibility.canBuy) throw purchaseError(eligibility.reason);
 
     // Pet accessories are worn by pets (PUT /pets/:key/accessory), never
-    // equipped on the avatar.
+    // equipped in an identity slot.
     const equip = !!opts.equip && item.slot !== 'PET_ACCESSORY';
     const coins = await this.prisma.$transaction(async (tx) => {
       // spendCoins row-locks the user, so concurrent purchases serialize here.
@@ -597,7 +558,7 @@ export class ItemsService {
     }
   }
 
-  // ─── Inventory + avatar (student) ───────────────────────────────────────
+  // ─── Inventory (student) ───────────────────────────────────────
 
   async inventory(userId: string): Promise<InventoryItem[]> {
     const [rows, equipped] = await Promise.all([
@@ -636,181 +597,6 @@ export class ItemsService {
     return out;
   }
 
-  async getAvatar(userId: string): Promise<AvatarResponse> {
-    const [user, equipped] = await Promise.all([
-      this.prisma.user.findUniqueOrThrow({
-        where: { id: userId },
-        select: {
-          avatarConfig: true,
-          activePet: { select: ACTIVE_PET_SELECT },
-        },
-      }),
-      this.prisma.equippedItem.findMany({
-        where: { userId },
-        include: { item: true },
-      }),
-    ]);
-    const urls = await this.spriteUrls(equipped.map((e) => e.item));
-    const map: AvatarResponse['equipped'] = {};
-    for (const e of equipped) {
-      if (e.item.deletedAt) continue;
-      map[e.slot] = {
-        itemId: e.itemId,
-        slug: e.item.slug,
-        name: e.item.name,
-        slot: e.slot,
-        rarity: e.item.rarity,
-        spriteAssetId: e.item.spriteAssetId,
-        spriteUrl: spriteUrlFor(e.item.spriteAssetId, urls),
-      } satisfies EquippedRef;
-    }
-    await this.localizeEquipped(map);
-    return {
-      // The full AvatarConfig: stored values, defaults for missing ones.
-      config: { ...normalizeAvatarConfig(user.avatarConfig, userId) },
-      equipped: map,
-      activePet: toPublicPet(
-        user.activePet,
-        await (this.gamificationConfig?.get('pets.stageXp') ??
-          GAMIFICATION_CONFIG_DEFAULTS['pets.stageXp']),
-      ),
-    };
-  }
-
-  /**
-   * Save the avatar config. Offline edits (docs/16 §8) pass the device
-   * `clientTimestamp`: last write wins against `User.avatarUpdatedAt`, so a
-   * change synced late never overwrites a newer one (`stale: true`).
-   */
-  async saveConfig(
-    userId: string,
-    config: Record<string, unknown>,
-    clientTimestamp?: string | null,
-  ): Promise<AvatarResponse> {
-    // AvatarConfig patch (docs/08 §5): known keys, curated values only.
-    const valid = validateAvatarConfig(config);
-    if (!valid.ok)
-      throw new BadRequestException({
-        code: 'avatar.config_invalid',
-        message: 'Invalid avatar settings',
-        errors: valid.errors,
-      });
-    const at = avatarWriteTime(clientTimestamp);
-    if (clientTimestamp) {
-      const current = await this.prisma.user.findUnique({
-        where: { id: userId },
-        select: { avatarUpdatedAt: true },
-      });
-      if (isStaleWrite(at, current?.avatarUpdatedAt))
-        return { ...(await this.getAvatar(userId)), stale: true };
-    }
-    const stored = await this.prisma.user.findUniqueOrThrow({
-      where: { id: userId },
-      select: { avatarConfig: true },
-    });
-    // The patch is merged over the stored (normalized) config.
-    const merged = {
-      ...normalizeAvatarConfig(stored.avatarConfig, userId),
-      ...valid.value,
-    };
-    await this.prisma.user.update({
-      where: { id: userId },
-      data: {
-        avatarConfig: merged as unknown as Prisma.InputJsonValue,
-        avatarUpdatedAt: at,
-      },
-    });
-    return this.getAvatar(userId);
-  }
-
-  /**
-   * Legacy `PUT /avatar/equip` (removed with the avatar routes, Task 22):
-   * the slot write is `IdentityService.equipSlot` (LWW + tombstones).
-   */
-  async equip(
-    userId: string,
-    slot: ItemSlot,
-    itemId: string | null | undefined,
-    clientTimestamp?: string | null,
-  ): Promise<AvatarResponse> {
-    if (slot === 'PET_ACCESSORY')
-      throw new BadRequestException({
-        code: 'item.pet_accessory_not_equippable',
-        message: 'Pet accessories are worn by pets (PUT /pets/:key/accessory)',
-      });
-    const { stale } = await this.identity.equipSlot(
-      userId,
-      slot,
-      itemId,
-      clientTimestamp,
-    );
-    const avatar = await this.getAvatar(userId);
-    return stale ? { ...avatar, stale: true } : avatar;
-  }
-
-  /**
-   * "Random" (docs/08 §9): equip a random owned item in every slot that has
-   * owned items (EMOTE is transient and skipped unless asked for); with
-   * `look` also a random base look — the skin tone is personal and kept.
-   * `lookOnly` ("Shuffle look", implies `look`) touches no equipment.
-   */
-  async randomize(
-    userId: string,
-    opts: { slots?: ItemSlot[]; look?: boolean; lookOnly?: boolean } = {},
-    rng: () => number = Math.random,
-  ): Promise<AvatarResponse> {
-    // Pet accessories never go on the avatar.
-    const slots: ItemSlot[] = (
-      opts.slots?.length ? opts.slots : RANDOM_SLOTS
-    ).filter((s) => s !== 'PET_ACCESSORY' && !IDENTITY_SLOT_SET.has(s));
-    const owned =
-      opts.lookOnly || slots.length === 0
-        ? []
-        : await this.prisma.userItem.findMany({
-            where: { userId, item: { deletedAt: null, slot: { in: slots } } },
-            select: { itemId: true, item: { select: { slot: true } } },
-            orderBy: { acquiredAt: 'asc' },
-          });
-    const bySlot = new Map<ItemSlot, string[]>();
-    for (const o of owned) {
-      const list = bySlot.get(o.item.slot) ?? [];
-      list.push(o.itemId);
-      bySlot.set(o.item.slot, list);
-    }
-    const now = new Date();
-    const writes: Prisma.PrismaPromise<unknown>[] = [...bySlot].map(
-      ([slot, ids]) => {
-        const itemId =
-          ids[Math.min(ids.length - 1, Math.floor(rng() * ids.length))];
-        return this.prisma.equippedItem.upsert({
-          where: { userId_slot: { userId, slot } },
-          create: { userId, slot, itemId },
-          update: { itemId, updatedAt: now },
-        });
-      },
-    );
-    if (opts.look || opts.lookOnly) {
-      const user = await this.prisma.user.findUniqueOrThrow({
-        where: { id: userId },
-        select: { avatarConfig: true },
-      });
-      const look = randomAvatarConfig(rng, {
-        skinColor: normalizeAvatarConfig(user.avatarConfig, userId).skinColor,
-      });
-      writes.push(
-        this.prisma.user.update({
-          where: { id: userId },
-          data: {
-            avatarConfig: look as unknown as Prisma.InputJsonValue,
-            avatarUpdatedAt: now,
-          },
-        }),
-      );
-    }
-    if (writes.length) await this.prisma.$transaction(writes);
-    return this.getAvatar(userId);
-  }
-
   // ─── Helpers ────────────────────────────────────────────────────────────
 
   /**
@@ -846,21 +632,6 @@ export class ItemsService {
           i.categoryName,
         );
     }
-  }
-
-  /** Equipped item names in the caller's locale. */
-  private async localizeEquipped(
-    map: AvatarResponse['equipped'],
-  ): Promise<void> {
-    const refs = Object.values(map).filter((r): r is EquippedRef => !!r);
-    if (!this.localizer || refs.length === 0) return;
-    const tr = await this.localizer.localize([
-      {
-        entityType: 'ITEM',
-        items: refs.map((r) => ({ id: r.itemId, values: { name: r.name } })),
-      },
-    ]);
-    for (const r of refs) tr.apply('ITEM', r.itemId, r, ['name']);
   }
 
   /** Asset-id sprite refs must point at an uploaded, confirmed Asset. */

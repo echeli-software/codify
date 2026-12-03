@@ -227,9 +227,20 @@ describe('isValidSpriteForSlot', () => {
     expect(isValidSpriteForSlot(uuid, 'PET_ACCESSORY')).toBe(false);
   });
 
-  it('keeps the legacy emoji: (EMOTE) until Task 22', () => {
-    expect(isValidSpriteForSlot('emoji:🎉', 'EMOTE')).toBe(true);
-    expect(isValidSpriteForSlot('emoji:🎩', 'HAT')).toBe(false);
+  it('rejects the removed part: and emoji: refs in every slot', () => {
+    for (const s of [
+      'PET_ACCESSORY',
+      'BACKGROUND',
+      'FRAME',
+      'EMOTE',
+    ] as const) {
+      expect([s, isValidSpriteForSlot('emoji:🎉', s)]).toEqual([s, false]);
+      expect([s, isValidSpriteForSlot('part:hat.wizard', s)]).toEqual([
+        s,
+        false,
+      ]);
+    }
+    expect(isValidSpriteForSlot('part:hat.wizard', 'HAT')).toBe(false);
   });
 });
 

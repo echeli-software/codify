@@ -11,7 +11,6 @@ import {
   GAMIFICATION_CONFIG_DEFAULTS,
   GamificationConfigService,
 } from '../gamification/gamification-config.service.js';
-import type { EquippedRef } from '../items/items.dto.js';
 import { loadSpriteUrls, spriteUrlFor } from '../items/sprite-urls.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { ACTIVE_PET_SELECT, toPublicPet } from '../pets/pet-views.js';
@@ -19,6 +18,7 @@ import { ContentLocalizer } from '../translations/content-localizer.service.js';
 import { identityWriteTime, isStaleWrite } from './identity-lww.js';
 import {
   IDENTITY_SLOTS,
+  type EquippedRef,
   type IdentitySlot,
   type MeIdentity,
 } from './identity.dto.js';
@@ -72,11 +72,12 @@ export class IdentityService {
     );
     const map: MeIdentity['equipped'] = {};
     for (const e of live) {
-      map[e.slot as IdentitySlot] = {
+      const slot = e.slot as IdentitySlot;
+      map[slot] = {
         itemId: e.itemId,
         slug: e.item.slug,
         name: e.item.name,
-        slot: e.slot,
+        slot,
         rarity: e.item.rarity,
         spriteAssetId: e.item.spriteAssetId,
         spriteUrl: spriteUrlFor(e.item.spriteAssetId, urls),

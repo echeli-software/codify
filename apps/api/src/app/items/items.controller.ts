@@ -7,7 +7,6 @@ import {
   Param,
   Patch,
   Post,
-  Put,
   Query,
   Req,
 } from '@nestjs/common';
@@ -17,17 +16,12 @@ import { CurrentUser } from '../auth/current-user.decorator.js';
 import { Roles } from '../auth/roles.decorator.js';
 import type { ApiUser } from '../auth/auth.types.js';
 import { ItemsService, itemAuditSnapshot } from './items.service.js';
-import { validateClientTimestamp } from '../progress/progress.service.js';
 import {
   CreateItemCategoryDto,
   CreateItemDto,
-  EquipDto,
-  RandomizeAvatarDto,
   PurchaseDto,
-  SaveAvatarConfigDto,
   ShopQueryDto,
   UpdateItemDto,
-  type AvatarResponse,
   type InventoryItem,
   type ItemResponse,
   type PurchaseResponse,
@@ -37,7 +31,8 @@ import { RewardThrottle } from '../common/throttling/throttle.decorators.js';
 import { RequireFeature } from '../flags/feature.guard.js';
 
 /**
- * Shop + inventory + avatar (student) and item/category management (admin).
+ * Shop + inventory (student) and item/category management (admin). Identity
+ * equips are `/me/identity` (IdentityController).
  */
 @Controller()
 export class ItemsController {
@@ -91,54 +86,6 @@ export class ItemsController {
   @Get('inventory')
   inventory(@CurrentUser() actor: ApiUser): Promise<InventoryItem[]> {
     return this.items.inventory(actor.userId);
-  }
-
-  @Roles('STUDENT')
-  @Get('avatar')
-  avatar(@CurrentUser() actor: ApiUser): Promise<AvatarResponse> {
-    return this.items.getAvatar(actor.userId);
-  }
-
-  @Roles('STUDENT')
-  @Put('avatar/config')
-  saveConfig(
-    @CurrentUser() actor: ApiUser,
-    @Body() body: SaveAvatarConfigDto,
-  ): Promise<AvatarResponse> {
-    return this.items.saveConfig(
-      actor.userId,
-      body.config,
-      validateClientTimestamp(body.clientTimestamp),
-    );
-  }
-
-  @Roles('STUDENT')
-  @Put('avatar/equip')
-  equip(
-    @CurrentUser() actor: ApiUser,
-    @Body() body: EquipDto,
-  ): Promise<AvatarResponse> {
-    return this.items.equip(
-      actor.userId,
-      body.slot,
-      body.itemId ?? null,
-      validateClientTimestamp(body.clientTimestamp),
-    );
-  }
-
-  /** "Random" in the dressing room: shuffle equipment from the owned set. */
-  @Roles('STUDENT')
-  @Post('avatar/random')
-  @HttpCode(200)
-  randomize(
-    @CurrentUser() actor: ApiUser,
-    @Body() body: RandomizeAvatarDto,
-  ): Promise<AvatarResponse> {
-    return this.items.randomize(actor.userId, {
-      slots: body?.slots,
-      look: body?.look,
-      lookOnly: body?.lookOnly,
-    });
   }
 
   // ─── Admin ─────────────────────────────────────────────────────────────

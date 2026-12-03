@@ -91,7 +91,7 @@ export interface PetView {
   accessoryItemId: string | null;
 }
 
-/** The compact pet other screens show (avatar, public profile, push copy). */
+/** The compact pet other screens show (identity, public profile, push copy). */
 export interface PublicPet {
   art: PetArtDef;
   stage: PetStage;

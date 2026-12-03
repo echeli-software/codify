@@ -1,16 +1,17 @@
 import { BadRequestException, ConflictException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { ItemsService, dropCopy } from './items.service.js';
+import { IdentityService } from '../identity/identity.service.js';
 import { ContentLocalizer } from '../translations/content-localizer.service.js';
 import { runInTranslationContext } from '../translations/translation-context.js';
 
 const item = (over: Record<string, unknown> = {}) => ({
   id: 'i1',
-  slug: 'hat',
-  name: 'Top Hat',
+  slug: 'gold-frame',
+  name: 'Top Frame',
   description: null,
-  slot: 'HAT',
-  categorySlug: 'hats',
+  slot: 'FRAME',
+  categorySlug: 'frames',
   rarity: 'RARE',
   costCoins: 50,
   requiredLevel: 1,
@@ -18,7 +19,7 @@ const item = (over: Record<string, unknown> = {}) => ({
   isLimitedDrop: false,
   dropStartsAt: null,
   dropEndsAt: null,
-  spriteAssetId: 'emoji:🎩',
+  spriteAssetId: 'frame:stars',
   thumbnailAssetId: null,
   isActive: true,
   deletedAt: null,
@@ -79,13 +80,15 @@ function setup() {
   };
   const push = { sendToUser: jest.fn(async () => ({ sent: 1 })) };
   const access = { hasActiveSubscription: jest.fn(async () => false) };
+  const identity = new IdentityService(prisma as never);
   const svc = new ItemsService(
     prisma as never,
     gamification as never,
     push as never,
     access as never,
+    identity,
   );
-  return { svc, prisma, tx, gamification, push, access };
+  return { svc, prisma, tx, gamification, push, access, identity };
 }
 
 describe('ItemsService.purchase', () => {
@@ -94,8 +97,8 @@ describe('ItemsService.purchase', () => {
     const res = await svc.purchase('u1', 'i1', { equip: true });
     expect(res).toEqual(expect.objectContaining({ coins: 50, equipped: true }));
     expect(tx.equippedItem.upsert).toHaveBeenCalledWith({
-      where: { userId_slot: { userId: 'u1', slot: 'HAT' } },
-      create: { userId: 'u1', slot: 'HAT', itemId: 'i1' },
+      where: { userId_slot: { userId: 'u1', slot: 'FRAME' } },
+      create: { userId: 'u1', slot: 'FRAME', itemId: 'i1' },
       update: { itemId: 'i1' },
     });
   });
@@ -128,27 +131,6 @@ describe('ItemsService.purchase', () => {
   });
 });
 
-describe('ItemsService pet accessories stay off the avatar', () => {
-  it('equip rejects the PET_ACCESSORY slot', async () => {
-    const { svc } = setup();
-    await expect(svc.equip('u1', 'PET_ACCESSORY', 'i1')).rejects.toMatchObject({
-      status: 400,
-      response: { code: 'item.pet_accessory_not_equippable' },
-    });
-  });
-
-  it('randomize never picks a pet accessory, even when asked', async () => {
-    const { svc, prisma } = setup();
-    await svc.randomize('u1', { slots: ['HAT', 'PET_ACCESSORY'] });
-    const slots = (
-      prisma.userItem.findMany.mock.calls[0] as unknown as [
-        { where: { item: { slot: { in: string[] } } } },
-      ]
-    )[0].where.item.slot.in;
-    expect(slots).toEqual(['HAT']);
-  });
-});
-
 const ASSET = '01960000-0000-7000-8000-0000000000aa';
 
 describe('ItemsService sprite URLs', () => {
@@ -156,7 +138,7 @@ describe('ItemsService sprite URLs', () => {
     const { svc, prisma } = setup();
     prisma.item.findMany.mockResolvedValueOnce([
       item({ id: 'i1', spriteAssetId: ASSET }),
-      item({ id: 'i2', spriteAssetId: 'emoji:🎩' }),
+      item({ id: 'i2', spriteAssetId: 'frame:stars' }),
     ]);
     prisma.asset.findMany.mockResolvedValueOnce([
       { id: ASSET, url: 'https://cdn.test/crown.png' },
@@ -167,26 +149,6 @@ describe('ItemsService sprite URLs', () => {
     );
     expect(shop.find((s) => s.id === 'i2')?.spriteUrl).toBeNull();
     expect(prisma.asset.findMany).toHaveBeenCalledTimes(1);
-  });
-
-  it('includes spriteUrl on equipped avatar refs', async () => {
-    const { svc, prisma } = setup();
-    prisma.user.findUniqueOrThrow.mockResolvedValueOnce({
-      avatarConfig: null,
-    } as never);
-    prisma.equippedItem.findMany.mockResolvedValueOnce([
-      {
-        userId: 'u1',
-        slot: 'HAT',
-        itemId: 'i1',
-        item: item({ spriteAssetId: ASSET }),
-      },
-    ]);
-    prisma.asset.findMany.mockResolvedValueOnce([
-      { id: ASSET, url: 'https://cdn.test/crown.png' },
-    ]);
-    const avatar = await svc.getAvatar('u1');
-    expect(avatar.equipped.HAT?.spriteUrl).toBe('https://cdn.test/crown.png');
   });
 
   it('rejects an asset-id sprite that is not an uploaded, confirmed asset', async () => {
@@ -325,21 +287,21 @@ describe('ItemsService.announceDrops', () => {
 
 describe('ItemsService content translations (docs/11 §3)', () => {
   it('shop names, descriptions and category names follow the caller locale', async () => {
-    const { prisma, gamification, push, access } = setup();
+    const { prisma, gamification, push, access, identity } = setup();
     const findMany = jest.fn(async () => [
       {
         entityType: 'ITEM',
         entityId: 'i1',
         locale: 'pt-BR',
         field: 'name',
-        value: 'Top Hat (EN)',
+        value: 'Top Frame (EN)',
       },
       {
         entityType: 'ITEM_CATEGORY',
-        entityId: 'hats',
+        entityId: 'frames',
         locale: 'pt-BR',
         field: 'name',
-        value: 'Hats',
+        value: 'Frames',
       },
     ]);
     const localizer = new ContentLocalizer({
@@ -350,13 +312,14 @@ describe('ItemsService content translations (docs/11 §3)', () => {
       gamification as never,
       push as never,
       access as never,
+      identity,
       localizer,
     );
     prisma.item.findMany.mockResolvedValueOnce([
-      { ...item({ id: 'i1' }), category: { name: 'Chapéus' } },
+      { ...item({ id: 'i1' }), category: { name: 'Molduras' } },
       {
         ...item({ id: 'i2', name: 'Óculos', description: 'Escuros' }),
-        category: { name: 'Chapéus' },
+        category: { name: 'Molduras' },
       },
     ]);
     const ctx = await runInTranslationContext(
@@ -365,8 +328,8 @@ describe('ItemsService content translations (docs/11 §3)', () => {
     );
     const byId = new Map(ctx.shop.map((s) => [s.id, s]));
     expect(byId.get('i1')).toMatchObject({
-      name: 'Top Hat (EN)',
-      categoryName: 'Hats',
+      name: 'Top Frame (EN)',
+      categoryName: 'Frames',
     });
     // i2 has no en-US text → source text + a fallback note for the header.
     expect(byId.get('i2')).toMatchObject({
@@ -378,7 +341,7 @@ describe('ItemsService content translations (docs/11 §3)', () => {
   });
 
   it('drop pushes use each recipient’s translated item name', async () => {
-    const { prisma, gamification, push, access } = setup();
+    const { prisma, gamification, push, access, identity } = setup();
     const localizer = new ContentLocalizer({
       contentTranslation: {
         findMany: jest.fn(async () => [
@@ -391,6 +354,7 @@ describe('ItemsService content translations (docs/11 §3)', () => {
       gamification as never,
       push as never,
       access as never,
+      identity,
       localizer,
     );
     prisma.item.findMany.mockResolvedValueOnce([
@@ -407,11 +371,11 @@ describe('ItemsService content translations (docs/11 §3)', () => {
 
 describe('ItemsService sprite/slot validation', () => {
   const input = (over: Record<string, unknown> = {}) => ({
-    slug: 'wizard-hat',
-    name: 'Wizard Hat',
-    slot: 'HAT' as const,
-    categorySlug: 'hats',
-    spriteAssetId: 'part:hat.wizard',
+    slug: 'stars-frame',
+    name: 'Stars',
+    slot: 'FRAME' as const,
+    categorySlug: 'frames',
+    spriteAssetId: 'frame:stars',
     ...over,
   });
   function withCatalog() {
@@ -427,58 +391,43 @@ describe('ItemsService sprite/slot validation', () => {
       ),
     });
     prisma.itemCategory = {
-      findUnique: jest.fn(async () => ({ slug: 'hats' })),
+      findUnique: jest.fn(async () => ({ slug: 'frames' })),
     };
     return ctx;
   }
 
-  it('createItem rejects part:hat.wizard in slot TOP with 400', async () => {
+  it('createItem accepts frame:stars in FRAME', async () => {
     const { svc } = withCatalog();
-    const err = await svc
-      .createItem(input({ slot: 'TOP' }) as never)
-      .catch((e: unknown) => e);
-    expect(err).toBeInstanceOf(BadRequestException);
-    expect((err as BadRequestException).getResponse()).toMatchObject({
-      code: 'item.sprite_slot_mismatch',
+    await expect(svc.createItem(input() as never)).resolves.toMatchObject({
+      slot: 'FRAME',
+      spriteAssetId: 'frame:stars',
     });
   });
 
-  it('createItem accepts part:held.guitar in HELD', async () => {
-    const { svc } = withCatalog();
-    const res = await svc.createItem(
-      input({
-        slug: 'guitar',
-        slot: 'HELD',
-        spriteAssetId: 'part:held.guitar',
-      }) as never,
-    );
-    expect(res).toMatchObject({
-      slot: 'HELD',
-      spriteAssetId: 'part:held.guitar',
-    });
+  it('createItem rejects the removed part: and emoji: refs with 400', async () => {
+    for (const over of [
+      { spriteAssetId: 'part:hat.wizard' },
+      { slot: 'EMOTE', spriteAssetId: 'emoji:🎉' },
+    ]) {
+      const { svc } = withCatalog();
+      const err = await svc
+        .createItem(input(over) as never)
+        .catch((e: unknown) => e);
+      expect(err).toBeInstanceOf(BadRequestException);
+      expect((err as BadRequestException).getResponse()).toMatchObject({
+        code: 'item.sprite_slot_mismatch',
+      });
+    }
   });
 
   it('updateItem rejects a slot change that no longer fits the sprite', async () => {
-    const { svc, prisma } = withCatalog();
-    prisma.item.findFirst.mockResolvedValueOnce(
-      item({ spriteAssetId: 'part:hat.wizard' }),
-    );
+    const { svc } = withCatalog();
     const err = await svc
-      .updateItem('i1', { slot: 'HELD' } as never)
+      .updateItem('i1', { slot: 'BACKGROUND' } as never)
       .catch((e: unknown) => e);
     expect((err as BadRequestException).getResponse()).toMatchObject({
       code: 'item.sprite_slot_mismatch',
     });
-  });
-
-  it('updateItem rejects an emoji sprite on a HAT', async () => {
-    const { svc, prisma } = withCatalog();
-    prisma.item.findFirst.mockResolvedValueOnce(
-      item({ spriteAssetId: 'part:hat.wizard' }),
-    );
-    await expect(
-      svc.updateItem('i1', { spriteAssetId: 'emoji:🎩' }),
-    ).rejects.toBeInstanceOf(BadRequestException);
   });
 });
 
@@ -622,7 +571,7 @@ describe('ItemsService seasonal habitats', () => {
       async () => null,
     );
     for (const [slot, ref] of [
-      ['HAT', 'habitat:fireworks'],
+      ['EMOTE', 'habitat:fireworks'],
       ['BACKGROUND', 'frame:gold'],
       ['FRAME', 'habitat:fireworks'],
       ['BACKGROUND', 'trick:spin'],

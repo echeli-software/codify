@@ -75,7 +75,7 @@ export function petStage(
 /**
  * The art a pet renders with: the catalog art, wearing the equipped shop
  * accessory (`petacc:<key>`) when the pet has no built-in one. Every view
- * of a pet (PetView, the avatar's active pet, public profile, push copy)
+ * of a pet (PetView, the identity pet, public profile, push copy)
  * goes through here so they all agree.
  */
 export function petViewArt(
