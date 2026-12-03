@@ -480,6 +480,7 @@ export function courseAccess(opts: {
                     kind="secondary"
                     size="sm"
                     routerLink="/downloads"
+                    data-testid="download-needs-space"
                   >
                     {{ 'student.course.download.manage' | translate }}
                   </cdf-app-button>

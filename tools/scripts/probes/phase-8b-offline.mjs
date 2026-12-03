@@ -119,11 +119,13 @@ try {
   await page.evaluate(() => localStorage.setItem('codify.downloads.prefs', JSON.stringify({ wifiOnly: true, autoUpdate: true, budgetBytes: 50 })));
   must(await openWhenReady(page, `${STU}/courses/${c2.course.slug}`, '[data-testid="download-btn"]'), 'course 2 shows a Download button', '');
   await page.click('[data-testid="download-btn"] ion-button');
-  const c2Complete = await page.waitForSelector('[data-testid="download-remove"]', { timeout: 8_000 }).then(() => true).catch(() => false);
+  // Over budget the course page offers Manage (needsSpace) instead of finishing the download.
+  const needsSpace = await page.waitForSelector('[data-testid="download-needs-space"]', { timeout: 15_000 }).then(() => true).catch(() => false);
+  const c2Complete = !!(await page.$('[data-testid="download-remove"]'));
   await page.goto(`${STU}/downloads`, { waitUntil: 'networkidle2' });
   await page.waitForSelector('[data-testid="downloads-list"]', { timeout: 10_000 }).catch(() => {});
   const hasC1 = await page.$(`[data-testid="downloads-list"] [data-course-id="${c1.course.id}"]`);
-  must(!!hasC1 && !c2Complete, 'over budget: the older download stays, the new one waits for space', `c1=${!!hasC1} c2complete=${c2Complete}`);
+  must(needsSpace && !!hasC1 && !c2Complete, 'over budget: the new download waits for space (needsSpace) and the older one stays', `needsSpace=${needsSpace} c1=${!!hasC1} c2complete=${c2Complete}`);
 } finally {
   await browser.close();
 }

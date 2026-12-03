@@ -106,7 +106,11 @@ try {
     .then(() => true)
     .catch(() => false);
   must(pressed, 'picking the habitat marks it pressed', '');
-  const eq = sql(`SELECT count(*) FROM "EquippedItem" WHERE "itemId"='${habitatId}' AND "userId" IN ${uid}`);
+  let eq = '0';
+  for (let i = 0; i < 20 && eq !== '1'; i += 1) {
+    await new Promise((r) => setTimeout(r, 500));
+    eq = sql(`SELECT count(*) FROM "EquippedItem" WHERE "itemId"='${habitatId}' AND "userId" IN ${uid}`);
+  }
   must(eq === '1', 'the habitat is persisted as equipped', eq);
 
   // 4. Admin Items page
@@ -119,20 +123,21 @@ try {
     const countRows = () => page.evaluate(() => document.querySelectorAll('table tbody tr, .rows li').length);
     const before = await countRows();
     must(before > 0, 'the seeded catalog is listed', `rows=${before}`);
-    await page.click('[data-testid="new-item"]');
+    await page.waitForFunction(() => { const b = document.querySelector('[data-testid="new-item"] button'); return !!b && b.getBoundingClientRect().width > 0; }, { timeout: 10_000 });
+    await page.evaluate(() => document.querySelector('[data-testid="new-item"] button').click());
     await page.waitForSelector('[data-testid="item-slug"] input', { timeout: 8_000 });
     await page.type('[data-testid="item-slug"] input', `probe-item-${tag}`);
     await page.type('#item-name', `Probe Item ${tag}`);
     // The default new item is a BACKGROUND / habitat: pick the habitat + a category.
     await page.select('[data-testid="item-habitat"]', 'sky');
     await page.evaluate(() => { const s = document.querySelector('#item-cat'); if (s && s.options && s.options.length > 1) { s.selectedIndex = 1; s.dispatchEvent(new Event('change', { bubbles: true })); } });
-    await page.click('[data-testid="save-item"]');
+    await page.evaluate(() => document.querySelector('[data-testid="save-item"] button').click());
     const grew = await page.waitForFunction((n) => document.querySelectorAll('table tbody tr, .rows li').length > n, { timeout: 10_000 }, before).then(() => true).catch(() => false);
     const created = sql(`SELECT count(*) FROM "Item" WHERE slug='probe-item-${tag}'`);
     must(created === '1', 'creating an item via the form persists it', `grew=${grew}`);
-    sql(`DELETE FROM "Item" WHERE slug='probe-item-${tag}'`);
   }
 } finally {
+  sql(`DELETE FROM "Item" WHERE slug='probe-item-${tag}'`);
   await browser.close();
 }
 

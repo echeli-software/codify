@@ -1,6 +1,6 @@
 /**
  * Pure shop/item eligibility logic — shared by the API (purchase enforcement)
- * and the client (shop affordability badges). See /docs/08-avatar-and-shop.md
+ * and the client (shop affordability badges). See /docs/08-pets-and-shop.md
  * §6–§7. Same rule both sides → the "Buy" button never lies.
  */
 

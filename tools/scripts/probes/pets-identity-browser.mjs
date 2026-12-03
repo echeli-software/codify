@@ -115,7 +115,7 @@ async function phase1() {
     });
     await page.goto(`${STU}/login`, { waitUntil: 'domcontentloaded' });
     await page.evaluate(() => {
-      localStorage.setItem('codify.auth.user', JSON.stringify({ id: 'dev-student', email: 'student@codify.local', displayName: 'student', role: 'STUDENT', avatarUrl: null, locale: 'en' }));
+      localStorage.setItem('codify.auth.user', JSON.stringify({ id: 'dev-student', email: 'student@codify.local', displayName: 'student', role: 'STUDENT', locale: 'en' }));
       localStorage.setItem('codify.auth.token', JSON.stringify({ token: 'dev-token-student', expiresAt: null }));
     });
 
@@ -229,7 +229,10 @@ async function budget(who, max = 30) {
 
 /** A 430px student/admin page with error + request logging; `state` toggles API blocking. */
 async function openPage(browser, { who, role = 'STUDENT', app = STU, reqs, errors, state, reduced = false }) {
-  const page = await browser.newPage();
+  // Own browser context per user page: pages in the default context share localStorage, so a second user would sign the first one out.
+  const ctx = await browser.createBrowserContext();
+  const page = await ctx.newPage();
+  page.ctx = ctx;
   await page.setViewport({ width: 430, height: 900 });
   if (reduced) await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
   await page.setRequestInterception(true);
@@ -700,13 +703,13 @@ async function phase4() {
   const N = 7000 + (Date.now() % 90_000);
   const who = `student${N}`, clerk = `dev-${who}`;
   const tag = Date.now().toString(36);
-  const S1 = uidOf('dev-student');
   const PET_NAME = 'Pipoca';
   const browser = await puppeteer.launch({ headless: 'new', args: ['--no-sandbox'] });
   const errors = [];
   const reqs = [];
   const state = { blockApi: false, quiet: false };
   let courseId = null;
+  let catId = null;
   let uid = '';
   try {
     // The router config: no avatar route, and the catch-all is what answers /avatar.
@@ -716,6 +719,7 @@ async function phase4() {
 
     // A published course with two free reading lessons.
     const cat = (await api('POST', '/categories', { slug: `p4-${tag}`, name: 'P4' })).body;
+    catId = cat.id;
     const course = (await api('POST', '/courses', { slug: `p4-c-${tag}`, title: 'P4', categoryIds: [cat.id] })).body;
     courseId = course.id;
     const mod = (await api('POST', `/courses/${course.id}/modules`, { title: 'M' })).body;
@@ -772,7 +776,11 @@ async function phase4() {
     const celebrated = await page.waitForSelector('[data-testid="nest-celebration"]', { timeout: 12_000 }).then(() => true).catch(() => false);
     must(celebrated, 'the adoption celebration shows');
     await page.evaluate(() => document.querySelector('[data-testid="nest-done"] ion-button')?.click());
-    const adopted = sql(`SELECT p."entryKey"||'|'||coalesce(p.nickname,'') FROM "User" u JOIN "PetInstance" p ON p.id=u."activePetId" WHERE u.id='${uid}'`);
+    let adopted = '';
+    for (let i = 0; i < 20 && !adopted.endsWith(`|${PET_NAME}`); i += 1) {
+      await sleep(500);
+      adopted = sql(`SELECT p."entryKey"||'|'||coalesce(p.nickname,'') FROM "User" u JOIN "PetInstance" p ON p.id=u."activePetId" WHERE u.id='${uid}'`);
+    }
     must(adopted.endsWith(`|${PET_NAME}`), 'the adopted pet is active and carries the name', adopted);
 
     // Today: the scene portrait of the new pet, in the hero (not the shell badge).
@@ -836,10 +844,16 @@ async function phase4() {
     // Streak 99 -> one lesson -> the 100-day habitat.
     sql(`UPDATE "Streak" SET "currentDays"=99, "longestDays"=99, "lastActivityDate"=((now() at time zone (SELECT timezone FROM "User" WHERE id='${uid}'))::date - 1) WHERE "userId"='${uid}'`);
     must(sql(`SELECT "currentDays" FROM "Streak" WHERE "userId"='${uid}'`) === '99', 'sql: the streak is 99');
-    // One more lesson, completed through the API as this user (the browser flow is covered above).
-    const lesson2 = await api('POST', `/lessons/${lessons[1].id}/complete`, {}, who);
-    must(lesson2.status === 201, 'the next lesson completes', `${lesson2.status}: ${lesson2.text.slice(0, 120)}`);
-    const streak = sql(`SELECT "currentDays" FROM "Streak" WHERE "userId"='${uid}'`);
+    await budget(clerk);
+    await visit(page, `/lessons/${lessons[1].id}`, '[data-testid="lesson-complete-btn"]');
+    await page.evaluate(() => document.querySelector('[data-testid="lesson-complete-btn"] ion-button')?.click());
+    const done2 = await page.waitForSelector('[data-testid="lesson-completed"]', { timeout: 12_000 }).then(() => true).catch(() => false);
+    must(done2, 'the next lesson completes in the browser');
+    let streak = '99';
+    for (let i = 0; i < 40 && streak !== '100'; i += 1) {
+      await sleep(500);
+      streak = sql(`SELECT "currentDays" FROM "Streak" WHERE "userId"='${uid}'`);
+    }
     must(streak === '100', 'the streak reaches 100', streak);
     const ember = sql(`SELECT count(*) FROM "UserItem" ui JOIN "Item" i ON i.id=ui."itemId" WHERE ui."userId"='${uid}' AND i.slug='streak-100-ember-habitat'`);
     must(ember === '1', 'the 100-day streak granted streak-100-ember-habitat', ember);
@@ -859,6 +873,7 @@ async function phase4() {
       const del = await api('DELETE', `/courses/${courseId}`);
       if (del.status >= 300) await api('POST', `/courses/${courseId}/archive`, {});
     }
+    if (catId) await api('DELETE', `/categories/${catId}`);
     if (errors.length) console.error('  page errors so far:', errors.slice(0, 8).join(' | '));
   }
   must(errors.length === 0, 'no console or page errors', errors.slice(0, 5).join(' | '));

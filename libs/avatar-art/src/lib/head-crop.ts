@@ -1,4 +1,4 @@
-// The `badge` crop: a square viewBox around the pet's head, used by avatars
+// The `badge` crop: a square viewBox around the pet's head, used by pet badges
 // on small surfaces (league rows, chips). Coordinates are in the pet's own
 // 0 0 120 120 space, adjusted for the growth-stage scale that render-pet.ts
 // applies around the feet.

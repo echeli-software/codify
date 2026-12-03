@@ -71,7 +71,7 @@ export const Virtualized1000: Story = {
   },
 };
 
-export const WithAvatars: Story = {
+export const WithPortraits: Story = {
   render: () => ({
     props: { rows: cohort(12, 2) },
     template: `
