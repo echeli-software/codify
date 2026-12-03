@@ -49,7 +49,7 @@ model User {
   locale        String    @default("pt-BR")
   timezone      String    @default("America/Sao_Paulo")
   role          UserRole  @default(STUDENT)
-  avatarConfig  Json?     /// AvatarConfig — see 08-avatar-and-shop.md
+  avatarConfig  Json?     /// AvatarConfig — see 08-pets-and-shop.md
   /// Quiet-hours window in user-local minutes-from-midnight (e.g. 22*60..8*60).
   /// Null = use defaults (22:00–08:00). See 10-engagement.md §3.
   quietHoursStart Int?
@@ -661,7 +661,7 @@ model EquippedItem {
 }
 
 // ─────────────────────────────────────────────────────────────────────
-// Pets 2.0 — see /docs/08-avatar-and-shop.md §10, /docs/07-gamification.md §16
+// Pets 2.0 — see /docs/08-pets-and-shop.md §10, /docs/07-gamification.md §16
 // ─────────────────────────────────────────────────────────────────────
 
 enum PetRarity { COMMON UNCOMMON RARE LEGENDARY }

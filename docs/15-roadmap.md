@@ -199,7 +199,7 @@ Deliverables:
 - API: `Item`, `UserItem`, `EquippedItem`, item purchase endpoint with idempotency.
 - Admin: Items + Item Categories screens; sprite upload + preview; limited-drop scheduler.
 - Student: Avatar dressing room, Shop, Inventory, premium-only badge, limited-drop section + countdown, push notifications for drops.
-- First batch of ~60 items produced (see [08-avatar-and-shop.md §16](./08-avatar-and-shop.md)).
+- First batch of ~60 items produced (see [08-pets-and-shop.md §16](./08-pets-and-shop.md)).
 - Avatar visible in profile, leaderboard placeholder, Today header.
 
 **Acceptance**:

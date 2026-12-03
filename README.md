@@ -16,7 +16,7 @@ Specs live under [`docs/`](./docs). Read in order on first pass; cross-reference
 | 05  | [Student App](./docs/05-student-app.md)                               | Student (Ionic) screens, responsive layout                                                 |
 | 06  | [Content Authoring](./docs/06-content-authoring.md)                   | Tiptap block schema, lesson rendering                                                      |
 | 07  | [Gamification](./docs/07-gamification.md)                             | XP, coins, multipliers, streaks, badges, leagues                                           |
-| 08  | [Avatar & Shop](./docs/08-avatar-and-shop.md)                         | Pet cosmetics, items, the shop                                                              |
+| 08  | [Pets & Shop](./docs/08-pets-and-shop.md)                             | Pet cosmetics, items, the shop                                                              |
 | 09  | [Billing](./docs/09-billing.md)                                       | Stripe, plans, categories, access control                                                  |
 | 10  | [Engagement](./docs/10-engagement.md)                                 | Onboarding, notifications, animations, anti-patterns                                       |
 | 11  | [i18n](./docs/11-i18n.md)                                             | Localization, content translation, RTL                                                     |
