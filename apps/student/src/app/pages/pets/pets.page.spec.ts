@@ -524,6 +524,29 @@ describe('PetsPage', () => {
       expect(line(adult.el, 'capivara.base')).toBeNull();
     });
 
+    it('a stored choice: Growing with on the growing pet, "Let it pick for me" on the mentored one', async () => {
+      const { el } = await mount({
+        activeAdult: true,
+        extraOwned: ['sapo.base'],
+        overviewOver: { mentoredKey: 'sapo.base', growingKey: 'gato.base' },
+      });
+      const line = (k: string) =>
+        el.querySelector(
+          `cdf-pet-card[data-key="${k}"] [data-testid="pet-growing-with"]`,
+        );
+      expect(text(line('gato.base'))).toBe('Growing with Capi');
+      expect(line('sapo.base')).toBeNull();
+      expect(text(mentorBtn(el, 'sapo.base'))).toBe('Let it pick for me');
+      expect(text(mentorBtn(el, 'gato.base'))).toBe('Mentor this one');
+    });
+
+    it('growingKey set while the active pet is below adult: no line', async () => {
+      const { el } = await mount({
+        overviewOver: { growingKey: 'gato.base' },
+      });
+      expect(el.querySelector('[data-testid="pet-growing-with"]')).toBeNull();
+    });
+
     it('no Growing with line while the active pet is below adult', async () => {
       const { el } = await mount();
       expect(el.querySelector('[data-testid="pet-growing-with"]')).toBeNull();

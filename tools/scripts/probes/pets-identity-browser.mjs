@@ -575,24 +575,14 @@ async function phase3() {
   const xpOf = (key) => Number(sql(`SELECT xp FROM "PetInstance" WHERE "userId"='${S1}' AND "entryKey"='${key}'`));
   const mentored = () => sql(`SELECT coalesce((SELECT "entryKey" FROM "PetInstance" WHERE id="mentoredPetId"),'-') FROM "User" WHERE id='${S1}'`);
 
-  for (const k of [A, B, ACT]) sql(`INSERT INTO "PetInstance" ("userId","entryKey",source) VALUES ('${S1}','${k}','ADMIN_GRANT') ON CONFLICT ("userId","entryKey") DO NOTHING`);
-  // Every other pet is adult, so only A and B can receive XP; the active pet is adult.
-  sql(`UPDATE "PetInstance" SET xp=5000 WHERE "userId"='${S1}' AND "entryKey" NOT IN ('${A}','${B}')`);
-  sql(`UPDATE "PetInstance" SET xp=300 WHERE "userId"='${S1}' AND "entryKey"='${A}'`);
-  sql(`UPDATE "PetInstance" SET xp=100 WHERE "userId"='${S1}' AND "entryKey"='${B}'`);
-  sql(`UPDATE "User" SET "activePetId"=(SELECT id FROM "PetInstance" WHERE "userId"='${S1}' AND "entryKey"='${ACT}'), "mentoredPetId"=NULL WHERE id='${S1}'`);
-  must(xpOf(A) === 300 && xpOf(B) === 100 && xpOf(ACT) === 5000, 'seeded: active adult, baby A (300 XP), baby B (100 XP), no mentor choice');
-
-  const cat = (await api('POST', '/categories', { slug: `p3-${tag}`, name: 'P3' })).body;
-  const course = (await api('POST', '/courses', { slug: `p3-c-${tag}`, title: 'P3', categoryIds: [cat.id] })).body;
-  const mod = (await api('POST', `/courses/${course.id}/modules`, { title: 'M' })).body;
-  const lessons = [];
-  for (const n of [1, 2]) {
-    const l = (await api('POST', `/modules/${mod.id}/lessons`, { title: `L${n}`, type: 'READING', isFree: true, baseXp: 40, baseCoins: 4 })).body;
-    await api('PATCH', `/lessons/${l.id}`, { contentJson: { type: 'doc', version: 1, content: [{ type: 'paragraph', content: [{ type: 'text', text: `p3 ${tag} ${n}` }] }] } });
-    lessons.push(l);
-  }
-  await api('POST', `/courses/${course.id}/publish`, {});
+  // What the probe changes, captured first so `finally` can put it back.
+  const orig = {
+    active: sql(`SELECT coalesce("activePetId",'') FROM "User" WHERE id='${S1}'`),
+    mentored: sql(`SELECT coalesce("mentoredPetId",'') FROM "User" WHERE id='${S1}'`),
+    xp: sql(`SELECT id||'|'||xp FROM "PetInstance" WHERE "userId"='${S1}'`).split('\n').filter(Boolean).map((r) => r.split('|')),
+    existing: new Set(sql(`SELECT "entryKey" FROM "PetInstance" WHERE "userId"='${S1}'`).split('\n').filter(Boolean)),
+  };
+  let courseId = null;
 
   const browser = await puppeteer.launch({ headless: 'new', args: ['--no-sandbox'] });
   const errors = [];
@@ -602,13 +592,35 @@ async function phase3() {
   const has = (page, sel) => page.evaluate((q) => !!document.querySelector(q), sel);
   const lineText = (page, key) => page.evaluate((q) => document.querySelector(q)?.textContent?.replace(/\s+/g, ' ').trim() ?? null, card(key, '[data-testid="pet-growing-with"]'));
   const mentorText = (page, key) => page.evaluate((q) => document.querySelector(q)?.textContent?.replace(/\s+/g, ' ').trim() ?? null, card(key, '[data-testid="pet-mentor"]'));
+  const lessons = [];
   try {
+    for (const k of [A, B, ACT]) if (!orig.existing.has(k)) sql(`INSERT INTO "PetInstance" ("userId","entryKey",source) VALUES ('${S1}','${k}','ADMIN_GRANT')`);
+    // Every other pet is adult, so only A and B can receive XP; the active pet is adult.
+    sql(`UPDATE "PetInstance" SET xp=5000 WHERE "userId"='${S1}' AND "entryKey" NOT IN ('${A}','${B}')`);
+    sql(`UPDATE "PetInstance" SET xp=300 WHERE "userId"='${S1}' AND "entryKey"='${A}'`);
+    sql(`UPDATE "PetInstance" SET xp=100 WHERE "userId"='${S1}' AND "entryKey"='${B}'`);
+    sql(`UPDATE "User" SET "activePetId"=(SELECT id FROM "PetInstance" WHERE "userId"='${S1}' AND "entryKey"='${ACT}'), "mentoredPetId"=NULL WHERE id='${S1}'`);
+    must(xpOf(A) === 300 && xpOf(B) === 100 && xpOf(ACT) === 5000, 'seeded: active adult, baby A (300 XP), baby B (100 XP), no mentor choice');
+
+    const cat = (await api('POST', '/categories', { slug: `p3-${tag}`, name: 'P3' })).body;
+    const course = (await api('POST', '/courses', { slug: `p3-c-${tag}`, title: 'P3', categoryIds: [cat.id] })).body;
+    courseId = course.id;
+    const mod = (await api('POST', `/courses/${course.id}/modules`, { title: 'M' })).body;
+    lessons.length = 0;
+    for (const n of [1, 2]) {
+      const l = (await api('POST', `/modules/${mod.id}/lessons`, { title: `L${n}`, type: 'READING', isFree: true, baseXp: 40, baseCoins: 4 })).body;
+      await api('PATCH', `/lessons/${l.id}`, { contentJson: { type: 'doc', version: 1, content: [{ type: 'paragraph', content: [{ type: 'text', text: `p3 ${tag} ${n}` }] }] } });
+      lessons.push(l);
+    }
+    await api('POST', `/courses/${course.id}/publish`, {});
+
+
     const page = await openPage(browser, { who: 'dev-student', reqs, errors, state });
     await visit(page, '/pets', card(A, '[data-testid="pet-mentor"]'));
     const actName = await page.$eval('[data-testid="pets-hero-name"]', (e) => e.textContent?.trim());
     must(/^Growing with \S/.test((await lineText(page, A)) ?? ''), 'the higher-XP baby (A) shows "Growing with <active>"', String(await lineText(page, A)));
     must((await lineText(page, A)) === `Growing with ${actName}`, 'the line names the active pet', `${await lineText(page, A)} vs ${actName}`);
-    must((await lineText(page, B)) === null, 'the other baby (B) has no "Growing with" line');
+    must((await has(page, card(B, '[data-testid="pet-mentor"]'))) && (await lineText(page, B)) === null, 'the other baby (B) is shown and has no "Growing with" line');
     must((await mentorText(page, A)) === 'Mentor this one' && (await mentorText(page, B)) === 'Mentor this one', 'A and B offer "Mentor this one"');
     must(!(await has(page, card(ACT, '[data-testid="pet-mentor"]'))), 'the active pet has no mentor button');
     const adultCards = await page.evaluate((a, b, act) => [...document.querySelectorAll('cdf-pet-card')].filter((c) => ![a, b, act].includes(c.getAttribute('data-key')) && c.querySelector('[data-testid="pet-mentor"]')).length, A, B, ACT);
@@ -627,7 +639,7 @@ async function phase3() {
     await page.evaluate((q) => document.querySelector(q)?.click(), card(B, '[data-testid="pet-mentor"] ion-button'));
     await page.waitForSelector(card(B, '[data-testid="pet-growing-with"]'), { timeout: 10_000 }).catch(() => fail('Growing with never moved to B'));
     must(mentored() === B, 'PUT /pets/mentored stored B', mentored());
-    must((await lineText(page, A)) === null && /^Growing with /.test((await lineText(page, B)) ?? ''), 'the line moved from A to B');
+    must((await has(page, card(A, '[data-testid="pet-mentor"]'))) && (await lineText(page, A)) === null && /^Growing with /.test((await lineText(page, B)) ?? ''), 'A is shown without the line and the line moved to B');
     must((await mentorText(page, B)) === 'Let it pick for me', 'B now offers "Let it pick for me"', String(await mentorText(page, B)));
 
     // Lesson 2 goes to B.
@@ -645,6 +657,8 @@ async function phase3() {
     must((await mentorText(page, B)) === 'Mentor this one', 'B offers "Mentor this one" again');
 
     // Offline: the button is disabled.
+    const btnDisabled = () => page.evaluate((q) => document.querySelector(q)?.disabled ?? document.querySelector(q)?.hasAttribute('disabled'), card(B, '[data-testid="pet-mentor"] ion-button'));
+    must((await btnDisabled()) === false, 'online: "Mentor this one" is enabled', String(await btnDisabled()));
     state.quiet = true;
     await page.setOfflineMode(true);
     await sleep(500);
@@ -653,8 +667,17 @@ async function phase3() {
     await page.setOfflineMode(false);
     state.quiet = false;
   } finally {
-    sql(`UPDATE "User" SET "mentoredPetId"=NULL WHERE id='${S1}'`);
+    // Put dev-student back: XP, inserted pet rows, active and mentor choice, the probe course.
     await browser.close();
+    sql(`UPDATE "User" SET "mentoredPetId"=NULL WHERE id='${S1}'`);
+    for (const [id, xp] of orig.xp) sql(`UPDATE "PetInstance" SET xp=${xp} WHERE id='${id}'`);
+    sql(`UPDATE "User" SET "activePetId"=${orig.active ? `'${orig.active}'` : 'NULL'} WHERE id='${S1}'`);
+    for (const k of [A, B, ACT]) if (!orig.existing.has(k)) sql(`DELETE FROM "PetInstance" WHERE "userId"='${S1}' AND "entryKey"='${k}'`);
+    sql(`UPDATE "User" SET "mentoredPetId"=${orig.mentored ? `'${orig.mentored}'` : 'NULL'} WHERE id='${S1}'`);
+    if (courseId) {
+      const del = await api('DELETE', `/courses/${courseId}`);
+      if (del.status >= 300) await api('POST', `/courses/${courseId}/archive`, {});
+    }
     if (errors.length) console.error('  page errors so far:', errors.slice(0, 8).join(' | '));
   }
   must(errors.length === 0, 'no console or page errors', errors.slice(0, 5).join(' | '));
