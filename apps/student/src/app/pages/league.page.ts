@@ -77,7 +77,7 @@ export function lastWeekSeen(
  * API's counts, and — once per week — a summary sheet of last week's
  * result (promoted / held / demoted, rewards). Each row shows the member's
  * pet as a 32 px `badge` portrait — never a nickname (spec §5.5) — and other
- * members' rows carry a "Report" action (spec §8).
+ * members' rows carry an overflow menu with "Report" (spec §8).
  */
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -240,17 +240,17 @@ export function lastWeekSeen(
                   @if (!row.isMe) {
                     <button
                       type="button"
-                      class="lg__report"
-                      data-testid="report-member"
+                      class="lg__more"
+                      data-testid="member-more"
                       [attr.data-user-id]="row.userId"
                       [disabled]="!reportSheet.enabled()"
                       [attr.aria-label]="
-                        'student.report.actionNamed'
+                        'student.report.moreNamed'
                           | translate: { name: row.displayName }
                       "
-                      (click)="report(row)"
+                      (click)="more(row)"
                     >
-                      {{ 'student.report.action' | translate }}
+                      <cdf-icon name="menu-h" size="sm" />
                     </button>
                   }
                 </ng-template>
@@ -501,23 +501,24 @@ export function lastWeekSeen(
         display: inline-flex;
         border-radius: 50%;
       }
-      .lg__report {
+      .lg__more {
+        min-width: 44px;
         min-height: 44px;
-        padding: 0 8px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 0;
         background: none;
         border: 0;
-        border-radius: 8px;
+        border-radius: 50%;
         color: var(--cdf-color-text-muted);
-        font: inherit;
-        font-size: var(--cdf-font-size-sm);
-        text-decoration: underline;
         cursor: pointer;
       }
-      .lg__report:disabled {
+      .lg__more:disabled {
         opacity: 0.4;
         cursor: not-allowed;
       }
-      .lg__report:focus-visible,
+      .lg__more:focus-visible,
       .lg__portrait:focus-visible,
       .lg__link:focus-visible {
         outline: 2px solid var(--cdf-color-primary);
@@ -638,8 +639,9 @@ export class LeaguePage {
     await ev.target.complete();
   }
 
-  protected report(row: LeaderboardRow): void {
-    void this.reportSheet.openReportSheet(row.userId, row.displayName);
+  /** The row's overflow menu ("Report"). */
+  protected more(row: LeaderboardRow): void {
+    void this.reportSheet.openOverflow(row.userId, row.displayName);
   }
 
   protected onSheet(open: boolean): void {

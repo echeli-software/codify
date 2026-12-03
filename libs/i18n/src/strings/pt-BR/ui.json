@@ -295,6 +295,10 @@
         "soft": "Vá além com o Premium"
       }
     },
+    "petPortrait": {
+      "label": "{name}, com {pet}",
+      "monster": "Monstrinho"
+    },
     "plan": {
       "includes": "Inclui",
       "recommended": "Recomendado"

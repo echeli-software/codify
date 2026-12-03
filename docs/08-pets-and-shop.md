@@ -67,7 +67,7 @@ SVG uploads are rejected (docs/14 §3 wins), so uploaded sprites are PNG or WebP
 - `PUT /me/identity/equip` takes slots `FRAME`, `BACKGROUND`, `EMOTE` only and keeps `clientTimestamp` and the last-write-wins tombstones (`IdentitySlotTombstone`, `identity-lww.ts`); a lost offline write answers `stale: true`.
 - `PUT /me/identity/color { color: key | null }`, online-only.
 
-**Other people** are seen through one `PublicIdentity` (`toPublicIdentity()` in `pets/pet-views.ts`): `{ displayName, pet: { art, stage, names } | null, frame, background, color }` with the colour resolved. League members, friends and requests, and the public profile all carry it.
+**Other people** are seen through one `PublicIdentity` (`toPublicIdentity()` in `pets/pet-views.ts`): `{ displayName, pet: { art, stage, names } | null, frame, background, color }` with the colour resolved. League members, friends and requests, and the public profile all carry it. `names` is the public name (`publicPetNames()` in `@codify/domain`): the bare species noun ("Owl", "Coruja") or a monster's invented name, never the entry name, which spells out colour, material, event, country or "Legendary". Only the staff Reports queue (`ownerView`) gets the full entry names; a string-scan test checks every catalog pet, flag on and off.
 
 **Rarity is private.** The public shape has **no rarity, family, source, catalog key, XP, mood or nickname** (a unit test pins the key list). There is no rarity chip, glow, sorting or "Legendary" text on league, friends, public profile or the shell, and no Códex count on the public profile. Stage is not public status either: a baby is drawn as a baby. Rarity stays visible to the owner in `/pets` and to staff in admin.
 

@@ -1414,8 +1414,8 @@
     },
     "report": {
       "action": "Denunciar",
-      "actionNamed": "Denunciar {name}",
       "more": "Mais opções",
+      "moreNamed": "Mais opções para {name}",
       "title": "Denunciar {name}",
       "subtitle": "Qual é o problema? Escolha um. Não contamos quem denunciou.",
       "reasons": {

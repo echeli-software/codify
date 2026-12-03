@@ -3,6 +3,7 @@
 // Monster names are invented words and are not translated.
 
 import type {
+  PetCatalogEntryDef,
   PetEventKey,
   PetFamily,
   PetLocale,
@@ -287,4 +288,53 @@ export function speciesVariantName(
     case 'legend':
       return L.join(noun, pickWord(L.legend, f));
   }
+}
+
+/** The bare species noun ("Owl", "Coruja"), with no variant word. */
+export function petSpeciesName(
+  species: PetSpeciesKey,
+  locale: PetLocale,
+): string {
+  return NAMES[locale].species[species];
+}
+
+/**
+ * The name other people see (spec §5.3): the bare species noun for a species
+ * variant, so no colour, accessory, material, event, country or "Legendary"
+ * word reaches a public payload. A monster keeps its invented name, which is
+ * random syllables with no variant word. The owner's views keep the full
+ * entry names.
+ */
+export function publicPetNames(
+  entry: Pick<PetCatalogEntryDef, 'art' | 'names'>,
+): Record<PetLocale, string> {
+  const { art } = entry;
+  if (art.kind !== 'species') return { ...entry.names };
+  return {
+    'en-US': petSpeciesName(art.species, 'en-US'),
+    'pt-BR': petSpeciesName(art.species, 'pt-BR'),
+  };
+}
+
+/**
+ * Every word that names a variant in `locale`: colours, accessories,
+ * materials and rare parts, events, countries, "Legendary", plus the family
+ * and event titles. Built from the same tables as the names, for the public
+ * string scan tests.
+ */
+export function petVariantWords(locale: PetLocale): string[] {
+  const L = NAMES[locale];
+  const words = (w: Word) => (typeof w === 'string' ? [w] : [...w]);
+  return [
+    ...new Set([
+      ...Object.values(L.color),
+      ...Object.values(L.acc).flatMap(words),
+      ...Object.values(L.adj).flatMap(words),
+      ...Object.values(L.event).flatMap(words),
+      ...Object.values(L.country).flatMap(words),
+      ...words(L.legend),
+      ...Object.values(PET_FAMILY_NAMES[locale]),
+      ...Object.values(PET_EVENT_NAMES[locale]),
+    ]),
+  ];
 }

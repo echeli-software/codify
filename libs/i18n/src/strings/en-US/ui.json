@@ -295,6 +295,10 @@
         "soft": "Go further with Premium"
       }
     },
+    "petPortrait": {
+      "label": "{name}, with {pet}",
+      "monster": "Little monster"
+    },
     "plan": {
       "includes": "Includes",
       "recommended": "Recommended"

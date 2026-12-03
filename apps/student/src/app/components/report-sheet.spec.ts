@@ -11,20 +11,27 @@ import {
 import { TelemetryService } from '../telemetry/telemetry.service';
 import { ReportSheet } from './report-sheet';
 
-function setup(opts: { online?: boolean; pick?: string | null } = {}) {
+function setup(
+  opts: { online?: boolean; pick?: string | null; picks?: (string | null)[] } = {},
+) {
   const online = signal(opts.online ?? true);
-  const created: { header?: string; buttons: { data?: string }[] }[] = [];
+  const created: {
+    header?: string;
+    buttons: { data?: string; text?: string; disabled?: boolean }[];
+  }[] = [];
+  const picks = opts.picks ? [...opts.picks] : null;
   const sheets = {
     create: jest.fn(async (o: (typeof created)[number]) => {
       created.push(o);
+      const pick = picks ? picks.shift() : opts.pick;
       return {
         present: jest.fn().mockResolvedValue(undefined),
         onDidDismiss: jest
           .fn()
           .mockResolvedValue(
-            opts.pick === null
+            pick === null
               ? { role: 'cancel' }
-              : { data: opts.pick ?? 'PET_NICKNAME' },
+              : { data: pick ?? 'PET_NICKNAME' },
           ),
       };
     }),
@@ -85,6 +92,29 @@ describe('ReportSheet', () => {
     await expect(svc.openReportSheet('u2', 'Bia')).resolves.toBe(false);
     expect(sheets.create).not.toHaveBeenCalled();
     expect(reports.report).not.toHaveBeenCalled();
+  });
+
+  it('row overflow menu: "Report" opens the reasons sheet; cancel sends nothing', async () => {
+    const { svc, created, reports } = setup({
+      picks: ['report', 'PET_NICKNAME'],
+    });
+    await expect(svc.openOverflow('u2', 'Bia')).resolves.toBe(true);
+    expect(created[0]?.header).toBe('Bia');
+    expect(created[0]?.buttons.map((b) => b.data ?? null)).toEqual([
+      'report',
+      null,
+    ]);
+    expect(created[0]?.buttons[0]).toMatchObject({
+      text: TestBed.inject(I18nService).t('student.report.action'),
+      disabled: false,
+    });
+    expect(reports.report).toHaveBeenCalledWith('u2', 'PET_NICKNAME');
+
+    TestBed.resetTestingModule();
+    const cancelled = setup({ picks: [null] });
+    await expect(cancelled.svc.openOverflow('u2', 'Bia')).resolves.toBe(false);
+    expect(cancelled.created).toHaveLength(1);
+    expect(cancelled.reports.report).not.toHaveBeenCalled();
   });
 
   it('cancelling sends nothing', async () => {

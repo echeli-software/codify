@@ -1,4 +1,6 @@
+import { provideZonelessChangeDetection } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { I18nService, provideI18n } from '@codify/i18n';
 import { By } from '@angular/platform-browser';
 import { PetComponent, headCropViewBox, type PetArt } from '@codify/avatar-art';
 import { HABITAT_SWATCH, IDENTITY_COLORS } from '@codify/domain';
@@ -46,6 +48,12 @@ function mount(
   f.detectChanges();
   return f.nativeElement as HTMLElement;
 }
+
+beforeEach(() => {
+  TestBed.configureTestingModule({
+    providers: [provideZonelessChangeDetection(), provideI18n()],
+  });
+});
 
 describe('PetPortrait', () => {
   let warn: jest.SpyInstance;
@@ -188,7 +196,8 @@ describe('PetPortrait', () => {
     );
   });
 
-  it('decorative=false labels "{name}, with {nickname}" and falls back to the species name', () => {
+  it('decorative=false labels "{name}, with {nickname}" and falls back to the species name', async () => {
+    await TestBed.inject(I18nService).setLocale('en-US');
     const named = mount(
       identity({ pet: { art: ART, stage: 'adult', nickname: 'Bolinha' } }),
       { decorative: false },
@@ -196,11 +205,69 @@ describe('PetPortrait', () => {
     expect(named.getAttribute('aria-label')).toBe('Maria Souza, with Bolinha');
     expect(named.getAttribute('role')).toBe('img');
     expect(named.getAttribute('aria-hidden')).toBeNull();
-    const species = mount(identity(), { decorative: false });
-    expect(species.getAttribute('aria-label')).toBe('Maria Souza, with gato');
+    // The bare species noun, even when the names carry the full entry name.
+    const species = mount(
+      identity({
+        pet: {
+          art: ART,
+          stage: 'adult',
+          names: { 'en-US': 'Legendary Cat', 'pt-BR': 'Gato Lendário' },
+        },
+      }),
+      { decorative: false },
+    );
+    expect(species.getAttribute('aria-label')).toBe('Maria Souza, with Cat');
     const deco = mount(identity());
     expect(deco.getAttribute('aria-hidden')).toBe('true');
     expect(deco.getAttribute('aria-label')).toBeNull();
+  });
+
+  it('the label is translated and follows the current locale', async () => {
+    const i18n = TestBed.inject(I18nService);
+    await i18n.setLocale('pt-BR');
+    const f = TestBed.createComponent(PetPortrait);
+    f.componentRef.setInput('identity', identity());
+    f.componentRef.setInput('decorative', false);
+    f.detectChanges();
+    const el = f.nativeElement as HTMLElement;
+    expect(el.getAttribute('aria-label')).toBe('Maria Souza, com Gato');
+    await i18n.setLocale('en-US');
+    f.detectChanges();
+    expect(el.getAttribute('aria-label')).toBe('Maria Souza, with Cat');
+  });
+
+  it('a monster is named by its public name, else a translated fallback', async () => {
+    await TestBed.inject(I18nService).setLocale('en-US');
+    const MONSTER: PetArt = {
+      kind: 'monstro',
+      c1: '#ffb347',
+      c2: '#e07b1a',
+      material: 'none',
+      rarePart: 'none',
+      accessory: 'none',
+      body: 'round',
+      eyes: 'two',
+      mouth: 'smile',
+      top: 'none',
+      pattern: 'none',
+    };
+    const named = mount(
+      identity({
+        pet: {
+          art: MONSTER,
+          stage: 'adult',
+          names: { 'en-US': 'Zapo', 'pt-BR': 'Zapo' },
+        },
+      }),
+      { decorative: false },
+    );
+    expect(named.getAttribute('aria-label')).toBe('Maria Souza, with Zapo');
+    const bare = mount(identity({ pet: { art: MONSTER, stage: 'adult' } }), {
+      decorative: false,
+    });
+    expect(bare.getAttribute('aria-label')).toBe(
+      'Maria Souza, with Little monster',
+    );
   });
 
   const BAD_PETS: [string, PetArt][] = [

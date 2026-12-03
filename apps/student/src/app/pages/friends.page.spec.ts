@@ -26,7 +26,7 @@ const identity = (name: string) => ({
 async function mount(online = true) {
   const reportSheet = {
     enabled: () => online,
-    openReportSheet: jest.fn().mockResolvedValue(true),
+    openOverflow: jest.fn().mockResolvedValue(true),
   };
   await TestBed.configureTestingModule({
     imports: [FriendsPage],
@@ -93,20 +93,26 @@ describe('FriendsPage rows', () => {
     expect(el.querySelector('cdf-app-avatar')).toBeNull();
   });
 
-  it('every friend and request row has a Report action', async () => {
+  it('every friend and request row has an overflow menu (Report), no visible Report link', async () => {
     const { el, reportSheet } = await mount();
     const buttons = Array.from(
-      el.querySelectorAll<HTMLButtonElement>('[data-testid="report-friend"]'),
+      el.querySelectorAll<HTMLButtonElement>('[data-testid="friend-more"]'),
     );
     expect(buttons.map((b) => b.dataset['userId'])).toEqual(['s1', 'f1']);
+    expect(buttons.map((b) => b.getAttribute('aria-label'))).toEqual([
+      'More options for Caio',
+      'More options for Bia',
+    ]);
+    for (const row of Array.from(el.querySelectorAll('.fr__row')))
+      expect(row.textContent).not.toMatch(/\bReport\b/);
     buttons[1]?.click();
-    expect(reportSheet.openReportSheet).toHaveBeenCalledWith('f1', 'Bia');
+    expect(reportSheet.openOverflow).toHaveBeenCalledWith('f1', 'Bia');
   });
 
-  it('Report is disabled offline', async () => {
+  it('the overflow trigger is disabled offline', async () => {
     const { el } = await mount(false);
     const buttons = Array.from(
-      el.querySelectorAll<HTMLButtonElement>('[data-testid="report-friend"]'),
+      el.querySelectorAll<HTMLButtonElement>('[data-testid="friend-more"]'),
     );
     expect(buttons.length).toBe(2);
     expect(buttons.every((b) => b.disabled)).toBe(true);

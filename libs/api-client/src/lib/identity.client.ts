@@ -36,6 +36,11 @@ export interface PublicCosmeticRef {
  */
 export interface PublicIdentity {
   displayName: string;
+  /**
+   * `names` is the public name: the bare species noun ("Owl", "Coruja") or a
+   * monster's invented name, never the entry name with its rarity, material,
+   * event or country word. The admin Reports queue gets the full entry names.
+   */
   pet: { art: PetArtDef; stage: PetStage; names: PetNames } | null;
   frame: PublicCosmeticRef | null;
   background: PublicCosmeticRef | null;

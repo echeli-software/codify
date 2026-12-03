@@ -233,6 +233,18 @@ describe('PetsService', () => {
     expect((await svc.overview('u1')).growingKey).toBeNull();
   });
 
+  it('overview mentoredKey is null once the mentored pet is adult', async () => {
+    const { db, svc } = setup();
+    const b = adoptDirect(db, 'gato.base', { xp: 50 });
+    (db.users.get('u1') as { mentoredPetId?: string | null }).mentoredPetId =
+      b.id;
+    expect((await svc.overview('u1')).mentoredKey).toBe('gato.base');
+    db.instances.forEach((i) => (i.xp = 1999));
+    expect((await svc.overview('u1')).mentoredKey).toBe('gato.base');
+    db.instances.forEach((i) => (i.xp = 2000));
+    expect((await svc.overview('u1')).mentoredKey).toBeNull();
+  });
+
   it('overview without a wallet or lessons: zeros, starter not eligible', async () => {
     const { db, svc } = setup();
     const o = await svc.overview('u1');

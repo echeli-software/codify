@@ -24,7 +24,7 @@
  *   - Offline reload still draws the shell and Today portrait; a user without
  *     a pet gets initials on Today, shell, league and profile.
  *   - No request to a provider photo host, online or offline.
- *   - Report a league row twice: one OPEN row; admin resolves clear_nickname
+ *   - Report a league row twice (row overflow menu → Report): one OPEN row; admin resolves clear_nickname
  *     (AuditLog user.report_resolved).
  *   - identity.publicBaseMaterial flips the league art of a legendary pet but
  *     not GET /pets.
@@ -283,8 +283,8 @@ const rowLines = (page, id) => page.evaluate((uid) => {
 const attrHas = (page, text) => page.evaluate((t) => [...document.querySelectorAll('[aria-label],[title],[alt]')].some((e) => ['aria-label', 'title', 'alt'].some((a) => (e.getAttribute(a) ?? '').includes(t))), text);
 /** Pick a reason in the Ionic action sheet (its buttons live in a shadow root). */
 const pickSheet = (page, label) => page.waitForFunction((l) => {
-  const sheet = document.querySelector('ion-action-sheet');
-  const btns = [...(sheet?.shadowRoot?.querySelectorAll('button') ?? []), ...(sheet?.querySelectorAll('button') ?? [])];
+  // Every open sheet: the overflow menu may still be leaving when the reasons sheet opens.
+  const btns = [...document.querySelectorAll('ion-action-sheet')].flatMap((sheet) => [...(sheet.shadowRoot?.querySelectorAll('button') ?? []), ...sheet.querySelectorAll('button')]);
   const b = btns.find((x) => x.textContent?.trim() === l);
   if (b) { b.click(); return true; }
   return false;
@@ -398,14 +398,21 @@ async function phase2() {
     must(!leagueText.includes(NICK) && !(await attrHas(page, NICK)), 'league: no nickname in text or aria-label/title/alt');
     must(await noHuman(page), 'League: no human avatar');
 
+    // No visible "Report" text link on league rows: it is in the row's overflow menu.
+    must(await page.evaluate(() => ![...document.querySelectorAll('cdf-leaderboard-table button, cdf-leaderboard-table a')].some((b) => /^Report\b/.test(b.textContent?.trim() ?? ''))), 'league rows have no visible Report link');
     // Report a league row, twice: one OPEN row.
     const reportRow = async () => {
       const clicked = await page.evaluate(() => {
-        const b = [...document.querySelectorAll('[data-testid="report-member"]')].find((x) => /^Report Student 1$/.test(x.getAttribute('aria-label') ?? ''));
+        const b = [...document.querySelectorAll('[data-testid="member-more"]')].find((x) => /^More options for Student 1$/.test(x.getAttribute('aria-label') ?? ''));
         b?.click();
         return !!b;
       });
       if (!clicked) return false;
+      // Overflow menu → "Report" → the reasons sheet. Each sheet gets its enter
+      // animation first: Ionic ignores a button tap on a sheet still presenting.
+      await sleep(600);
+      if (!(await pickSheet(page, 'Report'))) return false;
+      await sleep(900);
       if (!(await pickSheet(page, "Their pet's name"))) return false;
       return page.waitForFunction(() => document.body.innerText.includes('Thanks. Our team will take a look.'), { timeout: 8_000 }).then(() => true).catch(() => false);
     };

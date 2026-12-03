@@ -14,7 +14,6 @@ import {
   IonButtons,
   IonBackButton,
   IonContent,
-  ActionSheetController,
 } from '@ionic/angular/standalone';
 import {
   AppBadge,
@@ -295,7 +294,6 @@ export class UserProfilePage {
   private readonly auth = inject(AuthService);
   private readonly telemetry = inject(TelemetryService);
   private readonly i18n = inject(I18nService);
-  private readonly sheets = inject(ActionSheetController);
   private readonly reportSheet = inject(ReportSheet);
   private readonly identityCache = inject(IdentityCacheService);
 
@@ -358,20 +356,7 @@ export class UserProfilePage {
   protected async openMore(): Promise<void> {
     const p = this.profile();
     if (!p) return;
-    const sheet = await this.sheets.create({
-      buttons: [
-        {
-          text: this.i18n.t('student.report.action'),
-          data: 'report',
-          disabled: !this.reportSheet.enabled(),
-        },
-        { text: this.i18n.t('student.report.cancel'), role: 'cancel' },
-      ],
-    });
-    await sheet.present();
-    const { data } = await sheet.onDidDismiss<string>();
-    if (data === 'report')
-      await this.reportSheet.openReportSheet(p.userId, p.displayName);
+    await this.reportSheet.openOverflow(p.userId, p.displayName);
   }
 
   protected badgeIcon(name: string | null): IconName {

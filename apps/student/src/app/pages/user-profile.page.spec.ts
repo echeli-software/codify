@@ -5,10 +5,7 @@ import {
   convertToParamMap,
   provideRouter,
 } from '@angular/router';
-import {
-  ActionSheetController,
-  provideIonicAngular,
-} from '@ionic/angular/standalone';
+import { provideIonicAngular } from '@ionic/angular/standalone';
 import { LeaguesClient } from '@codify/api-client';
 import { AuthService } from '@codify/auth';
 import { petEntry } from '@codify/domain';
@@ -41,19 +38,11 @@ const PROFILE = {
 };
 
 async function mount(
-  opts: { me?: string; server?: string; pick?: string } = {},
+  opts: { me?: string; server?: string } = {},
 ) {
   const reportSheet = {
     enabled: signal(true),
-    openReportSheet: jest.fn().mockResolvedValue(true),
-  };
-  const sheets = {
-    create: jest.fn(async () => ({
-      present: jest.fn().mockResolvedValue(undefined),
-      onDidDismiss: jest
-        .fn()
-        .mockResolvedValue({ data: opts.pick ?? 'report' }),
-    })),
+    openOverflow: jest.fn().mockResolvedValue(true),
   };
   await TestBed.configureTestingModule({
     imports: [UserProfilePage],
@@ -78,7 +67,6 @@ async function mount(
       },
       { provide: TelemetryService, useValue: { track: jest.fn() } },
       { provide: ReportSheet, useValue: reportSheet },
-      { provide: ActionSheetController, useValue: sheets },
       {
         provide: IdentityCacheService,
         useValue: { identity: signal({ serverUserId: opts.server ?? 's-1' }) },
@@ -90,14 +78,14 @@ async function mount(
   f.detectChanges();
   for (let i = 0; i < 3; i++) await new Promise((r) => setTimeout(r, 0));
   f.detectChanges();
-  return { f, el: f.nativeElement as HTMLElement, reportSheet, sheets };
+  return { f, el: f.nativeElement as HTMLElement, reportSheet };
 }
 
 describe('UserProfilePage', () => {
   afterEach(() => TestBed.resetTestingModule());
 
   it('user profile shows nickname + species and a Report action', async () => {
-    const { f, el, reportSheet, sheets } = await mount();
+    const { f, el, reportSheet } = await mount();
     const hero = el.querySelector('[data-testid="profile-hero"]');
     const portrait = hero?.querySelector('cdf-pet-portrait');
     expect(portrait?.getAttribute('data-variant')).toBe('card');
@@ -116,8 +104,7 @@ describe('UserProfilePage', () => {
     more?.click();
     for (let i = 0; i < 3; i++) await new Promise((r) => setTimeout(r, 0));
     f.detectChanges();
-    expect(sheets.create).toHaveBeenCalled();
-    expect(reportSheet.openReportSheet).toHaveBeenCalledWith('u2', 'Bia');
+    expect(reportSheet.openOverflow).toHaveBeenCalledWith('u2', 'Bia');
   });
 
   it('no Report on my own profile', async () => {

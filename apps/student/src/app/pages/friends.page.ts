@@ -67,7 +67,8 @@ const COMPARE_ROWS: (keyof CompareStats)[] = [
  * email, answer requests, nudge (rate-limited server-side), compare stats
  * side by side, open public profiles, opt in to sharing your activity and
  * see opted-in friends' recent activity. Rows show each person's pet as a
- * `badge` portrait (never a nickname) and a "Report" action (spec §5.5, §8).
+ * `badge` portrait (never a nickname) and an overflow menu with "Report"
+ * (spec §5.5, §8).
  */
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -224,16 +225,16 @@ const COMPARE_ROWS: (keyof CompareStats)[] = [
                   </cdf-app-button>
                   <button
                     type="button"
-                    class="fr__report"
-                    data-testid="report-friend"
+                    class="fr__more"
+                    data-testid="friend-more"
                     [attr.data-user-id]="r.senderId"
                     [disabled]="!reportSheet.enabled()"
                     [attr.aria-label]="
-                      'student.report.actionNamed' | translate: { name: r.senderName }
+                      'student.report.moreNamed' | translate: { name: r.senderName }
                     "
-                    (click)="report(r.senderId, r.senderName)"
+                    (click)="more(r.senderId, r.senderName)"
                   >
-                    {{ 'student.report.action' | translate }}
+                    <cdf-icon name="menu-h" size="sm" />
                   </button>
                 </li>
               }
@@ -304,16 +305,16 @@ const COMPARE_ROWS: (keyof CompareStats)[] = [
                   </cdf-app-button>
                   <button
                     type="button"
-                    class="fr__report"
-                    data-testid="report-friend"
+                    class="fr__more"
+                    data-testid="friend-more"
                     [attr.data-user-id]="f.userId"
                     [disabled]="!reportSheet.enabled()"
                     [attr.aria-label]="
-                      'student.report.actionNamed' | translate: { name: f.displayName }
+                      'student.report.moreNamed' | translate: { name: f.displayName }
                     "
-                    (click)="report(f.userId, f.displayName)"
+                    (click)="more(f.userId, f.displayName)"
                   >
-                    {{ 'student.report.action' | translate }}
+                    <cdf-icon name="menu-h" size="sm" />
                   </button>
                 </li>
               }
@@ -483,23 +484,24 @@ const COMPARE_ROWS: (keyof CompareStats)[] = [
       .fr__row {
         flex-wrap: wrap;
       }
-      .fr__report {
+      .fr__more {
+        min-width: 44px;
         min-height: 44px;
-        padding: 0 8px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 0;
         background: none;
         border: 0;
-        border-radius: 8px;
+        border-radius: 50%;
         color: var(--cdf-color-text-muted);
-        font: inherit;
-        font-size: var(--cdf-font-size-sm);
-        text-decoration: underline;
         cursor: pointer;
       }
-      .fr__report:disabled {
+      .fr__more:disabled {
         opacity: 0.4;
         cursor: not-allowed;
       }
-      .fr__report:focus-visible {
+      .fr__more:focus-visible {
         outline: 2px solid var(--cdf-color-primary);
         outline-offset: 2px;
       }
@@ -556,8 +558,9 @@ export class FriendsPage {
     return this.portraits().get(userId) ?? toPortraitIdentity(identity, userId);
   }
 
-  protected report(userId: string, name: string): void {
-    void this.reportSheet.openReportSheet(userId, name);
+  /** The row's overflow menu ("Report"). */
+  protected more(userId: string, name: string): void {
+    void this.reportSheet.openOverflow(userId, name);
   }
 
   constructor() {

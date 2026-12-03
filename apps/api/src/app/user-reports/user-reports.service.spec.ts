@@ -128,11 +128,6 @@ describe('UserReportsService.report (POST /users/:id/report)', () => {
       'reports.self',
     );
 
-    await expectError(
-      svc.report('ana', 'nobody', 'OTHER', NOW),
-      404,
-      'reports.user_not_found',
-    );
     for (let i = 0; i < 10; i++)
       await svc.report('ana', `t${i}`, 'OTHER', new Date(NOW.getTime() + i));
     // The 11th: 429, the same for a real user and for an unknown id.
@@ -185,13 +180,54 @@ describe('UserReportsService.report (POST /users/:id/report)', () => {
       });
   });
 
-  it('404 for a deleted target', async () => {
-    const { svc } = setup();
-    await expectError(
+  it('an unknown or deleted target is a silent ok: nothing stored, but it counts toward the limit', async () => {
+    const { db, svc } = setup({
+      users: [
+        { id: 'ana', displayName: 'Ana' },
+        { id: 'gone', displayName: 'Gone', deletedAt: new Date() },
+        { id: 'real', displayName: 'Real' },
+      ],
+    });
+    await expect(
       svc.report('ana', 'gone', 'DISPLAY_NAME', NOW),
-      404,
-      'reports.user_not_found',
+    ).resolves.toEqual({ ok: true });
+    await expect(
+      svc.report('ana', 'nobody', 'DISPLAY_NAME', NOW),
+    ).resolves.toEqual({ ok: true });
+    expect(db.reports).toHaveLength(0);
+    // Same answer as a real target; misses use up the daily allowance.
+    for (let i = 2; i < 10; i++)
+      await svc.report('ana', `nobody${i}`, 'OTHER', NOW);
+    expect(db.reports).toHaveLength(0);
+    await expectError(
+      svc.report('ana', 'real', 'OTHER', NOW),
+      429,
+      'reports.rate_limited',
     );
+    await expectError(
+      svc.report('ana', 'nobody', 'OTHER', NOW),
+      429,
+      'reports.rate_limited',
+    );
+    // The misses age out with the rolling window.
+    await svc.report('ana', 'real', 'OTHER', new Date(NOW.getTime() + 25 * HOUR));
+    expect(db.reports).toHaveLength(1);
+  });
+
+  it('serialises a reporter with a per-reporter advisory lock, never FOR UPDATE on User', async () => {
+    const { db, svc } = setup();
+    // Two users reporting each other at once: no User row lock is taken,
+    // so the FK's KEY SHARE on the target can't deadlock against it.
+    await Promise.all([
+      svc.report('ana', 'troll', 'OTHER', NOW),
+      svc.report('troll', 'ana', 'OTHER', NOW),
+    ]);
+    expect(db.reports).toHaveLength(2);
+    expect(db.rawSql.some((q) => /FOR UPDATE/.test(q))).toBe(false);
+    expect(db.rawSql).toEqual([
+      expect.stringContaining('pg_advisory_xact_lock(hashtext('),
+      expect.stringContaining('pg_advisory_xact_lock(hashtext('),
+    ]);
   });
 
   it('snapshot stores display name, pet key and nickname', async () => {

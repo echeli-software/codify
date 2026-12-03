@@ -120,6 +120,7 @@ export function makeFakeReportsDb(
   });
 
   const locks = new Map<string, Promise<void>>();
+  const rawSql: string[] = [];
   const prisma = {
     user: {
       findFirst: async ({ where }: { where: Row }) => {
@@ -266,24 +267,34 @@ export function makeFakeReportsDb(
     },
     // No isolation or rollback: the services only write in a transaction
     // once every guard has passed, so there is nothing to undo here.
-    // `lockUserRow` (`SELECT … FOR UPDATE` on User) is a per-user mutex
-    // held until the transaction callback settles. No rollback: the
-    // services write only after every guard in the transaction has passed.
+    // `lockUserRow` (`SELECT … FOR UPDATE` on User, `$queryRaw`) and
+    // `pg_advisory_xact_lock` (`$executeRaw`) are mutexes, keyed by the
+    // user id or the advisory key, held until the transaction callback
+    // settles. Every raw statement is logged in `rawSql`.
     $transaction: async <T>(fn: (tx: unknown) => Promise<T>): Promise<T> => {
       const held: (() => void)[] = [];
       const tx = Object.create(prisma) as Record<string, unknown>;
-      tx['$queryRaw'] = async (_sql: TemplateStringsArray, userId: string) => {
-        const prev = locks.get(userId) ?? Promise.resolve();
+      const acquire = async (key: string) => {
+        const prev = locks.get(key) ?? Promise.resolve();
         let release!: () => void;
         const mine = new Promise<void>((r) => (release = r));
         const chained = prev.then(() => mine);
-        locks.set(userId, chained);
+        locks.set(key, chained);
         await prev;
         held.push(() => {
           release();
-          if (locks.get(userId) === chained) locks.delete(userId);
+          if (locks.get(key) === chained) locks.delete(key);
         });
+      };
+      tx['$queryRaw'] = async (sql: TemplateStringsArray, userId: string) => {
+        rawSql.push(sql.join('?'));
+        await acquire(`user:${userId}`);
         return [{ id: userId }];
+      };
+      tx['$executeRaw'] = async (sql: TemplateStringsArray, key: string) => {
+        rawSql.push(sql.join('?'));
+        await acquire(`advisory:${key}`);
+        return 1;
       };
       try {
         return await fn(tx);
@@ -298,5 +309,5 @@ export function makeFakeReportsDb(
       Object.fromEntries(keys.map((k) => [k, cfg[k]])),
   };
 
-  return { prisma, configService, users, pets, reports };
+  return { prisma, configService, users, pets, reports, rawSql };
 }

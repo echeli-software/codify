@@ -4,6 +4,7 @@ import {
   PET_FAMILY_ORDER,
   petEntry,
 } from './pet-catalog.js';
+import { petVariantWords, publicPetNames } from './pet-names.js';
 
 describe('PET_CATALOG', () => {
   it('has 200 entries with unique keys and unique art', () => {
@@ -83,5 +84,45 @@ describe('PET_CATALOG', () => {
     expect(petEntry('morcego.event.bruxa')?.availability).toBe('EVENT');
     expect(petEntry('capivara.country.c_br')?.family).toBe('world');
     expect(petEntry('nope')).toBeUndefined();
+  });
+});
+
+describe('publicPetNames', () => {
+  it('is the bare species noun for a species variant, in both locales', () => {
+    const legend = PET_CATALOG.find(
+      (e) => e.rarity === 'LEGENDARY' && e.art.kind === 'species',
+    );
+    expect(legend).toBeDefined();
+    const names = publicPetNames(legend!);
+    expect(names['en-US']).not.toMatch(/Legendary/);
+    expect(publicPetNames(petEntry('coruja.color.Ardosia')!)).toEqual({
+      'en-US': 'Owl',
+      'pt-BR': 'Coruja',
+    });
+    expect(publicPetNames(petEntry('capivara.country.c_br')!)).toEqual({
+      'en-US': 'Capybara',
+      'pt-BR': 'Capivara',
+    });
+  });
+
+  it('keeps a monster\'s invented name', () => {
+    const m = PET_CATALOG.find((e) => e.art.kind === 'monstro')!;
+    expect(publicPetNames(m)).toEqual(m.names);
+  });
+
+  it('never contains a variant word (rarity, material, colour, event, country, family)', () => {
+    expect(petVariantWords('en-US')).toEqual(
+      expect.arrayContaining(['Golden', 'Brazilian', 'Witchy', 'Legendary']),
+    );
+    expect(petVariantWords('pt-BR')).toEqual(
+      expect.arrayContaining(['Dourada', 'Brasileiro', 'Bruxinha', 'Lendária']),
+    );
+    for (const locale of ['en-US', 'pt-BR'] as const) {
+      const words = petVariantWords(locale);
+      for (const e of PET_CATALOG) {
+        const name = publicPetNames(e)[locale];
+        for (const w of words) expect(name.split(' ')).not.toContain(w);
+      }
+    }
   });
 });

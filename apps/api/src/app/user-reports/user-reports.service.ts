@@ -14,7 +14,6 @@ import { AuditService } from '../audit/audit.service.js';
 import type { ApiUser } from '../auth/auth.types.js';
 import { FALLBACK_DISPLAY_NAME } from '../auth/clerk.service.js';
 import { GamificationConfigService } from '../gamification/gamification-config.service.js';
-import { lockUserRow } from '../gamification/user-lock.js';
 import { NotificationService } from '../notifications/notification.service.js';
 import {
   AdminPetsService,
@@ -70,10 +69,15 @@ type Db = Pick<Prisma.TransactionClient, 'user'>;
  * - One OPEN report per (reporter, target, reason). The partial unique index
  *   `UserReport_open_unique` enforces it, not a read-then-write: a double
  *   tap or a second tab hits the index and is a no-op success.
- * - Rate limited per reporter: lock (the reporter's User row), count and
- *   insert in one transaction, so concurrent posts can't overshoot. Checked
- *   before the target is looked up, so a 429 says nothing about whether the
- *   target exists.
+ * - Rate limited per reporter: a per-reporter advisory lock, count and
+ *   insert in one transaction, so concurrent posts can't overshoot. Not a
+ *   `FOR UPDATE` on the reporter's User row: the insert's FK takes KEY SHARE
+ *   on the target's row, so two users reporting each other would deadlock.
+ *   Checked before the target is looked up, so a 429 says nothing about
+ *   whether the target exists.
+ * - An unknown or deleted target is a silent `{ ok: true }` with nothing
+ *   stored (no existence oracle), and the attempt still counts toward the
+ *   reporter's limit (`misses`).
  * - Nothing is hidden on a report: the reported user's payloads change only
  *   when staff act. The reported user is never told who reported.
  */
@@ -81,6 +85,12 @@ type Db = Pick<Prisma.TransactionClient, 'user'>;
 export class UserReportsService {
   private readonly logger = new Logger(UserReportsService.name);
   private readonly config: Pick<GamificationConfigService, 'getMany'>;
+  /**
+   * Reports at unknown or deleted targets, per reporter (timestamps, ms).
+   * Nothing is stored for them, so they are counted here: process-local,
+   * which bounds them per instance rather than leaving them unlimited.
+   */
+  private readonly misses = new Map<string, number[]>();
 
   constructor(
     private readonly prisma: PrismaService,
@@ -109,13 +119,18 @@ export class UserReportsService {
     try {
       await this.prisma.$transaction(async (tx) => {
         // Serialises this reporter's posts: the count below can't race.
-        await lockUserRow(tx, reporterId);
-        const recent = await tx.userReport.count({
-          where: {
-            reporterId,
-            createdAt: { gt: new Date(now.getTime() - DAY_MS) },
-          },
-        });
+        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`user-report:${reporterId}`}))`;
+        const since = now.getTime() - DAY_MS;
+        const missed = (this.misses.get(reporterId) ?? []).filter(
+          (t) => t > since,
+        );
+        if (missed.length) this.misses.set(reporterId, missed);
+        else this.misses.delete(reporterId);
+        const recent =
+          missed.length +
+          (await tx.userReport.count({
+            where: { reporterId, createdAt: { gt: new Date(since) } },
+          }));
         // Before the target lookup: a 429 must not reveal whether it exists.
         if (recent >= REPORTS_PER_DAY)
           throw new HttpException(
@@ -132,11 +147,11 @@ export class UserReportsService {
             activePet: { select: { entryKey: true, nickname: true } },
           },
         });
-        if (!target)
-          throw new NotFoundException({
-            code: 'reports.user_not_found',
-            message: 'User not found',
-          });
+        if (!target) {
+          // Same answer as a real report; the attempt still counts.
+          this.misses.set(reporterId, [...missed, now.getTime()]);
+          return;
+        }
         await tx.userReport.create({
           data: {
             reporterId,

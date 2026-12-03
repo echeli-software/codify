@@ -1,4 +1,4 @@
-import { PET_CATALOG } from '@codify/domain';
+import { PET_CATALOG, publicPetNames } from '@codify/domain';
 import { FriendsService } from '../leagues/friends.service.js';
 import { LeaguesService } from '../leagues/leagues.service.js';
 import { ProfileService } from '../leagues/profile.service.js';
@@ -250,6 +250,8 @@ describe('public profile identity', () => {
     const p = await svc.get('u1', 'viewer');
     expect(p.nickname).toBe(NICK);
     expect(p.identity.pet?.art).toEqual(RARE.art);
+    // The bare species name, not the entry name (rarity is private).
+    expect(p.identity.pet?.names).toEqual(publicPetNames(RARE));
     expect('pet' in p).toBe(false);
     expect('avatar' in p).toBe(false);
     for (const k of FORBIDDEN) expect(keysOf(p.identity)).not.toContain(k);
@@ -267,6 +269,21 @@ describe('public profile identity', () => {
       'longestStreak',
       'streakDays',
     ]);
+  });
+
+  it('no drawable pet (key gone from the catalog): no nickname either', async () => {
+    const { svc, prisma } = profileSetup();
+    prisma.user.findMany = jest.fn(async () => [
+      {
+        id: 'u1',
+        displayName: 'Ana',
+        identityColor: null,
+        activePet: { entryKey: 'retired.key', nickname: NICK, xp: 2500 },
+      },
+    ]);
+    const p = await svc.get('u1', 'viewer');
+    expect(p.identity.pet).toBeNull();
+    expect(p.nickname).toBeNull();
   });
 
   it('profile identity honours publicBaseMaterial', async () => {

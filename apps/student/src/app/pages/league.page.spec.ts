@@ -107,7 +107,7 @@ describe('LeaguePage rows', () => {
   async function mount(members: unknown[], online = true) {
     const reportSheet = {
       enabled: () => online,
-      openReportSheet: jest.fn().mockResolvedValue(true),
+      openOverflow: jest.fn().mockResolvedValue(true),
     };
     await TestBed.configureTestingModule({
       imports: [LeaguePage],
@@ -167,7 +167,7 @@ describe('LeaguePage rows', () => {
     expect(el.textContent).not.toContain('Bolota');
   });
 
-  it('report action hidden on my own row', async () => {
+  it('the row overflow menu (Report) is hidden on my own row', async () => {
     const members = [
       member(1),
       ...Array.from({ length: 14 }, (_, i) => member(i + 2)),
@@ -176,16 +176,34 @@ describe('LeaguePage rows', () => {
     const { el, reportSheet } = await mount(members);
     const pinned = el.querySelector('.cdf-board__pinned');
     expect(pinned).not.toBeNull();
-    expect(pinned?.querySelector('[data-testid="report-member"]')).toBeNull();
+    expect(pinned?.querySelector('[data-testid="member-more"]')).toBeNull();
+    // No visible "Report" text link on any row: it lives in the menu.
+    expect(el.querySelector('.cdf-board')?.textContent ?? '').not.toMatch(
+      /\bReport\b/,
+    );
     const others = Array.from(
-      el.querySelectorAll<HTMLButtonElement>('[data-testid="report-member"]'),
+      el.querySelectorAll<HTMLButtonElement>('[data-testid="member-more"]'),
     );
     expect(others.length).toBeGreaterThan(0);
     expect(others.every((b) => b.dataset['userId'] !== 'u16')).toBe(true);
+    expect(others[0]?.getAttribute('aria-label')).toMatch(
+      /^More options for User \d+$/,
+    );
+    expect(others[0]?.querySelector('cdf-icon')).not.toBeNull();
     others[0]?.click();
-    expect(reportSheet.openReportSheet).toHaveBeenCalledWith(
+    expect(reportSheet.openOverflow).toHaveBeenCalledWith(
       others[0]?.dataset['userId'],
       expect.stringMatching(/^User \d+$/),
     );
+  });
+
+  it('the row overflow trigger is disabled offline', async () => {
+    const members = [member(1), member(2), member(3, { isMe: true })];
+    const { el } = await mount(members, false);
+    const buttons = Array.from(
+      el.querySelectorAll<HTMLButtonElement>('[data-testid="member-more"]'),
+    );
+    expect(buttons.length).toBeGreaterThan(0);
+    expect(buttons.every((b) => b.disabled)).toBe(true);
   });
 });

@@ -23,7 +23,7 @@ export interface PublicProfile {
    * profile, so the `identity.publicBaseMaterial` flag covers it.
    */
   identity: PublicIdentity;
-  /** The active pet's moderated nickname; null with none (profile only). */
+  /** The active pet's moderated nickname; null with no drawable pet (profile only). */
   nickname: string | null;
   badges: {
     slug: string;
@@ -115,14 +115,16 @@ export class ProfileService {
       streak ? toStreakState(streak) : null,
       localDateKey(new Date(), user.timezone),
     );
+    const identity = identities.get(userId) as PublicIdentity;
     return {
       userId: user.id,
       displayName: user.displayName,
       level,
       tier: tierForLevel(level),
       totalXp: user.totalXp,
-      identity: identities.get(userId) as PublicIdentity,
-      nickname: user.activePet?.nickname ?? null,
+      identity,
+      // No drawable pet (none, or its key left the catalog): no nickname.
+      nickname: identity?.pet ? (user.activePet?.nickname ?? null) : null,
       badges: shownBadges.map((ub) => ({
         slug: ub.badge.slug,
         name:

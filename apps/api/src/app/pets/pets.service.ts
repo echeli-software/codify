@@ -87,8 +87,12 @@ export class PetsService {
     );
     const active = (user?.activePetId && views.get(user.activePetId)) || null;
 
+    // A mentored pet that has since grown up is no longer mentored.
+    const mentoredPet = instances.find((i) => i.id === user?.mentoredPetId);
     const mentored =
-      instances.find((i) => i.id === user?.mentoredPetId)?.entryKey ?? null;
+      mentoredPet && mentoredPet.xp < stageXp.adult
+        ? mentoredPet.entryKey
+        : null;
     const asGrowth = instances.map((i) => ({
       id: i.id,
       xp: i.xp,

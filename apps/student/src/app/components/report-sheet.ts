@@ -15,9 +15,10 @@ export const REPORT_REASONS: readonly UserReportReason[] = [
 
 /**
  * "Report" on another learner (public profile overflow, league, friends and
- * request rows; spec §8): an action sheet with the three reasons, then
- * `POST /users/:id/report` and a neutral confirmation. Online-only: the
- * Report buttons bind `[disabled]="!reportSheet.enabled()"`.
+ * request rows; spec §8): an overflow menu (`openOverflow`), then an action
+ * sheet with the three reasons, then `POST /users/:id/report` and a neutral
+ * confirmation. Online-only: the overflow triggers bind
+ * `[disabled]="!reportSheet.enabled()"`.
  */
 @Injectable({ providedIn: 'root' })
 export class ReportSheet {
@@ -30,6 +31,30 @@ export class ReportSheet {
 
   /** Reporting is possible (online). */
   readonly enabled = computed(() => this.network.online());
+
+  /**
+   * The overflow (ellipsis) menu of a public profile or another learner's
+   * league, friends or request row: "Report" (disabled offline) and Cancel.
+   * "Report" opens the reasons sheet. True when a report was sent.
+   */
+  async openOverflow(targetId: string, displayName: string): Promise<boolean> {
+    const sheet = await this.sheets.create({
+      header: displayName,
+      buttons: [
+        {
+          text: this.i18n.t('student.report.action'),
+          data: 'report',
+          disabled: !this.enabled(),
+        },
+        { text: this.i18n.t('student.report.cancel'), role: 'cancel' },
+      ],
+    });
+    await sheet.present();
+    const { data } = await sheet.onDidDismiss<string>();
+    return data === 'report'
+      ? this.openReportSheet(targetId, displayName)
+      : false;
+  }
 
   /** True when a report was sent. */
   async openReportSheet(

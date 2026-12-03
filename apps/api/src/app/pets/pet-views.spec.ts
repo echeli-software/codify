@@ -1,6 +1,8 @@
 import {
   defaultIdentityColor,
   PET_CATALOG,
+  petVariantWords,
+  publicPetNames,
   type PetCatalogEntryDef,
 } from '@codify/domain';
 import {
@@ -106,8 +108,50 @@ describe('toPublicIdentity', () => {
     expect(JSON.stringify(id)).not.toContain(RARE.key);
     expect(id.displayName).toBe('Ana');
     expect(id.pet!.stage).toBe('adult');
-    expect(id.pet!.names).toEqual(RARE.names);
+    expect(id.pet!.names).toEqual(publicPetNames(RARE));
     expect(id.frame).toEqual({ spriteAssetId: 'frame:stars', spriteUrl: null });
+  });
+
+  it('public string scan: no rarity, material, colour, event, country or family word for any catalog pet, flag on or off', () => {
+    // Word list from the same tables the entry names are built from.
+    const words = [
+      ...petVariantWords('en-US'),
+      ...petVariantWords('pt-BR'),
+      'COMMON',
+      'UNCOMMON',
+      'RARE',
+      'LEGENDARY',
+      'NEST',
+      'TREAT_ONLY',
+      'EVENT',
+    ];
+    const escape = (w: string) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const pattern = new RegExp(
+      `(?<![\\p{L}\\p{N}_])(${words.map(escape).join('|')})(?![\\p{L}\\p{N}_])`,
+      'u',
+    );
+    // Every rarity, family (country included) and event is covered.
+    expect(new Set(PET_CATALOG.map((e) => e.rarity)).size).toBe(4);
+    expect(PET_CATALOG.some((e) => e.family === 'world')).toBe(true);
+    expect(PET_CATALOG.some((e) => e.event)).toBe(true);
+    for (const e of PET_CATALOG)
+      for (const opts of [OFF, ON]) {
+        const json = JSON.stringify(
+          toPublicIdentity(user(pet(e.key)), [], opts),
+        );
+        expect([e.key, json.match(pattern)?.[0] ?? null]).toEqual([
+          e.key,
+          null,
+        ]);
+      }
+  });
+
+  it('fullNames (staff owner view) keeps the full entry names', () => {
+    const id = toPublicIdentity(user(pet(RARE.key)), [], {
+      ...OFF,
+      fullNames: true,
+    });
+    expect(id.pet!.names).toEqual(RARE.names);
   });
 
   it('publicBaseMaterial strips material, rarePart and aura; owner PetView unchanged', () => {
@@ -397,6 +441,17 @@ describe('loadPublicIdentities', () => {
     expect(map.get('u1')!.pet!.art.material).toBe('none');
     expect(map.get('u1')!.pet!.art.rarePart).toBe('none');
     expect('aura' in map.get('u1')!.pet!.art).toBe(false);
+  });
+
+  it('public names are the bare species name; ownerView keeps the entry names and the rare look', async () => {
+    const on = makeDb({ 'identity.publicBaseMaterial': true });
+    const pub = await loadPublicIdentities(on.db, on.cfg, ['u1']);
+    expect(pub.get('u1')!.pet!.names).toEqual(publicPetNames(RARE));
+    const staff = await loadPublicIdentities(on.db, on.cfg, ['u1'], {
+      ownerView: true,
+    });
+    expect(staff.get('u1')!.pet!.names).toEqual(RARE.names);
+    expect(staff.get('u1')!.pet!.art.material).toBe(RARE.art.material);
   });
 
   it('no ids → no queries', async () => {

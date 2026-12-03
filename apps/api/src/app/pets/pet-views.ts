@@ -6,6 +6,7 @@ import {
   parseCosmeticToken,
   petAccessoryKeyOf,
   petEntry,
+  publicPetNames,
   resolveIdentityColor,
   type PetArtDef,
   type PetAvailability,
@@ -228,7 +229,10 @@ function publicCosmetic(
 
 /**
  * The only way a user is shown to others. Carries no catalog key, rarity,
- * family, source, XP, mood or nickname. With `publicBaseMaterial` (config
+ * family, source, XP, mood or nickname, and `names` is the bare species
+ * noun (`publicPetNames`): entry names spell out colour, material, event,
+ * country and "Legendary". `fullNames` (staff Reports queue only) keeps the
+ * entry names. With `publicBaseMaterial` (config
  * `identity.publicBaseMaterial`) the pet keeps its shape and colours but
  * loses the rare material, rare part and aura; owner views (`toPetView`, `toPublicPet`)
  * never take the flag. Anything that can't be drawn (retired pet key,
@@ -240,6 +244,7 @@ export function toPublicIdentity(
   opts: {
     stageXp: { teen: number; adult: number };
     publicBaseMaterial: boolean;
+    fullNames?: boolean;
   },
 ): PublicIdentity {
   const entry = user.activePet ? petEntry(user.activePet.entryKey) : undefined;
@@ -252,7 +257,7 @@ export function toPublicIdentity(
     pet = {
       art,
       stage: petStage(user.activePet.xp, opts.stageXp),
-      names: { ...entry.names },
+      names: opts.fullNames ? { ...entry.names } : publicPetNames(entry),
     };
   }
   const bySlot = new Map(equipped.map((e) => [e.slot, e]));
@@ -270,8 +275,9 @@ export function toPublicIdentity(
  * equips, sprite assets and config. Every surface that shows other users
  * (league, friends, profile, report queue) goes through here, so the flag
  * is read in one place. Ids with no user row are absent from the map.
- * `ownerView` (staff Reports queue only) ignores the flag: staff see the
- * pet as its owner does, rare material and aura included.
+ * `ownerView` (staff Reports queue only) ignores the flag and keeps the
+ * full entry names: staff see the pet as its owner does, rare material and
+ * aura included.
  */
 export async function loadPublicIdentities(
   prisma: Pick<PrismaService, 'user' | 'equippedItem' | 'asset'>,
@@ -309,6 +315,7 @@ export async function loadPublicIdentities(
     publicBaseMaterial: options.ownerView
       ? false
       : cfg['identity.publicBaseMaterial'],
+    fullNames: options.ownerView === true,
   };
   return new Map(
     users.map((u) => [

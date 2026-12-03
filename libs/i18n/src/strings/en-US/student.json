@@ -1414,8 +1414,8 @@
     },
     "report": {
       "action": "Report",
-      "actionNamed": "Report {name}",
       "more": "More options",
+      "moreNamed": "More options for {name}",
       "title": "Report {name}",
       "subtitle": "What's wrong? Pick one. We don't share who reported.",
       "reasons": {

@@ -108,7 +108,12 @@ export interface PublicPet {
  */
 export interface PublicIdentity {
   displayName: string;
-  /** Null with no active pet or a key gone from the catalog. */
+  /**
+   * Null with no active pet or a key gone from the catalog. `names` is the
+   * bare species noun ("Owl", "Coruja") or a monster's invented name, never
+   * the entry name (which spells out rarity, material, event or country).
+   * Only the staff Reports queue (`ownerView`) gets the full entry names.
+   */
   pet: { art: PetArtDef; stage: PetStage; names: PetNames } | null;
   /** Null when nothing renderable is equipped. */
   frame: PublicCosmeticRef | null;

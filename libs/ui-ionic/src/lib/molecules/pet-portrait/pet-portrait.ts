@@ -30,9 +30,11 @@ import {
   HABITAT_SWATCH,
   IDENTITY_COLORS,
   parseCosmeticToken,
+  petSpeciesName,
   type IdentityColorKey,
   type TrickKey,
 } from '@codify/domain';
+import { I18nService } from '@codify/i18n';
 import { SPRITE_URL_RESOLVER } from '../../atoms/item-sprite/sprite-url-resolver.js';
 import { PET_HOP_MS, PetReactionService } from './pet-reaction.service.js';
 
@@ -190,6 +192,7 @@ export class PetPortrait {
   private readonly resolver = inject(SPRITE_URL_RESOLVER, { optional: true });
   private readonly allowLocalHttp = isDevMode();
   private readonly reactions = inject(PetReactionService);
+  private readonly i18n = inject(I18nService);
 
   /** What the inner `cdf-pet` plays; own portraits only. */
   protected readonly reaction = signal<'none' | 'hop' | TrickKey>('none');
@@ -354,17 +357,28 @@ export class PetPortrait {
     return t?.kind === 'color' ? t.hex : null;
   });
 
+  /**
+   * "{displayName}, with {nickname or public species name}" (spec §5.2), in
+   * the current locale. The species is the bare noun, never the entry name,
+   * so the label carries no rarity, material, event or country word; a
+   * monster uses its (invented) public name.
+   */
   protected readonly label = computed(() => {
     if (this.decorative()) return null;
     const id = this.identity();
     const pet = id.pet;
     if (!pet) return id.displayName;
-    const pt =
-      typeof document !== 'undefined' &&
-      document.documentElement.lang.toLowerCase().startsWith('pt');
+    // Read the locale signal so the label follows a language switch.
+    const locale = this.i18n.currentLocale();
     const species =
-      pet.names?.[pt ? 'pt-BR' : 'en-US'] ??
-      (pet.art.kind === 'species' ? pet.art.species : 'monstrinho');
-    return `${id.displayName}, with ${pet.nickname || species}`;
+      (pet.art.kind === 'species'
+        ? petSpeciesName(pet.art.species, locale)
+        : undefined) ||
+      pet.names?.[locale] ||
+      this.i18n.t('ui.petPortrait.monster');
+    return this.i18n.t('ui.petPortrait.label', {
+      name: id.displayName,
+      pet: pet.nickname || species,
+    });
   });
 }
