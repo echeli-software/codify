@@ -22,12 +22,11 @@ export function mixHex(a: string, b: string, p: number): string {
   return `#${c(0)}${c(1)}${c(2)}`;
 }
 
-/** The one shade tone of the avatar part kit: mix(hex, #1b1030, .25). */
+/** The one shade tone of the former avatar part kit: mix(hex, #1b1030, .25). */
 export const shadeOf = (hex: string): string => mixHex(hex, '#1b1030', 0.25);
 
 /**
- * Pixel art from a bitmap (copied from the avatar part helpers, which Task 23
- * deletes): each character is one `s`-unit cell coloured by `palette`.
+ * Pixel art from a bitmap (copied from the former avatar part helpers): each character is one `s`-unit cell coloured by `palette`.
  */
 export function pixelArt(
   rows: readonly string[],

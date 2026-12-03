@@ -16,12 +16,6 @@
       "import": "./src/index.ts",
       "default": "./src/index.ts"
     },
-    "./avatar-renderer": {
-      "@codify/source": "./src/lib/molecules/avatar-renderer/avatar-renderer.ts",
-      "types": "./src/lib/molecules/avatar-renderer/avatar-renderer.ts",
-      "import": "./src/lib/molecules/avatar-renderer/avatar-renderer.ts",
-      "default": "./src/lib/molecules/avatar-renderer/avatar-renderer.ts"
-    },
     "./item-sprite": {
       "@codify/source": "./src/lib/atoms/item-sprite/item-sprite.ts",
       "types": "./src/lib/atoms/item-sprite/item-sprite.ts",
@@ -33,12 +27,6 @@
       "types": "./src/lib/molecules/pet-portrait/pet-portrait.ts",
       "import": "./src/lib/molecules/pet-portrait/pet-portrait.ts",
       "default": "./src/lib/molecules/pet-portrait/pet-portrait.ts"
-    },
-    "./avatar-reactions": {
-      "@codify/source": "./src/lib/molecules/avatar-renderer/avatar-reaction.service.ts",
-      "types": "./src/lib/molecules/avatar-renderer/avatar-reaction.service.ts",
-      "import": "./src/lib/molecules/avatar-renderer/avatar-reaction.service.ts",
-      "default": "./src/lib/molecules/avatar-renderer/avatar-reaction.service.ts"
     },
     "./pet-reactions": {
       "@codify/source": "./src/lib/molecules/pet-portrait/pet-reaction.service.ts",

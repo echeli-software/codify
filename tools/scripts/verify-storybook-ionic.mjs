@@ -27,7 +27,6 @@ const STORIES = [
   'molecules-coursecard--default',
   'molecules-emptystate--default',
   'molecules-rewardtoast--multiplier',
-  'molecules-avatarwithframe--default',
   'molecules-petportrait--badge',
   'molecules-petportrait--card',
   'molecules-petportrait--scene',

@@ -119,28 +119,21 @@ describe('ProfilePage', () => {
     expect(link?.textContent?.trim()).toBe('Change look');
   });
 
-  it('profile shows the art & licenses section with the CC BY credit', async () => {
+  it('profile shows the art & licenses section without the avatar credits', async () => {
     const { el } = await mount();
     const credits = el.querySelector('[data-testid="art-credits"]');
     expect(credits).not.toBeNull();
-    expect(credits?.textContent).toContain('Lisa Wischofsky');
-    expect(credits?.textContent).toContain('CC BY 4.0');
     expect(credits?.textContent).toContain('Kenney');
-    const a = el.querySelector<HTMLAnchorElement>(
-      '[data-testid="adventurer-credit-link"]',
-    );
-    expect(a?.href).toBe(
-      'https://www.figma.com/community/file/1184595184137881796',
-    );
-    expect(a?.rel).toBe('noopener');
-    expect(a?.target).toBe('_blank');
-    const licence = el.querySelector<HTMLAnchorElement>(
-      '[data-testid="adventurer-license-link"]',
-    );
-    expect(licence?.textContent?.trim()).toBe('CC BY 4.0');
-    expect(licence?.href).toBe('https://creativecommons.org/licenses/by/4.0/');
-    expect(licence?.rel).toBe('noopener');
-    expect(licence?.target).toBe('_blank');
+    expect(credits?.textContent).toContain('JetBrains Mono');
+    expect(credits?.textContent).not.toContain('Lisa Wischofsky');
+    expect(credits?.textContent).not.toContain('Adventurer');
+    expect(credits?.textContent).not.toContain('student.profile.credits');
+    expect(
+      el.querySelector('[data-testid="adventurer-credit-link"]'),
+    ).toBeNull();
+    expect(
+      el.querySelector('[data-testid="adventurer-license-link"]'),
+    ).toBeNull();
   });
   it('a display name the filter rejects shows an inline error and is not sent', async () => {
     const update = jest.fn();

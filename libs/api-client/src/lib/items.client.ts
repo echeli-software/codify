@@ -3,20 +3,9 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
 import { API_CLIENT_CONFIG } from './api-config.js';
 import { withIdempotency } from './idempotency.js';
-import type { PublicPet } from './pets.client.js';
 
-export type ItemSlot =
-  | 'PET_ACCESSORY'
-  | 'BACKGROUND'
-  | 'TOP'
-  | 'HELD'
-  | 'BACK'
-  | 'HAT'
-  | 'HAIR'
-  | 'GLASSES'
-  | 'ACCESSORY'
-  | 'FRAME'
-  | 'EMOTE';
+/** The 4 pet-identity slots. */
+export type ItemSlot = 'PET_ACCESSORY' | 'BACKGROUND' | 'FRAME' | 'EMOTE';
 export type ItemRarity = 'COMMON' | 'UNCOMMON' | 'RARE' | 'EPIC' | 'LEGENDARY';
 
 export interface Item {
@@ -38,7 +27,7 @@ export interface Item {
   spriteAssetId: string;
   /**
    * Resolved image URL when the sprite is an uploaded Asset (or a URL);
-   * null for inline `emoji:` / `color:` tokens. Optional for older APIs.
+   * null for inline tokens (`color:`, `habitat:`…). Optional for older APIs.
    */
   spriteUrl?: string | null;
   thumbnailAssetId: string | null;
@@ -75,26 +64,9 @@ export interface EquippedRef {
   spriteAssetId: string;
   /**
    * Resolved image URL when the sprite is an uploaded Asset (or a URL);
-   * null for inline `emoji:` / `color:` tokens. Optional for older APIs.
+   * null for inline tokens (`color:`, `habitat:`…). Optional for older APIs.
    */
   spriteUrl?: string | null;
-}
-
-export interface AvatarResponse {
-  config: Record<string, unknown> | null;
-  equipped: Partial<Record<ItemSlot, EquippedRef>>;
-  /** A queued (clientTimestamp) write lost to a newer change — nothing changed (docs/16 §8). */
-  stale?: boolean;
-  /** The active pet (Pets 2.0); null with none. Optional for older APIs. */
-  activePet?: PublicPet | null;
-}
-
-/** Offline replay of an avatar edit: last-write-wins by device time. */
-export interface AvatarWriteOptions {
-  /** ISO-8601 device time of the edit. */
-  clientTimestamp?: string;
-  /** Pins the Idempotency-Key (the queued event's clientEventId). */
-  idempotencyKey?: string;
 }
 
 export interface ItemCategory {
@@ -138,7 +110,7 @@ export interface CreateItemBody {
   isActive?: boolean;
 }
 
-/** Typed client for /api/shop, /api/inventory, /api/avatar, and admin items. */
+/** Typed client for /api/shop, /api/inventory and admin items. */
 @Injectable({ providedIn: 'root' })
 export class ItemsClient {
   private readonly http = inject(HttpClient);
@@ -177,55 +149,6 @@ export class ItemsClient {
   inventory(): Promise<InventoryItem[]> {
     return firstValueFrom(
       this.http.get<InventoryItem[]>(`${this.base}/inventory`),
-    );
-  }
-
-  avatar(): Promise<AvatarResponse> {
-    return firstValueFrom(this.http.get<AvatarResponse>(`${this.base}/avatar`));
-  }
-
-  saveConfig(
-    config: Record<string, unknown>,
-    opts: AvatarWriteOptions = {},
-  ): Promise<AvatarResponse> {
-    return firstValueFrom(
-      this.http.put<AvatarResponse>(
-        `${this.base}/avatar/config`,
-        opts.clientTimestamp
-          ? { config, clientTimestamp: opts.clientTimestamp }
-          : { config },
-        { context: withIdempotency(undefined, opts.idempotencyKey) },
-      ),
-    );
-  }
-
-  equip(
-    slot: ItemSlot,
-    itemId: string | null,
-    opts: AvatarWriteOptions = {},
-  ): Promise<AvatarResponse> {
-    return firstValueFrom(
-      this.http.put<AvatarResponse>(
-        `${this.base}/avatar/equip`,
-        opts.clientTimestamp
-          ? { slot, itemId, clientTimestamp: opts.clientTimestamp }
-          : { slot, itemId },
-        { context: withIdempotency(undefined, opts.idempotencyKey) },
-      ),
-    );
-  }
-
-  /**
-   * "Random": equip a random owned item per slot (`look` also shuffles the
-   * base look; `lookOnly` shuffles just the look, no equipment).
-   */
-  randomize(
-    opts: { slots?: ItemSlot[]; look?: boolean; lookOnly?: boolean } = {},
-  ): Promise<AvatarResponse> {
-    return firstValueFrom(
-      this.http.post<AvatarResponse>(`${this.base}/avatar/random`, opts, {
-        context: withIdempotency(),
-      }),
     );
   }
 

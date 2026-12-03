@@ -1,14 +1,7 @@
 import { FRAME_KEYS, HABITAT_KEYS } from '@codify/domain';
-import { BASICS_PARTS } from '../avatar/parts/basics.js';
-import { FUTURISTIC_PARTS } from '../avatar/parts/futuristic.js';
-import { GAMER_PARTS } from '../avatar/parts/gamer.js';
-import { MEDIEVAL_PARTS } from '../avatar/parts/medieval.js';
-import { MUSIC_PARTS } from '../avatar/parts/music.js';
-import { mix } from '../color.js';
 import { renderCosmeticThumbnailSvg } from '../cosmetic-thumbnail.js';
 import { renderFrameSvg } from '../frames/frames.js';
 import { renderHabitatSvg } from './index.js';
-import { PORT_SCALE } from './ported.js';
 
 const wrap = (inner: string): string => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">${inner}</svg>`;
 
@@ -64,26 +57,8 @@ describe('habitats and frames', () => {
 });
 
 describe('ported backgrounds keep their shapes', () => {
-  const kit = { outline: '#2a2238', shade: (h: string) => mix(h, '#1b1030', 0.25), anchors: {}, shirt: '#ffffff' };
-  // Original 256×256 part markup, normalised (whitespace only), under the documented 120/256 scale.
-  const ORIGINAL = {
-    sky: BASICS_PARTS['background.sky'],
-    castle: MEDIEVAL_PARTS['background.castle'],
-    'night-city': FUTURISTIC_PARTS['background.night-city'],
-    arcade: GAMER_PARTS['background.arcade'],
-    stage: MUSIC_PARTS['background.stage'],
-  } as const;
-  const norm = (s: string): string => s.replace(/\s+/g, ' ').trim();
-
-  for (const key of Object.keys(ORIGINAL) as (keyof typeof ORIGINAL)[]) {
-    it(`${key} equals the original part markup under scale(${PORT_SCALE})`, () => {
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const original = ORIGINAL[key].svg(kit as any);
-      expect(PORT_SCALE).toBe(120 / 256);
-      expect(norm(renderHabitatSvg(key))).toBe(norm(`<g transform="scale(${PORT_SCALE})">${original}</g>`));
-    });
-  }
-
+  // The equality-with-original-part check ran while avatar/** existed (F30);
+  // the snapshot now pins the ported art.
   it('snapshot of the 5 ported habitats and ember valley', () => {
     for (const k of ['sky', 'castle', 'night-city', 'arcade', 'stage', 'ember-valley'] as const)
       expect(renderHabitatSvg(k, { idPrefix: 'snap' })).toMatchSnapshot(k);

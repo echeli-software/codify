@@ -557,14 +557,14 @@ describe('RewardOrchestrator → PET_REACTIONS', () => {
   }
 
   it.each(['lessonComplete', 'quizPass'] as const)(
-    'cheers the avatar on %s',
+    'cheers the pet on %s',
     async (kind) => {
       await grant({ kind, canonical: { xp: 10, coins: 0 } });
       expect(cheer).toHaveBeenCalledTimes(1);
     },
   );
 
-  it('cheers the avatar on level-up', async () => {
+  it('cheers the pet on level-up', async () => {
     await grant({
       kind: 'badgeUnlock',
       canonical: { xp: 0, coins: 0 },

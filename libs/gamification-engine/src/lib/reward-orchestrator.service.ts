@@ -143,7 +143,7 @@ export class RewardOrchestrator {
   private readonly sound = inject(SoundService);
   private readonly haptics = inject(HapticsService);
   private readonly overlays = inject(OverlayHostService);
-  private readonly avatar = inject(PET_REACTIONS, { optional: true });
+  private readonly pet = inject(PET_REACTIONS, { optional: true });
 
   private queue: QueuedItem[] = [];
   private windowTimer: ReturnType<typeof setTimeout> | null = null;
@@ -302,9 +302,9 @@ export class RewardOrchestrator {
       ]);
 
       this.toastSig.set(toast);
-      if (c.levelUp) this.avatar?.cheer('levelUp');
+      if (c.levelUp) this.pet?.cheer('levelUp');
       else if (c.kinds.some((k) => LESSON_KINDS.has(k)))
-        this.avatar?.cheer('lesson');
+        this.pet?.cheer('lesson');
       if (c.leaguePromotion) {
         this.bannerSig.set({
           id: ++this.bannerSeq,

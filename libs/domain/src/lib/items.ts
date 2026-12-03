@@ -4,19 +4,8 @@
  * §6–§7. Same rule both sides → the "Buy" button never lies.
  */
 
-export type ItemSlot =
-  /** Worn by the active pet (Pets 2.0), not the avatar. */
-  | 'PET_ACCESSORY'
-  | 'BACKGROUND'
-  | 'TOP'
-  | 'HAT'
-  | 'HAIR'
-  | 'GLASSES'
-  | 'ACCESSORY'
-  | 'FRAME'
-  | 'EMOTE'
-  | 'HELD'
-  | 'BACK';
+/** The 4 pet-identity slots (the avatar slots were removed in Phase 4). */
+export type ItemSlot = 'PET_ACCESSORY' | 'BACKGROUND' | 'FRAME' | 'EMOTE';
 
 export type ItemRarity = 'COMMON' | 'UNCOMMON' | 'RARE' | 'EPIC' | 'LEGENDARY';
 

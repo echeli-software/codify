@@ -59,13 +59,6 @@ import { StaleGuard } from './shared/stale-guard.js';
 
 const SLOT_FILTERS: (ItemSlot | null)[] = [
   null,
-  'HAT',
-  'HAIR',
-  'GLASSES',
-  'TOP',
-  'HELD',
-  'BACK',
-  'ACCESSORY',
   'PET_ACCESSORY',
   'BACKGROUND',
   'FRAME',
@@ -811,15 +804,15 @@ export class ShopPage {
   }
 
   protected async equip(it: ShopItem): Promise<void> {
+    // A pet accessory is put on a pet in Meus pets, not on the portrait.
+    if (!isIdentitySlot(it.slot)) {
+      this.goToPets();
+      return;
+    }
     try {
-      if (isIdentitySlot(it.slot)) {
-        const me = await this.identityClient.equip(it.slot, it.id);
-        this.me.set(me);
-        await this.identityCache.applyLook(me);
-      } else {
-        // A dressing-room part (removed with the avatar in Task 16/23).
-        await this.itemsClient.equip(it.slot, it.id);
-      }
+      const me = await this.identityClient.equip(it.slot, it.id);
+      this.me.set(me);
+      await this.identityCache.applyLook(me);
       this.telemetry.track('item_equip', { itemId: it.id });
       this.sheetOpen.set(false);
       this.toast.show({

@@ -2,8 +2,7 @@
 /**
  * Seed the shop catalog via the admin API: the 48-item pet cosmetics catalog
  * from `shop-catalog.json` (habitats, frames, pet accessories, tricks; en-US
- * source + pt-BR translations), plus the Avatar 2.0 part items (kept until
- * the dressing room is removed). Seasonal habitats carry `seasonEventKey`
+ * source + pt-BR translations). Seasonal habitats carry `seasonEventKey`
  * (the PetEvent that sells them) and are limited drops with no stored dates.
  * Idempotent: items/categories that 409 are skipped (existing rows are never
  * updated); translations are upserts.
@@ -11,7 +10,7 @@
  * `--dry` prints the item bodies (one JSON line each) without calling the API.
  *
  * Not here on purpose: the exclusive streak cosmetics (category
- * `streak-rewards`, items `streak-30-flame-frame`, `streak-100-blaze-hat`),
+ * `streak-rewards`, items `streak-30-flame-frame`, `streak-100-ember-habitat`),
  * the default multipliers (PREMIUM_DEFAULT,
  * STREAK_TIER), starter quest templates and starter badges — those come
  * from the `20261108120000_gamification_defaults` migration, so every
@@ -59,13 +58,6 @@ const CATEGORIES = [
     ptBR: 'Acessórios de pet',
   },
   { slug: 'tricks', name: 'Tricks', ptBR: 'Truques' },
-  // Avatar part collections: only while the part section below exists.
-  { slug: 'basics', name: 'Basics', ptBR: 'Básicos' },
-  { slug: 'medieval', name: 'Medieval', ptBR: 'Medieval' },
-  { slug: 'futuristic', name: 'Futuristic', ptBR: 'Futurista' },
-  { slug: 'gamer', name: 'Gamer', ptBR: 'Gamer' },
-  { slug: 'music', name: 'Music', ptBR: 'Música' },
-  { slug: 'world', name: 'Around the World', ptBR: 'Ao redor do mundo' },
 ];
 
 // The pet cosmetics catalog: single source shared with the domain tests.
@@ -101,421 +93,11 @@ function catalogItems() {
   }));
 }
 
-// Part keys/slots/collections — verified against AVATAR_PARTS by
-// libs/domain/src/lib/avatar-parts.spec.ts.
-const PART_KEYS = JSON.parse(
-  readFileSync(new URL('./avatar-part-keys.json', import.meta.url), 'utf8'),
-);
-
-// key → [name en-US, name pt-BR, description en-US, description pt-BR, cost]
-const PART_TEXT = {
-  // basics
-  'top.tee': [
-    'Classic Tee',
-    'Camiseta Clássica',
-    'A comfy tee for any coding day.',
-    'Uma camiseta confortável para qualquer dia de código.',
-    60,
-  ],
-  'top.hoodie': [
-    'Cozy Hoodie',
-    'Moletom Aconchegante',
-    'Warm enough for late-night debugging.',
-    'Quentinho para depurar de madrugada.',
-    100,
-  ],
-  'hat.cap': [
-    'Snap Cap',
-    'Boné Casual',
-    'A cap worn with the brim just right.',
-    'Um boné com a aba do jeito certo.',
-    80,
-  ],
-  'hat.beanie': [
-    'Cozy Beanie',
-    'Gorro Fofinho',
-    'Keeps your thoughts toasty.',
-    'Mantém as ideias quentinhas.',
-    80,
-  ],
-  'glasses.round': [
-    'Round Glasses',
-    'Óculos Redondos',
-    'Classic round frames for a sharp look.',
-    'Armação redonda clássica para um visual esperto.',
-    90,
-  ],
-  'held.mug': [
-    'Coffee Mug',
-    'Caneca de Café',
-    'Fuel for one more commit.',
-    'Combustível para mais um commit.',
-    70,
-  ],
-  'back.backpack': [
-    'Study Backpack',
-    'Mochila de Estudos',
-    'Room for books, snacks and big ideas.',
-    'Cabe livro, lanche e muitas ideias.',
-    120,
-  ],
-  'background.sky': [
-    'Blue Sky',
-    'Céu Azul',
-    'A bright sky with room to grow.',
-    'Um céu azul com espaço para crescer.',
-    60,
-  ],
-  // medieval
-  'hat.wizard': [
-    'Wizard Hat',
-    'Chapéu de Mago',
-    'Pointy, starry and full of spells.',
-    'Pontudo, estrelado e cheio de feitiços.',
-    300,
-  ],
-  'top.wizard-robe': [
-    'Wizard Robe',
-    'Manto de Mago',
-    'A flowing robe for casting clean code.',
-    'Um manto esvoaçante para conjurar código limpo.',
-    350,
-  ],
-  'held.staff': [
-    'Magic Staff',
-    'Cajado Mágico',
-    'Tap it twice and the bugs vanish.',
-    'Dois toques e os bugs somem.',
-    300,
-  ],
-  'back.cape': [
-    'Hero Cape',
-    'Capa de Herói',
-    'Billows nicely when you ship a feature.',
-    'Balança bonito quando você entrega uma feature.',
-    250,
-  ],
-  'hat.crown': [
-    'Golden Crown',
-    'Coroa Dourada',
-    'For the ruler of the realm.',
-    'Para quem governa o reino.',
-    700,
-  ],
-  'top.armor': [
-    'Knight Armor',
-    'Armadura de Cavaleiro',
-    'Shiny plates that shrug off bad merges.',
-    'Placas brilhantes que aguentam qualquer merge ruim.',
-    700,
-  ],
-  'held.sword': [
-    'Knight Sword',
-    'Espada de Cavaleiro',
-    'Slays dragons and stubborn bugs.',
-    'Enfrenta dragões e bugs teimosos.',
-    400,
-  ],
-  'background.castle': [
-    'Castle Hall',
-    'Salão do Castelo',
-    'Torches, banners and stone walls.',
-    'Tochas, estandartes e paredes de pedra.',
-    400,
-  ],
-  // futuristic
-  'glasses.visor': [
-    'Cyber Visor',
-    'Viseira Cibernética',
-    'A glowing visor that sees the future.',
-    'Uma viseira brilhante que enxerga o futuro.',
-    300,
-  ],
-  'top.neon-suit': [
-    'Neon Suit',
-    'Traje Neon',
-    'Glow-in-the-dark stripes from tomorrow.',
-    'Listras brilhantes direto do amanhã.',
-    300,
-  ],
-  'hair.neon': [
-    'Neon Hair',
-    'Cabelo Neon',
-    'Hair that lights up the whole room.',
-    'Um cabelo que ilumina a sala toda.',
-    800,
-  ],
-  'back.jetpack': [
-    'Jetpack',
-    'Jetpack',
-    'Blast off to the next lesson.',
-    'Decole rumo à próxima lição.',
-    800,
-  ],
-  'held.holo-tablet': [
-    'Holo Tablet',
-    'Tablet Holográfico',
-    'A floating screen full of data.',
-    'Uma tela flutuante cheia de dados.',
-    300,
-  ],
-  'hat.antenna-band': [
-    'Antenna Band',
-    'Tiara de Antenas',
-    'Picks up great ideas from space.',
-    'Capta ótimas ideias do espaço.',
-    300,
-  ],
-  'accessory.core-light': [
-    'Core Light',
-    'Luz do Núcleo',
-    'A tiny power core glowing on your chest.',
-    'Um pequeno núcleo de energia brilhando no peito.',
-    300,
-  ],
-  'background.night-city': [
-    'Night City',
-    'Cidade à Noite',
-    'Skyscrapers and neon after dark.',
-    'Arranha-céus e neon depois do pôr do sol.',
-    300,
-  ],
-  // gamer
-  'hat.headset': [
-    'Gamer Headset',
-    'Headset Gamer',
-    'Crystal-clear voice chat, every round.',
-    'Voz cristalina em todas as partidas.',
-    300,
-  ],
-  'held.bytebox-controller': [
-    'ByteBox Controller',
-    'Controle ByteBox',
-    'The pad of a console that never existed.',
-    'O controle de um console que nunca existiu.',
-    300,
-  ],
-  'top.gamer-hoodie': [
-    'Gamer Hoodie',
-    'Moletom Gamer',
-    'Made for marathon sessions.',
-    'Feito para maratonas de jogo.',
-    300,
-  ],
-  'glasses.pixel-shades': [
-    'Pixel Shades',
-    'Óculos Pixelados',
-    'Deal with it, one square at a time.',
-    'Fique estiloso, um quadradinho por vez.',
-    300,
-  ],
-  'accessory.pixel-medal': [
-    'Pixel Medal',
-    'Medalha Pixelada',
-    'Proof you beat the final level.',
-    'A prova de que você zerou o jogo.',
-    300,
-  ],
-  'hair.dyed-mint': [
-    'Mint Hair',
-    'Cabelo Menta',
-    'Fresh mint hair for a fresh start.',
-    'Cabelo verde-menta para um recomeço fresco.',
-    300,
-  ],
-  'back.pixel-wings': [
-    'Pixel Wings',
-    'Asas Pixeladas',
-    'Wings made of glowing 8-bit blocks.',
-    'Asas feitas de blocos brilhantes de 8 bits.',
-    1500,
-  ],
-  'background.arcade': [
-    'Arcade Room',
-    'Sala de Fliperama',
-    'Blinking cabinets and a high-score glow.',
-    'Máquinas piscando e o brilho do recorde.',
-    300,
-  ],
-  // music
-  'hat.headphones': [
-    'Big Headphones',
-    'Fones Grandões',
-    'Your favorite playlist, always on.',
-    'Sua playlist favorita, sempre ligada.',
-    300,
-  ],
-  'held.guitar': [
-    'Electric Guitar',
-    'Guitarra Elétrica',
-    'Strum a riff between lessons.',
-    'Toque um riff entre as lições.',
-    750,
-  ],
-  'top.band-tee': [
-    'Band Tee',
-    'Camiseta de Banda',
-    'Merch from a band you just invented.',
-    'Camiseta de uma banda que você acabou de inventar.',
-    300,
-  ],
-  'back.guitar-case': [
-    'Guitar Case',
-    'Case de Guitarra',
-    'Carry your gear to the next gig.',
-    'Leve seu equipamento para o próximo show.',
-    300,
-  ],
-  'held.mic': [
-    'Stage Mic',
-    'Microfone de Palco',
-    'Sing it loud and proud.',
-    'Cante bem alto e com orgulho.',
-    300,
-  ],
-  'glasses.star-shades': [
-    'Star Shades',
-    'Óculos Estrelados',
-    'Star-shaped lenses for a rock star.',
-    'Lentes em formato de estrela para uma estrela do rock.',
-    300,
-  ],
-  'accessory.note-necklace': [
-    'Note Necklace',
-    'Colar de Nota Musical',
-    'A tiny music note that keeps the beat.',
-    'Uma notinha musical que marca o ritmo.',
-    300,
-  ],
-  'background.stage': [
-    'Concert Stage',
-    'Palco de Show',
-    'Spotlights and a roaring crowd.',
-    'Holofotes e uma plateia animada.',
-    300,
-  ],
-  // world — one thing each country is proud of
-  'held.football': [
-    'Football',
-    'Bola de Futebol',
-    "A football for Brazil's jogo bonito.",
-    'Uma bola para o jogo bonito do Brasil.',
-    350,
-  ],
-  'hat.marigold-crown': [
-    'Marigold Crown',
-    'Coroa de Cempasúchil',
-    "Marigolds celebrating Mexico's Day of the Dead.",
-    'Flores de cempasúchil celebrando o Dia dos Mortos do México.',
-    350,
-  ],
-  'accessory.maneki-charm': [
-    'Maneki Charm',
-    'Amuleto Maneki',
-    "A lucky cat charm celebrating Japan's good-luck tradition.",
-    'Um gatinho da sorte celebrando a tradição de boa sorte do Japão.',
-    350,
-  ],
-  'hat.olive-wreath': [
-    'Olive Wreath',
-    'Coroa de Oliveira',
-    "A laurel of olive leaves celebrating Greece's Olympic roots.",
-    'Uma coroa de folhas de oliveira celebrando as raízes olímpicas da Grécia.',
-    350,
-  ],
-  'held.red-lantern': [
-    'Red Lantern',
-    'Lanterna Vermelha',
-    "A glowing lantern celebrating China's festivals of light.",
-    'Uma lanterna brilhante celebrando os festivais de luz da China.',
-    350,
-  ],
-  'held.coffee-cup': [
-    'Coffee Cup',
-    'Xícara de Café',
-    "A fresh cup celebrating Costa Rica's coffee.",
-    'Uma xícara fresquinha celebrando o café da Costa Rica.',
-    350,
-  ],
-  'accessory.azulejo-pin': [
-    'Azulejo Pin',
-    'Broche de Azulejo',
-    "A blue tile pin celebrating Portugal's azulejos.",
-    'Um broche de azulejo azul celebrando os azulejos de Portugal.',
-    350,
-  ],
-  'hat.baseball-cap': [
-    'Baseball Cap',
-    'Boné de Beisebol',
-    "A ball cap celebrating the USA's favorite pastime.",
-    'Um boné celebrando o passatempo favorito dos EUA.',
-    350,
-  ],
-};
-
-const RARE = new Set([
-  'hat.crown',
-  'top.armor',
-  'back.jetpack',
-  'hair.neon',
-  'held.guitar',
-]);
-const EPIC = new Set(['back.pixel-wings']);
-const PREMIUM = new Set([
-  'hat.crown',
-  'top.armor',
-  'back.jetpack',
-  'back.pixel-wings',
-  'held.guitar',
-  'top.neon-suit',
-  'glasses.visor',
-  'background.stage',
-  'background.castle',
-  'background.night-city',
-]);
-
-function partItems() {
-  const keys = Object.keys(PART_KEYS).sort();
-  const textKeys = Object.keys(PART_TEXT).sort();
-  if (JSON.stringify(keys) !== JSON.stringify(textKeys))
-    throw new Error('PART_TEXT keys differ from avatar-part-keys.json');
-  return keys.map((key) => {
-    const { slot, collection } = PART_KEYS[key];
-    const [name, namePt, description, descriptionPt, costCoins] =
-      PART_TEXT[key];
-    const rarity = EPIC.has(key)
-      ? 'EPIC'
-      : RARE.has(key)
-        ? 'RARE'
-        : collection === 'basics'
-          ? 'COMMON'
-          : 'UNCOMMON';
-    return {
-      body: {
-        slug: key.replace('.', '-'),
-        name,
-        description,
-        slot,
-        categorySlug: collection,
-        rarity,
-        costCoins,
-        spriteAssetId: `part:${key}`,
-        requiredLevel: EPIC.has(key) ? 8 : collection === 'basics' ? 1 : 3,
-        isPremiumOnly: PREMIUM.has(key),
-        isLimitedDrop: false,
-      },
-      namePt,
-      descriptionPt,
-    };
-  });
-}
-
 async function main() {
   const dry = process.argv.includes('--dry');
   if (dry) {
     for (const c of CATEGORIES) console.log(`category ${c.slug}`);
-    for (const { body } of [...catalogItems(), ...partItems()])
-      console.log(JSON.stringify(body));
+    for (const { body } of catalogItems()) console.log(JSON.stringify(body));
     return;
   }
   console.log(`Seeding shop catalog → ${API}\n`);
@@ -529,9 +111,7 @@ async function main() {
     );
   }
 
-  const parts = partItems();
-  const cosmetics = catalogItems();
-  const all = [...cosmetics, ...parts];
+  const all = catalogItems();
   let created = 0;
   let skipped = 0;
   for (const { body } of all) {
@@ -546,7 +126,7 @@ async function main() {
     }
   }
   console.log(
-    `\nItems: ${created} created, ${skipped} skipped (existing/err). Total catalog: ${all.length} (${cosmetics.length} cosmetics, ${parts.length} avatar parts).`,
+    `\nItems: ${created} created, ${skipped} skipped (existing/err). Total catalog: ${all.length} cosmetics.`,
   );
 
   // pt-BR translations (the en-US text above is the column source).
@@ -562,7 +142,7 @@ async function main() {
         locale: 'pt-BR',
         value: c.ptBR,
       });
-  for (const { body, namePt, descriptionPt } of [...cosmetics, ...parts]) {
+  for (const { body, namePt, descriptionPt } of all) {
     const id = idBySlug.get(body.slug);
     if (!id) {
       console.error(`  no id for ${body.slug}; translation skipped`);

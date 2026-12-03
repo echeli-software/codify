@@ -20,14 +20,8 @@
     "paths": {
       "@codify/ui-bootstrap": ["./libs/ui-bootstrap/src/index.ts"],
       "@codify/ui-ionic": ["./libs/ui-ionic/src/index.ts"],
-      "@codify/ui-ionic/avatar-renderer": [
-        "./libs/ui-ionic/src/lib/molecules/avatar-renderer/avatar-renderer.ts"
-      ],
       "@codify/ui-ionic/item-sprite": [
         "./libs/ui-ionic/src/lib/atoms/item-sprite/item-sprite.ts"
-      ],
-      "@codify/ui-ionic/avatar-reactions": [
-        "./libs/ui-ionic/src/lib/molecules/avatar-renderer/avatar-reaction.service.ts"
       ],
       "@codify/ui-ionic/pet-portrait": [
         "./libs/ui-ionic/src/lib/molecules/pet-portrait/pet-portrait.ts"

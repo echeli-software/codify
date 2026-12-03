@@ -4,10 +4,9 @@ import { IonAvatar } from '@ionic/angular/standalone';
 export type AppAvatarSize = 'xs' | 'sm' | 'md' | 'lg' | 'xl';
 
 /**
- * Generic avatar with image-or-initials fallback. Used for user thumbnails
- * across the student app (friends, leaderboard, profile previews). The
- * richer Codify "2D character" used for the dressing-room shop ships in
- * Phase 8 as `AvatarRenderer`.
+ * Generic image-or-initials circle (stories, staff-facing thumbnails). The
+ * student identity is the pet (`PetPortrait`), whose initials fallback
+ * mirrors this component's initials logic.
  */
 @Component({
   selector: 'cdf-app-avatar',

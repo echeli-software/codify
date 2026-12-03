@@ -106,7 +106,10 @@ const KEYED = {
   petacc: PET_SHOP_ACCESSORY_KEYS,
 } as const;
 
-/** Prefixes that belong to a typed token, so they never read as an upload. */
+/**
+ * The removed `part:`/`emoji:` tokens: kept here so a stray legacy ref parses
+ * to null (fits no slot) instead of reading as an upload.
+ */
 const RESERVED_PREFIXES = ['part:', 'emoji:'];
 
 /**

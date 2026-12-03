@@ -3,9 +3,8 @@ import { Component, ChangeDetectionStrategy, computed, input } from '@angular/co
 export type AvatarSize = 'xs' | 'sm' | 'md' | 'lg' | 'xl';
 
 /**
- * Generic avatar with image-or-initials fallback. Used for user thumbnails
- * across the admin app; the rich Codify "2D character" used in the student
- * app comes later as `AvatarRenderer` in the shared visuals.
+ * Generic image-or-initials circle for staff thumbnails in the admin app.
+ * Learner identity is the pet portrait (`@codify/ui-ionic/pet-portrait`).
  */
 @Component({
   selector: 'cdf-avatar',

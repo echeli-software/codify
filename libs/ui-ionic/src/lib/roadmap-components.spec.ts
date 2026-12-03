@@ -16,7 +16,6 @@ import {
 import { affordability } from './organisms/shop-grid/shop-item.js';
 import { SAMPLE_ITEMS } from './organisms/shop-grid/sample-items.js';
 import { groupBySlot, Inventory } from './organisms/inventory/inventory.js';
-import { AvatarBuilder } from './organisms/avatar-builder/avatar-builder.js';
 import { confettiPieces } from './organisms/celebration-overlay/celebration-overlay.js';
 import {
   ScenarioRunner,
@@ -79,7 +78,7 @@ describe('pure helpers', () => {
     expect(affordability(base, ctx)).toBe('ok');
   });
 
-  it('sample items use sprite refs valid for their slot (part: art)', () => {
+  it('sample items use sprite refs valid for their slot', () => {
     const invalid = SAMPLE_ITEMS.filter(
       (i) => !isValidSpriteForSlot(i.spriteAssetId, i.slot),
     ).map((i) => `${i.slot} ${i.spriteAssetId}`);
@@ -89,7 +88,7 @@ describe('pure helpers', () => {
   it('groupBySlot follows the slot display order', () => {
     expect(
       groupBySlot(SAMPLE_ITEMS.filter((i) => i.owned)).map((g) => g.slot),
-    ).toEqual(['HAT', 'TOP', 'HELD', 'BACKGROUND']);
+    ).toEqual(['PET_ACCESSORY', 'BACKGROUND', 'FRAME']);
   });
 
   it('confettiPieces is deterministic per seed', () => {
@@ -178,71 +177,12 @@ describe('Inventory', () => {
     const buttons = Array.from(
       f.nativeElement.querySelectorAll('button'),
     ) as HTMLButtonElement[];
-    const cap = buttons.find((b) => b.textContent?.includes('Cap'))!;
-    const hoodie = buttons.find((b) => b.textContent?.includes('Hoodie'))!;
-    expect(cap.getAttribute('aria-pressed')).toBe('true');
-    cap.click();
-    hoodie.click();
+    const jungle = buttons.find((b) => b.textContent?.includes('Jungle'))!;
+    const reef = buttons.find((b) => b.textContent?.includes('Reef'))!;
+    expect(jungle.getAttribute('aria-pressed')).toBe('true');
+    jungle.click();
+    reef.click();
     expect(events).toEqual(['unequip:i2', 'equip:i4']);
-  });
-});
-
-describe('AvatarBuilder', () => {
-  it('previews picks locally and saves the full map', async () => {
-    const f = TestBed.createComponent(AvatarBuilder);
-    f.componentRef.setInput('items', SAMPLE_ITEMS);
-    f.componentRef.setInput('equipped', { HAT: 'i2' });
-    let saved: unknown = null;
-    f.componentInstance.save.subscribe((m) => (saved = m));
-    await f.whenStable();
-    const radios = Array.from(
-      f.nativeElement.querySelectorAll('[role="radio"]'),
-    ) as HTMLButtonElement[];
-    const wizard = radios.find((r) => r.textContent?.includes('Wizard hat'))!;
-    wizard.click();
-    await f.whenStable();
-    expect(wizard.getAttribute('aria-checked')).toBe('true');
-    expect(f.nativeElement.textContent).toContain('Unsaved changes');
-    (
-      f.nativeElement.querySelector(
-        '[data-testid="avatar-save"]',
-      ) as HTMLElement
-    )
-      .querySelector('ion-button')!
-      .dispatchEvent(new MouseEvent('click', { bubbles: true }));
-    expect(saved).toEqual({ HAT: 'i1' });
-  });
-
-  it('auto-saves 3 s after the last pick and offers every slot', async () => {
-    jest.useFakeTimers();
-    try {
-      const f = TestBed.createComponent(AvatarBuilder);
-      f.componentRef.setInput('items', SAMPLE_ITEMS);
-      f.componentRef.setInput('equipped', {});
-      const saved: unknown[] = [];
-      f.componentInstance.save.subscribe((m) => saved.push(m));
-      let shop: unknown = null;
-      f.componentInstance.browseShop.subscribe((s) => (shop = s));
-      f.detectChanges();
-      const tabs = f.nativeElement.querySelectorAll('[role="tab"]');
-      expect(tabs.length).toBe(11);
-      const radios = Array.from(
-        f.nativeElement.querySelectorAll('[role="radio"]'),
-      ) as HTMLButtonElement[];
-      radios.find((r) => r.textContent?.includes('Wizard hat'))!.click();
-      jest.advanceTimersByTime(2900);
-      expect(saved).toHaveLength(0);
-      jest.advanceTimersByTime(200);
-      expect(saved).toEqual([{ HAT: 'i1' }]);
-      (
-        f.nativeElement.querySelector(
-          '[data-testid="browse-slot-shop"]',
-        ) as HTMLButtonElement
-      ).click();
-      expect(shop).toBe('HAT');
-    } finally {
-      jest.useRealTimers();
-    }
   });
 });
 

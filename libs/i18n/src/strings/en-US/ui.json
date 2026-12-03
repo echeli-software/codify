@@ -24,22 +24,6 @@
       "none": "No asset selected",
       "use": "Use this asset"
     },
-    "avatar": {
-      "label": "Avatar",
-      "wearing": "Avatar wearing {items}",
-      "customize": "Customize avatar"
-    },
-    "avatarBuilder": {
-      "none": "None",
-      "reset": "Reset",
-      "slots": "Item slots",
-      "unsaved": "Unsaved changes",
-      "saving": "Saving…",
-      "autosavePending": "Unsaved changes — saving in a moment",
-      "emptySlot": "You don’t own anything for this slot yet.",
-      "browseShop": "Browse shop for {slot}",
-      "random": "Random"
-    },
     "breadcrumb": {
       "label": "Breadcrumb"
     },
@@ -157,15 +141,8 @@
       "slot": {
         "PET_ACCESSORY": "Pet accessory",
         "BACKGROUND": "Background",
-        "TOP": "Top",
-        "HAT": "Hat",
-        "HAIR": "Hair",
-        "GLASSES": "Glasses",
-        "ACCESSORY": "Accessory",
         "FRAME": "Frame",
-        "EMOTE": "Emote",
-        "HELD": "In hand",
-        "BACK": "Back"
+        "EMOTE": "Emote"
       },
       "stage": {
         "baby": "Baby",

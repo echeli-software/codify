@@ -685,78 +685,6 @@
       "fitsPets": "Fits {n} of your {total} possible pets",
       "cantWear": "Your active pet already wears its own accessory, so it can't wear this one. Other pets can."
     },
-    "avatar": {
-      "title": "Dressing room",
-      "offline": "You're offline — changes are saved on this device and sync when you reconnect.",
-      "tryingOn": "Trying on {name}",
-      "tryOnHint": "This is a preview — buy it in the shop to keep it.",
-      "backToShop": "Back to shop",
-      "stopTryOn": "Stop preview",
-      "builderTitle": "Customize your avatar",
-      "tones": {
-        "porcelain": "Porcelain",
-        "light": "Light",
-        "tan": "Tan",
-        "brown": "Brown",
-        "deep": "Deep",
-        "fair": "Fair",
-        "olive": "Olive",
-        "dark": "Dark"
-      },
-      "inventory": "Inventory",
-      "browseShop": "Browse shop",
-      "saved": "Look saved.",
-      "look": "Base look (free)",
-      "lookSaving": "Saving…",
-      "lookPending": "Saving in a moment…",
-      "lookHidden": {
-        "hair": "Unequip your hair item to see this",
-        "glasses": "Unequip your glasses item to see this"
-      },
-      "sections": {
-        "skin": "Skin",
-        "hair": "Hair",
-        "hairColor": "Hair colour",
-        "eyes": "Eyes",
-        "eyebrows": "Eyebrows",
-        "mouth": "Mouth",
-        "glasses": "Glasses",
-        "earrings": "Earrings",
-        "features": "Details",
-        "shirt": "Shirt colour"
-      },
-      "none": "None",
-      "option": "{field} {n}",
-      "featureNames": {
-        "blush": "Blush",
-        "freckles": "Freckles",
-        "birthmark": "Beauty mark",
-        "mustache": "Mustache"
-      },
-      "shirtColors": {
-        "c0": "Purple",
-        "c1": "Teal",
-        "c2": "Red",
-        "c3": "Amber",
-        "c4": "Blue",
-        "c5": "Green",
-        "c6": "Pink",
-        "c7": "Slate"
-      },
-      "shuffleLook": "Shuffle look",
-      "hairColors": {
-        "c0": "Black",
-        "c1": "Dark brown",
-        "c2": "Brown",
-        "c3": "Light brown",
-        "c4": "Blonde",
-        "c5": "Grey",
-        "c6": "Red",
-        "c7": "Purple"
-      },
-      "bulkEquipped": "{count, plural, one {# item equipped.} other {# items equipped.}}",
-      "savedOffline": "Saved on this device — it syncs when you're back online."
-    },
     "settings": {
       "haptics": "Vibration"
     },
@@ -850,12 +778,8 @@
       },
       "credits": {
         "title": "Art & licenses",
-        "adventurer": "Avatar faces: Adventurer by Lisa Wischofsky, licensed",
-        "adventurerLicense": "CC BY 4.0",
-        "dicebear": "Avatars are rendered with DiceBear (MIT).",
         "kenney": "Sounds and pet references: Kenney (CC0).",
-        "fonts": "Fonts: Inter and JetBrains Mono (SIL OFL).",
-        "adventurerLink": "Adventurer on Figma"
+        "fonts": "Fonts: Inter and JetBrains Mono (SIL OFL)."
       },
       "changeLook": "Change look"
     },

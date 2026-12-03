@@ -1,5 +1,5 @@
 /**
- * Color helpers used by avatar item recoloring and accessible text overlays.
+ * Color helpers used by the identity palette checks and accessible text overlays.
  * Pure math, no DOM.
  */
 

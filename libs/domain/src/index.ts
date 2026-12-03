@@ -11,7 +11,6 @@ export * from './lib/earning.js';
 export * from './lib/browser-exercise.js';
 export * from './lib/age.js';
 export * from './lib/runner-translations.js';
-export * from './lib/avatar-parts.js';
 export * from './lib/cosmetics.js';
 export * from './lib/identity-colors.js';
 export * from './lib/pets/pet-catalog.js';

@@ -107,8 +107,6 @@ export {
   type ShopQuery,
   type InventoryItem,
   type EquippedRef,
-  type AvatarResponse,
-  type AvatarWriteOptions,
   type ItemCategory,
   type CreateItemBody,
 } from './lib/items.client.js';

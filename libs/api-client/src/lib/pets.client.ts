@@ -20,7 +20,7 @@ export type PetMood = 'happy' | 'sleepy';
 export type NestKind = 'starter' | 'invite' | 'treat';
 export type PetNames = Record<PetLocale, string>;
 
-/** The compact active pet on the avatar and public profile. */
+/** The compact active pet on the portrait and public profile. */
 export interface PublicPet {
   art: PetArtDef;
   stage: PetStage;

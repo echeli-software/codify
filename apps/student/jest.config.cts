@@ -16,7 +16,7 @@ module.exports = {
   // can't parse without transformation. The match needs to allow pnpm's
   // `.pnpm/@ionic+angular@…` layout, hence the wildcard before each.
   transformIgnorePatterns: [
-    'node_modules/(?!(?:.*\\.mjs$|.*@ionic|.*ionicons|.*@stencil|.*@dicebear))',
+    'node_modules/(?!(?:.*\\.mjs$|.*@ionic|.*ionicons|.*@stencil))',
   ],
   snapshotSerializers: [
     'jest-preset-angular/build/serializers/no-ng-attributes',

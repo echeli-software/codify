@@ -17,7 +17,7 @@ module.exports = {
   // Angular ships fesm2022 .mjs builds — transform them so jest can load
   // them as CJS via jest-preset-angular.
   transformIgnorePatterns: [
-    'node_modules/(?!(?:.*\\.mjs$|.*@angular|.*@ionic|.*ionicons|.*@stencil|.*@dicebear))',
+    'node_modules/(?!(?:.*\\.mjs$|.*@angular|.*@ionic|.*ionicons|.*@stencil))',
   ],
   snapshotSerializers: [
     'jest-preset-angular/build/serializers/no-ng-attributes',

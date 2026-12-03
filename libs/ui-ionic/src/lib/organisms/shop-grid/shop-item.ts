@@ -1,4 +1,4 @@
-import type { AvatarSlot } from '../../molecules/avatar-renderer/avatar-renderer.js';
+import type { ItemSlot } from '@codify/domain';
 
 export type ItemRarity = 'COMMON' | 'UNCOMMON' | 'RARE' | 'EPIC' | 'LEGENDARY';
 
@@ -11,14 +11,7 @@ export const RARITIES: readonly ItemRarity[] = [
 ];
 
 /** Slots in display order (docs/08 §2). */
-export const SLOT_ORDER: readonly AvatarSlot[] = [
-  'HAT',
-  'HAIR',
-  'GLASSES',
-  'TOP',
-  'HELD',
-  'BACK',
-  'ACCESSORY',
+export const SLOT_ORDER: readonly ItemSlot[] = [
   'EMOTE',
   'PET_ACCESSORY',
   'BACKGROUND',
@@ -29,11 +22,11 @@ export const SLOT_ORDER: readonly AvatarSlot[] = [
 export interface ShopItem {
   id: string;
   name: string;
-  slot: AvatarSlot;
+  slot: ItemSlot;
   rarity: ItemRarity;
   /**
-   * "part:<key>" (app-drawn art), "emoji:🐱" / "color:#hex" tokens, or an
-   * uploaded Asset id (docs/08 §3).
+   * A cosmetic token (`habitat:`, `frame:`, `trick:`, `petacc:`, `color:#hex`)
+   * or an uploaded Asset id (docs/08 §3).
    */
   spriteAssetId: string;
   /** Resolved image URL for an uploaded sprite (API `spriteUrl`). */

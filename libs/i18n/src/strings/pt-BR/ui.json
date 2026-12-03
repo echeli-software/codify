@@ -24,22 +24,6 @@
       "none": "Nenhum arquivo selecionado",
       "use": "Usar este arquivo"
     },
-    "avatar": {
-      "label": "Avatar",
-      "wearing": "Avatar usando {items}",
-      "customize": "Personalizar avatar"
-    },
-    "avatarBuilder": {
-      "none": "Nenhum",
-      "reset": "Desfazer",
-      "slots": "Partes do avatar",
-      "unsaved": "Alterações não salvas",
-      "saving": "Salvando…",
-      "autosavePending": "Alterações não salvas — salvando em instantes",
-      "emptySlot": "Você ainda não tem nada para este espaço.",
-      "browseShop": "Ver na loja: {slot}",
-      "random": "Aleatório"
-    },
     "breadcrumb": {
       "label": "Trilha de navegação"
     },
@@ -157,15 +141,8 @@
       "slot": {
         "PET_ACCESSORY": "Acessório de pet",
         "BACKGROUND": "Fundo",
-        "TOP": "Parte de cima",
-        "HAT": "Chapéu",
-        "HAIR": "Cabelo",
-        "GLASSES": "Óculos",
-        "ACCESSORY": "Acessório",
         "FRAME": "Moldura",
-        "EMOTE": "Emote",
-        "HELD": "Na mão",
-        "BACK": "Costas"
+        "EMOTE": "Emote"
       },
       "stage": {
         "baby": "Filhote",

@@ -692,7 +692,7 @@
     },
     "items": {
       "title": "Shop items",
-      "subtitle": "Avatar cosmetics: sprites, prices, unlocks and limited drops.",
+      "subtitle": "Pet cosmetics: sprites, prices, unlocks and limited drops.",
       "new": "New item",
       "edit": "Edit item",
       "categories": "Item categories",
@@ -716,22 +716,19 @@
       "spriteHelp": "Upload a transparent PNG or WebP to the media library (kind: sprite).",
       "spriteModes": {
         "asset": "Uploaded image",
-        "emoji": "Emoji",
         "color": "Color",
-        "part": "App art",
         "petacc": "Pet accessory art",
         "habitat": "Habitat",
         "frame": "Frame",
         "trick": "Trick"
       },
-      "emoji": "Emoji",
       "color": "Color",
       "spriteAlt": "Sprite for {name}",
       "uploadedSprite": "Uploaded sprite",
       "limitedDrop": "Limited drop",
       "isLimitedDrop": "Only purchasable during a window",
       "dropWindow": "Drop window",
-      "spriteRequired": "Choose a sprite (image, app art, emoji or color).",
+      "spriteRequired": "Choose a sprite (image, app art or color).",
       "dropOrder": "The drop must end after it starts.",
       "unnamed": "New item",
       "saved": "Item “{name}” saved.",
@@ -740,15 +737,8 @@
       "slots": {
         "PET_ACCESSORY": "Pet accessory",
         "BACKGROUND": "Background",
-        "TOP": "Top",
-        "HAT": "Hat",
-        "HAIR": "Hair",
-        "GLASSES": "Glasses",
-        "ACCESSORY": "Accessory",
         "FRAME": "Frame",
-        "EMOTE": "Emote",
-        "HELD": "In hand",
-        "BACK": "Back"
+        "EMOTE": "Emote"
       },
       "rarities": {
         "COMMON": "Common",
@@ -785,8 +775,6 @@
           "copy": "Fill in the push title and text in both languages."
         }
       },
-      "part": "App art",
-      "partPlaceholder": "Choose art…",
       "petAccessory": "Pet accessory",
       "petAccessoryPlaceholder": "Choose an accessory…",
       "petAccessories": {
@@ -802,15 +790,6 @@
         "medalha": "Medal",
         "festa": "Party hat",
         "cogumelo": "Mushroom"
-      },
-      "collections": {
-        "basics": "Basics",
-        "medieval": "Medieval",
-        "futuristic": "Futuristic",
-        "gamer": "Gamer",
-        "music": "Music",
-        "world": "Around the World",
-        "rewards": "Rewards"
       },
       "errors": {
         "spriteSlot": "This art doesn't fit the selected slot"

@@ -5,12 +5,12 @@ import { decodeCursor } from './admin-ops.util.js';
 
 const item = {
   id: 'i1',
-  slug: 'hat',
-  name: 'Hat',
-  slot: 'HAT',
+  slug: 'frame-stars',
+  name: 'Stars',
+  slot: 'FRAME',
   rarity: 'RARE',
-  categorySlug: 'hats',
-  spriteAssetId: 'emoji:🎩',
+  categorySlug: 'frames',
+  spriteAssetId: 'frame:stars',
 };
 const owned = {
   source: 'ADMIN_GRANT',
@@ -49,12 +49,12 @@ describe('UserAdminService inventory', () => {
     expect(await svc.inventory('u1')).toEqual([
       {
         itemId: 'i1',
-        slug: 'hat',
-        name: 'Hat',
-        slot: 'HAT',
+        slug: 'frame-stars',
+        name: 'Stars',
+        slot: 'FRAME',
         rarity: 'RARE',
-        categorySlug: 'hats',
-        spriteAssetId: 'emoji:🎩',
+        categorySlug: 'frames',
+        spriteAssetId: 'frame:stars',
         source: 'ADMIN_GRANT',
         acquiredAt: '2026-11-01T00:00:00.000Z',
         equipped: true,

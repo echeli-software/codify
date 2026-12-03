@@ -4,6 +4,7 @@ import {
   ActivatedRoute,
   convertToParamMap,
   provideRouter,
+  Router,
 } from '@angular/router';
 import { provideIonicAngular } from '@ionic/angular/standalone';
 import {
@@ -67,8 +68,6 @@ async function mount(
 ) {
   const itemsClient = {
     shop: jest.fn().mockResolvedValue(items),
-    avatar: jest.fn().mockResolvedValue({ config: null, equipped: {} }),
-    equip: jest.fn(),
   };
   const me = {
     displayName: 'Ana',
@@ -288,8 +287,7 @@ describe('ShopPage', () => {
   });
 
   it('try-on is my own card portrait with the selected habitat swapped in', async () => {
-    const { el, page, fixture, itemsClient } = await mount([shopItem()]);
-    expect(itemsClient.avatar).not.toHaveBeenCalled();
+    const { el, page, fixture } = await mount([shopItem()]);
     page.open({ id: 'i1' });
     fixture.detectChanges();
     const portrait = el.ownerDocument.querySelector(
@@ -324,12 +322,37 @@ describe('ShopPage', () => {
   });
 
   it('wearing an owned habitat equips through the identity API', async () => {
-    const { page, itemsClient, identityClient, identityCache } = await mount([
+    const { page, identityClient, identityCache } = await mount([
       shopItem({ owned: true }),
     ]);
     await page.equip(shopItem({ owned: true }));
     expect(identityClient.equip).toHaveBeenCalledWith('BACKGROUND', 'i1');
-    expect(itemsClient.equip).not.toHaveBeenCalled();
     expect(identityCache.applyLook).toHaveBeenCalled();
+  });
+
+  it('a pet accessory is never equipped from the shop: it goes to Meus pets', async () => {
+    const acc = shopItem({
+      owned: true,
+      slot: 'PET_ACCESSORY',
+      categorySlug: 'pet-accessories',
+      spriteAssetId: 'petacc:laco',
+    });
+    const { page, identityClient } = await mount([acc]);
+    const router = TestBed.inject(Router);
+    const nav = jest.spyOn(router, 'navigate').mockResolvedValue(true);
+    await page.equip(acc);
+    expect(identityClient.equip).not.toHaveBeenCalled();
+    expect(nav).toHaveBeenCalledWith(['/pets']);
+  });
+
+  it('only offers the 4 pet-identity slot filters', async () => {
+    const { page } = await mount([shopItem()]);
+    expect(page.slotFilters).toEqual([
+      null,
+      'PET_ACCESSORY',
+      'BACKGROUND',
+      'FRAME',
+      'EMOTE',
+    ]);
   });
 });

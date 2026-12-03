@@ -7,77 +7,60 @@ import { ConfirmDialogService, ToastService } from '@codify/ui-bootstrap';
 import { AdminCatalogClient, ItemsClient } from '@codify/api-client';
 import {
   ItemsPage,
+  SLOTS,
   parseSpriteRef,
-  partGroupsForSlot,
   reconcileSpriteForSlot,
   spriteModesForSlot,
   spriteErrorKey,
   spriteRefOf,
 } from './items.page';
 
-describe('items page part sprites', () => {
-  it('part mode lists only keys for the selected slot', () => {
-    const groups = partGroupsForSlot('HAT');
-    const keys = groups.flatMap((g) => g.keys);
-    expect(keys).toContain('hat.wizard');
-    expect(keys.every((k) => k.startsWith('hat.'))).toBe(true);
-    expect(groups.map((g) => g.collection)).toContain('medieval');
-    expect(partGroupsForSlot('PET_ACCESSORY')).toEqual([]);
+describe('items page slots and sprite modes', () => {
+  it('offers only the 4 pet-identity slots', () => {
+    expect([...SLOTS]).toEqual([
+      'PET_ACCESSORY',
+      'BACKGROUND',
+      'FRAME',
+      'EMOTE',
+    ]);
   });
 
-  it('switching slot clears an incompatible part key', () => {
-    const f = {
-      slot: 'TOP' as const,
-      spriteMode: 'part' as const,
-      part: 'hat.wizard',
-    };
-    reconcileSpriteForSlot(f);
-    expect(f.part).toBe('');
-    const ok = {
-      slot: 'HAT' as const,
-      spriteMode: 'part' as const,
-      part: 'hat.wizard',
-    };
-    reconcileSpriteForSlot(ok);
-    expect(ok.part).toBe('hat.wizard');
-    const e = { slot: 'HAT' as const, spriteMode: 'emoji' as const, part: '' };
-    reconcileSpriteForSlot(e);
-    expect(e.spriteMode).toBe('asset');
-  });
-
-  it('save blocked with spriteSlot error for color: on HAT', () => {
-    expect(spriteErrorKey('color:#fff', 'HAT')).toBe(
-      'admin.items.errors.spriteSlot',
-    );
-    expect(spriteErrorKey('part:hat.wizard', 'TOP')).toBe(
-      'admin.items.errors.spriteSlot',
-    );
-    expect(spriteErrorKey('part:hat.wizard', 'HAT')).toBeNull();
-    expect(spriteErrorKey('', 'HAT')).toBe('admin.items.spriteRequired');
-  });
-
-  it('offers emoji/color only where valid and round-trips part refs', () => {
-    expect(spriteModesForSlot('HAT')).toEqual(['asset', 'part']);
+  it('offers no part or emoji mode in any slot', () => {
     expect(spriteModesForSlot('PET_ACCESSORY')).toEqual(['petacc']);
-    expect(spriteModesForSlot('FRAME')).toEqual(['asset', 'frame', 'color']);
     expect(spriteModesForSlot('BACKGROUND')).toEqual([
       'asset',
-      'part',
       'habitat',
       'color',
     ]);
-    const p = parseSpriteRef('part:hat.wizard');
-    expect(p).toMatchObject({ mode: 'part', part: 'hat.wizard' });
-    expect(
-      spriteRefOf({
-        spriteMode: 'part',
-        part: 'hat.wizard',
-        petacc: '',
-        sprite: null,
-        emoji: '',
-        color: '',
-      }),
-    ).toBe('part:hat.wizard');
+    expect(spriteModesForSlot('FRAME')).toEqual(['asset', 'frame', 'color']);
+    expect(spriteModesForSlot('EMOTE')).toEqual(['trick']);
+  });
+
+  it('a legacy part:/emoji: ref opens as an upload and cannot be saved', () => {
+    expect(parseSpriteRef('part:hat.wizard').mode).toBe('asset');
+    expect(parseSpriteRef('emoji:🎉').mode).toBe('asset');
+    expect(spriteErrorKey('part:background.sky', 'BACKGROUND')).toBe(
+      'admin.items.errors.spriteSlot',
+    );
+    expect(spriteErrorKey('emoji:🎉', 'EMOTE')).toBe(
+      'admin.items.errors.spriteSlot',
+    );
+  });
+
+  it('switching slot moves off a sprite mode the new slot cannot use', () => {
+    const f = { slot: 'EMOTE' as const, spriteMode: 'color' as const };
+    reconcileSpriteForSlot(f);
+    expect(f.spriteMode).toBe('trick');
+    const ok = { slot: 'FRAME' as const, spriteMode: 'color' as const };
+    reconcileSpriteForSlot(ok);
+    expect(ok.spriteMode).toBe('color');
+  });
+
+  it('save blocked with spriteSlot error for color: on EMOTE', () => {
+    expect(spriteErrorKey('color:#fff', 'EMOTE')).toBe(
+      'admin.items.errors.spriteSlot',
+    );
+    expect(spriteErrorKey('', 'FRAME')).toBe('admin.items.spriteRequired');
   });
 });
 
@@ -90,15 +73,13 @@ describe('items page pet accessory sprites', () => {
     const f = {
       spriteMode: 'petacc' as const,
       petacc: 'coroa',
-      part: '',
       sprite: null,
-      emoji: '',
       color: '',
     };
     expect(spriteRefOf(f)).toBe('petacc:coroa');
     expect(spriteRefOf({ ...f, petacc: '' })).toBe('');
     expect(spriteErrorKey('petacc:coroa', 'PET_ACCESSORY')).toBeNull();
-    expect(spriteErrorKey('petacc:coroa', 'HAT')).toBe(
+    expect(spriteErrorKey('petacc:coroa', 'FRAME')).toBe(
       'admin.items.errors.spriteSlot',
     );
     expect(spriteErrorKey('', 'PET_ACCESSORY')).toBe(
@@ -109,12 +90,11 @@ describe('items page pet accessory sprites', () => {
   it('switching to PET_ACCESSORY moves to petacc mode, and back off it', () => {
     const f = {
       slot: 'PET_ACCESSORY' as const,
-      spriteMode: 'part' as 'part' | 'petacc' | 'asset',
-      part: 'hat.wizard',
+      spriteMode: 'frame' as 'frame' | 'petacc' | 'asset',
     };
     reconcileSpriteForSlot(f);
-    expect(f).toMatchObject({ spriteMode: 'petacc', part: '' });
-    const back = { ...f, slot: 'HAT' as const };
+    expect(f).toMatchObject({ spriteMode: 'petacc' });
+    const back = { ...f, slot: 'FRAME' as const };
     reconcileSpriteForSlot(back);
     expect(back.spriteMode).toBe('asset');
   });
@@ -123,9 +103,7 @@ describe('items page pet accessory sprites', () => {
 describe('items page habitat/frame/trick sprites', () => {
   const blank = {
     sprite: null,
-    emoji: '',
     color: '',
-    part: '',
     petacc: '',
     habitat: '',
     frame: '',
@@ -199,21 +177,16 @@ describe('ItemsPage wiring', () => {
     return { fixture, page, createItem };
   }
 
-  const partKeys = (el: HTMLElement) =>
-    Array.from(el.querySelectorAll('#item-part option'))
-      .map((o) => (o as HTMLOptionElement).value)
-      .filter(Boolean);
-
-  it('list rows show part: art as a cdf-item-sprite thumbnail with the key caption', async () => {
+  it('list rows show habitat art as a cdf-item-sprite thumbnail with the key caption', async () => {
     const { fixture } = await setup([
       {
         id: 'w1',
-        slug: 'wizard-hat',
-        name: 'Wizard hat',
-        slot: 'HAT',
+        slug: 'castle',
+        name: 'Castle',
+        slot: 'BACKGROUND',
         rarity: 'EPIC',
-        categorySlug: 'hats',
-        spriteAssetId: 'part:hat.wizard',
+        categorySlug: 'habitats',
+        spriteAssetId: 'habitat:castle',
         costCoins: 450,
         requiredLevel: 8,
         isPremiumOnly: false,
@@ -229,7 +202,7 @@ describe('ItemsPage wiring', () => {
     const sprite = cell.querySelector('cdf-item-sprite');
     expect(sprite).not.toBeNull();
     expect(sprite?.querySelector('svg')).not.toBeNull();
-    expect(cell.querySelector('code')?.textContent?.trim()).toBe('hat.wizard');
+    expect(cell.querySelector('code')?.textContent?.trim()).toBe('castle');
   });
 
   it('PET_ACCESSORY offers the petacc select; list rows draw petacc art', async () => {
@@ -270,30 +243,26 @@ describe('ItemsPage wiring', () => {
       .map((o) => (o as HTMLOptionElement).value)
       .filter(Boolean);
     expect(opts).toEqual([...PET_SHOP_ACCESSORY_KEYS]);
-    expect(el.querySelector('#item-part')).toBeNull();
   });
 
-  it('slot change re-lists part keys; incompatible sprite blocks save', async () => {
+  it('the slot select lists the 4 slots; an incompatible sprite blocks save', async () => {
     const { fixture, page, createItem } = await setup();
     const el: HTMLElement = fixture.nativeElement;
     page.startCreate();
     fixture.detectChanges();
-    expect(partKeys(el)).toContain('hat.wizard');
+    const slots = Array.from(el.querySelectorAll('#item-slot option'))
+      .map((o) => (o as HTMLOptionElement).value)
+      .filter(Boolean);
+    expect(slots).toEqual(['PET_ACCESSORY', 'BACKGROUND', 'FRAME', 'EMOTE']);
+    expect(el.querySelector('#item-part')).toBeNull();
+    expect(el.querySelector('#item-emoji')).toBeNull();
 
-    const slot = el.querySelector('#item-slot') as HTMLSelectElement;
-    slot.value = 'TOP';
-    slot.dispatchEvent(new Event('change'));
-    fixture.detectChanges();
-    const keys = partKeys(el);
-    expect(keys.length).toBeGreaterThan(0);
-    expect(keys.every((k) => k.startsWith('top.'))).toBe(true);
-
-    // color: on a HAT is not valid: save is blocked with the slot error.
-    page.form.slot = 'HAT';
+    // color: on an EMOTE is not valid: save is blocked with the slot error.
+    page.form.slot = 'EMOTE';
     page.form.spriteMode = 'color';
     page.form.color = '#ff0000';
-    page.form.name = 'Red hat';
-    page.form.slug = 'red-hat';
+    page.form.name = 'Red trick';
+    page.form.slug = 'red-trick';
     page.form.categorySlug = 'hats';
     await page.save();
     fixture.detectChanges();

@@ -82,20 +82,6 @@ export {
   type SpotScene,
 } from './lib/molecules/spot-illustration/scenes.js';
 export { RewardToast } from './lib/molecules/reward-toast/reward-toast.js';
-export { AvatarWithFrame } from './lib/molecules/avatar-with-frame/avatar-with-frame.js';
-export {
-  AvatarRenderer,
-  type AvatarSlot,
-  type AvatarSprite,
-  type AvatarConfigLike,
-  type AvatarPet,
-  RARITY_GLOW,
-} from './lib/molecules/avatar-renderer/avatar-renderer.js';
-export {
-  AvatarReactionService,
-  AVATAR_REACTION_MS,
-  type AvatarReaction,
-} from './lib/molecules/avatar-renderer/avatar-reaction.service.js';
 export {
   PetReactionService,
   PET_HOP_MS,
@@ -104,10 +90,6 @@ export {
   type PetReaction,
   type PetCheerKind,
 } from './lib/molecules/pet-portrait/pet-reaction.service.js';
-export {
-  AvatarOptionGrid,
-  type AvatarOptionField,
-} from './lib/molecules/avatar-option-grid/avatar-option-grid.js';
 
 // ─── Organisms ───────────────────────────────────────────────────────────
 export {
@@ -195,11 +177,6 @@ export {
   type InventoryGroup,
   filterInventory,
 } from './lib/organisms/inventory/inventory.js';
-export {
-  AvatarBuilder,
-  AUTOSAVE_MS,
-  type EquippedMap,
-} from './lib/organisms/avatar-builder/avatar-builder.js';
 export {
   CelebrationOverlay,
   confettiPieces,

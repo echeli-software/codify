@@ -1,6 +1,7 @@
 /**
- * Scheme filter for item image URLs placed in the avatar SVG. The composite
- * is injected as trusted markup, so only image-safe URLs get through:
+ * Scheme filter for image URLs placed in markup that is injected as trusted
+ * (e.g. the pet portrait's uploaded habitat/frame sprites), so only
+ * image-safe URLs get through:
  *
  * - `https:` (any host)
  * - `http://localhost` / `http://127.0.0.1` only with `allowLocalHttp`

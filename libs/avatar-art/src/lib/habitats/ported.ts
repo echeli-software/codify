@@ -1,10 +1,11 @@
 /**
- * Habitats ported from the avatar background parts (`sky`, `castle`,
- * `night-city`, `arcade`, `stage`) and the flame motif of the `hat.blaze`
- * reward (`ember-valley`). The art is copied verbatim from the 256×256 part
- * files (which Task 23 deletes) and drawn through one scale transform to the
- * 120×120 habitat viewBox, so shapes and outlines keep the original
- * proportions (outline 2.4 → 1.125 on screen). Do not import from `avatar/**`.
+ * Habitats ported from the former avatar background parts (`sky`, `castle`,
+ * `night-city`, `arcade`, `stage`) and the flame motif of the former
+ * `hat.blaze` reward (`ember-valley`). The art was copied verbatim from the
+ * 256×256 part files (since deleted) and is drawn through one scale transform
+ * to the 120×120 habitat viewBox, so shapes and outlines keep the original
+ * proportions (outline 2.4 → 1.125 on screen). The snapshot in
+ * habitats.spec.ts pins it.
  */
 import { mixHex, OUTLINE, pixelArt, shadeOf } from './kit.js';
 

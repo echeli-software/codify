@@ -8,7 +8,7 @@ import {
   signal,
 } from '@angular/core';
 import { TranslatePipe } from '@codify/i18n';
-import type { AvatarSlot } from '../../molecules/avatar-renderer/avatar-renderer.js';
+import type { ItemSlot } from '@codify/domain';
 import {
   RARITIES,
   SLOT_ORDER,
@@ -19,7 +19,7 @@ import {
 let inventorySeq = 0;
 
 export interface InventoryGroup {
-  slot: AvatarSlot;
+  slot: ItemSlot;
   items: ShopItem[];
 }
 
@@ -227,7 +227,7 @@ export class Inventory {
   protected readonly rarity = signal<ItemRarity | null>(null);
   protected readonly selecting = signal(false);
   /** slot → selected item id. */
-  private readonly selection = signal<Partial<Record<AvatarSlot, string>>>({});
+  private readonly selection = signal<Partial<Record<ItemSlot, string>>>({});
 
   protected readonly groups = computed(() =>
     groupBySlot(
@@ -242,7 +242,7 @@ export class Inventory {
     return this.items().filter((i) => sel[i.slot] === i.id);
   });
 
-  protected headingId(slot: AvatarSlot): string {
+  protected headingId(slot: ItemSlot): string {
     return `${this.uid}-${slot}`;
   }
 

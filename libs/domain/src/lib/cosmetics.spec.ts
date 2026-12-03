@@ -251,7 +251,6 @@ describe('isValidSpriteForSlot', () => {
         false,
       ]);
     }
-    expect(isValidSpriteForSlot('part:hat.wizard', 'HAT')).toBe(false);
   });
 });
 

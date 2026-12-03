@@ -221,14 +221,7 @@ export {
   type CursorPageEvent,
 } from './lib/molecules/pagination/pagination.js';
 export { applyModalInputs } from './lib/organisms/modal/modal.service.js';
-// Truly shared visual (docs/03): the same AvatarRenderer as the student app.
-export {
-  AvatarRenderer,
-  type AvatarSlot,
-  type AvatarSprite,
-  type AvatarConfigLike,
-} from '@codify/ui-ionic/avatar-renderer';
-// Item thumbnails (part: art, emoji, colour, uploads) as in the student app.
+// Item thumbnails (cosmetic art, colour, uploads) as in the student app.
 export { ItemSprite } from '@codify/ui-ionic/item-sprite';
 // Authoring (round 3): code-block languages for pickers, lazy highlighted code.
 export {

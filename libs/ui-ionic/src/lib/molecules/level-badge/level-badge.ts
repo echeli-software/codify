@@ -20,7 +20,7 @@ const TIER_CLASS: Record<LevelTier, string> = {
 
 /**
  * Level number inside a tier-coloured ring. Used in the AppShell header,
- * profile pages, leaderboards, and as the inner element of AvatarWithFrame.
+ * profile pages and leaderboards.
  *
  *   <cdf-level-badge [level]="user.level" size="md" />
  *

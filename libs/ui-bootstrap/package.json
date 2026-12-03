@@ -20,6 +20,10 @@
   "nx": {
     "name": "ui-bootstrap"
   },
+  "dependencies": {
+    "@codify/avatar-art": "workspace:*",
+    "@codify/domain": "workspace:*"
+  },
   "peerDependencies": {
     "@angular/cdk": "^21.0.0",
     "@angular/common": "^21.0.0",

@@ -692,7 +692,7 @@
     },
     "items": {
       "title": "Itens da loja",
-      "subtitle": "Cosméticos de avatar: sprites, preços, desbloqueios e drops limitados.",
+      "subtitle": "Cosméticos dos pets: sprites, preços, desbloqueios e drops limitados.",
       "new": "Novo item",
       "edit": "Editar item",
       "categories": "Categorias de itens",
@@ -716,22 +716,19 @@
       "spriteHelp": "Envie um PNG ou WebP transparente para a biblioteca de mídia (tipo: sprite).",
       "spriteModes": {
         "asset": "Imagem enviada",
-        "emoji": "Emoji",
         "color": "Cor",
-        "part": "Arte do app",
         "petacc": "Acessório de pet",
         "habitat": "Habitat",
         "frame": "Moldura",
         "trick": "Truque"
       },
-      "emoji": "Emoji",
       "color": "Cor",
       "spriteAlt": "Sprite de {name}",
       "uploadedSprite": "Sprite enviado",
       "limitedDrop": "Drop limitado",
       "isLimitedDrop": "Só pode ser comprado dentro de uma janela",
       "dropWindow": "Janela do drop",
-      "spriteRequired": "Escolha um sprite (imagem, arte do app, emoji ou cor).",
+      "spriteRequired": "Escolha um sprite (imagem, arte do app ou cor).",
       "dropOrder": "O drop precisa terminar depois de começar.",
       "unnamed": "Novo item",
       "saved": "Item “{name}” salvo.",
@@ -740,15 +737,8 @@
       "slots": {
         "PET_ACCESSORY": "Acessório de pet",
         "BACKGROUND": "Fundo",
-        "TOP": "Parte de cima",
-        "HAT": "Chapéu",
-        "HAIR": "Cabelo",
-        "GLASSES": "Óculos",
-        "ACCESSORY": "Acessório",
         "FRAME": "Moldura",
-        "EMOTE": "Emote",
-        "HELD": "Na mão",
-        "BACK": "Costas"
+        "EMOTE": "Emote"
       },
       "rarities": {
         "COMMON": "Comum",
@@ -785,8 +775,6 @@
           "copy": "Preencha o título e o texto do push nos dois idiomas."
         }
       },
-      "part": "Arte do app",
-      "partPlaceholder": "Escolha uma arte…",
       "petAccessory": "Acessório de pet",
       "petAccessoryPlaceholder": "Escolha um acessório…",
       "petAccessories": {
@@ -802,15 +790,6 @@
         "medalha": "Medalha",
         "festa": "Chapéu de festa",
         "cogumelo": "Cogumelo"
-      },
-      "collections": {
-        "basics": "Básicos",
-        "medieval": "Medieval",
-        "futuristic": "Futurista",
-        "gamer": "Gamer",
-        "music": "Música",
-        "world": "Ao redor do mundo",
-        "rewards": "Recompensas"
       },
       "errors": {
         "spriteSlot": "Esta arte não serve para o slot escolhido"

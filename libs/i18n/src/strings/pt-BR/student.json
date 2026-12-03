@@ -685,78 +685,6 @@
       "fitsPets": "Serve em {n} dos seus {total} pets possíveis",
       "cantWear": "Seu pet ativo já usa um acessório próprio, então não pode usar este. Outros pets podem."
     },
-    "avatar": {
-      "title": "Provador",
-      "offline": "Você está offline — as alterações ficam salvas neste aparelho e sincronizam quando você se reconectar.",
-      "tryingOn": "Provando {name}",
-      "tryOnHint": "Isto é uma prévia — compre na loja para ficar com o item.",
-      "backToShop": "Voltar à loja",
-      "stopTryOn": "Parar prévia",
-      "builderTitle": "Personalize seu avatar",
-      "tones": {
-        "porcelain": "Porcelana",
-        "light": "Claro",
-        "tan": "Moreno claro",
-        "brown": "Moreno",
-        "deep": "Escuro",
-        "fair": "Muito claro",
-        "olive": "Oliva",
-        "dark": "Moreno escuro"
-      },
-      "inventory": "Inventário",
-      "browseShop": "Ver loja",
-      "saved": "Visual salvo.",
-      "look": "Visual básico (grátis)",
-      "lookSaving": "Salvando…",
-      "lookPending": "Salvando em instantes…",
-      "lookHidden": {
-        "hair": "Desequipe o item de cabelo para ver",
-        "glasses": "Desequipe o item de óculos para ver"
-      },
-      "sections": {
-        "skin": "Pele",
-        "hair": "Cabelo",
-        "hairColor": "Cor do cabelo",
-        "eyes": "Olhos",
-        "eyebrows": "Sobrancelhas",
-        "mouth": "Boca",
-        "glasses": "Óculos",
-        "earrings": "Brincos",
-        "features": "Detalhes",
-        "shirt": "Cor da camiseta"
-      },
-      "none": "Nenhum",
-      "option": "{field} {n}",
-      "featureNames": {
-        "blush": "Bochechas rosadas",
-        "freckles": "Sardas",
-        "birthmark": "Pinta",
-        "mustache": "Bigode"
-      },
-      "shirtColors": {
-        "c0": "Roxo",
-        "c1": "Verde-água",
-        "c2": "Vermelho",
-        "c3": "Âmbar",
-        "c4": "Azul",
-        "c5": "Verde",
-        "c6": "Rosa",
-        "c7": "Cinza-azulado"
-      },
-      "shuffleLook": "Sortear visual",
-      "hairColors": {
-        "c0": "Preto",
-        "c1": "Castanho-escuro",
-        "c2": "Castanho",
-        "c3": "Castanho-claro",
-        "c4": "Loiro",
-        "c5": "Grisalho",
-        "c6": "Ruivo",
-        "c7": "Roxo"
-      },
-      "bulkEquipped": "{count, plural, one {# item equipado.} other {# itens equipados.}}",
-      "savedOffline": "Salvo neste aparelho — sincroniza quando você voltar a ficar online."
-    },
     "settings": {
       "haptics": "Vibração"
     },
@@ -850,12 +778,8 @@
       },
       "credits": {
         "title": "Arte e licenças",
-        "adventurer": "Rostos dos avatares: Adventurer, de Lisa Wischofsky, licença",
-        "adventurerLicense": "CC BY 4.0",
-        "dicebear": "Os avatares são renderizados com DiceBear (MIT).",
         "kenney": "Sons e referências de pets: Kenney (CC0).",
-        "fonts": "Fontes: Inter e JetBrains Mono (SIL OFL).",
-        "adventurerLink": "Adventurer no Figma"
+        "fonts": "Fontes: Inter e JetBrains Mono (SIL OFL)."
       },
       "changeLook": "Mudar visual"
     },

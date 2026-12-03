@@ -4,11 +4,11 @@ import { ItemsController } from './items.controller.js';
 
 const item = (over: Record<string, unknown> = {}) => ({
   id: 'i1',
-  slug: 'hat',
-  name: 'Top Hat',
+  slug: 'frame-stars',
+  name: 'Stars',
   description: null,
-  slot: 'HAT',
-  categorySlug: 'hats',
+  slot: 'FRAME',
+  categorySlug: 'frames',
   rarity: 'RARE',
   costCoins: 50,
   requiredLevel: 1,
@@ -16,7 +16,7 @@ const item = (over: Record<string, unknown> = {}) => ({
   isLimitedDrop: false,
   dropStartsAt: null,
   dropEndsAt: null,
-  spriteAssetId: 'emoji:🎩',
+  spriteAssetId: 'frame:stars',
   thumbnailAssetId: null,
   isActive: true,
   deletedAt: null,
@@ -44,6 +44,7 @@ function setup() {
     {},
     {},
     {},
+    {}, // identity: not used by the admin routes
   ]);
   const audit = {
     record: jest.fn<Promise<void>, [unknown, unknown]>(async () => undefined),
@@ -63,17 +64,17 @@ describe('Item audit before-state (SEC-3)', () => {
     const { ctrl, audit } = setup();
     const res = await ctrl.updateItem(actor, 'i1', {
       costCoins: 80,
-      name: 'Silk Hat',
+      name: 'Gold Stars',
     });
     expect(res).toEqual(
-      expect.objectContaining({ id: 'i1', costCoins: 80, name: 'Silk Hat' }),
+      expect.objectContaining({ id: 'i1', costCoins: 80, name: 'Gold Stars' }),
     );
     expect(audit.record).toHaveBeenCalledWith(actor, {
       action: 'item.update',
       entity: 'Item',
       entityId: 'i1',
-      before: expect.objectContaining({ costCoins: 50, name: 'Top Hat' }),
-      after: expect.objectContaining({ costCoins: 80, name: 'Silk Hat' }),
+      before: expect.objectContaining({ costCoins: 50, name: 'Stars' }),
+      after: expect.objectContaining({ costCoins: 80, name: 'Gold Stars' }),
     });
     const { before } = audit.record.mock.calls[0][1] as {
       before: Record<string, unknown>;
@@ -93,7 +94,7 @@ describe('Item audit before-state (SEC-3)', () => {
       entity: 'Item',
       entityId: 'i1',
       before: expect.objectContaining({
-        slug: 'hat',
+        slug: 'frame-stars',
         costCoins: 50,
         isActive: true,
       }),

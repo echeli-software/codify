@@ -36,14 +36,12 @@ import {
 } from '@codify/ui-bootstrap';
 import { AuthService } from '@codify/auth';
 import {
-  AVATAR_PARTS,
   FRAME_KEYS,
   HABITAT_KEYS,
   PET_SHOP_ACCESSORY_KEYS,
   TRICK_KEYS,
   isValidSpriteForSlot,
   petAccessoryKeyOf,
-  type AvatarCollection,
   type PetEventKey,
 } from '@codify/domain';
 import {
@@ -63,16 +61,10 @@ import { EDIT_ROLES } from '../core/roles';
 import type { HasUnsavedChanges } from '../core/unsaved-changes';
 import { DropWizard } from './drop-wizard.component';
 
-const SLOTS: readonly ItemSlot[] = [
+/** The 4 pet-identity slots an item can be sold in. */
+export const SLOTS: readonly ItemSlot[] = [
   'PET_ACCESSORY',
   'BACKGROUND',
-  'TOP',
-  'HELD',
-  'BACK',
-  'HAT',
-  'HAIR',
-  'GLASSES',
-  'ACCESSORY',
   'FRAME',
   'EMOTE',
 ];
@@ -91,15 +83,7 @@ const RARITY_VARIANT: Record<ItemRarity, BadgeVariant> = {
   LEGENDARY: 'premium',
 };
 
-type SpriteMode =
-  | 'asset'
-  | 'part'
-  | 'petacc'
-  | 'habitat'
-  | 'frame'
-  | 'trick'
-  | 'emoji'
-  | 'color';
+type SpriteMode = 'asset' | 'petacc' | 'habitat' | 'frame' | 'trick' | 'color';
 
 const EVENT_KEY_SET: Record<PetEventKey, true> = {
   bruxa: true,
@@ -112,39 +96,15 @@ const EVENT_KEY_SET: Record<PetEventKey, true> = {
 /** `PetEvent.key` values a seasonal habitat may point at (as the API accepts). */
 export const SEASON_EVENT_KEYS = Object.keys(EVENT_KEY_SET) as PetEventKey[];
 
-const COLLECTIONS: readonly AvatarCollection[] = [
-  'basics',
-  'medieval',
-  'futuristic',
-  'gamer',
-  'music',
-  'world',
-  'rewards',
-];
-
-/** `part:` keys that fit `slot`, grouped by collection (empty groups dropped). */
-export function partGroupsForSlot(
-  slot: ItemSlot,
-): { collection: AvatarCollection; keys: string[] }[] {
-  return COLLECTIONS.map((collection) => ({
-    collection,
-    keys: Object.keys(AVATAR_PARTS).filter(
-      (k) =>
-        AVATAR_PARTS[k].slot === slot &&
-        AVATAR_PARTS[k].collection === collection,
-    ),
-  })).filter((g) => g.keys.length > 0);
-}
-
 /** Sprite modes that can produce a valid sprite for `slot`. */
 export function spriteModesForSlot(slot: ItemSlot): SpriteMode[] {
   // Pet accessories are app-drawn only (`petacc:<key>`).
   if (slot === 'PET_ACCESSORY') return ['petacc'];
   const modes: SpriteMode[] = ['asset'];
-  if (partGroupsForSlot(slot).length) modes.push('part');
   if (slot === 'BACKGROUND') modes.push('habitat');
   if (slot === 'FRAME') modes.push('frame');
-  if (slot === 'EMOTE') modes.push('trick', 'emoji');
+  // Tricks are app-drawn only (`trick:<key>`).
+  if (slot === 'EMOTE') return ['trick'];
   if (slot === 'BACKGROUND' || slot === 'FRAME') modes.push('color');
   return modes;
 }
@@ -153,15 +113,7 @@ export function spriteModesForSlot(slot: ItemSlot): SpriteMode[] {
 export function spriteErrorKey(sprite: string, slot: ItemSlot): string | null {
   if (
     !sprite ||
-    [
-      'emoji:',
-      'color:',
-      'part:',
-      'petacc:',
-      'habitat:',
-      'frame:',
-      'trick:',
-    ].includes(sprite)
+    ['color:', 'petacc:', 'habitat:', 'frame:', 'trick:'].includes(sprite)
   )
     return 'admin.items.spriteRequired';
   return isValidSpriteForSlot(sprite, slot)
@@ -169,14 +121,10 @@ export function spriteErrorKey(sprite: string, slot: ItemSlot): string | null {
     : 'admin.items.errors.spriteSlot';
 }
 
-/**
- * After a slot change: drop a part key that no longer fits and move off a
- * sprite mode the new slot cannot use.
- */
+/** After a slot change: move off a sprite mode the new slot cannot use. */
 export function reconcileSpriteForSlot(
-  f: Pick<ItemForm, 'slot' | 'spriteMode' | 'part'>,
+  f: Pick<ItemForm, 'slot' | 'spriteMode'>,
 ): void {
-  if (f.part && AVATAR_PARTS[f.part]?.slot !== f.slot) f.part = '';
   const modes = spriteModesForSlot(f.slot);
   if (!modes.includes(f.spriteMode)) f.spriteMode = modes[0];
 }
@@ -197,10 +145,7 @@ interface ItemForm {
   isActive: boolean;
   spriteMode: SpriteMode;
   sprite: AssetSummary | null;
-  emoji: string;
   color: string;
-  /** `AVATAR_PARTS` key for `part` mode. */
-  part: string;
   /** `PET_SHOP_ACCESSORY_KEYS` key for `petacc` mode. */
   petacc: string;
   /** `HABITAT_KEYS` key for `habitat` mode. */
@@ -216,9 +161,7 @@ interface ItemForm {
 /** Split a stored `spriteAssetId` into the editor's sprite mode + value. */
 export function parseSpriteRef(ref: string): {
   mode: SpriteMode;
-  emoji: string;
   color: string;
-  part: string;
   petacc: string;
   habitat: string;
   frame: string;
@@ -226,17 +169,13 @@ export function parseSpriteRef(ref: string): {
   url: string | null;
 } {
   const base = {
-    emoji: '🎁',
     color: '#88ccff',
-    part: '',
     petacc: '',
     habitat: '',
     frame: '',
     trick: '',
     url: null,
   };
-  if (ref.startsWith('part:'))
-    return { ...base, mode: 'part', part: ref.slice(5) };
   if (ref.startsWith('petacc:'))
     return { ...base, mode: 'petacc', petacc: ref.slice(7) };
   if (ref.startsWith('habitat:'))
@@ -245,8 +184,6 @@ export function parseSpriteRef(ref: string): {
     return { ...base, mode: 'frame', frame: ref.slice(6) };
   if (ref.startsWith('trick:'))
     return { ...base, mode: 'trick', trick: ref.slice(6) };
-  if (ref.startsWith('emoji:'))
-    return { ...base, mode: 'emoji', emoji: ref.slice(6) };
   if (ref.startsWith('color:'))
     return { ...base, mode: 'color', color: ref.slice(6) };
   return { ...base, mode: 'asset', url: ref || null };
@@ -254,26 +191,21 @@ export function parseSpriteRef(ref: string): {
 
 /** Build the `spriteAssetId` the API stores from the editor state. */
 export function spriteRefOf(
-  f: Pick<
-    ItemForm,
-    'spriteMode' | 'sprite' | 'emoji' | 'color' | 'part' | 'petacc'
-  > &
+  f: Pick<ItemForm, 'spriteMode' | 'sprite' | 'color' | 'petacc'> &
     Partial<Pick<ItemForm, 'habitat' | 'frame' | 'trick'>>,
 ): string {
   if (f.spriteMode === 'habitat')
     return f.habitat ? `habitat:${f.habitat}` : '';
   if (f.spriteMode === 'frame') return f.frame ? `frame:${f.frame}` : '';
   if (f.spriteMode === 'trick') return f.trick ? `trick:${f.trick}` : '';
-  if (f.spriteMode === 'part') return f.part ? `part:${f.part}` : '';
   if (f.spriteMode === 'petacc') return f.petacc ? `petacc:${f.petacc}` : '';
-  if (f.spriteMode === 'emoji') return `emoji:${f.emoji.trim()}`;
   if (f.spriteMode === 'color') return `color:${f.color.trim()}`;
   return f.sprite?.url ?? '';
 }
 
 /**
  * Shop → Items (docs/08): catalogue table plus a drawer editor — sprite
- * from the media library (SPRITE assets) or an emoji / colour token, live
+ * from the media library (SPRITE assets), app-drawn art or a colour token, live
  * `ItemSpritePreview`, cost / level / premium, limited-drop window and
  * active flag. Item categories are managed inline. The table shows the
  * category and an inline active toggle; "Schedule limited drop" opens the
@@ -425,20 +357,6 @@ export function spriteRefOf(
                   <tr [attr.data-item-id]="it.id">
                     <td class="sprite-cell">
                       @switch (spriteKind(it.spriteAssetId)) {
-                        @case ('emoji') {
-                          <span aria-hidden="true">{{
-                            it.spriteAssetId.slice(6)
-                          }}</span>
-                        }
-                        @case ('part') {
-                          <cdf-item-sprite
-                            [token]="it.spriteAssetId"
-                            [size]="32"
-                          />
-                          <code class="small sprite-key">{{
-                            it.spriteAssetId.slice(5)
-                          }}</code>
-                        }
                         @case ('habitat') {
                           <cdf-item-sprite
                             [token]="it.spriteAssetId"
@@ -721,35 +639,6 @@ export function spriteRefOf(
                 {{ 'admin.items.spriteHelp' | translate }}
               </p>
             }
-            @case ('part') {
-              <cdf-form-field
-                [label]="'admin.items.part' | translate"
-                controlId="item-part"
-              >
-                <select
-                  id="item-part"
-                  class="form-select"
-                  data-testid="item-part"
-                  [(ngModel)]="form.part"
-                  (ngModelChange)="bump()"
-                >
-                  <option value="" disabled>
-                    {{ 'admin.items.partPlaceholder' | translate }}
-                  </option>
-                  @for (g of partGroups(); track g.collection) {
-                    <optgroup
-                      [label]="
-                        'admin.items.collections.' + g.collection | translate
-                      "
-                    >
-                      @for (k of g.keys; track k) {
-                        <option [value]="k">{{ k }}</option>
-                      }
-                    </optgroup>
-                  }
-                </select>
-              </cdf-form-field>
-            }
             @case ('petacc') {
               <cdf-form-field
                 [label]="'admin.items.petAccessory' | translate"
@@ -869,19 +758,6 @@ export function spriteRefOf(
                   [size]="96"
                 />
               }
-            }
-            @case ('emoji') {
-              <cdf-form-field
-                [label]="'admin.items.emoji' | translate"
-                controlId="item-emoji"
-              >
-                <cdf-input
-                  inputId="item-emoji"
-                  [(ngModel)]="form.emoji"
-                  (ngModelChange)="bump()"
-                  data-testid="item-sprite"
-                />
-              </cdf-form-field>
             }
             @case ('color') {
               <cdf-form-field
@@ -1120,11 +996,6 @@ export class ItemsPage implements HasUnsavedChanges {
   protected readonly trickKeys = TRICK_KEYS;
   protected readonly seasonEventKeys = SEASON_EVENT_KEYS;
 
-  protected readonly partGroups = computed(() => {
-    this.version();
-    return partGroupsForSlot(this.form.slot);
-  });
-
   protected readonly preview = computed<PreviewItem>(() => {
     this.version();
     const f = this.form;
@@ -1149,7 +1020,7 @@ export class ItemsPage implements HasUnsavedChanges {
       slug: '',
       name: '',
       description: '',
-      slot: 'HAT',
+      slot: 'BACKGROUND',
       categorySlug: this.categories?.()[0]?.slug ?? '',
       rarity: 'COMMON',
       costCoins: 100,
@@ -1158,11 +1029,9 @@ export class ItemsPage implements HasUnsavedChanges {
       isLimitedDrop: false,
       drop: { start: null, end: null },
       isActive: true,
-      spriteMode: 'part',
+      spriteMode: 'habitat',
       sprite: null,
-      emoji: '🎩',
       color: '#88ccff',
-      part: '',
       petacc: '',
       habitat: '',
       frame: '',
@@ -1225,21 +1094,11 @@ export class ItemsPage implements HasUnsavedChanges {
 
   protected spriteKind(
     ref: string,
-  ):
-    | 'emoji'
-    | 'color'
-    | 'part'
-    | 'petacc'
-    | 'habitat'
-    | 'frame'
-    | 'trick'
-    | 'url' {
-    if (ref.startsWith('part:')) return 'part';
+  ): 'color' | 'petacc' | 'habitat' | 'frame' | 'trick' | 'url' {
     if (ref.startsWith('habitat:')) return 'habitat';
     if (ref.startsWith('frame:')) return 'frame';
     if (ref.startsWith('trick:')) return 'trick';
     if (petAccessoryKeyOf(ref)) return 'petacc';
-    if (ref.startsWith('emoji:')) return 'emoji';
     if (ref.startsWith('color:')) return 'color';
     return 'url';
   }
@@ -1291,9 +1150,7 @@ export class ItemsPage implements HasUnsavedChanges {
             sizeBytes: 0,
           }
         : null,
-      emoji: s.emoji,
       color: s.color,
-      part: s.part,
       petacc: s.petacc,
       habitat: s.habitat,
       frame: s.frame,
