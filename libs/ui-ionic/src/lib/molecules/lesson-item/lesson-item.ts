@@ -23,7 +23,7 @@ export type LessonItemStatus =
   | 'completed'
   | 'locked';
 
-const TYPE_ICON: Record<LessonItemType, IconName> = {
+export const LESSON_TYPE_ICON: Record<LessonItemType, IconName> = {
   reading: 'school-outline',
   quiz: 'help-circle',
   exercise: 'chip',
@@ -103,7 +103,7 @@ export class LessonItem {
   readonly routerLink = input<unknown[] | string | null>(null);
 
   protected readonly leadingIcon = computed<IconName>(
-    () => TYPE_ICON[this.type()],
+    () => LESSON_TYPE_ICON[this.type()],
   );
   protected readonly statusIcon = computed(() => STATUS_ICON[this.status()]);
   protected readonly locked = computed(() => this.status() === 'locked');

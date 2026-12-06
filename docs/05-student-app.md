@@ -78,7 +78,7 @@ Total: ≤ 60 seconds to first reward (excluding lesson read time). Skip allowed
 ### Today
 
 - Greeting with user's display name, current streak chip (with freezes), level + XP bar.
-- "Continue learning" card — last lesson resume button.
+- "Continue learning" card — last lesson resume button. _As built:_ it sits directly under the greeting, above the XP card, as the one filled (violet) block on the page.
 - Daily quests (3 cards with progress bars).
 - "Recommended next" — 1–3 lessons based on track + drop-off prediction.
 - League rank widget (current tier, current rank, the plain reset day, no countdown).
@@ -117,13 +117,15 @@ saved at onboarding (localStorage) and sends that up once.
 - Hero: cover, title, author, difficulty, duration, total lessons.
 - Action: "Continue" (if enrolled) or "Start free preview" (if free lessons exist) or "Subscribe to start" (paywalled).
 - "Plans that include this course" chips (each a tappable detail).
-- Curriculum: collapsible modules → lessons. Free lessons marked clearly. Premium lessons show a small lock with the cheapest plan that unlocks them.
+- Curriculum: a winding path per module (`cdf-lesson-path`). Nodes are done (green check), current (pulsing, with the learner's pet beside it), open, or premium (lock). Tapping a node selects it; a card pinned to the bottom shows that lesson with Open / Review / See plans and its offline download. Free and premium lessons are labelled under the title.
+- Course cards without an uploaded cover draw one (`cdf-course-card`): one of six tones picked from the title, plus the title's initial.
 - Reviews / ratings (later phase).
 - Related courses.
 
 ### Learn → Lesson player
 
 - Header: progress in module, "Exit" (with confirm if unsaved), settings (text size, audio toggle).
+- _As built (focus mode):_ on phones, inside `/lessons/:id` the shell hides its stats header and the tab bar (`ShellPage.focus`; the header stays in the DOM for the reward fly targets). The lesson toolbar is back arrow, a 12 px progress pill in place of the title, outline and settings. Desktop keeps the sidebar and header.
 - Body: `LessonBlockRenderer` rendering the `LessonDoc` JSON.
 - For interactive blocks: inline within the flow.
 - Footer (sticky): "Mark complete" / "Next" once read; "Submit" / "Run" for exercise-type lessons.

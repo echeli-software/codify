@@ -508,7 +508,11 @@
         "offerNext": "{count, plural, one {Download the next lesson} other {Download the next # lessons}}",
         "offerLater": "Not now"
       },
-      "pendingSync": "Will sync when you’re online"
+      "pendingSync": "Will sync when you’re online",
+      "path": {
+        "open": "Open lesson",
+        "review": "Review"
+      }
     },
     "billing": {
       "title": "Subscription",

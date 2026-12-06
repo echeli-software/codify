@@ -14,6 +14,70 @@
     background: var(--cdf-color-surface-2, #f3f4f6);
   }
 
+  // Generated cover (no upload): tone from the title, big initial, two
+  // soft discs. Shorter than a real cover so text-only lists stay dense.
+  &__cover--art {
+    --_a: #7c4dff;
+    --_b: #4915b8;
+    position: relative;
+    overflow: hidden;
+    aspect-ratio: 16 / 6;
+    display: flex;
+    align-items: center;
+    padding-inline: var(--cdf-space-4);
+    background: linear-gradient(135deg, var(--_a), var(--_b));
+
+    &::before,
+    &::after {
+      content: '';
+      position: absolute;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.14);
+    }
+    &::before {
+      width: 120px;
+      height: 120px;
+      right: -24px;
+      top: -40px;
+    }
+    &::after {
+      width: 72px;
+      height: 72px;
+      right: 64px;
+      bottom: -36px;
+    }
+
+    &[data-tone='1'] {
+      --_a: #f59e0b;
+      --_b: #b45309;
+    }
+    &[data-tone='2'] {
+      --_a: #22c55e;
+      --_b: #15803d;
+    }
+    &[data-tone='3'] {
+      --_a: #3b82f6;
+      --_b: #4f46e5;
+    }
+    &[data-tone='4'] {
+      --_a: #ec4899;
+      --_b: #9d174d;
+    }
+    &[data-tone='5'] {
+      --_a: #14b8a6;
+      --_b: #0f766e;
+    }
+  }
+
+  &__initial {
+    position: relative;
+    font-size: 40px;
+    line-height: 1;
+    font-weight: var(--cdf-font-weight-bold, 700);
+    color: #fff;
+    opacity: 0.95;
+  }
+
   &__head {
     display: flex;
     align-items: flex-start;

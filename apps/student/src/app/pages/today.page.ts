@@ -19,7 +19,6 @@ import {
 import {
   AppButton,
   AppCard,
-  AppProgressBar,
   AppSkeleton,
   CoinBadge,
   CourseCard,
@@ -233,7 +232,6 @@ export function needsOnboarding(opts: {
     IonRefresherContent,
     AppButton,
     AppCard,
-    AppProgressBar,
     AppSkeleton,
     CoinBadge,
     CoinTarget,

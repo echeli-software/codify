@@ -25,6 +25,14 @@ export function formatMinutes(
     : t('ui.duration.hours', { h });
 }
 
+/** Which of the six generated-cover tones a course title maps to. */
+export function courseTone(title: string): number {
+  let h = 0;
+  for (let i = 0; i < title.length; i++)
+    h = (h * 31 + title.charCodeAt(i)) >>> 0;
+  return h % 6;
+}
+
 export interface CourseCategoryRef {
   id: string;
   label: string;
@@ -48,6 +56,8 @@ export interface CourseCategoryRef {
  *
  * The cover is decorative (`alt=""`) — the title names the course — and
  * lazy-loaded; the service worker keeps the last 50 covers for offline.
+ * Without a cover it draws one: a tone picked from the title, plus its
+ * initial.
  */
 @Component({
   selector: 'cdf-course-card',
@@ -64,6 +74,15 @@ export interface CourseCategoryRef {
           decoding="async"
           data-testid="course-card-cover"
         />
+      } @else {
+        <div
+          class="cdf-course-card__cover cdf-course-card__cover--art"
+          aria-hidden="true"
+          data-testid="course-card-art"
+          [attr.data-tone]="tone()"
+        >
+          <span class="cdf-course-card__initial">{{ initial() }}</span>
+        </div>
       }
       <header class="cdf-course-card__head">
         <div>
@@ -133,6 +152,12 @@ export class CourseCard {
   readonly coverUrl = input<string | null>(null);
 
   private readonly i18n = inject(I18nService);
+
+  /** Generated cover: a stable tone (0..5) and initial from the title. */
+  protected readonly tone = computed(() => courseTone(this.title()));
+  protected readonly initial = computed(
+    () => this.title().trim().charAt(0).toUpperCase() || '?',
+  );
 
   protected readonly formattedDuration = computed(() => {
     this.i18n.currentLocale();

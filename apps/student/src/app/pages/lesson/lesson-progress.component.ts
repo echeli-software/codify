@@ -13,7 +13,8 @@ import { MotionAndSoundService } from '@codify/gamification-engine';
 import { TranslatePipe } from '@codify/i18n';
 
 /**
- * Slim lesson progress bar (4 px, primary colour, standard easing).
+ * Slim lesson progress bar (4 px, primary colour, standard easing); `bold`
+ * is the 12 px pill used in the lesson header.
  * `value` is 0..1; bump `pulse` to replay a short glow on the fill
  * (e.g. after each quiz check). Reduced motion: no width transition and
  * no pulse.
@@ -22,7 +23,10 @@ import { TranslatePipe } from '@codify/i18n';
   selector: 'cdf-lesson-progress',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [TranslatePipe],
-  host: { '[class.lpb--reduced]': 'reduced()' },
+  host: {
+    '[class.lpb--reduced]': 'reduced()',
+    '[class.lpb--bold]': 'bold()',
+  },
   template: `
     <div
       class="lpb"
@@ -64,6 +68,17 @@ import { TranslatePipe } from '@codify/i18n';
         background: var(--cdf-color-primary);
         transition: width 240ms var(--cdf-motion-easing-standard, ease);
       }
+      :host(.lpb--bold) {
+        position: static;
+        height: 12px;
+      }
+      :host(.lpb--bold) .lpb,
+      :host(.lpb--bold) .lpb__fill {
+        border-radius: 999px;
+      }
+      :host(.lpb--bold) .lpb__fill {
+        min-width: 12px;
+      }
       :host(.lpb--reduced) .lpb__fill {
         transition: none;
       }
@@ -78,6 +93,7 @@ import { TranslatePipe } from '@codify/i18n';
 export class LessonProgress {
   readonly value = input<number>(0);
   readonly pulse = input<number>(0);
+  readonly bold = input(false);
 
   protected readonly reduced = inject(MotionAndSoundService).reducedMotion;
   private readonly fill = viewChild.required<ElementRef<HTMLElement>>('fill');

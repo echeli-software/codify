@@ -508,7 +508,11 @@
         "offerNext": "{count, plural, one {Baixar a próxima aula} other {Baixar as próximas # aulas}}",
         "offerLater": "Agora não"
       },
-      "pendingSync": "Vai sincronizar quando você estiver online"
+      "pendingSync": "Vai sincronizar quando você estiver online",
+      "path": {
+        "open": "Abrir lição",
+        "review": "Revisar"
+      }
     },
     "billing": {
       "title": "Assinatura",

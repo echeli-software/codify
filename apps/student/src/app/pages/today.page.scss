@@ -69,17 +69,95 @@ h2 {
   font-size: var(--cdf-font-size-sm);
 }
 
-.eyebrow {
-  margin: 0;
-  font-size: var(--cdf-font-size-xs);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: var(--cdf-color-text-muted);
-}
+// The one thing to do next: the loudest block on the page.
+.continue {
+  position: relative;
+  overflow: hidden;
+  padding: var(--cdf-space-4);
+  border-radius: var(--cdf-radius-lg);
+  color: #fff;
+  background: linear-gradient(135deg, #7c4dff, #4915b8);
+  box-shadow: var(--cdf-shadow-3);
 
-.continue__lesson {
-  margin: 4px 0 var(--cdf-space-2);
-  font-size: var(--cdf-font-size-md);
+  &::before {
+    content: '';
+    position: absolute;
+    width: 160px;
+    height: 160px;
+    right: -48px;
+    top: -64px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.12);
+    pointer-events: none;
+  }
+
+  &__course {
+    margin: 0;
+    font-size: var(--cdf-font-size-xs);
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    opacity: 0.85;
+  }
+
+  &__lesson {
+    margin: 4px 0 var(--cdf-space-3);
+    font-size: var(--cdf-font-size-lg);
+    color: inherit;
+  }
+
+  &__bar {
+    height: 8px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.28);
+    overflow: hidden;
+
+    span {
+      display: block;
+      height: 100%;
+      min-width: 8px;
+      border-radius: inherit;
+      background: #fff;
+      transition: width var(--cdf-motion-duration-slow, 320ms)
+        var(--cdf-motion-easing-standard, ease);
+    }
+  }
+
+  &__count {
+    margin: 6px 0 var(--cdf-space-3);
+    font-size: var(--cdf-font-size-sm);
+    opacity: 0.9;
+  }
+
+  &__cta {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 48px;
+    border-radius: var(--cdf-radius-lg);
+    background: #fff;
+    color: #4915b8;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    text-decoration: none;
+    box-shadow: 0 4px 0 rgba(0, 0, 0, 0.22);
+    transition:
+      transform var(--cdf-motion-duration-fast, 120ms),
+      box-shadow var(--cdf-motion-duration-fast, 120ms);
+
+    &:active {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 rgba(0, 0, 0, 0.22);
+    }
+
+    &:focus-visible {
+      outline: 3px solid #fff;
+      outline-offset: 3px;
+    }
+  }
 }
 
 .muted {

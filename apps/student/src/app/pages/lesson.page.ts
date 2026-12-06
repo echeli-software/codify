@@ -198,12 +198,24 @@ interface Neighbour {
         <ion-buttons slot="start">
           <ion-back-button
             [defaultHref]="backHref()"
-            [text]="'common.back' | translate"
+            text=""
+            [attr.aria-label]="'common.back' | translate"
           />
         </ion-buttons>
-        <ion-title>{{
-          lesson()?.title ?? ('student.lesson.title' | translate)
-        }}</ion-title>
+        <!-- Focus mode: the bar replaces the title (it is the article h1). -->
+        @if (state() === 'ready') {
+          <cdf-lesson-progress
+            class="lp__bar"
+            data-testid="lesson-progress"
+            [bold]="true"
+            [value]="progress()"
+            [pulse]="progressPulse()"
+          />
+        } @else {
+          <ion-title>{{
+            lesson()?.title ?? ('student.lesson.title' | translate)
+          }}</ion-title>
+        }
         <ion-buttons slot="end">
           @if (outline().length > 0) {
             <button
@@ -229,13 +241,6 @@ interface Neighbour {
           </button>
         </ion-buttons>
       </ion-toolbar>
-      @if (state() === 'ready') {
-        <cdf-lesson-progress
-          data-testid="lesson-progress"
-          [value]="progress()"
-          [pulse]="progressPulse()"
-        />
-      }
     </ion-header>
 
     <ion-content
@@ -709,6 +714,10 @@ interface Neighbour {
         position: static;
         border-radius: 2px;
         overflow: hidden;
+      }
+      .lp__bar {
+        display: block;
+        margin: 0 var(--cdf-space-2);
       }
       .lp__tool {
         display: inline-flex;

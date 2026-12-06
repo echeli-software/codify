@@ -38,11 +38,11 @@ with random slugs.)
 
 ## 0. Public marketing site (no login)
 
-- [ ] Open `/welcome` → hero, feature cards, and a pricing section render.
-- [ ] “Start free” and “Verify a certificate” buttons are visible.
-- [ ] Click **Verify a certificate** → lands on `/verify` with a serial input.
-- [ ] Type a bogus serial `CDFY-0000-0000` → “No certificate matches that serial.”
-- [ ] (Come back here after earning a certificate in §6 to verify a real one.)
+- [x] Open `/welcome` → hero, feature cards, and a pricing section render.
+- [x] “Start free” and “Verify a certificate” buttons are visible.
+- [x] Click **Verify a certificate** → lands on `/verify` with a serial input.
+- [x] Type a bogus serial `CDFY-0000-0000` → “No certificate matches that serial.”
+- [x] (Come back here after earning a certificate in §6 to verify a real one.)
 
 ---
 
@@ -70,8 +70,10 @@ Open http://localhost:4201 → you'll hit the dev login.
 
 - [ ] Go to **Catalog** → a grid/list of published courses loads.
 - [ ] Open **“Codify Demo”**.
-- [ ] Course detail shows the title, description, and a curriculum list of 4
-      lessons (reading, exercise, AI prompt, scenario), all marked free.
+- [ ] Course detail shows the title, description, and a curriculum **path** of 4
+      lesson nodes (reading, exercise, AI prompt, scenario), all marked free.
+      Your pet stands beside the next lesson; tapping a node shows it in the
+      card pinned to the bottom, with **Open lesson** and the download button.
 - [ ] A **Download for offline** button is present (used in §9).
 
 ---

@@ -48,6 +48,72 @@
       </div>
     </header>
 
+    <section aria-labelledby="today-continue">
+      <div class="section-head">
+        <h2 id="today-continue">
+          {{ 'student.today.continueTitle' | translate }}
+        </h2>
+        <a routerLink="/my-courses" class="link"
+          >{{ 'student.myCourses.title' | translate }}</a
+        >
+      </div>
+      @if (loadingLearning()) {
+      <cdf-app-skeleton shape="rect" [height]="96" />
+      } @else if (continueCard(); as cc) {
+      <div class="continue cdf-fade-in" data-testid="continue-card">
+        <p class="continue__course">
+          {{ cc.enrollment.course.id | tContent: 'COURSE' : 'title' :
+          cc.enrollment.course.title }}
+        </p>
+        <h3 class="continue__lesson">
+          {{ cc.lessonTitle ?? ('student.today.allCaughtUp' | translate) }}
+        </h3>
+        <div
+          class="continue__bar"
+          role="progressbar"
+          aria-valuemin="0"
+          aria-valuemax="100"
+          [attr.aria-valuenow]="cc.pct"
+          [attr.aria-label]="'student.myCourses.progressLabel' | translate: { title: cc.enrollment.course.title }"
+        >
+          <span [style.width.%]="cc.pct"></span>
+        </div>
+        <p class="continue__count">
+          {{ 'student.myCourses.progress' | translate: { done:
+          cc.enrollment.progress.completedLessons, total:
+          cc.enrollment.progress.totalLessons } }}
+        </p>
+        @if (cc.lessonId) {
+        <a
+          class="continue__cta"
+          [routerLink]="['/lessons', cc.lessonId]"
+          data-testid="continue-btn"
+        >
+          <cdf-icon name="play" size="sm" /> {{ 'student.today.resume' |
+          translate }}
+        </a>
+        } @else {
+        <a
+          class="continue__cta"
+          [routerLink]="['/courses', cc.enrollment.course.slug]"
+        >
+          {{ 'student.today.openCourse' | translate }}
+        </a>
+        }
+      </div>
+      } @else {
+      <cdf-empty-state
+        scene="empty"
+        [title]="'student.today.noCourseTitle' | translate"
+        [description]="'student.today.noCourseBody' | translate"
+      >
+        <cdf-app-button kind="primary" routerLink="/catalog"
+          >{{ 'student.myCourses.browse' | translate }}</cdf-app-button
+        >
+      </cdf-empty-state>
+      }
+    </section>
+
     <cdf-app-card padding="normal" class="stats">
       @if (loadingSummary()) {
       <cdf-app-skeleton shape="text" />
@@ -75,66 +141,6 @@
       </p>
       } } }
     </cdf-app-card>
-
-    <section aria-labelledby="today-continue">
-      <div class="section-head">
-        <h2 id="today-continue">
-          {{ 'student.today.continueTitle' | translate }}
-        </h2>
-        <a routerLink="/my-courses" class="link"
-          >{{ 'student.myCourses.title' | translate }}</a
-        >
-      </div>
-      @if (loadingLearning()) {
-      <cdf-app-skeleton shape="rect" [height]="96" />
-      } @else if (continueCard(); as cc) {
-      <cdf-app-card padding="normal" class="cdf-fade-in" data-testid="continue-card">
-        <p class="eyebrow">
-          {{ cc.enrollment.course.id | tContent: 'COURSE' : 'title' :
-          cc.enrollment.course.title }}
-        </p>
-        <h3 class="continue__lesson">
-          {{ cc.lessonTitle ?? ('student.today.allCaughtUp' | translate) }}
-        </h3>
-        <cdf-app-progress-bar
-          [value]="cc.pct"
-          [label]="'student.myCourses.progressLabel' | translate: { title: cc.enrollment.course.title }"
-        />
-        <p class="muted">
-          {{ 'student.myCourses.progress' | translate: { done:
-          cc.enrollment.progress.completedLessons, total:
-          cc.enrollment.progress.totalLessons } }}
-        </p>
-        @if (cc.lessonId) {
-        <cdf-app-button
-          kind="primary"
-          [routerLink]="['/lessons', cc.lessonId]"
-          data-testid="continue-btn"
-        >
-          <cdf-icon name="play" size="sm" /> {{ 'student.today.resume' |
-          translate }}
-        </cdf-app-button>
-        } @else {
-        <cdf-app-button
-          kind="secondary"
-          [routerLink]="['/courses', cc.enrollment.course.slug]"
-        >
-          {{ 'student.today.openCourse' | translate }}
-        </cdf-app-button>
-        }
-      </cdf-app-card>
-      } @else {
-      <cdf-empty-state
-        scene="empty"
-        [title]="'student.today.noCourseTitle' | translate"
-        [description]="'student.today.noCourseBody' | translate"
-      >
-        <cdf-app-button kind="primary" routerLink="/catalog"
-          >{{ 'student.myCourses.browse' | translate }}</cdf-app-button
-        >
-      </cdf-empty-state>
-      }
-    </section>
 
     <section aria-labelledby="today-quests">
       <h2 id="today-quests">{{ 'student.today.questsTitle' | translate }}</h2>

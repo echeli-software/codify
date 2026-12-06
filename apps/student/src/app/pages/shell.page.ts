@@ -136,6 +136,7 @@ const DESKTOP_QUERY = '(min-width: 768px)';
  */
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { '[class.shell--focus]': 'focus()' },
   imports: [
     CoinTarget,
     XpTarget,
@@ -480,6 +481,21 @@ const DESKTOP_QUERY = '(min-width: 768px)';
         top: var(--cdf-shell-header-h);
         height: calc(100% - var(--cdf-shell-header-h));
       }
+      .bar {
+        transition: transform var(--cdf-motion-duration-base, 200ms)
+          var(--cdf-motion-easing-standard, ease);
+      }
+      :host(.shell--focus) .bar {
+        transform: translateY(-100%);
+        visibility: hidden;
+      }
+      :host(.shell--focus) .shell ::ng-deep .cdf-shell__tabs {
+        top: env(safe-area-inset-top, 0px);
+        height: calc(100% - env(safe-area-inset-top, 0px));
+      }
+      :host(.shell--focus) .shell ::ng-deep .cdf-shell__tab-bar {
+        display: none;
+      }
       .more {
         list-style: none;
         margin: 0;
@@ -574,6 +590,13 @@ export class ShellPage {
       takeUntilDestroyed(),
     ),
     { initialValue: this.router.url },
+  );
+  /**
+   * Phones, inside a lesson: no stats header and no tab bar, so the lesson
+   * has the whole screen. The header stays in the DOM (reward fly targets).
+   */
+  protected readonly focus = computed(
+    () => !this.desktop() && /^\/lessons\//.test(this.url() ?? ''),
   );
   /** Page-provided trail, else the nav label of the top-level route. */
   protected readonly crumbs = computed<Crumb[]>(() => {

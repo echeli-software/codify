@@ -106,6 +106,13 @@ export {
   type StreakDay,
 } from './lib/organisms/streak-widget/streak-widget.js';
 export {
+  LessonPath,
+  lessonPathOffset,
+  type LessonPathBadge,
+  type LessonPathNode,
+  type LessonPathStatus,
+} from './lib/organisms/lesson-path/lesson-path.js';
+export {
   CoursePreviewModal,
   type CoursePreview,
   type CoursePreviewLesson,

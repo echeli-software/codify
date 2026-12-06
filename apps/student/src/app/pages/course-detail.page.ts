@@ -41,10 +41,11 @@ import {
   EmptyState,
   ErrorState,
   Icon,
-  LessonItem,
+  LessonPath,
   PaywallSheet,
-  type LessonItemStatus,
   type LessonItemType,
+  type LessonPathNode,
+  type PortraitIdentity,
   type PaywallContent,
 } from '@codify/ui-ionic';
 import { DownloadService } from '../offline/download.service.js';
@@ -56,6 +57,8 @@ import {
 import { TelemetryService } from '../telemetry/telemetry.service.js';
 import { OfflineSyncService } from '../offline/offline-sync.service.js';
 import { ShellBreadcrumbs } from '../components/shell-breadcrumbs.service.js';
+import { IdentityCacheService } from '../offline/identity-cache.service.js';
+import { ownPortrait } from '../pets/portrait-identity.js';
 import { classifyLoadError } from './lesson/lesson-state.js';
 import { loadCourse, saveCourse } from './shared/course-cache.js';
 import { paywallRows } from './shared/plan-view.js';
@@ -106,7 +109,7 @@ export function courseAccess(opts: {
     EmptyState,
     ErrorState,
     Icon,
-    LessonItem,
+    LessonPath,
     PaywallSheet,
     TranslatePipe,
     ContentTranslatePipe,
@@ -547,7 +550,8 @@ export function courseAccess(opts: {
               <h2 id="cd-curriculum">
                 {{ 'student.course.curriculum' | translate }}
               </h2>
-              @for (m of c.modules; track m.id; let mi = $index) {
+              @for (pm of pathModules(); track pm.module.id; let mi = $index) {
+                @let m = pm.module;
                 <section
                   class="cd__module"
                   [attr.aria-labelledby]="'mod-' + m.id"
@@ -564,6 +568,10 @@ export function courseAccess(opts: {
                                   | tContent: 'MODULE' : 'title' : m.title),
                               }
                       }}
+                      <span class="cd__module-count">{{
+                        'student.myCourses.progress'
+                          | translate: { done: pm.done, total: pm.nodes.length }
+                      }}</span>
                     </h3>
                     <cdf-app-button
                       kind="ghost"
@@ -592,69 +600,92 @@ export function courseAccess(opts: {
                       }}
                     </cdf-app-button>
                   </header>
-                  <ul class="cd__lessons">
-                    @for (l of m.lessons; track l.id; let li = $index) {
-                      <li
-                        class="cd__lesson"
-                        [attr.data-lesson-id]="l.id"
-                        [attr.data-lesson-free]="l.isFree"
-                        [attr.data-lesson-completed]="completedIds().has(l.id)"
-                        [attr.data-lesson-locked]="lessonStatus(l) === 'locked'"
-                      >
-                        <cdf-lesson-item
-                          class="cd__lesson-item"
-                          [title]="
-                            l.id | tContent: 'LESSON' : 'title' : l.title
-                          "
-                          [subtitle]="lessonSubtitle(l, li, m.lessons.length)"
-                          [type]="lessonType(l.type)"
-                          [status]="lessonStatus(l)"
-                          [isFree]="l.isFree && paidCount() > 0"
-                          [estimateMinutes]="l.estimatedMinutes || null"
-                          [routerLink]="['/lessons', l.id]"
-                        />
-                        @if (sync.pendingLessonIds().has(l.id)) {
-                          <span
-                            class="cd__pending"
-                            data-testid="lesson-pending-sync"
-                            [attr.title]="
-                              'student.course.pendingSync' | translate
-                            "
-                            [attr.aria-label]="
-                              'student.course.pendingSync' | translate
-                            "
-                          >
-                            <cdf-icon name="hourglass" size="sm" />
-                          </span>
-                        }
-                        @if (downloadedLessons().has(l.id)) {
-                          <span
-                            class="cd__saved"
-                            [attr.aria-label]="
-                              'student.course.download.lessonSaved' | translate
-                            "
-                          >
-                            <cdf-icon name="check-circle" size="sm" />
-                          </span>
-                        } @else if (canDownloadLesson(l)) {
-                          <button
-                            type="button"
-                            class="cd__dl-lesson"
-                            [disabled]="!online() || lessonBusy() === l.id"
-                            [attr.aria-label]="
-                              'student.course.download.lessonNamed'
-                                | translate: { title: l.title }
-                            "
-                            (click)="downloadLesson(l.id)"
-                            [attr.data-testid]="'download-lesson-' + l.id"
-                          >
-                            <cdf-icon name="download" size="sm" />
-                          </button>
-                        }
-                      </li>
-                    }
-                  </ul>
+                  <cdf-lesson-path
+                    [nodes]="pm.nodes"
+                    [phase]="pm.phase"
+                    [selectedId]="selectedLesson()?.id ?? null"
+                    [mascot]="mascot()"
+                    (picked)="selectedLessonId.set($event)"
+                  />
                 </section>
+              }
+              @if (selectedLesson(); as l) {
+                <div
+                  class="cd__pick"
+                  data-testid="lesson-pick"
+                  [attr.data-pick-id]="l.id"
+                >
+                  <div class="cd__pick-copy">
+                    <p class="cd__pick-title">
+                      {{ l.id | tContent: 'LESSON' : 'title' : l.title }}
+                    </p>
+                    <p class="cd__pick-sub">
+                      {{ pickSubtitle(l) }}
+                      @if (sync.pendingLessonIds().has(l.id)) {
+                        <span
+                          class="cd__pending"
+                          data-testid="lesson-pending-sync"
+                          [attr.title]="
+                            'student.course.pendingSync' | translate
+                          "
+                          [attr.aria-label]="
+                            'student.course.pendingSync' | translate
+                          "
+                        >
+                          <cdf-icon name="hourglass" size="xs" />
+                        </span>
+                      }
+                    </p>
+                  </div>
+                  @if (downloadedLessons().has(l.id)) {
+                    <span
+                      class="cd__saved"
+                      [attr.aria-label]="
+                        'student.course.download.lessonSaved' | translate
+                      "
+                    >
+                      <cdf-icon name="check-circle" size="sm" />
+                    </span>
+                  } @else if (canDownloadLesson(l)) {
+                    <button
+                      type="button"
+                      class="cd__dl-lesson"
+                      [disabled]="!online() || lessonBusy() === l.id"
+                      [attr.aria-label]="
+                        'student.course.download.lessonNamed'
+                          | translate: { title: l.title }
+                      "
+                      (click)="downloadLesson(l.id)"
+                      [attr.data-testid]="'download-lesson-' + l.id"
+                    >
+                      <cdf-icon name="download" size="sm" />
+                    </button>
+                  }
+                  @if (canDownloadLesson(l)) {
+                    <cdf-app-button
+                      kind="primary"
+                      [routerLink]="['/lessons', l.id]"
+                      data-testid="lesson-pick-open"
+                    >
+                      <cdf-icon name="play" size="sm" />
+                      {{
+                        (completedIds().has(l.id)
+                          ? 'student.course.path.review'
+                          : 'student.course.path.open'
+                        ) | translate
+                      }}
+                    </cdf-app-button>
+                  } @else {
+                    <cdf-app-button
+                      kind="secondary"
+                      (buttonClick)="openPaywall()"
+                      data-testid="lesson-pick-unlock"
+                    >
+                      <cdf-icon name="diamond" size="sm" />
+                      {{ 'student.course.seePlans' | translate }}
+                    </cdf-app-button>
+                  }
+                </div>
               }
             </section>
           }
@@ -816,29 +847,62 @@ export function courseAccess(opts: {
         align-items: center;
         justify-content: space-between;
         gap: var(--cdf-space-2);
-        border-bottom: 1px solid var(--cdf-color-border);
-        padding-bottom: 4px;
+        padding: var(--cdf-space-3);
+        border-radius: var(--cdf-radius-lg);
+        background: var(--cdf-color-primary-subtle);
       }
       .cd__module-head h3 {
         margin: 0;
-        font-size: var(--cdf-font-size-sm);
-        text-transform: uppercase;
-        letter-spacing: 0.04em;
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        font-size: var(--cdf-font-size-md);
+        color: var(--cdf-color-text);
+      }
+      .cd__module-count {
+        font-size: var(--cdf-font-size-xs);
+        font-weight: 400;
         color: var(--cdf-color-text-muted);
       }
-      .cd__lessons {
-        list-style: none;
-        margin: 0;
-        padding: 0;
+      cdf-lesson-path {
+        margin: var(--cdf-space-3) 0 var(--cdf-space-4);
       }
-      .cd__lesson {
+      .cd__pick {
+        position: sticky;
+        bottom: 0;
+        z-index: 2;
         display: flex;
+        flex-wrap: wrap;
         align-items: center;
-        gap: 4px;
+        gap: var(--cdf-space-1) var(--cdf-space-2);
+        padding: var(--cdf-space-3);
+        border: 1px solid var(--cdf-color-border);
+        border-radius: var(--cdf-radius-lg);
+        background: var(--cdf-color-surface);
+        box-shadow: var(--cdf-shadow-3);
       }
-      .cd__lesson-item {
+      .cd__pick-copy {
+        flex: 1 1 100%;
+        min-width: 0;
+        display: contents;
+      }
+      .cd__pick-title {
+        flex: 1 1 100%;
+        margin: 0;
+        font-weight: 600;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .cd__pick-sub {
         flex: 1;
         min-width: 0;
+        margin: 0;
+        display: flex;
+        gap: 6px;
+        align-items: center;
+        color: var(--cdf-color-text-muted);
+        font-size: var(--cdf-font-size-sm);
       }
       .cd__dl-lesson,
       .cd__saved {
@@ -880,6 +944,7 @@ export class CourseDetailPage {
   protected readonly offerDownload = signal(false);
   private readonly breadcrumbs = inject(ShellBreadcrumbs);
   private readonly i18n = inject(I18nService);
+  private readonly identity = inject(IdentityCacheService);
 
   protected readonly online = this.network.online;
   protected readonly loading = signal(true);
@@ -944,6 +1009,81 @@ export class CourseDetailPage {
     const done = this.completedIds();
     const open = this.allLessons().filter((l) => !done.has(l.id));
     return open.find((l) => l.isFree || this.hasAccess()) ?? null;
+  });
+  /** The lesson the path's bottom card is about; defaults to the next one. */
+  protected readonly selectedLessonId = signal<string | null>(null);
+  protected readonly selectedLesson = computed<CourseLessonSummary | null>(
+    () => {
+      const all = this.allLessons();
+      const id = this.selectedLessonId();
+      return (
+        (id ? all.find((l) => l.id === id) : null) ??
+        this.nextLesson() ??
+        all[0] ??
+        null
+      );
+    },
+  );
+  /** My pet, standing at the current lesson (offline identity bundle). */
+  protected readonly mascot = computed<PortraitIdentity | null>(() =>
+    ownPortrait(this.identity.identity()),
+  );
+  /** Each module as a stretch of the path; `phase` carries the wave on. */
+  protected readonly pathModules = computed(() => {
+    const c = this.course();
+    if (!c) return [];
+    this.i18n.currentLocale();
+    const done = this.completedIds();
+    const saved = this.downloadedLessons();
+    const pending = this.sync.pendingLessonIds();
+    const nextId = this.nextLesson()?.id;
+    const access = this.hasAccess();
+    const showFree = this.paidCount() > 0;
+    let phase = 0;
+    return c.modules.map((module) => {
+      const nodes: LessonPathNode[] = module.lessons.map((l) => {
+        const premium = !l.isFree && !access;
+        const bits = [
+          l.estimatedMinutes
+            ? this.i18n.t('ui.duration.minutes', { m: l.estimatedMinutes })
+            : null,
+          premium
+            ? this.i18n.t('student.course.premiumLesson')
+            : l.isFree && showFree
+              ? this.i18n.t('billing.freePreview')
+              : null,
+        ].filter(Boolean);
+        return {
+          id: l.id,
+          title: this.i18n.tContent('LESSON', l.id, 'title', {
+            fallback: l.title,
+          }),
+          subtitle: bits.join(' · ') || null,
+          type: LESSON_TYPE_MAP[l.type],
+          status: done.has(l.id)
+            ? 'completed'
+            : l.id === nextId
+              ? 'current'
+              : premium
+                ? 'premium'
+                : 'available',
+          isFree: l.isFree,
+          badge: pending.has(l.id)
+            ? 'pending'
+            : saved.has(l.id)
+              ? 'saved'
+              : null,
+        };
+      });
+      const out = {
+        module,
+        nodes,
+        phase,
+        done: nodes.filter((n) => n.status === 'completed').length,
+      };
+      phase += module.lessons.length;
+      return out;
+    });
   });
   protected readonly downloadLine = computed(() => {
     const s = this.dl();
@@ -1347,26 +1487,20 @@ export class CourseDetailPage {
       : this.i18n.t('ui.duration.hours', { h });
   }
 
-  protected lessonType(t: LessonType): LessonItemType {
-    return LESSON_TYPE_MAP[t];
-  }
-
-  protected lessonStatus(l: CourseLessonSummary): LessonItemStatus {
-    if (this.completedIds().has(l.id)) return 'completed';
-    return 'not-started';
-  }
-
-  protected lessonSubtitle(
-    l: CourseLessonSummary,
-    index: number,
-    total: number,
-  ): string {
+  /** "Lesson 3 of 8 · 5 min" for the bottom card. */
+  protected pickSubtitle(l: CourseLessonSummary): string {
+    const m = this.course()?.modules.find((x) =>
+      x.lessons.some((y) => y.id === l.id),
+    );
     const pos = this.i18n.t('student.lesson.position', {
-      index: index + 1,
-      total,
+      index: (m?.lessons.findIndex((y) => y.id === l.id) ?? 0) + 1,
+      total: m?.lessons.length ?? 1,
     });
+    const bits = [pos];
+    if (l.estimatedMinutes)
+      bits.push(this.i18n.t('ui.duration.minutes', { m: l.estimatedMinutes }));
     if (!l.isFree && !this.hasAccess())
-      return `${pos} · ${this.i18n.t('student.course.premiumLesson')}`;
-    return pos;
+      bits.push(this.i18n.t('student.course.premiumLesson'));
+    return bits.join(' · ');
   }
 }
