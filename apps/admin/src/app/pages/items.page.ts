@@ -54,7 +54,7 @@ import {
   type ItemSlot,
 } from '@codify/api-client';
 import { AdminErrors } from '../core/errors';
-import { SLUG_PATTERN, isoToLocal, localToIso } from '../core/catalog';
+import { SLUG_PATTERN, isoToLocal, localToIso, slugify } from '../core/catalog';
 import { DirtyTracker } from '../core/dirty';
 import { LoadError } from '../core/load-error';
 import { EDIT_ROLES } from '../core/roles';
@@ -531,7 +531,7 @@ export function spriteRefOf(
             <cdf-input
               inputId="item-name"
               [(ngModel)]="form.name"
-              (ngModelChange)="bump()"
+              (ngModelChange)="onName($event)"
             />
           </cdf-form-field>
           <cdf-form-field
@@ -543,6 +543,7 @@ export function spriteRefOf(
               inputId="item-slug"
               [(ngModel)]="form.slug"
               [readonly]="!!form.id"
+              (ngModelChange)="slugTouched = true"
               data-testid="item-slug"
             />
           </cdf-form-field>
@@ -810,6 +811,11 @@ export function spriteRefOf(
               [legend]="'admin.items.dropWindow' | translate"
               [(ngModel)]="form.drop"
             />
+            @if (errors()['drop']; as e) {
+              <p class="form-error" role="alert" data-testid="drop-error">
+                {{ e }}
+              </p>
+            }
           }
           @if (form.isLimitedDrop && form.slot === 'BACKGROUND') {
             <cdf-form-field
@@ -1113,7 +1119,16 @@ export class ItemsPage implements HasUnsavedChanges {
     this.version.update((v) => v + 1);
   }
 
+  /** A new item's slug follows its name until the author edits the slug. */
+  protected slugTouched = false;
+
+  protected onName(name: string): void {
+    if (!this.form.id && !this.slugTouched) this.form.slug = slugify(name);
+    this.bump();
+  }
+
   protected startCreate(): void {
+    this.slugTouched = false;
     this.form = this.emptyForm();
     this.errors.set({});
     this.formError.set(null);
@@ -1182,7 +1197,15 @@ export class ItemsPage implements HasUnsavedChanges {
       f.drop.end &&
       f.drop.end < f.drop.start
     )
-      errs['sprite'] = this.i18n.t('admin.items.dropOrder');
+      errs['drop'] = this.i18n.t('admin.items.dropOrder');
+    // A seasonal habitat sells in its event's window; any other limited
+    // drop needs both dates.
+    if (
+      f.isLimitedDrop &&
+      !(f.slot === 'BACKGROUND' && f.seasonEventKey) &&
+      (!f.drop.start || !f.drop.end)
+    )
+      errs['drop'] = this.i18n.t('admin.items.dropDatesRequired');
     this.errors.set(errs);
     if (Object.keys(errs).length) return;
 

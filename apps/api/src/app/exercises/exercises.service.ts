@@ -309,6 +309,14 @@ export class ExercisesService {
     }
   }
 
+  /** What the active code runner can execute (the editor's language list). */
+  runner(): { mode: string; languages: string[] } {
+    return {
+      mode: this.executor.mode,
+      languages: [...this.executor.supportedLanguages],
+    };
+  }
+
   private assertRunnable(language: string): void {
     if (!this.executor.supportedLanguages.includes(language)) {
       throw new BadRequestException({

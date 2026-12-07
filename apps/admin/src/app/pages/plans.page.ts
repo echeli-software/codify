@@ -35,6 +35,7 @@ import {
   type Plan,
   type PlanPrice,
 } from '@codify/api-client';
+import { slugify } from '../core/catalog';
 import { AdminErrors } from '../core/errors';
 import { DirtyTracker } from '../core/dirty';
 import { LoadError } from '../core/load-error';
@@ -228,14 +229,22 @@ function sameIds(a: readonly string[], b: readonly string[]): boolean {
                     controlId="plan-name"
                     [error]="errors()['name'] ?? null"
                   >
-                    <cdf-input inputId="plan-name" [(ngModel)]="form.name" />
+                    <cdf-input
+                      inputId="plan-name"
+                      [(ngModel)]="form.name"
+                      (ngModelChange)="onName($event)"
+                    />
                   </cdf-form-field>
                   <cdf-form-field
                     [label]="'admin.common.slug' | translate"
                     controlId="plan-slug"
                     [error]="errors()['slug'] ?? null"
                   >
-                    <cdf-input inputId="plan-slug" [(ngModel)]="form.slug" />
+                    <cdf-input
+                      inputId="plan-slug"
+                      [(ngModel)]="form.slug"
+                      (ngModelChange)="slugTouched = true"
+                    />
                   </cdf-form-field>
                   <cdf-form-field
                     class="span-all"
@@ -758,6 +767,7 @@ export class PlansPage implements HasUnsavedChanges {
     this.selectedId.set(null);
     this.priceDrafts = {};
     this.priceDirty.mark();
+    this.slugTouched = false;
     this.form = emptyPlanForm();
     this.errors.set({});
     this.formError.set(null);
@@ -812,6 +822,13 @@ export class PlansPage implements HasUnsavedChanges {
     } finally {
       this.busy.set(null);
     }
+  }
+
+  /** A new plan's slug follows its name until the author edits the slug. */
+  protected slugTouched = false;
+
+  protected onName(name: string): void {
+    if (!this.form.id && !this.slugTouched) this.form.slug = slugify(name);
   }
 
   /** Has prices, none of them an active USD one (docs/15 Phase 16). */

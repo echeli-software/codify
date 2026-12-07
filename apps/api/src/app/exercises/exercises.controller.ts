@@ -118,6 +118,13 @@ export class ExercisesController {
     return updated;
   }
 
+  /** Declared before `exercises/:id` so "runner" is not read as an id. */
+  @Roles('ADMIN', 'TEACHER')
+  @Get('exercises/runner')
+  runner() {
+    return this.exercises.runner();
+  }
+
   @Roles('ADMIN', 'TEACHER')
   @Get('exercises/:id')
   getAdmin(@CurrentUser() actor: ApiUser, @Param('id') id: string) {

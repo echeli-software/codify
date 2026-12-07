@@ -248,6 +248,14 @@ export class ExercisesClient {
       ),
     );
   }
+  /** Languages the active code runner executes (`GET /exercises/runner`). */
+  runner(): Promise<{ mode: string; languages: string[] }> {
+    return firstValueFrom(
+      this.http.get<{ mode: string; languages: string[] }>(
+        `${this.base}/exercises/runner`,
+      ),
+    );
+  }
   update(
     id: string,
     body: Partial<CreateExerciseBody>,
