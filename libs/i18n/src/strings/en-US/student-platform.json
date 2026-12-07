@@ -60,7 +60,7 @@
         "seen": "Lesson opened — waiting to sync",
         "seenTitled": "Lesson “{title}” opened — waiting to sync"
       },
-      "cachedData": "Offline · showing what you saw {when}"
+      "cachedData": "Offline · last updated {when}"
     },
     "sync": {
       "discardedOtherUser": "{count, plural, one {# offline change from the previous account on this device was discarded — it was not credited to you.} other {# offline changes from the previous account on this device were discarded — they were not credited to you.}}",

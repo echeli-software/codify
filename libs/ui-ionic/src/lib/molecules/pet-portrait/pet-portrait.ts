@@ -97,8 +97,9 @@ function prefersReducedMotion(): boolean {
 }
 
 /** The initials `cdf-app-avatar` shows (kept in step, minus Ionic). */
-function initialsOf(name: string): string {
-  const n = name.trim();
+function initialsOf(name: string | null | undefined): string {
+  // The name can be missing for a moment while the session loads.
+  const n = (name ?? '').trim();
   if (!n) return '?';
   const parts = n.split(/\s+/);
   if (parts.length === 1) return parts[0]!.slice(0, 2).toUpperCase();
@@ -332,7 +333,9 @@ export class PetPortrait {
   }
 
   protected readonly habitatImg = computed(() =>
-    this.bg()?.kind === 'upload' ? this.imageOf(this.identity().background) : null,
+    this.bg()?.kind === 'upload'
+      ? this.imageOf(this.identity().background)
+      : null,
   );
   protected readonly habitatSvg = computed(() => {
     const t = this.bg();

@@ -64,6 +64,7 @@
     },
     "boost": {
       "chip": "{value}x XP",
+      "short": "{value}x",
       "label": "Surprise boost: {value}x XP active",
       "active": "Boost active"
     },

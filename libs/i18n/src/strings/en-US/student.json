@@ -454,6 +454,7 @@
       "notFoundBody": "It might have been unpublished. Head back to the catalog.",
       "loadError": "Couldn't load this course",
       "cached": "You're offline — showing the last saved copy of this course.",
+      "cachedStale": "Couldn’t refresh right now — showing the last saved copy of this course.",
       "freeLessons": "{count, plural, one {# free lesson} other {# free lessons}}",
       "continue": "Continue",
       "start": "Start course",
@@ -660,6 +661,7 @@
       "canAfford": "I can afford",
       "emptyTitle": "Nothing here yet",
       "emptyBody": "Check back as new items drop.",
+      "loadError": "Couldn’t load the shop",
       "limitedTitle": "Limited drop",
       "allItems": "All items",
       "tryingOn": "Preview on your pet",
@@ -1395,6 +1397,7 @@
         "noPet": "Adopt a pet to dress it up.",
         "color": "Colour",
         "colorOffline": "You're offline: connect to change your colour.",
+        "colorCovered": "Your habitat covers your colour. Choose \"None\" under Habitat to show it.",
         "colorNames": {
           "c01": "Red",
           "c02": "Orange",

@@ -16,6 +16,7 @@ export const SPOT_SCENES = [
   'welcome1',
   'welcome2',
   'welcome3',
+  'birthday',
 ] as const;
 
 export type SpotScene = (typeof SPOT_SCENES)[number];
@@ -96,7 +97,9 @@ const SCENES: Record<SpotScene, SceneDef> = {
   // A cable looped around the body, its plug sparking on the floor.
   error: {
     pet: { x: 28, y: 30, size: 104 },
-    back: shadow(80, 46) + `<path d="M8 136C24 132 30 118 44 108" fill="none" stroke="${INK}" stroke-width="5.6" stroke-linecap="round"/><path d="M8 136C24 132 30 118 44 108" fill="none" stroke="#ff8a3d" stroke-width="2.6" stroke-linecap="round"/>`,
+    back:
+      shadow(80, 46) +
+      `<path d="M8 136C24 132 30 118 44 108" fill="none" stroke="${INK}" stroke-width="5.6" stroke-linecap="round"/><path d="M8 136C24 132 30 118 44 108" fill="none" stroke="#ff8a3d" stroke-width="2.6" stroke-linecap="round"/>`,
     front:
       `<path d="M38 104C60 92 108 92 124 102S112 124 86 120 42 108 40 118s30 18 66 14" fill="none" stroke="${INK}" stroke-width="5.6" stroke-linecap="round"/>` +
       `<path d="M38 104C60 92 108 92 124 102S112 124 86 120 42 108 40 118s30 18 66 14" fill="none" stroke="#ff8a3d" stroke-width="2.6" stroke-linecap="round"/>` +
@@ -167,6 +170,17 @@ const SCENES: Record<SpotScene, SceneDef> = {
       `<path ${OL} fill="#b07a4c" d="M112 114q22 8 44 0q2 18-22 20q-24-2-22-20z"/>` +
       `<path d="M116 118q18 6 36 0M118 124q16 5 32 0" fill="none" stroke="#7a5233" stroke-width="1.4" stroke-linecap="round"/>` +
       `<path ${OL} fill="none" d="M110 114l-4-4M158 114l4-5M124 132l-4 3"/>`,
+  },
+  // A birthday cake with one lit candle beside the pet.
+  birthday: {
+    pet: { x: 6, y: 36, size: 104 },
+    back: shadow(58, 42),
+    front:
+      `<ellipse ${OL} cx="132" cy="133" rx="24" ry="5" fill="#e6e0f0"/>` +
+      `<path ${OL} fill="#ffb7c8" d="M112 108h40v24q-20 5-40 0z"/>` +
+      `<path ${OL} fill="#fff3e0" d="M112 108h40v7q-5 6-10 0-5 6-10 0-5 6-10 0-5 6-10 0z"/>` +
+      `<path ${OL} fill="#5aa9ff" d="M129.5 92h5v16h-5z"/>` +
+      `<path class="cdf-spot__flicker" ${OL} fill="#ffd23f" d="M132 90c-4 0-5-4-3-7 1-2 3-3 3-6 3 3 5 6 4 9-1 3-2 4-4 4z"/>`,
   },
 };
 

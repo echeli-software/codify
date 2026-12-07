@@ -64,6 +64,7 @@
     },
     "boost": {
       "chip": "{value}x XP",
+      "short": "{value}x",
       "label": "Turbo surpresa: {value}x XP ativo",
       "active": "Turbo ativo"
     },

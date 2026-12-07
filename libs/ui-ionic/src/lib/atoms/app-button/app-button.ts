@@ -70,6 +70,7 @@ const SIZE_TO_ION: Record<AppButtonSize, 'small' | 'default' | 'large'> = {
     </ion-button>
   `,
   styleUrl: './app-button.scss',
+  host: { '[class.cdf-button-host--icon-only]': 'iconOnly()' },
 })
 export class AppButton {
   readonly kind = input<AppButtonKind>('primary');
@@ -78,6 +79,8 @@ export class AppButton {
   readonly disabled = input(false);
   readonly loading = input(false);
   readonly fullWidth = input(false);
+  /** Just an icon, no label: the icon stays centred. */
+  readonly iconOnly = input(false);
   /**
    * The label is a sentence the user reads (a dialogue choice, an answer),
    * not a short action: keep its case, let it wrap and align it to the start.

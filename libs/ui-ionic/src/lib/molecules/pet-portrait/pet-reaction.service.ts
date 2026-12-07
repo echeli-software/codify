@@ -15,9 +15,11 @@ export const PET_TRICK_MS = 1200;
 /**
  * A portrait that mounts (or comes back into view) this long after a cheer
  * still plays it once: lessons have no pet on screen, so the cheer for
- * finishing one shows on Today when the learner gets back there.
+ * finishing one shows on Today when the learner gets back there. Long
+ * enough to sit through the reward screens and the completion card first
+ * (4 s was not: the hop was never seen).
  */
-export const PET_CHEER_REPLAY_MS = 4000;
+export const PET_CHEER_REPLAY_MS = 90_000;
 
 /**
  * App-wide pet reactions: every mounted own `cdf-pet-portrait` follows

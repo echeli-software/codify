@@ -109,6 +109,7 @@ export interface CoursePreview {
                   size="sm"
                   [ariaLabel]="'ui.coursePreview.close' | translate"
                   (buttonClick)="closed.emit()"
+                  [iconOnly]="true"
                 >
                   <cdf-icon name="close" size="md" />
                 </cdf-app-button>

@@ -638,6 +638,14 @@
         "xp": "XP",
         "premium": "Premium",
         "flame": "Flame (orange)"
+      },
+      "goals": "Onboarding goals",
+      "goalsHelp": "Courses in this category are suggested first to learners who pick these goals when they start.",
+      "goal": {
+        "career": "Change careers",
+        "newTech": "Learn a new technology",
+        "ai": "Use AI tools better",
+        "softSkills": "Grow my soft skills"
       }
     },
     "plans": {

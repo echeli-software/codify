@@ -53,6 +53,30 @@
     color: var(--cdf-color-text-muted);
   }
 
+  // Top three: a medal disc (the number stays, so it is not colour alone).
+  &__rank[data-rank='1'],
+  &__rank[data-rank='2'],
+  &__rank[data-rank='3'] {
+    justify-self: center;
+    width: 28px;
+    height: 28px;
+    line-height: 28px;
+    border-radius: 50%;
+    color: #3b2a00;
+    box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.18);
+  }
+  &__rank[data-rank='1'] {
+    background: #fcd34d;
+  }
+  &__rank[data-rank='2'] {
+    background: #d1d5db;
+    color: #1f2937;
+  }
+  &__rank[data-rank='3'] {
+    background: #e0a171;
+    color: #3b1d06;
+  }
+
   &__portrait,
   &__actions {
     display: inline-flex;
@@ -118,5 +142,42 @@
     padding: var(--cdf-space-1) var(--cdf-space-3) 0;
     font-size: var(--cdf-font-size-xs);
     color: var(--cdf-color-text-muted);
+  }
+
+  // Phones: the name gets the full width; XP moves under it and the level
+  // badge (already on each profile) is dropped.
+  @media (max-width: 479px) {
+    &__row {
+      grid-template-columns: 2.5rem auto minmax(0, 1fr) auto auto;
+      grid-template-rows: 1fr 1fr;
+      row-gap: 0;
+    }
+    &__rank,
+    &__portrait,
+    &__zone,
+    &__actions {
+      grid-row: 1 / span 2;
+    }
+    &__name {
+      grid-column: 3;
+      grid-row: 1;
+      align-self: end;
+      line-height: 1.2;
+    }
+    &__xp {
+      grid-column: 3;
+      grid-row: 2;
+      align-self: start;
+      font-size: var(--cdf-font-size-xs);
+    }
+    &__zone {
+      grid-column: 4;
+    }
+    &__actions {
+      grid-column: 5;
+    }
+    &__level {
+      display: none;
+    }
   }
 }

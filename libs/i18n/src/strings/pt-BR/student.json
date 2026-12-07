@@ -454,6 +454,7 @@
       "notFoundBody": "Ele pode ter sido despublicado. Volte ao catálogo.",
       "loadError": "Não foi possível carregar este curso",
       "cached": "Você está offline — mostrando a última cópia salva deste curso.",
+      "cachedStale": "Não foi possível atualizar agora — mostrando a última cópia salva deste curso.",
       "freeLessons": "{count, plural, one {# lição grátis} other {# lições grátis}}",
       "continue": "Continuar",
       "start": "Começar curso",
@@ -660,6 +661,7 @@
       "canAfford": "Posso comprar",
       "emptyTitle": "Nada aqui ainda",
       "emptyBody": "Volte quando chegarem itens novos.",
+      "loadError": "Não foi possível carregar a loja",
       "limitedTitle": "Edição limitada",
       "allItems": "Todos os itens",
       "tryingOn": "Prévia no seu pet",
@@ -1395,6 +1397,7 @@
         "noPet": "Adote um pet para vesti-lo.",
         "color": "Cor",
         "colorOffline": "Você está offline: conecte-se para mudar sua cor.",
+        "colorCovered": "Seu habitat cobre a sua cor. Escolha \"Nenhum\" em Habitat para mostrá-la.",
         "colorNames": {
           "c01": "Vermelho",
           "c02": "Laranja",

@@ -36,31 +36,33 @@ import {
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [ItemSprite, ScrollingModule, AppButton, CoinBadge, TranslatePipe],
   template: `
-    <div
-      class="cdf-shop__filters"
-      role="group"
-      [attr.aria-label]="'ui.shop.filterRarity' | translate"
-    >
-      <button
-        type="button"
-        class="cdf-shop__filter"
-        [attr.aria-pressed]="rarity() === null"
-        (click)="rarity.set(null)"
+    @if (rarityFilter()) {
+      <div
+        class="cdf-shop__filters"
+        role="group"
+        [attr.aria-label]="'ui.shop.filterRarity' | translate"
       >
-        {{ 'ui.shop.all' | translate }}
-      </button>
-      @for (r of rarities; track r) {
         <button
           type="button"
           class="cdf-shop__filter"
-          [attr.data-rarity]="r"
-          [attr.aria-pressed]="rarity() === r"
-          (click)="rarity.set(rarity() === r ? null : r)"
+          [attr.aria-pressed]="rarity() === null"
+          (click)="rarity.set(null)"
         >
-          {{ 'ui.item.rarity.' + r | translate }}
+          {{ 'ui.shop.all' | translate }}
         </button>
-      }
-    </div>
+        @for (r of rarities; track r) {
+          <button
+            type="button"
+            class="cdf-shop__filter"
+            [attr.data-rarity]="r"
+            [attr.aria-pressed]="rarity() === r"
+            (click)="rarity.set(rarity() === r ? null : r)"
+          >
+            {{ 'ui.item.rarity.' + r | translate }}
+          </button>
+        }
+      </div>
+    }
 
     @if (filtered().length === 0) {
       <p class="cdf-shop__empty" role="status">
@@ -163,6 +165,8 @@ export class ShopGrid {
   private readonly host = inject(ElementRef<HTMLElement>);
 
   readonly items = input.required<ShopItem[]>();
+  /** Off when the host page already filters by rarity. */
+  readonly rarityFilter = input(true);
   readonly balance = input(0);
   readonly level = input(1);
   readonly isPremium = input(false);

@@ -12,6 +12,11 @@
   }
 }
 
+// An icon before a label needs air (whitespace collapses inside the button).
+:host(:not(.cdf-button-host--icon-only)) ::ng-deep cdf-icon:first-child {
+  margin-inline-end: 6px;
+}
+
 :host([fullWidth]) ion-button {
   --padding-start: var(--cdf-space-4);
   --padding-end: var(--cdf-space-4);

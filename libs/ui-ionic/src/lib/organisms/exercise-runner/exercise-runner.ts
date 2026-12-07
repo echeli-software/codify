@@ -178,7 +178,12 @@ let runnerSeq = 0;
         @if (passed()) {
           <p class="cdf-runner__done" role="status">
             <cdf-icon name="trophy" size="sm" />
-            {{ 'ui.exercise.solved' | translate }}
+            {{
+              (verdict() && verdict() !== 'PASS'
+                ? 'ui.exercise.solvedBefore'
+                : 'ui.exercise.solved'
+              ) | translate
+            }}
           </p>
         }
       </div>
@@ -227,7 +232,9 @@ export class ExerciseRunner {
 
   protected fmt(v: unknown): string {
     try {
-      return JSON.stringify(v);
+      // JSON.stringify(undefined) is undefined (a solution that returns
+      // nothing): name it, or the message keeps its raw placeholder.
+      return JSON.stringify(v) ?? String(v);
     } catch {
       return String(v);
     }

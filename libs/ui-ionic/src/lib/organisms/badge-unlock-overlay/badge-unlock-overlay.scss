@@ -1,5 +1,14 @@
 .cdf-badge-unlock {
-  --background: linear-gradient(135deg, #f59e0b, #ef4444);
+  // Deep enough for white text (≥ 4.5:1 at both ends).
+  --background: linear-gradient(135deg, #b45309, #dc2626);
+  --color: #fff;
+  color: #fff;
+}
+
+// The modal's content sets its own text colour: say white outright.
+.cdf-badge-unlock__eyebrow,
+.cdf-badge-unlock__name,
+.cdf-badge-unlock__desc {
   color: #fff;
 }
 
@@ -53,8 +62,13 @@
 }
 
 @keyframes cdf-badge-pulse {
-  0%, 100% { transform: scale(1); }
-  50%      { transform: scale(1.05); }
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.05);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

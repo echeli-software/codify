@@ -4,7 +4,10 @@ import { I18nService, provideI18n } from '@codify/i18n';
 import { By } from '@angular/platform-browser';
 import { PetComponent, headCropViewBox, type PetArt } from '@codify/avatar-art';
 import { HABITAT_SWATCH, IDENTITY_COLORS } from '@codify/domain';
-import { PetReactionService } from './pet-reaction.service.js';
+import {
+  PET_CHEER_REPLAY_MS,
+  PetReactionService,
+} from './pet-reaction.service.js';
 import { SPRITE_URL_RESOLVER } from '../../atoms/item-sprite/sprite-url-resolver.js';
 import {
   PetPortrait,
@@ -82,16 +85,19 @@ describe('PetPortrait', () => {
   });
 
   it('badge disc uses the color: value, else the identity colour', () => {
-    const c = mount(identity({ background: { spriteAssetId: 'color:#112233' } }), {
-      variant: 'badge',
-    });
-    expect(c.querySelector<HTMLElement>('.cdf-pet-portrait__disc')!.style.background).toBe(
-      'rgb(17, 34, 51)',
+    const c = mount(
+      identity({ background: { spriteAssetId: 'color:#112233' } }),
+      {
+        variant: 'badge',
+      },
     );
+    expect(
+      c.querySelector<HTMLElement>('.cdf-pet-portrait__disc')!.style.background,
+    ).toBe('rgb(17, 34, 51)');
     const d = mount(identity(), { variant: 'badge' });
-    expect(d.querySelector<HTMLElement>('.cdf-pet-portrait__disc')!.style.background).toBe(
-      'rgb(74, 112, 236)',
-    );
+    expect(
+      d.querySelector<HTMLElement>('.cdf-pet-portrait__disc')!.style.background,
+    ).toBe('rgb(74, 112, 236)');
     expect(IDENTITY_COLORS.c08).toBe('#4a70ec');
   });
 
@@ -122,17 +128,34 @@ describe('PetPortrait', () => {
     );
     expect(el.querySelector('cdf-pet')).toBeNull();
     expect(el.querySelector('ion-avatar')).toBeNull();
-    expect(el.querySelector('.cdf-pet-portrait__initials')?.textContent?.trim()).toBe('MS');
-    expect(el.querySelector<HTMLElement>('.cdf-pet-portrait__disc')!.style.background).toBe(
-      'rgb(74, 112, 236)',
-    );
+    expect(
+      el.querySelector('.cdf-pet-portrait__initials')?.textContent?.trim(),
+    ).toBe('MS');
+    expect(
+      el.querySelector<HTMLElement>('.cdf-pet-portrait__disc')!.style
+        .background,
+    ).toBe('rgb(74, 112, 236)');
     expect(el.querySelector('.cdf-pet-portrait__frame svg')).not.toBeNull();
     expect(el.querySelector('.cdf-pet-portrait__bg')).toBeNull();
   });
 
+  it('a name that has not loaded yet draws "?" instead of throwing', () => {
+    const el = mount(
+      identity({
+        pet: null,
+        displayName: undefined as unknown as string,
+      }),
+    );
+    expect(
+      el.querySelector('.cdf-pet-portrait__initials')?.textContent?.trim(),
+    ).toBe('?');
+  });
+
   it('a pet the client cannot render falls back to initials', () => {
     const el = mount(
-      identity({ pet: { art: { ...ART, c1: 'not-a-colour' }, stage: 'adult' } }),
+      identity({
+        pet: { art: { ...ART, c1: 'not-a-colour' }, stage: 'adult' },
+      }),
       { variant: 'badge' },
     );
     expect(el.querySelector('.cdf-pet-portrait__initials')).not.toBeNull();
@@ -150,31 +173,38 @@ describe('PetPortrait', () => {
     expect(el.querySelector('.cdf-pet-portrait__bg')).toBeNull();
     expect(el.querySelector('.cdf-pet-portrait__frame')).toBeNull();
     expect(el.querySelector('.cdf-pet-portrait__ring')).not.toBeNull();
-    expect(el.querySelector<HTMLElement>('.cdf-pet-portrait__disc')!.style.background).toBe(
-      'rgb(74, 112, 236)',
-    );
+    expect(
+      el.querySelector<HTMLElement>('.cdf-pet-portrait__disc')!.style
+        .background,
+    ).toBe('rgb(74, 112, 236)');
     const none = mount(identity({ frame: null }), { variant: 'card' });
     expect(none.querySelector('.cdf-pet-portrait__ring')).not.toBeNull();
   });
 
   it('uploaded habitat/frame are images in card, colour/ring at badge; unsafe URLs are dropped', () => {
     const id = identity({
-      background: { spriteAssetId: 'asset-1', spriteUrl: 'https://cdn.test/bg.png' },
+      background: {
+        spriteAssetId: 'asset-1',
+        spriteUrl: 'https://cdn.test/bg.png',
+      },
       frame: { spriteAssetId: 'asset-2', spriteUrl: 'https://cdn.test/fr.png' },
     });
     const card = mount(id, { variant: 'card' });
-    expect(card.querySelector('img.cdf-pet-portrait__bg')?.getAttribute('src')).toBe(
-      'https://cdn.test/bg.png',
-    );
-    expect(card.querySelector('img.cdf-pet-portrait__frame')?.getAttribute('src')).toBe(
-      'https://cdn.test/fr.png',
-    );
+    expect(
+      card.querySelector('img.cdf-pet-portrait__bg')?.getAttribute('src'),
+    ).toBe('https://cdn.test/bg.png');
+    expect(
+      card.querySelector('img.cdf-pet-portrait__frame')?.getAttribute('src'),
+    ).toBe('https://cdn.test/fr.png');
     const badge = mount(id, { variant: 'badge' });
     expect(badge.querySelector('img')).toBeNull();
     expect(badge.querySelector('.cdf-pet-portrait__ring')).not.toBeNull();
     const bad = mount(
       identity({
-        background: { spriteAssetId: 'asset-1', spriteUrl: 'javascript:alert(1)' },
+        background: {
+          spriteAssetId: 'asset-1',
+          spriteUrl: 'javascript:alert(1)',
+        },
       }),
       { variant: 'card' },
     );
@@ -184,16 +214,24 @@ describe('PetPortrait', () => {
   it('uploads go through SPRITE_URL_RESOLVER', () => {
     TestBed.configureTestingModule({
       providers: [
-        { provide: SPRITE_URL_RESOLVER, useValue: { resolve: () => 'capacitor://localhost/x.png' } },
+        {
+          provide: SPRITE_URL_RESOLVER,
+          useValue: { resolve: () => 'capacitor://localhost/x.png' },
+        },
       ],
     });
     const el = mount(
-      identity({ frame: { spriteAssetId: 'asset-2', spriteUrl: 'https://cdn.test/fr.png' } }),
+      identity({
+        frame: {
+          spriteAssetId: 'asset-2',
+          spriteUrl: 'https://cdn.test/fr.png',
+        },
+      }),
       { variant: 'card' },
     );
-    expect(el.querySelector('img.cdf-pet-portrait__frame')?.getAttribute('src')).toBe(
-      'capacitor://localhost/x.png',
-    );
+    expect(
+      el.querySelector('img.cdf-pet-portrait__frame')?.getAttribute('src'),
+    ).toBe('capacitor://localhost/x.png');
   });
 
   it('decorative=false labels "{name}, with {nickname}" and falls back to the species name', async () => {
@@ -271,7 +309,10 @@ describe('PetPortrait', () => {
   });
 
   const BAD_PETS: [string, PetArt][] = [
-    ['retired/unknown species key', { ...ART, species: 'unicornio' as never } as PetArt],
+    [
+      'retired/unknown species key',
+      { ...ART, species: 'unicornio' as never } as PetArt,
+    ],
     [
       'bogus monstro body',
       {
@@ -296,7 +337,9 @@ describe('PetPortrait', () => {
         expect(() => {
           el = mount(identity({ pet: { art, stage: 'adult' } }), { variant });
         }).not.toThrow();
-        expect(el.querySelector('.cdf-pet-portrait__initials')?.textContent?.trim()).toBe('MS');
+        expect(
+          el.querySelector('.cdf-pet-portrait__initials')?.textContent?.trim(),
+        ).toBe('MS');
         expect(el.querySelector('svg')).toBeNull();
       });
 
@@ -312,9 +355,10 @@ describe('PetPortrait', () => {
     expect(el.querySelector('.cdf-pet-portrait__bg')).toBeNull();
     expect(el.querySelector('.cdf-pet-portrait__frame')).toBeNull();
     expect(el.querySelector('.cdf-pet-portrait__ring')).not.toBeNull();
-    expect(el.querySelector<HTMLElement>('.cdf-pet-portrait__disc')!.style.background).toBe(
-      'rgb(74, 112, 236)',
-    );
+    expect(
+      el.querySelector<HTMLElement>('.cdf-pet-portrait__disc')!.style
+        .background,
+    ).toBe('rgb(74, 112, 236)');
   });
 });
 
@@ -379,7 +423,7 @@ describe('PetPortrait reactions', () => {
     expect(reactionOf(notOwn)).toBe('none');
   });
 
-  it('replays a cheer within 4s of mount, not after', async () => {
+  it('replays a cheer within the replay window of mount, not after', async () => {
     jest.setSystemTime(new Date('2026-01-01T00:00:00Z'));
     const svc = TestBed.inject(PetReactionService);
     svc.cheer('lesson');
@@ -389,7 +433,7 @@ describe('PetPortrait reactions', () => {
     fresh.detectChanges();
     expect(reactionOf(fresh)).toBe('hop');
 
-    jest.setSystemTime(Date.now() + 2000);
+    jest.setSystemTime(Date.now() + PET_CHEER_REPLAY_MS);
     const late = mountF();
     await late.whenStable();
     late.detectChanges();

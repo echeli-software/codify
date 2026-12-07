@@ -1,5 +1,8 @@
 .cdf-levelup {
   --background: linear-gradient(135deg, #6d28d9, #2563eb);
+  // ion-content reads its text colour from --color; headings also need it
+  // set directly, or the global heading colour (dark) wins on the gradient.
+  --color: #fff;
   color: #fff;
 }
 
@@ -21,6 +24,7 @@
 
 .cdf-levelup__title {
   margin: 0;
+  color: #fff;
   font-size: 32px;
   font-weight: var(--cdf-font-weight-bold);
   letter-spacing: 0.02em;
@@ -28,6 +32,7 @@
 
 .cdf-levelup__tier {
   margin: 0;
+  color: #fff;
   font-size: var(--cdf-font-size-md);
   text-transform: uppercase;
   letter-spacing: 0.16em;
@@ -36,13 +41,19 @@
 
 .cdf-levelup__next {
   margin: 0;
+  color: #fff;
   font-size: var(--cdf-font-size-sm);
   opacity: 0.7;
 }
 
 @keyframes cdf-levelup-bounce {
-  0%, 100% { transform: translateY(0); }
-  50%      { transform: translateY(-12px); }
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-12px);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

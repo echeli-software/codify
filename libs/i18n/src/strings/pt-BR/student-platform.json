@@ -60,7 +60,7 @@
         "seen": "Aula aberta — aguardando sincronizar",
         "seenTitled": "Aula “{title}” aberta — aguardando sincronizar"
       },
-      "cachedData": "Offline · mostrando o que você viu {when}"
+      "cachedData": "Offline · atualizado {when}"
     },
     "sync": {
       "discardedOtherUser": "{count, plural, one {# alteração offline da conta anterior neste aparelho foi descartada — ela não foi creditada a você.} other {# alterações offline da conta anterior neste aparelho foram descartadas — elas não foram creditadas a você.}}",

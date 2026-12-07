@@ -89,6 +89,7 @@
       "run": "Executar",
       "signature": "{language} · função {fn}",
       "solved": "Resolvido! Todos os testes passaram.",
+      "solvedBefore": "Você já resolveu este exercício. Esta tentativa não passou, e seu progresso continua salvo.",
       "submit": "Enviar",
       "testsSummary": "{passed} de {total} testes passando",
       "verdict": "{verdict} · {score}%",

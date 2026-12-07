@@ -89,6 +89,7 @@
       "run": "Run",
       "signature": "{language} · function {fn}",
       "solved": "Solved! All tests pass.",
+      "solvedBefore": "You already solved this one. This attempt didn't pass, and your progress is safe.",
       "submit": "Submit",
       "testsSummary": "{passed} of {total} tests passing",
       "verdict": "{verdict} · {score}%",

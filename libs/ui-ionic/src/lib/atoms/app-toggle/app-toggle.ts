@@ -22,9 +22,9 @@ import { IonToggle } from '@ionic/angular/standalone';
       (ionBlur)="onBlur()"
     >
       @if (label()) {
-      <span>{{ label() }}</span>
+        <span>{{ label() }}</span>
       } @else {
-      <ng-content />
+        <ng-content />
       }
     </ion-toggle>
   `,
@@ -39,7 +39,9 @@ import { IonToggle } from '@ionic/angular/standalone';
 })
 export class AppToggle implements ControlValueAccessor {
   readonly label = input<string | null>(null);
-  readonly labelPlacement = input<'start' | 'end' | 'fixed' | 'stacked'>('start');
+  readonly labelPlacement = input<'start' | 'end' | 'fixed' | 'stacked'>(
+    'start',
+  );
   readonly justify = input<'start' | 'end' | 'space-between'>('space-between');
 
   protected readonly checked = signal(false);

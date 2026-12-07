@@ -17,7 +17,7 @@ describe('SpotIllustration', () => {
   });
 
   it('renders the pet svg plus the scene prop group for each SpotScene', () => {
-    expect(SPOT_SCENES).toHaveLength(10);
+    expect(SPOT_SCENES).toHaveLength(11);
     for (const scene of SPOT_SCENES) {
       const f = TestBed.createComponent(SpotIllustration);
       f.componentRef.setInput('scene', scene);
@@ -82,7 +82,9 @@ describe('SpotIllustration', () => {
     f.componentRef.setInput('scene', 'empty');
     f.detectChanges();
     const el = f.nativeElement as HTMLElement;
-    expect(el.querySelector('cdf-spot-illustration[data-scene="empty"]')).not.toBeNull();
+    expect(
+      el.querySelector('cdf-spot-illustration[data-scene="empty"]'),
+    ).not.toBeNull();
     expect(el.querySelector('cdf-icon')).toBeNull();
   });
 
@@ -106,7 +108,9 @@ describe('SpotIllustration', () => {
       [e.nativeElement as HTMLElement, 'error'],
       [o.nativeElement as HTMLElement, 'offline'],
     ] as const) {
-      expect(el.querySelector(`cdf-spot-illustration[data-scene="${scene}"]`)).not.toBeNull();
+      expect(
+        el.querySelector(`cdf-spot-illustration[data-scene="${scene}"]`),
+      ).not.toBeNull();
       // Only the retry button's small icon remains; the xl state icon is gone.
       expect(el.querySelector('.cdf-state__icon')).toBeNull();
     }

@@ -109,6 +109,7 @@ const DEFAULT_REASON_KEY: Record<PaywallReason, string> = {
                 size="sm"
                 [ariaLabel]="'ui.paywall.close' | translate"
                 (buttonClick)="dismissed.emit()"
+                [iconOnly]="true"
               >
                 <cdf-icon name="close" size="md" />
               </cdf-app-button>

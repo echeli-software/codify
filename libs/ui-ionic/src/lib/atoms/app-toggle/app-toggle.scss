@@ -1,8 +1,15 @@
 :host {
   display: inline-flex;
+  max-width: 100%;
 
   ion-toggle {
+    max-width: 100%;
     --background-checked: var(--cdf-color-primary);
     --handle-background-checked: var(--cdf-color-bg);
+  }
+
+  // A long label wraps instead of pushing the switch out of its card.
+  ion-toggle::part(label) {
+    white-space: normal;
   }
 }

@@ -126,7 +126,9 @@ export class LeaderboardActions {
     </section>
 
     <ng-template #rowTpl let-row>
-      <span class="cdf-board__rank">{{ row.rank }}</span>
+      <span class="cdf-board__rank" [attr.data-rank]="row.rank">{{
+        row.rank
+      }}</span>
       @if (portraitTpl(); as tpl) {
         <span class="cdf-board__portrait">
           <ng-container
@@ -142,7 +144,7 @@ export class LeaderboardActions {
           >
         }
       </span>
-      <cdf-level-badge [level]="row.level" size="sm" />
+      <cdf-level-badge class="cdf-board__level" [level]="row.level" size="sm" />
       <span class="cdf-board__xp">{{
         'gamification.xp.earned' | translate: { value: fmtXp(row.weeklyXp) }
       }}</span>

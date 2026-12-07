@@ -638,6 +638,14 @@
         "xp": "XP",
         "premium": "Premium",
         "flame": "Chama (laranja)"
+      },
+      "goals": "Objetivos do início",
+      "goalsHelp": "Os cursos desta categoria são sugeridos primeiro a quem escolhe estes objetivos ao começar.",
+      "goal": {
+        "career": "Mudar de carreira",
+        "newTech": "Aprender uma tecnologia nova",
+        "ai": "Usar melhor ferramentas de IA",
+        "softSkills": "Desenvolver habilidades interpessoais"
       }
     },
     "plans": {

@@ -39,12 +39,17 @@
   }
 
   &__question {
+    // Floated so it sits inside the box: a legend is otherwise drawn on the
+    // fieldset border, which cuts through a question that wraps.
+    float: left;
+    width: 100%;
     font-weight: var(--cdf-font-weight-semibold);
     font-size: var(--cdf-font-size-lg);
     padding: 0;
   }
 
   &__hint {
+    clear: both;
     margin: var(--cdf-space-1) 0 var(--cdf-space-3);
     color: var(--cdf-color-text-muted);
     font-size: var(--cdf-font-size-sm);

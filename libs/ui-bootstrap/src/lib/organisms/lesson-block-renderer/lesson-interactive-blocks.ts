@@ -80,9 +80,11 @@ let nextId = 0;
             <li
               class="cdf-quiz__option"
               [class.cdf-quiz__option--selected]="isSelected(opt.id)"
-              [class.cdf-quiz__option--answer]="isAnswer(opt.id)"
+              [class.cdf-quiz__option--answer]="
+                isAnswer(opt.id) || (!!r && r.correct && isSelected(opt.id))
+              "
               [class.cdf-quiz__option--wrong]="
-                !!r && isSelected(opt.id) && !isAnswer(opt.id)
+                !!r && !r.correct && isSelected(opt.id) && !isAnswer(opt.id)
               "
             >
               <label>
@@ -100,9 +102,11 @@ let nextId = 0;
                     'ui.lesson.quiz.correctAnswer' | translate
                   }}</span>
                 } @else if (!!r && isSelected(opt.id)) {
-                  <span class="cdf-quiz__tag cdf-quiz__tag--wrong">{{
-                    'ui.lesson.quiz.yourAnswer' | translate
-                  }}</span>
+                  <span
+                    class="cdf-quiz__tag"
+                    [class.cdf-quiz__tag--wrong]="!r.correct"
+                    >{{ 'ui.lesson.quiz.yourAnswer' | translate }}</span
+                  >
                 }
               </label>
             </li>

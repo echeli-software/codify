@@ -47,7 +47,11 @@ const IDENTITIES: { label: string; id: PortraitIdentity }[] = [
   },
   {
     label: 'colour bg, no frame',
-    id: { ...base, frame: null, background: { spriteAssetId: 'color:#ffd23f' } },
+    id: {
+      ...base,
+      frame: null,
+      background: { spriteAssetId: 'color:#ffd23f' },
+    },
   },
   {
     label: 'unknown tokens',
@@ -63,7 +67,11 @@ const IDENTITIES: { label: string; id: PortraitIdentity }[] = [
   },
   {
     label: 'unrenderable pet',
-    id: { ...base, pet: { art: { ...GATO, c1: 'bad' }, stage: 'adult' }, color: 'c10' },
+    id: {
+      ...base,
+      pet: { art: { ...GATO, c1: 'bad' }, stage: 'adult' },
+      color: 'c10',
+    },
   },
 ];
 
@@ -77,7 +85,12 @@ const IDENTITIES: { label: string; id: PortraitIdentity }[] = [
         <cdf-pet-portrait [identity]="row.id" variant="badge" />
         <cdf-pet-portrait [identity]="row.id" variant="badge" [size]="56" />
         <cdf-pet-portrait [identity]="row.id" variant="card" [own]="true" />
-        <cdf-pet-portrait [identity]="row.id" variant="scene" [own]="true" mood="happy" />
+        <cdf-pet-portrait
+          [identity]="row.id"
+          variant="scene"
+          [own]="true"
+          mood="happy"
+        />
         <small>{{ row.label }}</small>
       </div>
     }
@@ -105,8 +118,12 @@ const meta: Meta<PetPortrait> = {
 export default meta;
 type Story = StoryObj<PetPortrait>;
 
-export const Badge: Story = { args: { identity: base, variant: 'badge', decorative: true } };
-export const Card: Story = { args: { identity: base, variant: 'card', own: true } };
+export const Badge: Story = {
+  args: { identity: base, variant: 'badge', decorative: true },
+};
+export const Card: Story = {
+  args: { identity: base, variant: 'card', own: true },
+};
 export const Scene: Story = {
   args: { identity: base, variant: 'scene', own: true, mood: 'happy' },
 };

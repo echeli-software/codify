@@ -67,6 +67,7 @@ export {
   type LessonItemType,
   type LessonItemStatus,
 } from './lib/molecules/lesson-item/lesson-item.js';
+export { CourseThumb } from './lib/atoms/course-thumb/course-thumb.js';
 export {
   CourseCard,
   type CourseCategoryRef,
@@ -147,7 +148,10 @@ export {
   ThemeService,
   type ThemeMode,
 } from './lib/molecules/theme-toggle/theme.service.js';
-export { formatMinutes } from './lib/molecules/course-card/course-card.js';
+export {
+  formatMinutes,
+  courseTone,
+} from './lib/molecules/course-card/course-card.js';
 export {
   LeaderboardTable,
   LeaderboardPortrait,
