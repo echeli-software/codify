@@ -336,7 +336,7 @@ describe('LessonsService.getById — quiz answer hashes', () => {
     const { algorithm, salt, hashes } = res.quizAnswerHashes ?? {
       algorithm: '',
       salt: '',
-      hashes: {},
+      hashes: {} as Record<string, string>,
     };
     expect(algorithm).toBe('sha256');
     expect(Object.keys(hashes).sort()).toEqual(quizzes.map((q) => q.id).sort());

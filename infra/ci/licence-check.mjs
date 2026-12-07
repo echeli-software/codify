@@ -29,6 +29,13 @@ const ALLOWED = new Set([
 
 /** Packages approved despite a licence outside ALLOWED (name → reason). */
 const APPROVED = {
+  // SIL Open Font License 1.1: the app's two typefaces, self-hosted. OFL
+  // allows bundling and redistribution with software; the fonts are used
+  // unmodified and not sold on their own.
+  '@fontsource-variable/inter':
+    'OFL-1.1 font, bundled unmodified (approved 2026-12)',
+  '@fontsource-variable/jetbrains-mono':
+    'OFL-1.1 font, bundled unmodified (approved 2026-12)',
   // Functional Source License (source-available, converts to Apache-2.0
   // after two years). Pulled in by @sentry/node's bundler plugin; we only
   // use it as a library, which FSL permits.

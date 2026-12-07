@@ -258,7 +258,7 @@ describe('ItemsService.announceDrops', () => {
     await svc.announceDrops(new Date('2026-12-30T10:00:00Z'));
     await svc.announceDrops(new Date('2027-12-30T10:00:00Z'));
     const keys = prisma.idempotencyRecord.create.mock.calls.map(
-      (c) => (c[0] as { data: { key: string } }).data.key,
+      (c: unknown[]) => (c[0] as { data: { key: string } }).data.key,
     );
     expect(keys).toEqual(['item_drop:h1:2026', 'item_drop:h1:2027']);
     // Selected by seasonEventKey, not by stored dates.

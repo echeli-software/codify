@@ -60,7 +60,7 @@ describe('lessonPathOffset', () => {
 describe('LessonPath', () => {
   it('renders one row per lesson with its state attributes', () => {
     const el = mount().nativeElement as HTMLElement;
-    const rows = [...el.querySelectorAll('li')];
+    const rows = Array.from(el.querySelectorAll('li'));
     expect(rows.map((r) => r.getAttribute('data-lesson-id'))).toEqual([
       'a',
       'b',
@@ -91,7 +91,7 @@ describe('LessonPath', () => {
 
   it('colours a connector only up to the current lesson', () => {
     const el = mount().nativeElement as HTMLElement;
-    const segs = [...el.querySelectorAll('path')];
+    const segs = Array.from(el.querySelectorAll('path'));
     expect(segs).toHaveLength(NODES.length - 1);
     expect(
       segs.map((s) => s.classList.contains('cdf-lesson-path__segment--done')),

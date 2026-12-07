@@ -273,7 +273,7 @@ describe('public profile identity', () => {
 
   it('no drawable pet (key gone from the catalog): no nickname either', async () => {
     const { svc, prisma } = profileSetup();
-    prisma.user.findMany = jest.fn(async () => [
+    prisma.user.findMany.mockResolvedValue([
       {
         id: 'u1',
         displayName: 'Ana',

@@ -29,7 +29,7 @@ overrides:
   'follow-redirects@<1.16.2': '^1.16.2'
   'http-proxy-middleware@>=2 <2.0.12': '^2.0.12'
   'launch-editor@<2.14.2': '^2.14.2'
-  'minimatch@>=11 <11.0.7': '^11.0.7'
+  'minimatch@>=11 <11.0.7': '11.0.10'
   'multer@<2.5.0': '^2.5.0'
   'postcss@<8.5.18': '^8.5.18'
   'shell-quote@<1.9.0': '^1.9.0'

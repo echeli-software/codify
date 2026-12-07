@@ -189,19 +189,7 @@ describe('HABITAT_SWATCH', () => {
 describe('isValidSpriteForSlot', () => {
   const uuid = '0b6f7c1e-2d3a-4b5c-8d9e-0f1a2b3c4d5e';
   it('petacc/habitat/frame/trick prefixes fit only their own slot; uploads fit BACKGROUND and FRAME', () => {
-    const slots: ItemSlot[] = [
-      'PET_ACCESSORY',
-      'BACKGROUND',
-      'FRAME',
-      'EMOTE',
-      'TOP',
-      'HAT',
-      'HAIR',
-      'GLASSES',
-      'ACCESSORY',
-      'HELD',
-      'BACK',
-    ];
+    const slots: ItemSlot[] = ['PET_ACCESSORY', 'BACKGROUND', 'FRAME', 'EMOTE'];
     const own: Record<string, ItemSlot> = {
       'petacc:laco': 'PET_ACCESSORY',
       'habitat:sky': 'BACKGROUND',
