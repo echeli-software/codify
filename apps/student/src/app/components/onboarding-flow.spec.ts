@@ -2,6 +2,7 @@ import {
   DEFAULT_REMINDER_MINUTE,
   asOnboardingGoal,
   firstLessonRoute,
+  isTodayUrl,
   minuteToTime,
   readGoalRecord,
   resolveOnboardingGoal,
@@ -221,5 +222,16 @@ describe('recommendForGoal — categories tagged by the admin', () => {
       'Pods and nodes',
       'Programming basics',
     ]);
+  });
+});
+
+describe('isTodayUrl (the onboarding dialog is modal only on Today)', () => {
+  it('matches Today with a query or fragment, nothing else', () => {
+    expect(isTodayUrl('/today')).toBe(true);
+    expect(isTodayUrl('/today?ref=push')).toBe(true);
+    expect(isTodayUrl('/today#quests')).toBe(true);
+    expect(isTodayUrl('/todays')).toBe(false);
+    expect(isTodayUrl('/account/too-young')).toBe(false);
+    expect(isTodayUrl(undefined)).toBe(false);
   });
 });

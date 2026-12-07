@@ -1,6 +1,9 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
+  ElementRef,
+  afterNextRender,
   computed,
   effect,
   inject,
@@ -8,8 +11,12 @@ import {
   output,
   signal,
   untracked,
+  viewChild,
   type OnInit,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { NavigationEnd, Router } from '@angular/router';
+import { filter } from 'rxjs';
 import {
   CoursesClient,
   NotificationsClient,
@@ -22,6 +29,7 @@ import { ContentTranslatePipe, TranslatePipe } from '@codify/i18n';
 import { NativePlatformService } from '../native/native-platform.service.js';
 import { TelemetryService } from '../telemetry/telemetry.service.js';
 import { BirthDateFormComponent } from './birth-date/birth-date-form.component.js';
+import { ConsentBanner } from './consent-banner.component.js';
 import { AgeGateService } from './birth-date/birth-date.js';
 import {
   AppButton,
@@ -175,6 +183,11 @@ export function recommendForGoal(
     .map((x) => x.c);
 }
 
+/** The onboarding dialog belongs to Today (exported for tests). */
+export function isTodayUrl(url: string | undefined): boolean {
+  return /^\/today(?:[/?#]|$)/.test(url ?? '');
+}
+
 /**
  * First-run onboarding (docs/05 Onboarding, docs/10 §2): date of birth
  * (when the account has none — required, not skippable; under 12 the
@@ -182,8 +195,13 @@ export function recommendForGoal(
  * goal picker → track picker → schedule (daily reminder time, pre-filled
  * 20:00; saved as `reminderMinute` and mirrored to the native local
  * reminder). Emits the chosen course (or null when skipped); the page
- * enrolls and launches its first lesson (`firstLessonRoute`). Every step can be
- * skipped.
+ * enrolls and launches its first lesson (`firstLessonRoute`). Every step
+ * after the date of birth can be skipped.
+ *
+ * It is a modal `<dialog>`: nothing behind it (tab bar, side rail, Today)
+ * can be focused or clicked, and Escape does not close it. The cookie
+ * banner is docked inside, under the step, so it stays reachable and never
+ * covers the step's buttons.
  */
 @Component({
   selector: 'cdf-onboarding-flow',
@@ -196,159 +214,192 @@ export function recommendForGoal(
     TranslatePipe,
     ContentTranslatePipe,
     BirthDateFormComponent,
+    ConsentBanner,
   ],
   template: `
-    <div
+    <dialog
+      #dialog
       class="ob"
-      role="dialog"
-      aria-modal="true"
       [attr.aria-label]="'student.onboarding.label' | translate"
       data-testid="onboarding"
+      (cancel)="$event.preventDefault()"
     >
-      @switch (step()) {
-        @case ('birthDate') {
-          <section class="ob__panel" data-testid="onboarding-birth-date">
-            <cdf-birth-date-form idPrefix="ob-dob" (saved)="birthDateSaved()" />
-          </section>
-        }
-        @case ('welcome') {
-          <cdf-onboarding-carousel
-            [slides]="slides()"
-            (skipped)="finish(null)"
-            (completed)="carouselDone()"
-          />
-        }
-        @case ('goal') {
-          <section class="ob__panel" aria-labelledby="ob-goal">
-            <h2 id="ob-goal">
-              {{ 'student.onboarding.goalTitle' | translate }}
-            </h2>
-            <div
-              class="ob__options"
-              role="radiogroup"
-              aria-labelledby="ob-goal"
-            >
-              @for (g of goals; track g.id) {
-                <button
-                  type="button"
-                  role="radio"
-                  class="ob__option"
-                  [attr.aria-checked]="goal() === g.id"
-                  [attr.data-goal]="g.id"
-                  (click)="pickGoal(g.id)"
-                >
-                  <cdf-icon [name]="g.icon" size="md" />
-                  <span>{{
-                    'student.onboarding.goals.' + g.id | translate
-                  }}</span>
-                </button>
-              }
-            </div>
-            <div class="ob__actions">
-              <cdf-app-button kind="ghost" (buttonClick)="finish(null)">{{
-                'common.skip' | translate
-              }}</cdf-app-button>
-            </div>
-          </section>
-        }
-        @case ('track') {
-          <section class="ob__panel" aria-labelledby="ob-track">
-            <h2 id="ob-track">
-              {{ 'student.onboarding.trackTitle' | translate }}
-            </h2>
-            <p class="ob__muted">
-              {{ 'student.onboarding.trackBody' | translate }}
-            </p>
-            @if (recommended().length === 0) {
-              <p class="ob__muted">
-                {{ 'student.onboarding.noCourses' | translate }}
-              </p>
-            }
-            <div class="ob__options">
-              @for (c of recommended(); track c.id) {
-                <button
-                  type="button"
-                  class="ob__option ob__option--course"
-                  (click)="pickCourse(c)"
-                  [attr.data-course-id]="c.id"
-                >
-                  <cdf-course-thumb [title]="c.title" [size]="44" />
-                  <span class="ob__course-text">
-                    <strong>{{
-                      c.id | tContent: 'COURSE' : 'title' : c.title
-                    }}</strong>
-                    <span class="ob__muted">{{
-                      'student.onboarding.lessons'
-                        | translate: { count: c.lessonCount }
-                    }}</span>
-                  </span>
-                </button>
-              }
-            </div>
-            <div class="ob__actions">
-              <cdf-app-button kind="ghost" (buttonClick)="step.set('goal')">{{
-                'common.back' | translate
-              }}</cdf-app-button>
-              <cdf-app-button kind="ghost" (buttonClick)="finish(null)">{{
-                'common.skip' | translate
-              }}</cdf-app-button>
-            </div>
-          </section>
-        }
-        @case ('schedule') {
-          <section
-            class="ob__panel"
-            aria-labelledby="ob-schedule"
-            data-testid="onboarding-schedule"
-          >
-            <h2 id="ob-schedule">
-              {{ 'student.onboarding.scheduleTitle' | translate }}
-            </h2>
-            <p class="ob__muted">
-              {{ 'student.onboarding.scheduleBody' | translate }}
-            </p>
-            <label class="ob__time" for="ob-time">
-              <span>{{ 'student.onboarding.reminderLabel' | translate }}</span>
-              <input
-                id="ob-time"
-                type="time"
-                step="900"
-                data-testid="onboarding-time"
-                [value]="time()"
-                (input)="time.set($any($event.target).value)"
+      <div class="ob__stage">
+        @switch (step()) {
+          @case ('birthDate') {
+            <section class="ob__panel" data-testid="onboarding-birth-date">
+              <cdf-birth-date-form
+                idPrefix="ob-dob"
+                (saved)="birthDateSaved()"
               />
-            </label>
-            <div class="ob__actions">
-              <cdf-app-button kind="ghost" (buttonClick)="schedule(false)">{{
-                'common.skip' | translate
-              }}</cdf-app-button>
-              <cdf-app-button
-                kind="primary"
-                [loading]="savingSchedule()"
-                [disabled]="timeToMinute(time()) === null"
-                (buttonClick)="schedule(true)"
-                data-testid="onboarding-schedule-confirm"
+            </section>
+          }
+          @case ('welcome') {
+            <cdf-onboarding-carousel
+              [slides]="slides()"
+              (skipped)="finish(null)"
+              (completed)="carouselDone()"
+            />
+          }
+          @case ('goal') {
+            <section class="ob__panel" aria-labelledby="ob-goal">
+              <h2 id="ob-goal">
+                {{ 'student.onboarding.goalTitle' | translate }}
+              </h2>
+              <div
+                class="ob__options"
+                role="radiogroup"
+                aria-labelledby="ob-goal"
               >
-                {{ 'student.onboarding.scheduleConfirm' | translate }}
-              </cdf-app-button>
-            </div>
-          </section>
+                @for (g of goals; track g.id) {
+                  <button
+                    type="button"
+                    role="radio"
+                    class="ob__option"
+                    [attr.aria-checked]="goal() === g.id"
+                    [attr.data-goal]="g.id"
+                    (click)="pickGoal(g.id)"
+                  >
+                    <cdf-icon [name]="g.icon" size="md" />
+                    <span>{{
+                      'student.onboarding.goals.' + g.id | translate
+                    }}</span>
+                  </button>
+                }
+              </div>
+              <div class="ob__actions">
+                <cdf-app-button kind="ghost" (buttonClick)="finish(null)">{{
+                  'common.skip' | translate
+                }}</cdf-app-button>
+              </div>
+            </section>
+          }
+          @case ('track') {
+            <section class="ob__panel" aria-labelledby="ob-track">
+              <h2 id="ob-track">
+                {{ 'student.onboarding.trackTitle' | translate }}
+              </h2>
+              <p class="ob__muted">
+                {{ 'student.onboarding.trackBody' | translate }}
+              </p>
+              @if (recommended().length === 0) {
+                <p class="ob__muted">
+                  {{ 'student.onboarding.noCourses' | translate }}
+                </p>
+              }
+              <div class="ob__options">
+                @for (c of recommended(); track c.id) {
+                  <button
+                    type="button"
+                    class="ob__option ob__option--course"
+                    (click)="pickCourse(c)"
+                    [attr.data-course-id]="c.id"
+                  >
+                    <cdf-course-thumb [title]="c.title" [size]="44" />
+                    <span class="ob__course-text">
+                      <strong>{{
+                        c.id | tContent: 'COURSE' : 'title' : c.title
+                      }}</strong>
+                      <span class="ob__muted">{{
+                        'student.onboarding.lessons'
+                          | translate: { count: c.lessonCount }
+                      }}</span>
+                    </span>
+                  </button>
+                }
+              </div>
+              <div class="ob__actions">
+                <cdf-app-button kind="ghost" (buttonClick)="step.set('goal')">{{
+                  'common.back' | translate
+                }}</cdf-app-button>
+                <cdf-app-button kind="ghost" (buttonClick)="finish(null)">{{
+                  'common.skip' | translate
+                }}</cdf-app-button>
+              </div>
+            </section>
+          }
+          @case ('schedule') {
+            <section
+              class="ob__panel"
+              aria-labelledby="ob-schedule"
+              data-testid="onboarding-schedule"
+            >
+              <h2 id="ob-schedule">
+                {{ 'student.onboarding.scheduleTitle' | translate }}
+              </h2>
+              <p class="ob__muted">
+                {{ 'student.onboarding.scheduleBody' | translate }}
+              </p>
+              <label class="ob__time" for="ob-time">
+                <span>{{
+                  'student.onboarding.reminderLabel' | translate
+                }}</span>
+                <input
+                  id="ob-time"
+                  type="time"
+                  step="900"
+                  data-testid="onboarding-time"
+                  [value]="time()"
+                  (input)="time.set($any($event.target).value)"
+                />
+              </label>
+              <div class="ob__actions">
+                <cdf-app-button kind="ghost" (buttonClick)="schedule(false)">{{
+                  'common.skip' | translate
+                }}</cdf-app-button>
+                <cdf-app-button
+                  kind="primary"
+                  [loading]="savingSchedule()"
+                  [disabled]="timeToMinute(time()) === null"
+                  (buttonClick)="schedule(true)"
+                  data-testid="onboarding-schedule-confirm"
+                >
+                  {{ 'student.onboarding.scheduleConfirm' | translate }}
+                </cdf-app-button>
+              </div>
+            </section>
+          }
         }
-      }
-    </div>
+      </div>
+      <cdf-consent-banner mode="docked" />
+    </dialog>
   `,
   styles: [
     `
+      /* A modal dialog in the top layer: the shell and the page under it
+         are inert until the flow ends (as the date-of-birth gate does). */
       .ob {
-        position: fixed;
-        inset: 0;
-        z-index: 900;
+        border: 0;
+        padding: 0;
+        margin: 0;
+        width: 100%;
+        max-width: none;
+        height: 100%;
+        max-height: none;
         background: var(--cdf-color-bg);
+        color: var(--cdf-color-text);
+        box-sizing: border-box;
+      }
+      .ob[open] {
         display: flex;
-        align-items: center;
-        justify-content: center;
-        padding: 16px;
+        flex-direction: column;
+      }
+      .ob:focus {
+        outline: none;
+      }
+      .ob::backdrop {
+        background: var(--cdf-color-bg);
+      }
+      .ob__stage {
+        flex: 1;
+        min-height: 0;
         overflow: auto;
+        display: flex;
+        padding: 16px;
+      }
+      /* Auto margins centre the step and still let a tall one scroll. */
+      .ob__stage > * {
+        margin: auto;
       }
       .ob__panel {
         width: min(560px, 100%);
@@ -463,8 +514,31 @@ export class OnboardingFlowComponent implements OnInit {
   });
 
   private readonly ageGate = inject(AgeGateService);
+  private readonly router = inject(Router);
+  private readonly dialog =
+    viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
 
   constructor() {
+    // Today stays mounted (and detached from change detection) under other
+    // pages, so this follows the router directly and not through an effect:
+    // an open modal left behind would block the page that replaced Today.
+    const sync = (url: string | undefined) => {
+      const el = this.dialog().nativeElement;
+      if (isTodayUrl(url)) {
+        if (!el.open) el.showModal?.();
+      } else if (el.open) el.close();
+    };
+    afterNextRender(() => sync(this.router.url));
+    this.router.events
+      .pipe(
+        filter((e): e is NavigationEnd => e instanceof NavigationEnd),
+        takeUntilDestroyed(),
+      )
+      .subscribe((e) => sync(e.urlAfterRedirects));
+    inject(DestroyRef).onDestroy(() => {
+      const el = this.dialog().nativeElement;
+      if (el.open) el.close();
+    });
     // Saved elsewhere meanwhile (another tab / device): skip the step.
     effect(() => {
       if (typeof this.ageGate.birthDate() === 'string')

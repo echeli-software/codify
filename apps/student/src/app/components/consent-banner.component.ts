@@ -8,8 +8,8 @@ import {
 import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@codify/i18n';
 import {
+  ConsentPrompt,
   consentAllows,
-  needsConsentBanner,
   readConsent,
   writeConsent,
 } from '../telemetry/consent.js';
@@ -18,8 +18,10 @@ import { isNativeRuntime } from '../platform/runtime.js';
 
 /**
  * Cookie / analytics consent (docs/14 §13), web only. As a banner it shows
- * on first visit until the visitor chooses; `mode="settings"` renders the
- * same toggles inline (Data & privacy) so the choice can be changed later.
+ * on first visit until the visitor chooses; `mode="docked"` is the same
+ * banner laid out in the flow of a modal dialog (first-run onboarding, which
+ * covers the app-level one); `mode="settings"` renders the same toggles
+ * inline (Data & privacy) so the choice can be changed later.
  * Necessary storage is always on; analytics and error reporting are off
  * until allowed. Error reporting starts on the next launch.
  */
@@ -32,11 +34,12 @@ import { isNativeRuntime } from '../platform/runtime.js';
       <section
         class="consent"
         [class.consent--banner]="mode() === 'banner'"
+        [class.consent--docked]="mode() === 'docked'"
         role="region"
-        aria-labelledby="consent-title"
+        [attr.aria-labelledby]="'consent-title-' + mode()"
         data-testid="consent-banner"
       >
-        <h2 id="consent-title" class="consent__title">
+        <h2 [id]="'consent-title-' + mode()" class="consent__title">
           {{ 'student.consent.title' | translate }}
         </h2>
         <p class="consent__body">
@@ -147,6 +150,13 @@ import { isNativeRuntime } from '../platform/runtime.js';
         margin: 0 auto;
         box-shadow: 0 8px 30px rgba(0, 0, 0, 0.18);
       }
+      .consent--docked {
+        flex: none;
+        box-sizing: border-box;
+        width: calc(100% - 32px);
+        margin: 0 auto calc(16px + env(safe-area-inset-bottom, 0px));
+        box-shadow: 0 8px 30px rgba(0, 0, 0, 0.18);
+      }
       .consent__title {
         margin: 0 0 4px;
         font-size: 16px;
@@ -230,13 +240,13 @@ import { isNativeRuntime } from '../platform/runtime.js';
   ],
 })
 export class ConsentBanner {
-  /** `banner`: first-visit overlay; `settings`: inline toggles. */
-  readonly mode = input<'banner' | 'settings'>('banner');
+  /** `banner`: first-visit overlay; `docked`: the same, in flow; `settings`: inline toggles. */
+  readonly mode = input<'banner' | 'docked' | 'settings'>('banner');
 
   private readonly telemetry = inject(TelemetryService);
   /** Native apps follow the store privacy disclosure instead (docs/14 §13). */
   protected readonly native = isNativeRuntime();
-  protected readonly open = signal(needsConsentBanner());
+  protected readonly open = inject(ConsentPrompt).open;
   protected readonly customizing = signal(false);
   protected readonly analytics = signal(readConsent()?.analytics ?? false);
   protected readonly errors = signal(readConsent()?.errors ?? false);

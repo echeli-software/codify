@@ -496,7 +496,7 @@ const CANCEL_REASONS = [
             } @else {
               <fieldset class="sb__methods">
                 <legend>{{ 'student.billing.methodLabel' | translate }}</legend>
-                @for (m of allMethods; track m) {
+                @for (m of shownMethods(); track m) {
                   <label
                     class="sb__method"
                     [class.sb__method--off]="!methods().includes(m)"
@@ -514,12 +514,7 @@ const CANCEL_REASONS = [
                       <strong>{{
                         'student.billing.method.' + m + '.title' | translate
                       }}</strong>
-                      <small>{{
-                        (methods().includes(m)
-                          ? 'student.billing.method.' + m + '.body'
-                          : 'student.billing.method.annualOnly'
-                        ) | translate
-                      }}</small>
+                      <small>{{ methodBody(m) | translate }}</small>
                     </span>
                   </label>
                 }
@@ -947,6 +942,24 @@ export class SubscriptionPage {
     const s = this.selected();
     return s ? methodsFor(s.price, this.isNative) : [];
   });
+
+  /** Rows on the sheet: PIX and Boleto exist only for prices in reais. */
+  protected readonly shownMethods = computed(() =>
+    this.selected()?.price.currency === 'BRL'
+      ? this.allMethods
+      : this.methods(),
+  );
+
+  /** The line under a method: installments only where the price has them. */
+  protected methodBody(m: PaymentMethod): string {
+    if (!this.methods().includes(m)) return 'student.billing.method.annualOnly';
+    const price = this.selected()?.price;
+    return m === 'card' &&
+      price?.period === 'ANNUAL' &&
+      (price.maxInstallments ?? 0) > 1
+      ? 'student.billing.method.card.bodyInstallments'
+      : `student.billing.method.${m}.body`;
+  }
 
   /** One card per plan for the chosen period (falls back to its other price). */
   protected readonly offers = computed(() => {

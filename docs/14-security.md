@@ -170,7 +170,7 @@ As built. The pure rules live in `libs/domain/src/lib/age.ts`. They count age on
 - **Lawful basis**: contract for service delivery (most processing); consent for marketing email (opt-in).
 - **DPO contact**: published in privacy policy.
 - **Data residency**: BR DB primary; backups in same region; no cross-region transfer of PII without explicit consent flow (which we don't currently need).
-- **Cookies**: minimal — auth + analytics. Banner on first visit (web only) with granular toggles.
+- **Cookies**: minimal — auth + analytics. Banner on first visit (web only) with granular toggles. During first-run onboarding the same banner is docked inside the onboarding dialog (docs/05 Onboarding).
   - _As built_ (`apps/student/src/app/components/consent-banner.component.ts`,
     `telemetry/consent.ts`): first web visit shows _Accept all_ / _Necessary
     only_ / _Customize_ (necessary — always on; product analytics; error

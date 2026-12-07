@@ -1,4 +1,4 @@
-import { InjectionToken } from '@angular/core';
+import { Injectable, InjectionToken, signal } from '@angular/core';
 import { isNativeRuntime } from '../platform/runtime.js';
 
 /**
@@ -85,4 +85,14 @@ export function consentAllows(
 /** The web banner shows until a choice is stored. */
 export function needsConsentBanner(native = isNativeRuntime()): boolean {
   return !native && readConsent() === null;
+}
+
+/**
+ * Whether the first-visit banner is still waiting for a choice. Shared, so
+ * the copy docked inside the onboarding dialog and the app-level banner
+ * under it close together.
+ */
+@Injectable({ providedIn: 'root' })
+export class ConsentPrompt {
+  readonly open = signal(needsConsentBanner());
 }

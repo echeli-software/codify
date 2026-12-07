@@ -111,6 +111,8 @@ UI shows: "R$ 478,80 ou em até 12x de R$ 39,90 sem juros".
   - **PIX → card upgrade**: user pays first month with PIX, optionally adds a card for auto-renew.
 - Default subscription path on the student app pushes card-first; PIX presented as alternative with the renewal caveat shown clearly.
 
+**As built — checkout sheet.** The sheet lists PIX and Boleto only for a price in reais (disabled, with the reason, on the BRL monthly price); for any other currency it lists the card alone. The card line mentions installments only when the price has them (`maxInstallments` on an annual price).
+
 **As built.** PIX (and Boleto) are offered only on the **BRL annual** price:
 `POST /api/billing/checkout-session` refuses them on any other price
 ("PIX and Boleto are only available for the BRL annual plan"). Checkout

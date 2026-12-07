@@ -570,7 +570,8 @@
       "method": {
         "card": {
           "title": "Cartão de crédito",
-          "body": "Renova automaticamente. Planos anuais podem ser parcelados."
+          "body": "Renova automaticamente.",
+          "bodyInstallments": "Renova automaticamente. Você pode parcelar."
         },
         "pix": {
           "title": "PIX",

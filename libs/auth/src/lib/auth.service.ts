@@ -125,7 +125,7 @@ export class AuthService {
     const user: AuthUser = {
       id: opts.id ?? `dev-${role.toLowerCase()}`,
       email: opts.email ?? `${role.toLowerCase()}@codify.local`,
-      displayName: opts.displayName ?? defaultDisplayName(role),
+      displayName: opts.displayName ?? defaultDisplayName(role, opts.id),
       role,
       locale: opts.locale ?? 'pt-BR',
     };
@@ -375,7 +375,10 @@ export class AuthService {
   }
 }
 
-function defaultDisplayName(role: UserRole): string {
+/** Same names the API's dev-token parser gives (`auth.middleware.ts`). */
+function defaultDisplayName(role: UserRole, id?: string): string {
+  const numbered = /^student(\d+)$/i.exec(id ?? '');
+  if (numbered) return `Student ${numbered[1]}`;
   switch (role) {
     case 'STUDENT':
       return 'Maria Souza';

@@ -570,7 +570,8 @@
       "method": {
         "card": {
           "title": "Credit card",
-          "body": "Renews automatically. Annual plans can be split into installments."
+          "body": "Renews automatically.",
+          "bodyInstallments": "Renews automatically. You can split it into installments."
         },
         "pix": {
           "title": "PIX",
