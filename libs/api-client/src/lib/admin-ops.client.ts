@@ -41,6 +41,13 @@ export interface DashboardTopCourse {
   completionRate: number;
 }
 
+/** Monthly recurring revenue in one currency (annual ÷ 12). */
+export interface CurrencyMrr {
+  currency: string;
+  amountCents: number;
+  subscriptions: number;
+}
+
 export interface AdminDashboardKpis {
   wau: number;
   mau: number;
@@ -48,9 +55,9 @@ export interface AdminDashboardKpis {
   activeSubscriptions: number;
   trialingSubscriptions: number;
   mrr: {
-    currency: 'BRL';
-    amountCents: number;
-    /** Active subscriptions without a BRL price (no FX conversion). */
+    /** Per currency, USD first (no FX conversion). */
+    byCurrency: CurrencyMrr[];
+    /** Active subscriptions with no plan price for their currency and period. */
     excludedSubscriptions: number;
   };
   topCourses: DashboardTopCourse[];

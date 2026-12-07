@@ -129,9 +129,16 @@ import { LoadError } from '../shared/load-error';
               <div class="stat__label">
                 {{ 'admin.dashboard.mrr' | translate }}
               </div>
-              <div class="stat__value">
-                {{ a.mrr.amountCents | locale: 'currency' : 'BRL' }}
-              </div>
+              <!-- One line per currency, USD first: no FX conversion. -->
+              @for (m of a.mrr.byCurrency; track m.currency) {
+                <div class="stat__value" [attr.data-currency]="m.currency">
+                  {{ m.amountCents | locale: 'currency' : m.currency }}
+                </div>
+              } @empty {
+                <div class="stat__value">
+                  {{ 0 | locale: 'currency' : 'USD' }}
+                </div>
+              }
               @if (a.mrr.excludedSubscriptions > 0) {
                 <div class="muted small">
                   {{

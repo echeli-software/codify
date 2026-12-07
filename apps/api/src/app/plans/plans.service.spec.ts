@@ -93,7 +93,13 @@ function setup() {
   const audit = {
     record: jest.fn<Promise<void>, [unknown, unknown]>(async () => undefined),
   };
-  const ctrl = new PlansController(svc, audit as never);
+  const ctrl = new PlansController(
+    svc,
+    audit as never,
+    {
+      devAuthEnabled: true,
+    } as never,
+  );
   return { svc, ctrl, prisma, audit };
 }
 
@@ -197,5 +203,78 @@ describe('Plan audit before-state (SEC-3)', () => {
       ctrl.update(actor, 'nope', { name: 'X' }, req),
     ).rejects.toBeInstanceOf(NotFoundException);
     expect(audit.record).not.toHaveBeenCalled();
+  });
+});
+
+describe('Pricing currency by country (docs/15 Phase 16)', () => {
+  const prices = [
+    price({ id: 'usd-m', currency: 'USD', amountCents: 999 }),
+    price({ id: 'brl-m', currency: 'BRL', amountCents: 3990 }),
+    price({ id: 'old', currency: 'USD', period: 'ANNUAL', isActive: false }),
+  ];
+  function priced(country: string | null) {
+    const { svc, ctrl, prisma } = setup();
+    prisma.plan.findFirst.mockResolvedValue(plan({ prices }));
+    Object.assign(prisma, {
+      user: { findUnique: jest.fn(async () => ({ country })) },
+    });
+    return { svc, ctrl };
+  }
+  const ids = (p: { prices: { id: string }[] }) => p.prices.map((x) => x.id);
+  const as = (user: unknown, headers: Record<string, string> = {}) =>
+    ({ user, headers }) as never as Request;
+  const student = { userId: 'u1', role: 'STUDENT' };
+
+  it('a student in Brazil gets the BRL prices only', async () => {
+    const { ctrl } = priced('BR');
+    expect(ids(await ctrl.detail(as(student), 'p1'))).toEqual(['brl-m']);
+  });
+
+  it('a student elsewhere, or with no country, gets USD only', async () => {
+    expect(ids(await priced('DE').ctrl.detail(as(student), 'p1'))).toEqual([
+      'usd-m',
+    ]);
+    expect(ids(await priced(null).ctrl.detail(as(student), 'p1'))).toEqual([
+      'usd-m',
+    ]);
+  });
+
+  it('a signed-out visitor is priced by the request country', async () => {
+    const { ctrl } = priced(null);
+    expect(
+      ids(await ctrl.detail(as(undefined, { 'x-dev-country': 'BR' }), 'p1')),
+    ).toEqual(['brl-m']);
+    expect(ids(await ctrl.detail(as(undefined), 'p1'))).toEqual(['usd-m']);
+  });
+
+  it('staff see every price, inactive ones included', async () => {
+    const { ctrl } = priced('BR');
+    expect(ids(await ctrl.detail(as(actor), 'p1'))).toEqual([
+      'usd-m',
+      'brl-m',
+      'old',
+    ]);
+  });
+
+  it('installments are refused on anything but the BRL annual price', async () => {
+    const { svc, prisma } = setup();
+    Object.assign(prisma.planPrice, {
+      findUnique: jest.fn(async () => null),
+      create: jest.fn(async () => ({})),
+    });
+    const add = (currency: string, period: 'MONTHLY' | 'ANNUAL') =>
+      svc.addPrice('p1', {
+        currency,
+        period,
+        amountCents: 9990,
+        maxInstallments: 12,
+      });
+    await expect(add('USD', 'ANNUAL')).rejects.toMatchObject({
+      response: { code: 'INSTALLMENTS_NOT_AVAILABLE' },
+    });
+    await expect(add('BRL', 'MONTHLY')).rejects.toMatchObject({
+      response: { code: 'INSTALLMENTS_NOT_AVAILABLE' },
+    });
+    await expect(add('BRL', 'ANNUAL')).resolves.toBeDefined();
   });
 });

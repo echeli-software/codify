@@ -171,9 +171,15 @@ type Tab = 'overview' | 'courses' | 'events';
                   <div class="stat__label">
                     {{ 'admin.dashboard.mrr' | translate }}
                   </div>
-                  <div class="stat__value">
-                    {{ o.billing.mrr.amountCents | locale: 'currency' : 'BRL' }}
-                  </div>
+                  @for (m of o.billing.mrr.byCurrency; track m.currency) {
+                    <div class="stat__value" [attr.data-currency]="m.currency">
+                      {{ m.amountCents | locale: 'currency' : m.currency }}
+                    </div>
+                  } @empty {
+                    <div class="stat__value">
+                      {{ 0 | locale: 'currency' : 'USD' }}
+                    </div>
+                  }
                 </div>
                 <div class="stat">
                   <div class="stat__label">
@@ -276,7 +282,14 @@ type Tab = 'overview' | 'courses' | 'events';
                                 }
                               </td>
                               <td class="num">
-                                {{ p.amountCents | locale: 'currency' : 'BRL' }}
+                                @for (m of p.byCurrency; track m.currency) {
+                                  <div>
+                                    {{
+                                      m.amountCents
+                                        | locale: 'currency' : m.currency
+                                    }}
+                                  </div>
+                                }
                               </td>
                             </tr>
                           }

@@ -299,6 +299,7 @@ export {
   type CursorPage,
   type AdminDashboard,
   type AdminDashboardKpis,
+  type CurrencyMrr,
   type TeacherDashboardKpis,
   type DashboardTopCourse,
   type DashboardDropOffLesson,

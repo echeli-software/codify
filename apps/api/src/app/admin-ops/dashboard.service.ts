@@ -1,5 +1,10 @@
 import { Injectable } from '@nestjs/common';
+import type { Prisma } from '@prisma/client';
 import { currentWeekStart } from '@codify/domain';
+import {
+  INTERNATIONAL_CURRENCY,
+  pricingCurrency,
+} from '../billing/pricing-currency.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import type { ApiUser } from '../auth/auth.types.js';
 import { TranslationsService } from '../translations/translations.service.js';
@@ -42,25 +47,63 @@ interface PriceRow {
   storeProductId: string | null;
 }
 
-interface SubRow {
+/** An active paid subscription, as `MRR_SUB_SELECT` reads it. */
+export interface MrrSubRow {
   planId: string;
   storeProductId: string | null;
   currentPeriodStart: Date;
   currentPeriodEnd: Date;
+  /** The newest payment: the currency the subscriber is charged in. */
+  payments?: { currency: string }[];
+  user?: { country: string | null } | null;
+}
+
+/** What the MRR needs from each active paid subscription. */
+export const MRR_SUB_SELECT = {
+  planId: true,
+  storeProductId: true,
+  currentPeriodStart: true,
+  currentPeriodEnd: true,
+  payments: {
+    where: { status: { not: 'FAILED' } },
+    orderBy: { createdAt: 'desc' },
+    take: 1,
+    select: { currency: true },
+  },
+  user: { select: { country: true } },
+} satisfies Prisma.SubscriptionSelect;
+
+export interface CurrencyMrr {
+  currency: string;
+  /** Monthly recurring revenue in this currency's cents (annual ÷ 12). */
+  amountCents: number;
+  subscriptions: number;
+}
+
+/** USD (the international currency) first, then the others by code. */
+export function usdFirst<T extends { currency: string }>(rows: T[]): T[] {
+  const rank = (c: string) => (c === INTERNATIONAL_CURRENCY ? 0 : 1);
+  return [...rows].sort(
+    (a, b) =>
+      rank(a.currency) - rank(b.currency) ||
+      a.currency.localeCompare(b.currency),
+  );
 }
 
 /**
- * MRR in BRL cents from active subscriptions and plan prices. A store
- * subscription's period comes from its `storeProductId` price; otherwise
- * it is inferred from the period length. Subscriptions whose plan has no
- * BRL price for that period are counted in `excluded` — no FX conversion
- * is attempted (USD-only plans would need a rate source we don't have).
+ * MRR per currency from active subscriptions and plan prices, with no FX
+ * conversion (docs/09 §13, docs/15 Phase 16). A store subscription is
+ * valued at its `storeProductId` price. A web subscription is valued at
+ * the plan price for its period (inferred from the period length) in the
+ * currency it is charged in: its newest payment's, or, before the first
+ * payment, the pricing currency of the subscriber's country. Subscriptions
+ * with no such price are counted in `excluded`.
  */
 export function computeMrr(
-  subs: SubRow[],
+  subs: MrrSubRow[],
   prices: PriceRow[],
-): { amountCents: number; excluded: number } {
-  let amountCents = 0;
+): { byCurrency: CurrencyMrr[]; excluded: number } {
+  const totals = new Map<string, CurrencyMrr>();
   let excluded = 0;
   for (const s of subs) {
     const store = s.storeProductId
@@ -68,19 +111,34 @@ export function computeMrr(
       : undefined;
     const period =
       store?.period ?? inferPeriod(s.currentPeriodStart, s.currentPeriodEnd);
-    const brl =
-      store?.currency === 'BRL'
-        ? store
-        : prices.find(
-            (p) =>
-              p.planId === s.planId &&
-              p.currency === 'BRL' &&
-              p.period === period,
-          );
-    if (!brl) excluded += 1;
-    else amountCents += monthlyCents(brl.amountCents, brl.period);
+    const ofPlan = prices.filter((p) => p.planId === s.planId);
+    const currency = (
+      s.payments?.[0]?.currency ??
+      pricingCurrency(
+        s.user?.country,
+        ofPlan.map((p) => p.currency),
+      )
+    ).toUpperCase();
+    const price =
+      store ??
+      ofPlan.find(
+        (p) => p.currency.toUpperCase() === currency && p.period === period,
+      );
+    if (!price) {
+      excluded += 1;
+      continue;
+    }
+    const key = price.currency.toUpperCase();
+    const row = totals.get(key) ?? {
+      currency: key,
+      amountCents: 0,
+      subscriptions: 0,
+    };
+    row.amountCents += monthlyCents(price.amountCents, price.period);
+    row.subscriptions += 1;
+    totals.set(key, row);
   }
-  return { amountCents, excluded };
+  return { byCurrency: usdFirst([...totals.values()]), excluded };
 }
 
 /**
@@ -134,12 +192,7 @@ export class DashboardService {
             source: { in: [...PAID_SOURCES] },
             status: { in: [...PAYING_STATUSES] },
           },
-          select: {
-            planId: true,
-            storeProductId: true,
-            currentPeriodStart: true,
-            currentPeriodEnd: true,
-          },
+          select: MRR_SUB_SELECT,
         }),
         this.prisma.subscription.count({
           where: { source: { in: [...PAID_SOURCES] }, status: 'TRIALING' },
@@ -163,8 +216,7 @@ export class DashboardService {
       activeSubscriptions: subs.length,
       trialingSubscriptions: trialing,
       mrr: {
-        currency: 'BRL',
-        amountCents: mrr.amountCents,
+        byCurrency: mrr.byCurrency,
         excludedSubscriptions: mrr.excluded,
       },
       topCourses,

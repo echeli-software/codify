@@ -45,13 +45,12 @@ const overview: OverviewReport = {
   ],
   billing: {
     mrr: {
-      currency: 'BRL',
-      amountCents: 3990,
+      byCurrency: [{ currency: 'USD', amountCents: 999, subscriptions: 1 }],
       byPlan: [
         {
           planId: 'p',
           planName: 'Pro',
-          amountCents: 3990,
+          byCurrency: [{ currency: 'USD', amountCents: 999, subscriptions: 1 }],
           subscriptions: 1,
           excluded: 0,
         },

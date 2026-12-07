@@ -57,7 +57,11 @@ function makePrisma() {
   const db = {
     planPrice: { findUnique: jest.fn(), findFirst: jest.fn() },
     plan: { findFirst: jest.fn() },
-    user: { findFirst: jest.fn(async () => ({ id: 'user-1' })) },
+    user: {
+      findFirst: jest.fn(async () => ({ id: 'user-1' })),
+      // The buyer's country picks the pricing currency (Phase 16).
+      findUnique: jest.fn(async () => ({ country: 'BR' as string | null })),
+    },
     subscription: {
       findFirst: jest.fn(),
       findUnique: jest.fn(),
@@ -285,6 +289,7 @@ describe('BillingService — dev checkout hardening', () => {
         isActive: true,
         deletedAt: null,
         trialDays: 0,
+        prices: [{ currency: 'USD' }, { currency: 'BRL' }],
       },
     });
     prisma.subscription.findFirst.mockResolvedValue(null);
@@ -315,6 +320,60 @@ describe('BillingService — checkout', () => {
     ).rejects.toBeInstanceOf(NotFoundException);
   });
 
+  describe('pricing currency by country (docs/15 Phase 16)', () => {
+    const price = (currency: string) => ({
+      id: 'pp',
+      isActive: true,
+      stripePriceId: 'price_1',
+      currency,
+      amountCents: 999,
+      period: 'MONTHLY',
+      maxInstallments: null,
+      plan: {
+        id: 'plan-1',
+        name: 'F',
+        trialDays: 7,
+        isActive: true,
+        deletedAt: null,
+        stripeProductId: 'prod',
+        prices: [{ currency: 'USD' }, { currency: 'BRL' }],
+      },
+    });
+    const checkout = async (country: string | null, currency: string) => {
+      const prisma = makePrisma();
+      const provider = stripeLikeProvider();
+      const svc = new BillingService(
+        prisma as never,
+        access as never,
+        provider,
+        winback as never,
+      );
+      prisma.user.findUnique.mockResolvedValue({ country });
+      prisma.planPrice.findUnique.mockResolvedValue(price(currency));
+      prisma.subscription.findFirst.mockResolvedValue(null);
+      return svc.createCheckout(student, { planPriceId: 'pp' });
+    };
+
+    it('a user outside Brazil cannot check out a BRL price', async () => {
+      for (const country of ['US', 'PT', null])
+        await expect(checkout(country, 'BRL')).rejects.toMatchObject({
+          response: { code: 'PRICE_CURRENCY_NOT_AVAILABLE', currency: 'USD' },
+        });
+    });
+
+    it('a Brazilian user buys in BRL, not in USD', async () => {
+      await expect(checkout('BR', 'BRL')).resolves.toBeDefined();
+      await expect(checkout('BR', 'USD')).rejects.toMatchObject({
+        response: { code: 'PRICE_CURRENCY_NOT_AVAILABLE', currency: 'BRL' },
+      });
+    });
+
+    it('everyone else buys in USD', async () => {
+      await expect(checkout('JP', 'USD')).resolves.toBeDefined();
+      await expect(checkout(null, 'USD')).resolves.toBeDefined();
+    });
+  });
+
   it('reuses the stripeCustomerId from the user’s earlier subscription', async () => {
     const prisma = makePrisma();
     const provider = stripeLikeProvider();
@@ -339,6 +398,7 @@ describe('BillingService — checkout', () => {
         isActive: true,
         deletedAt: null,
         stripeProductId: 'prod',
+        prices: [{ currency: 'USD' }, { currency: 'BRL' }],
       },
     });
     prisma.subscription.findFirst.mockResolvedValue({
