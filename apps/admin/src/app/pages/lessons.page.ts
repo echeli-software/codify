@@ -369,7 +369,9 @@ interface MetaForm {
               <cdf-button
                 kind="secondary"
                 size="sm"
-                [routerLink]="['/lessons', l.id, comp]"
+                [disabled]="saving()"
+                (click)="openCompanion(l.id, comp)"
+                data-testid="open-companion"
               >
                 <cdf-icon name="pencil" size="sm" />
                 {{ 'admin.course.companion.' + comp | translate }}
@@ -773,6 +775,16 @@ export class LessonsPage implements HasUnsavedChanges {
 
   hasUnsavedChanges(): boolean {
     return this.dirty();
+  }
+
+  /**
+   * Opens the exercise / AI prompt / scenario editor. A pending change
+   * (the lesson type just picked, usually) is saved first, so the
+   * "discard unsaved changes?" prompt does not race the autosave.
+   */
+  protected async openCompanion(lessonId: string, comp: string): Promise<void> {
+    if (this.dirty() && this.canAutosave()) await this.save(true);
+    await this.router.navigate(['/lessons', lessonId, comp]);
   }
 
   private async load(id: string): Promise<void> {

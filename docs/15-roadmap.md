@@ -509,7 +509,9 @@ each EU country choose between 13 and 16.
 - ✅ Revenue reports show USD and BRL separately.
 - ✅ A user in Tokyo and a user in Lisbon each get the renewal reminder
   and the weekly recap during their own daytime (unit tests with fixed
-  clocks; not watched on a running scheduler).
+  clocks; on the running scheduler the trial, reactivation and renewal
+  jobs were watched picking only the learner whose local time was
+  09:00–12:00).
 - ✅ The English pricing page mentions nothing Brazil-specific unless the
   visitor is in Brazil. The legal pages keep everything Brazil-specific
   inside the collapsed "Brazil" regional section, open only for a visitor

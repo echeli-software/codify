@@ -68,7 +68,7 @@ const plan = (
     name: `Browser Plan ${tag}`,
     tagline: 'Unlock the course',
     categoryIds: [cat.id],
-    prices: [{ currency: 'BRL', amountCents: 3990, period: 'MONTHLY' }],
+    prices: [{ currency: 'USD', amountCents: 3990, period: 'MONTHLY' }],
   })
 ).body;
 const synced = (await api('POST', `/plans/${plan.id}/sync-stripe`, {})).body;

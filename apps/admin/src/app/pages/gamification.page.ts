@@ -59,13 +59,15 @@ const QUEST_KINDS: readonly QuestKind[] = [
 
 type QuestTemplateRow = QuestTemplate;
 
-/** How a config value is edited: one number, a flat object of numbers, or JSON. */
+/** How a config value is edited: a switch, one number, a flat object of numbers, or JSON. */
 export type ConfigShape =
+  | { kind: 'boolean' }
   | { kind: 'number' }
   | { kind: 'fields'; fields: string[] }
   | { kind: 'json' };
 
 export function configShape(value: unknown): ConfigShape {
+  if (typeof value === 'boolean') return { kind: 'boolean' };
   if (typeof value === 'number') return { kind: 'number' };
   if (
     value &&
@@ -80,6 +82,7 @@ export function configShape(value: unknown): ConfigShape {
 interface ConfigRow {
   entry: GamificationConfigEntry;
   shape: ConfigShape;
+  bool: boolean;
   num: number | null;
   fields: Record<string, number>;
   json: string;
@@ -220,6 +223,16 @@ const DEFAULT_RULE = JSON.stringify(
                       }
                     </div>
                     @switch (row.shape.kind) {
+                      @case ('boolean') {
+                        <cdf-toggle
+                          [(ngModel)]="row.bool"
+                          [label]="
+                            (row.bool ? 'admin.common.yes' : 'admin.common.no')
+                              | translate
+                          "
+                          [attr.data-testid]="'config-toggle-' + row.entry.key"
+                        />
+                      }
                       @case ('number') {
                         <cdf-input
                           type="number"
@@ -1018,6 +1031,7 @@ export class GamificationPage implements HasUnsavedChanges {
       return {
         entry,
         shape,
+        bool: entry.value === true,
         num: shape.kind === 'number' ? (entry.value as number) : null,
         fields:
           shape.kind === 'fields'
@@ -1051,7 +1065,9 @@ export class GamificationPage implements HasUnsavedChanges {
     for (const row of rows) {
       row.error = null;
       let value: unknown;
-      if (row.shape.kind === 'number') {
+      if (row.shape.kind === 'boolean') {
+        value = row.bool;
+      } else if (row.shape.kind === 'number') {
         value = Number(row.num);
         if (row.num === null || !Number.isFinite(value)) {
           row.error = this.i18n.t('admin.common.invalidNumber');
@@ -1373,6 +1389,8 @@ export class GamificationPage implements HasUnsavedChanges {
   }
 
   protected show(v: unknown): string {
+    if (typeof v === 'boolean')
+      return this.i18n.t(v ? 'admin.common.yes' : 'admin.common.no');
     return JSON.stringify(v);
   }
 }

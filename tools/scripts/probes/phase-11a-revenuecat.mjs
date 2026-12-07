@@ -73,7 +73,7 @@ const course = (await api('POST', '/courses', { slug: `p11a-c-${tag}`, title: 'A
 const mod = (await api('POST', `/courses/${course.id}/modules`, { title: 'M' })).body;
 const paid = (await api('POST', `/modules/${mod.id}/lessons`, { title: 'Paid', type: 'READING', isFree: false })).body;
 await api('POST', `/courses/${course.id}/publish`, {});
-const plan = (await api('POST', '/plans', { slug: `p11a-plan-${tag}`, name: 'Mobile Plan', categoryIds: [catA.id], revenueCatEntitlementId: ENTITLEMENT, prices: [{ currency: 'BRL', amountCents: 2990, period: 'MONTHLY' }] })).body;
+const plan = (await api('POST', '/plans', { slug: `p11a-plan-${tag}`, name: 'Mobile Plan', categoryIds: [catA.id], revenueCatEntitlementId: ENTITLEMENT, prices: [{ currency: 'USD', amountCents: 2990, period: 'MONTHLY' }] })).body;
 must(plan?.revenueCatEntitlementId === ENTITLEMENT, 'plan created with RevenueCat entitlement via API', JSON.stringify(plan?.revenueCatEntitlementId));
 
 // 2. No access before purchase.

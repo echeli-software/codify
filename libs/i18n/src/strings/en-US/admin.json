@@ -119,7 +119,9 @@
         "RUNNER_UNAVAILABLE": "The code runner is unavailable right now.",
         "IDEMPOTENCY_KEY_REUSED": "This request was already sent with different data. Reload and retry.",
         "conflict_unique": "Something with that slug or id already exists.",
-        "INVALID_COVER_ASSET": "Pick an uploaded image for the cover."
+        "INVALID_COVER_ASSET": "Pick an uploaded image for the cover.",
+        "USD_PRICE_REQUIRED": "An active plan needs an active USD price. Add the USD price first, or deactivate the plan.",
+        "INSTALLMENTS_NOT_AVAILABLE": "Installments are only available on the annual price in BRL."
       }
     },
     "unsaved": {
@@ -588,7 +590,25 @@
       "pickTarget": "Pick a node",
       "removeChoice": "Remove choice",
       "terminal": "No choices — this node ends the scenario.",
-      "addChoice": "Add choice"
+      "addChoice": "Add choice",
+      "problem": {
+        "graphMissing": "The scenario has no graph.",
+        "noNodes": "The scenario has no nodes.",
+        "tooManyNodes": "The scenario has more than {max} nodes.",
+        "startMissing": "The start node is missing.",
+        "startNoChoices": "The start node has no choices.",
+        "nodeNotObject": "Node \"{node}\" is not an object.",
+        "nodeIdMismatch": "Node \"{node}\" has a different id inside: \"{id}\".",
+        "nodeNoText": "Node \"{node}\" has no text.",
+        "choicesNotList": "The choices of node \"{node}\" must be a list.",
+        "tooManyChoices": "Node \"{node}\" has more than {max} choices.",
+        "choiceNoId": "A choice in \"{node}\" has no id.",
+        "duplicateChoice": "Node \"{node}\" has the choice id \"{choice}\" twice.",
+        "choiceNoLabel": "Choice \"{choice}\" in \"{node}\" has no label.",
+        "choiceMissingNode": "Choice \"{choice}\" in \"{node}\" points to a node that does not exist.",
+        "noEnding": "The scenario has no ending.",
+        "endingUnreachable": "No ending can be reached from the start node."
+      }
     },
     "categories": {
       "title": "Categories",
@@ -690,7 +710,9 @@
       "priceSaved": "Price updated.",
       "priceAdded": "Price added.",
       "removePriceTitle": "Remove this price?",
-      "removePriceMessage": "Existing subscribers keep their price; new checkouts can't use it."
+      "removePriceMessage": "Existing subscribers keep their price; new checkouts can't use it.",
+      "noUsdPrice": "No USD price",
+      "noUsdPriceHelp": "People outside Brazil see no price for this plan."
     },
     "items": {
       "title": "Shop items",

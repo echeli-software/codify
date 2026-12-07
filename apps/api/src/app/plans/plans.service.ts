@@ -11,6 +11,7 @@ import { planIncludesCourse } from '@codify/domain';
 import {
   hasBrazilianMethods,
   pricesForCountry,
+  lacksInternationalPrice,
 } from '../billing/pricing-currency.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { isUniqueViolation } from '../prisma/prisma-errors.js';
@@ -174,6 +175,7 @@ export class PlansService {
     });
     if (existing) throw new ConflictException('Slug already in use');
     assertNoDuplicatePrices(input.prices);
+    assertInternationalPrice(true, input.prices ?? []);
 
     const created = await this.withStoreProductConflict(() =>
       this.prisma.$transaction(async (tx) => {
@@ -235,6 +237,9 @@ export class PlansService {
       });
       if (dupe) throw new ConflictException('Slug already in use');
     }
+
+    if (patch.isActive === true && !target.isActive)
+      assertInternationalPrice(true, target.prices);
 
     await this.prisma.$transaction(async (tx) => {
       const data: Prisma.PlanUpdateInput = {};
@@ -311,6 +316,13 @@ export class PlansService {
         'A price for this currency + period already exists',
       );
     assertInstallmentsAllowed(input);
+    assertInternationalPrice(plan.isActive, [
+      ...(await this.prisma.planPrice.findMany({
+        where: { planId },
+        select: { currency: true, isActive: true },
+      })),
+      { currency: input.currency, isActive: true },
+    ]);
     await this.withStoreProductConflict(() =>
       this.prisma.planPrice.create({
         data: {
@@ -338,8 +350,13 @@ export class PlansService {
   }> {
     const price = await this.prisma.planPrice.findFirst({
       where: { id: priceId, planId, plan: { deletedAt: null } },
+      include: { plan: { select: { isActive: true } } },
     });
     if (!price) throw new NotFoundException('Price not found');
+    if (patch.isActive !== undefined && patch.isActive !== price.isActive)
+      await this.assertPricesAfter(planId, price.plan.isActive, (p) =>
+        p.id === priceId ? { ...p, isActive: patch.isActive } : p,
+      );
     const data: Prisma.PlanPriceUpdateInput = {};
     if (patch.storeProductId !== undefined)
       data.storeProductId = patch.storeProductId || null;
@@ -362,6 +379,23 @@ export class PlansService {
       before: toPriceResponse(price),
       after: toPriceResponse(updated),
     };
+  }
+
+  /** Checks the USD rule against the plan's prices after `change`. */
+  private async assertPricesAfter(
+    planId: string,
+    planActive: boolean,
+    change: (p: PriceState) => PriceState | null,
+  ): Promise<void> {
+    if (!planActive) return;
+    const prices = await this.prisma.planPrice.findMany({
+      where: { planId },
+      select: { id: true, currency: true, isActive: true },
+    });
+    assertInternationalPrice(
+      true,
+      prices.map(change).filter((p): p is PriceState => p !== null),
+    );
   }
 
   /** storeProductId is globally unique: map the P2002 to a 409. */
@@ -387,6 +421,13 @@ export class PlansService {
       where: { id: priceId, planId },
     });
     if (!price) throw new NotFoundException('Price not found');
+    const plan = await this.prisma.plan.findUnique({
+      where: { id: planId },
+      select: { isActive: true },
+    });
+    await this.assertPricesAfter(planId, plan?.isActive ?? false, (p) =>
+      p.id === priceId ? null : p,
+    );
     await this.prisma.planPrice.delete({ where: { id: priceId } });
     return {
       plan: await this.getById(planId, { includeInactive: true }),
@@ -499,6 +540,29 @@ function assertInstallmentsAllowed(p: {
     throw new BadRequestException({
       code: 'INSTALLMENTS_NOT_AVAILABLE',
       message: 'Installments are only available on the BRL annual price',
+    });
+}
+
+interface PriceState {
+  id: string;
+  currency: string;
+  isActive?: boolean;
+}
+
+/**
+ * An active plan that sells in a regional currency must also sell in USD,
+ * or it shows no price outside that region (docs/15 Phase 16). An inactive
+ * plan may be built in any order.
+ */
+function assertInternationalPrice(
+  planActive: boolean,
+  prices: readonly { currency: string; isActive?: boolean }[],
+): void {
+  if (planActive && lacksInternationalPrice(prices))
+    throw new BadRequestException({
+      code: 'USD_PRICE_REQUIRED',
+      message:
+        'An active plan needs an active USD price: without one it has no price outside Brazil',
     });
 }
 

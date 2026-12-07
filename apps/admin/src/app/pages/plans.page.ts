@@ -187,6 +187,17 @@ function sameIds(a: readonly string[], b: readonly string[]): boolean {
                           'admin.plans.synced' | translate
                         }}</cdf-badge>
                       }
+                      @if (lacksUsdPrice(p)) {
+                        <cdf-badge
+                          variant="warning"
+                          [subtle]="true"
+                          [attr.title]="
+                            'admin.plans.noUsdPriceHelp' | translate
+                          "
+                          data-testid="no-usd-price"
+                          >{{ 'admin.plans.noUsdPrice' | translate }}</cdf-badge
+                        >
+                      }
                     </span>
                     <span class="muted small">
                       @for (pr of p.prices; track pr.id; let last = $last) {
@@ -641,6 +652,7 @@ export class PlansPage implements HasUnsavedChanges {
       id: p.id,
       name: p.name,
       hint: p.isAllAccess ? this.i18n.t('admin.plans.allAccess') : undefined,
+      includesAll: p.isAllAccess,
     })),
   );
   protected readonly matrixCategories = computed<MatrixCategory[]>(() =>
@@ -800,6 +812,14 @@ export class PlansPage implements HasUnsavedChanges {
     } finally {
       this.busy.set(null);
     }
+  }
+
+  /** Has prices, none of them an active USD one (docs/15 Phase 16). */
+  protected lacksUsdPrice(p: {
+    prices: { currency: string; isActive: boolean }[];
+  }): boolean {
+    const active = p.prices.filter((x) => x.isActive);
+    return active.length > 0 && !active.some((x) => x.currency === 'USD');
   }
 
   protected async savePlan(): Promise<void> {

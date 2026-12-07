@@ -7,7 +7,7 @@
  *
  *   1. Seed: category A, course-A in A, module, one paid + one free lesson,
  *      publish. Plus an unrelated category B + course-B in B.
- *   2. ADMIN create plan (categoryIds=[A], one BRL/monthly price);
+ *   2. ADMIN create plan (categoryIds=[A], one USD/monthly price);
  *      syncedToStripe=false until synced.
  *   3. ADMIN POST /plans/:id/sync-stripe → stripeProductId + price ids set.
  *   4. STUDENT GET /plans?courseId=courseA → includes the plan;
@@ -110,7 +110,7 @@ const created = await api('POST', '/plans', {
   name: 'P6 Plan',
   tagline: 'Frontend track',
   categoryIds: [catA.id],
-  prices: [{ currency: 'BRL', amountCents: 3990, period: 'MONTHLY' }],
+  prices: [{ currency: 'USD', amountCents: 3990, period: 'MONTHLY' }],
 });
 must(created.status === 201, 'plan created', `${created.status}: ${created.raw}`);
 const plan = created.body;

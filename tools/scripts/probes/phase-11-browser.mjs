@@ -40,7 +40,7 @@ console.log(`Phase 11 browser probe — tag ${tag}\n`);
 
 // Seed an active plan so the picker has content.
 const cat = await api('POST', '/categories', { slug: `p11br-${tag}`, name: 'B' });
-await api('POST', '/plans', { slug: `p11br-plan-${tag}`, name: 'Mobile', categoryIds: [cat.id], revenueCatEntitlementId: `ent_${tag}`, prices: [{ currency: 'BRL', amountCents: 1990, period: 'MONTHLY' }] });
+await api('POST', '/plans', { slug: `p11br-plan-${tag}`, name: 'Mobile', categoryIds: [cat.id], revenueCatEntitlementId: `ent_${tag}`, prices: [{ currency: 'USD', amountCents: 1990, period: 'MONTHLY' }] });
 ok('seeded a plan');
 
 const browser = await puppeteer.launch({ headless: 'new', args: ['--no-sandbox'] });

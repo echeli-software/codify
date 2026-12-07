@@ -119,7 +119,9 @@
         "RUNNER_UNAVAILABLE": "O executor de código está indisponível agora.",
         "IDEMPOTENCY_KEY_REUSED": "Esta requisição já foi enviada com outros dados. Recarregue e tente de novo.",
         "conflict_unique": "Já existe algo com esse slug ou id.",
-        "INVALID_COVER_ASSET": "Escolha uma imagem já enviada para a capa."
+        "INVALID_COVER_ASSET": "Escolha uma imagem já enviada para a capa.",
+        "USD_PRICE_REQUIRED": "Um plano ativo precisa de um preço ativo em USD. Adicione o preço em USD primeiro ou desative o plano.",
+        "INSTALLMENTS_NOT_AVAILABLE": "Parcelamento só está disponível no preço anual em BRL."
       }
     },
     "unsaved": {
@@ -588,7 +590,25 @@
       "pickTarget": "Escolha um nó",
       "removeChoice": "Remover escolha",
       "terminal": "Sem escolhas — este nó encerra o cenário.",
-      "addChoice": "Adicionar escolha"
+      "addChoice": "Adicionar escolha",
+      "problem": {
+        "graphMissing": "O cenário não tem grafo.",
+        "noNodes": "O cenário não tem nós.",
+        "tooManyNodes": "O cenário tem mais de {max} nós.",
+        "startMissing": "O nó inicial não existe.",
+        "startNoChoices": "O nó inicial não tem escolhas.",
+        "nodeNotObject": "O nó \"{node}\" não é um objeto.",
+        "nodeIdMismatch": "O nó \"{node}\" tem outro id por dentro: \"{id}\".",
+        "nodeNoText": "O nó \"{node}\" não tem texto.",
+        "choicesNotList": "As escolhas do nó \"{node}\" precisam ser uma lista.",
+        "tooManyChoices": "O nó \"{node}\" tem mais de {max} escolhas.",
+        "choiceNoId": "Uma escolha em \"{node}\" não tem id.",
+        "duplicateChoice": "O nó \"{node}\" tem o id de escolha \"{choice}\" duas vezes.",
+        "choiceNoLabel": "A escolha \"{choice}\" em \"{node}\" não tem rótulo.",
+        "choiceMissingNode": "A escolha \"{choice}\" em \"{node}\" aponta para um nó que não existe.",
+        "noEnding": "O cenário não tem final.",
+        "endingUnreachable": "Nenhum final pode ser alcançado a partir do nó inicial."
+      }
     },
     "categories": {
       "title": "Categorias",
@@ -690,7 +710,9 @@
       "priceSaved": "Preço atualizado.",
       "priceAdded": "Preço adicionado.",
       "removePriceTitle": "Remover este preço?",
-      "removePriceMessage": "Assinantes atuais mantêm o preço; novos checkouts não poderão usá-lo."
+      "removePriceMessage": "Assinantes atuais mantêm o preço; novos checkouts não poderão usá-lo.",
+      "noUsdPrice": "Sem preço em USD",
+      "noUsdPriceHelp": "Quem está fora do Brasil não vê preço para este plano."
     },
     "items": {
       "title": "Itens da loja",

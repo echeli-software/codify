@@ -224,10 +224,12 @@ the price amount field were re-checked after their fixes._
       appear plain on the League and profiles (the owner's Pets page is
       unchanged).
 - [x] **Categories** → CRUD.
-- [ ] On a course, toggle **Capstone** (if surfaced) — capstone courses issue a
+- [x] On a course, toggle **Capstone** (if surfaced) — capstone courses issue a
       “Capstone Certificate”.
-      _Toggle checked (badge appears, persists); issuing the certificate was
-      not exercised._
+      _Toggle checked (badge appears, persists). A learner finished the four
+      lessons of a capstone course (through the API), claimed the certificate
+      on the course page and opened it: `/verify/<serial>` shows "Capstone
+      certificate"._
 
 ---
 
