@@ -118,7 +118,7 @@ export interface CoursePreview {
           </ion-header>
 
           <ion-content class="ion-padding">
-            <header class="cdf-preview__header">
+            <div class="cdf-preview__header">
               @if (c.author) {
                 <p class="cdf-preview__author">
                   {{ 'ui.course.byAuthor' | translate: { author: c.author } }}
@@ -133,7 +133,7 @@ export interface CoursePreview {
                   'billing.freePreview' | translate
                 }}</cdf-app-badge>
               }
-            </header>
+            </div>
 
             <p class="cdf-preview__desc">{{ c.description }}</p>
 
