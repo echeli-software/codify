@@ -12,6 +12,11 @@ export interface MatrixPlan {
   name: string;
   /** Optional secondary text (price, interval). */
   hint?: string;
+  /**
+   * The plan includes every category whatever is ticked (an all-access
+   * plan): its column shows all boxes checked and cannot be edited.
+   */
+  includesAll?: boolean;
 }
 
 export interface MatrixCategory {
@@ -80,9 +85,13 @@ let matrixSeq = 0;
                 <label class="cdf-matrix__all">
                   <input
                     type="checkbox"
-                    [checked]="columnState(plan.id) === 'all'"
-                    [indeterminate]="columnState(plan.id) === 'some'"
-                    [disabled]="disabled()"
+                    [checked]="
+                      plan.includesAll || columnState(plan.id) === 'all'
+                    "
+                    [indeterminate]="
+                      !plan.includesAll && columnState(plan.id) === 'some'
+                    "
+                    [disabled]="disabled() || !!plan.includesAll"
                     (change)="setColumn(plan.id, $any($event.target).checked)"
                   />
                   <span>{{ 'ui.matrix.allCategories' | translate }}</span>
@@ -99,8 +108,8 @@ let matrixSeq = 0;
                 <td class="cdf-matrix__cell">
                   <input
                     type="checkbox"
-                    [checked]="isIncluded(plan.id, cat.id)"
-                    [disabled]="disabled()"
+                    [checked]="plan.includesAll || isIncluded(plan.id, cat.id)"
+                    [disabled]="disabled() || !!plan.includesAll"
                     [attr.aria-label]="
                       'ui.matrix.include'
                         | translate: { category: cat.name, plan: plan.name }
@@ -130,7 +139,12 @@ let matrixSeq = 0;
                 {{
                   'ui.matrix.count'
                     | translate
-                      : { count: countFor(plan.id), total: categories().length }
+                      : {
+                          count: plan.includesAll
+                            ? categories().length
+                            : countFor(plan.id),
+                          total: categories().length,
+                        }
                 }}
               </td>
             }

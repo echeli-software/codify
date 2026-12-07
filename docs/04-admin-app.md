@@ -109,11 +109,11 @@ Tabs per role: ADMIN / TEACHER (own courses) see all; SUPPORT sees Overview, Cur
 
 ### Plans
 
-- List: name, all-access flag, prices in BRL/USD, billing period, included categories chips, active toggle, sortOrder.
+- List: name, all-access flag, prices in USD/BRL, billing period, included categories chips, active toggle, sortOrder; a "No USD price" badge when the plan sells in BRL only (docs/09).
 - Detail tabs:
   - **Basics**: name, slug, all-access, sortOrder.
   - **Pricing**: per (currency × period) row with `amountCents`, `maxInstallments`. "Sync to Stripe" creates the Product + Prices via API call (admin must confirm — destructive in prod).
-  - **Categories**: matrix toggle.
+  - **Categories**: matrix toggle. An all-access plan's column shows every category ticked and is read-only.
   - **Translations**.
 
 ### Shop → Items

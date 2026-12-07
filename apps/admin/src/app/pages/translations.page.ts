@@ -424,8 +424,8 @@ export function buildUpserts(
       } @else {
         <ul class="plain-list rows">
           @for (r of rows(); track key(r)) {
-            <li class="row admin-card" [attr.data-row]="key(r)">
-              <header class="row__head">
+            <li class="tr-row admin-card" [attr.data-row]="key(r)">
+              <header class="tr-row__head">
                 <cdf-badge variant="neutral" [subtle]="true">{{
                   'admin.translations.types.' + r.entityType | translate
                 }}</cdf-badge>
@@ -570,10 +570,11 @@ export function buildUpserts(
       .search {
         flex: 1 1 260px;
       }
-      .rows .row {
+      /* Not named row: Bootstrap gives that class negative side margins. */
+      .rows .tr-row {
         margin-bottom: var(--cdf-space-3);
       }
-      .row__head {
+      .tr-row__head {
         display: flex;
         flex-wrap: wrap;
         align-items: center;

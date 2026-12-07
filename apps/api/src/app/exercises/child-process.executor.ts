@@ -132,7 +132,7 @@ export class ChildProcessExecutor implements CodeExecutor {
       } else if (!parsed.complete) {
         errorKind = 'runtime';
         output =
-          cleanOutput(proc.stderr) ||
+          hideRunDir(cleanOutput(proc.stderr), dir) ||
           `Your code exited (code ${proc.exitCode ?? proc.signal}) before all tests ran.`;
       }
       return {
@@ -141,7 +141,7 @@ export class ChildProcessExecutor implements CodeExecutor {
         runtimeMs: proc.wallMs,
         output,
         studentOutput: parsed.studentOutput
-          ? cleanOutput(parsed.studentOutput)
+          ? hideRunDir(cleanOutput(parsed.studentOutput), dir)
           : undefined,
       };
     } finally {
@@ -216,4 +216,19 @@ export class ChildProcessExecutor implements CodeExecutor {
       child.stdin.end(stdin);
     });
   }
+}
+
+/**
+ * Error text names the entry file by its full path. The learner (and the
+ * author verifying a solution) gets `main.js:3`, not the server's temp
+ * directory.
+ */
+export function hideRunDir(text: string, dir: string): string {
+  return text
+    .split(`file://${dir}/`)
+    .join('')
+    .split(`${dir}/`)
+    .join('')
+    .split(dir)
+    .join('.');
 }

@@ -44,6 +44,10 @@ import {
   unreachableNodeIds,
   type ScenarioDraft,
 } from '../core/scenario-model';
+import {
+  serverOnlyProblems,
+  translateScenarioProblem,
+} from '../core/scenario-problems';
 import { type HasUnsavedChanges, warnOnUnload } from '../core/unsaved-changes';
 
 /**
@@ -116,12 +120,12 @@ import { type HasUnsavedChanges, warnOnUnload } from '../core/unsaved-changes';
         data-testid="scenario-checks"
       >
         <h2>{{ 'admin.scenario.checks' | translate }}</h2>
-        @if (apiErrors().length > 0) {
+        @if (serverProblems().length > 0) {
           <p class="form-error">
             {{ 'admin.errors.code.INVALID_SCENARIO' | translate }}
           </p>
           <ul class="issue-list" role="alert">
-            @for (e of apiErrors(); track $index) {
+            @for (e of serverProblems(); track $index) {
               <li>{{ e }}</li>
             }
           </ul>
@@ -133,7 +137,7 @@ import { type HasUnsavedChanges, warnOnUnload } from '../core/unsaved-changes';
           </p>
         } @else {
           <ul class="issue-list">
-            @for (p of problems(); track $index) {
+            @for (p of problemTexts(); track $index) {
               <li>{{ p }}</li>
             }
           </ul>
@@ -423,6 +427,24 @@ export class ScenarioEditorPage implements HasUnsavedChanges {
   protected readonly problems = computed(() => {
     this.version();
     return scenarioProblems(this.draft());
+  });
+  private problemText(problem: string): string {
+    return translateScenarioProblem(problem, (k, params) =>
+      this.i18n.t(k, params),
+    );
+  }
+
+  /** The editor's own checks, in the admin's language. */
+  protected readonly problemTexts = computed(() => {
+    this.i18n.currentLocale();
+    return this.problems().map((p) => this.problemText(p));
+  });
+  /** What the API refused that the checks above do not already list. */
+  protected readonly serverProblems = computed(() => {
+    this.i18n.currentLocale();
+    return serverOnlyProblems(this.apiErrors(), this.problems()).map((p) =>
+      this.problemText(p),
+    );
   });
   protected readonly unreachable = computed(() => {
     this.version();

@@ -93,6 +93,9 @@ describe('ChildProcessExecutor', () => {
     const res = await executor.run({ ...base, code: 'function solution( {' });
     expect(res.errorKind).toBe('runtime');
     expect(res.output).toMatch(/SyntaxError/);
+    // The server's temp directory is not shown (only the file name).
+    expect(res.output).not.toMatch(/codify-run-|\/tmp\/|\/var\//);
+    expect(res.output).toContain('main.js');
   });
 
   it('runs TypeScript by stripping types', async () => {
