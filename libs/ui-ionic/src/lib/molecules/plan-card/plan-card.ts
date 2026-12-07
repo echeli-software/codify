@@ -98,7 +98,7 @@ export class PlanCard {
   readonly name = input.required<string>();
   readonly description = input<string | null>(null);
   readonly amountCents = input.required<number>();
-  readonly currency = input('BRL');
+  readonly currency = input('USD');
   readonly period = input<BillingPeriod>('monthly');
   readonly installments = input<number | null>(null);
   readonly compareAtCents = input<number | null>(null);

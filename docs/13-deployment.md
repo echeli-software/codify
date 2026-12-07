@@ -1,6 +1,6 @@
 # 13 — Deployment
 
-VPS-based stack: DigitalOcean São Paulo for low Brazilian latency, Coolify for Heroku-like deploy DX, Cloudflare in front for DNS/CDN/WAF/TLS, DO Managed Postgres for the database.
+VPS-based stack: DigitalOcean (the region is a Terraform variable, chosen for where most learners are), Coolify for Heroku-like deploy DX, Cloudflare in front for DNS/CDN/WAF/TLS, DO Managed Postgres for the database.
 
 ## 1. Hosts & roles
 

@@ -54,7 +54,7 @@ import { Input as TextInput } from '../../atoms/input/input.js';
   ],
 })
 export class MoneyInput implements ControlValueAccessor {
-  readonly currency = input<string>('BRL');
+  readonly currency = input<string>('USD');
   readonly invalid = input(false);
   readonly placeholder = input<string>('');
   readonly ariaLabel = input<string | null>(null);

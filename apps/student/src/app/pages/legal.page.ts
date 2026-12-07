@@ -5,11 +5,50 @@ import { PublicLayoutComponent } from '../components/public-layout.component.js'
 import { usePageMeta } from './shared/seo.js';
 
 export type LegalDoc = 'privacy' | 'terms';
+export type LegalRegion = 'br' | 'eu' | 'us';
+
+/** Regional sections after the base text (`student.legal.<doc>.regions`). */
+export const LEGAL_REGIONS: readonly LegalRegion[] = ['br', 'eu', 'us'];
+
+const BR_ZONES = new Set(
+  'Araguaina Bahia Belem Boa_Vista Campo_Grande Cuiaba Eirunepe Fortaleza Maceio Manaus Noronha Porto_Velho Recife Rio_Branco Santarem Sao_Paulo'
+    .split(' ')
+    .map((z) => `America/${z}`),
+);
+const US_ZONES =
+  /^(America\/(New_York|Chicago|Denver|Los_Angeles|Phoenix|Anchorage|Detroit|Boise|Juneau|Sitka|Nome|Yakutat|Metlakatla|Adak|Menominee|Indiana\/.+|Kentucky\/.+|North_Dakota\/.+)|Pacific\/Honolulu)$/;
+/** European zones outside the EEA, the United Kingdom and Switzerland. */
+const NON_EEA_EUROPE =
+  /^Europe\/(Moscow|Kaliningrad|Samara|Volgograd|Saratov|Ulyanovsk|Astrakhan|Kirov|Minsk|Istanbul|Kyiv|Kiev|Simferopol|Chisinau|Belgrade|Sarajevo|Skopje|Podgorica|Tirane)$/;
+
+/**
+ * The regional section to show open, guessed from the device time zone:
+ * the public pages know nothing else about a visitor. It only decides
+ * which section starts expanded; all of them stay readable.
+ */
+export function legalRegion(
+  timeZone: string | null | undefined,
+): LegalRegion | null {
+  if (!timeZone) return null;
+  if (BR_ZONES.has(timeZone)) return 'br';
+  if (US_ZONES.test(timeZone)) return 'us';
+  if (
+    (timeZone.startsWith('Europe/') && !NON_EEA_EUROPE.test(timeZone)) ||
+    timeZone === 'Atlantic/Reykjavik' ||
+    timeZone === 'Atlantic/Madeira' ||
+    timeZone === 'Atlantic/Azores' ||
+    timeZone === 'Atlantic/Canary'
+  )
+    return 'eu';
+  return null;
+}
 
 /**
  * Sections per document; the text lives in `student.legal.<doc>.sections.N`
  * (both locales). Keep these counts in sync with the string files —
  * `legal.page.spec.ts` checks every section has a title and a body.
+ * The base text is international; what one region's law adds lives in the
+ * regional sections (docs/14 §Privacy, docs/15 Phase 16).
  */
 export const LEGAL_SECTION_COUNT: Record<LegalDoc, number> = {
   privacy: 12,
@@ -71,6 +110,32 @@ export const LEGAL_SECTION_COUNT: Record<LegalDoc, number> = {
             </p>
           </section>
         }
+
+        <section class="lg__regions" aria-labelledby="lg-regions">
+          <h2 id="lg-regions">
+            {{ 'student.legal.regionsTitle' | translate }}
+          </h2>
+          <p>{{ 'student.legal.regionsIntro' | translate }}</p>
+          @for (r of regions; track r) {
+            <details
+              class="lg__region"
+              [attr.data-region]="r"
+              [open]="r === region"
+            >
+              <summary>
+                {{
+                  'student.legal.' + doc + '.regions.' + r + '.title'
+                    | translate
+                }}
+              </summary>
+              <p>
+                {{
+                  'student.legal.' + doc + '.regions.' + r + '.body' | translate
+                }}
+              </p>
+            </details>
+          }
+        </section>
 
         <p class="lg__other">
           @if (doc === 'privacy') {
@@ -144,6 +209,31 @@ export const LEGAL_SECTION_COUNT: Record<LegalDoc, number> = {
         margin: 0;
         overflow-wrap: anywhere;
       }
+      .lg__regions {
+        margin-top: 36px;
+      }
+      .lg__region {
+        border: 1px solid #334155;
+        border-radius: 12px;
+        padding: 0 16px;
+        margin-top: 12px;
+      }
+      .lg__region summary {
+        cursor: pointer;
+        padding: 14px 0;
+        min-height: 44px;
+        box-sizing: border-box;
+        font-weight: 700;
+        color: #f8fafc;
+      }
+      .lg__region summary:focus-visible {
+        outline: 2px solid #a5b4fc;
+        outline-offset: 2px;
+      }
+      .lg__region p {
+        margin: 0 0 16px;
+        overflow-wrap: anywhere;
+      }
       .lg__other {
         margin-top: 36px;
       }
@@ -160,10 +250,22 @@ export class LegalPage {
     (_, i) => i,
   );
 
+  protected readonly regions = LEGAL_REGIONS;
+  /** The visitor's likely region: its section starts expanded. */
+  protected readonly region = legalRegion(deviceTimeZone());
+
   constructor() {
     usePageMeta(
       `student.legal.${this.doc}.title`,
       `student.legal.${this.doc}.metaDescription`,
     );
+  }
+}
+
+function deviceTimeZone(): string | null {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone ?? null;
+  } catch {
+    return null;
   }
 }

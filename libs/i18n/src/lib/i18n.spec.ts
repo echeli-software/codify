@@ -155,7 +155,7 @@ describe('formatForLocale / LocalePipe', () => {
   it('currencyForLocale / defaultDateFormat', () => {
     expect(currencyForLocale('pt-BR')).toBe('BRL');
     expect(currencyForLocale('en-US')).toBe('USD');
-    expect(currencyForLocale('pt-PT')).toBe('BRL');
+    expect(currencyForLocale('pt-PT')).toBe('USD');
     expect(currencyForLocale('de-DE')).toBe('USD');
     expect(defaultDateFormat('en-US').month).toBe('short');
     expect(defaultDateFormat('pt-BR').day).toBe('numeric');

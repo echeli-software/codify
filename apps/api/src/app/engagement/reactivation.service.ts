@@ -67,7 +67,12 @@ export class ReactivationService {
     private readonly welcomeBack: WelcomeBackQuest,
   ) {}
 
-  async run(now: Date = new Date()): Promise<ReactivationResult> {
+  /** `manual` (the admin trigger) ignores the local-morning window. */
+  async run(
+    now: Date = new Date(),
+    opts: { mode?: 'scheduled' | 'manual' } = {},
+  ): Promise<ReactivationResult> {
+    const manual = opts.mode === 'manual';
     const out: ReactivationResult = {
       scanned: 0,
       day7: 0,
@@ -111,7 +116,7 @@ export class ReactivationService {
         );
         if (target <= u.reactivationStage) continue;
         // Not their morning yet: a later run today picks them up.
-        if (!isLocalMorning(now, u.timezone)) continue;
+        if (!manual && !isLocalMorning(now, u.timezone)) continue;
         // Claim the stage first: only one run/replica gets to send it, and
         // a user who came back meanwhile (lastSeenAt moved) is left alone.
         const claimed = await this.prisma.user.updateMany({

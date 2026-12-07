@@ -1,6 +1,6 @@
 # 14 — Security
 
-Threat model is consumer SaaS in Brazil + global. Highest-impact surfaces: code execution, billing, gamification ledger, admin actions, content access enforcement.
+Threat model is an international consumer SaaS. Highest-impact surfaces: code execution, billing, gamification ledger, admin actions, content access enforcement.
 
 ## 1. Authentication
 
@@ -126,9 +126,9 @@ Threat model is consumer SaaS in Brazil + global. Highest-impact surfaces: code 
 - **Retention**: deleted users hard-deleted 30 days after `User.deletedAt`. Gamification ledger retained anonymized for accounting.
   - **Guardian confirmations** (`GuardianConsent`): deleted with the account by default. `GUARDIAN_CONSENT_RETENTION_DAYS` (0–3650, default 0) keeps them as consent records for that many days after the purge: name, email, plan price and time stay, IP and user agent are cleared, and the row stays linked to the anonymised user. The daily purge job deletes them when the window ends; lowering the setting applies to records kept earlier. The value is a legal decision (release checklist §8).
 
-## 13. LGPD (Brazil) & GDPR (EU)
+## 13. Privacy law (GDPR, LGPD, US state laws)
 
-- **Privacy Policy** + **Terms** linked from sign-up and Settings.
+- **Privacy Policy** + **Terms** linked from sign-up and Settings. Both are an international base text followed by regional sections (Brazil / LGPD, EU-EEA-UK-Switzerland / GDPR, United States) in `student.legal.<doc>.regions`; the base text names no country. The page opens the section for the visitor's likely region, guessed from the device time zone (`legalRegion`), and keeps the others collapsed. Still drafts for legal review.
 - **Right to access**: user can export their data (profile, progress, transactions) as JSON via Settings → Data & Privacy.
 - **Right to delete**: self-serve "Delete account" → soft-delete + 14-day grace period to restore + 30-day hard delete.
 

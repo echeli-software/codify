@@ -214,6 +214,11 @@ describe('ReactivationService', () => {
     // 10:00Z: 10:00 in Lisbon, 19:00 in Tokyo.
     expect(await svc.run(NOW)).toMatchObject({ scanned: 2, day7: 1 });
     expect(db.map((u) => u.reactivationStage)).toEqual([0, 7]);
+    // The admin trigger does not wait for the morning.
+    const manual = setup([lapsed('tokyo', 'Asia/Tokyo')]);
+    expect(await manual.svc.run(NOW, { mode: 'manual' })).toMatchObject({
+      day7: 1,
+    });
     // 01:00Z next day: 10:00 in Tokyo.
     const tokyoMorning = new Date(NOW.getTime() + 15 * 3_600_000);
     expect(await svc.run(tokyoMorning)).toMatchObject({ day7: 1 });

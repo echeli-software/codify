@@ -94,11 +94,15 @@ function toDate(value: DateInput): Date | null {
   return Number.isNaN(d.getTime()) ? null : d;
 }
 
-/** Suggested currency for a locale (docs/03 `currencyForLocale`). */
+/**
+ * Currency used to format an amount when the caller names none. A language
+ * is not a country: only pt-BR itself means reais; every other locale gets
+ * the international currency (docs/15 Phase 16). Prices always pass theirs.
+ */
 export function currencyForLocale(locale: string): 'BRL' | 'USD' {
   const meta = LOCALE_META[locale as Locale];
   if (meta) return meta.defaultCurrency;
-  return locale.toLowerCase().startsWith('pt') ? 'BRL' : 'USD';
+  return 'USD';
 }
 
 /** `Intl` date-style default per locale (docs/03 `defaultDateFormat`). */

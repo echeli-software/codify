@@ -54,7 +54,7 @@ export type BillingPeriod = 'monthly' | 'annual' | 'oneoff';
 })
 export class PriceTag {
   readonly amountCents = input.required<number>();
-  readonly currency = input<string>('BRL');
+  readonly currency = input<string>('USD');
   readonly period = input<BillingPeriod>('monthly');
   /** Up to N installments. Display only — Stripe is the source of truth. */
   readonly installments = input<number | null>(null);

@@ -12,7 +12,7 @@ import {
   type Plan,
 } from '@codify/api-client';
 import { AuthService } from '@codify/auth';
-import { I18nService, TranslatePipe } from '@codify/i18n';
+import { I18nService, LocalePipe, TranslatePipe } from '@codify/i18n';
 import { AppSkeleton, PlanCard } from '@codify/ui-ionic';
 import { PublicLayoutComponent } from '../components/public-layout.component.js';
 import { usePageMeta } from './shared/seo.js';
@@ -31,6 +31,7 @@ import { planCardView, type PlanCardView } from './shared/plan-view.js';
     RouterLink,
     AppSkeleton,
     PlanCard,
+    LocalePipe,
     TranslatePipe,
     PublicLayoutComponent,
   ],
@@ -45,7 +46,7 @@ import { planCardView, type PlanCardView } from './shared/plan-view.js';
         <article class="pr__free" aria-labelledby="pr-free">
           <h2 id="pr-free">{{ 'student.pricing.free.name' | translate }}</h2>
           <p class="pr__free-price">
-            {{ 'student.pricing.free.price' | translate }}
+            {{ 0 | locale: 'currency' : currency() }}
           </p>
           <ul>
             <li>{{ 'student.pricing.free.perk1' | translate }}</li>
@@ -99,7 +100,13 @@ import { planCardView, type PlanCardView } from './shared/plan-view.js';
           {{ 'student.pricing.empty' | translate }}
         </p>
       }
-      <p class="pr__fine">{{ 'student.pricing.fineprint' | translate }}</p>
+      <p class="pr__fine" data-testid="pricing-fineprint">
+        {{ 'student.pricing.fineprint' | translate }}
+        <!-- Brazilian payment options: only next to prices in reais. -->
+        @if (currency() === 'BRL') {
+          {{ 'student.pricing.fineprintBrl' | translate }}
+        }
+      </p>
     </cdf-public-layout>
   `,
   styles: [
@@ -202,6 +209,14 @@ export class PricingPage {
       .map((p) => planCardView(p, (k, params) => this.i18n.t(k, params)))
       .filter((v): v is PlanCardView => v !== null);
   });
+
+  /**
+   * The visitor's pricing currency: the API lists prices in one currency
+   * only (docs/15 Phase 16). USD until the plans arrive.
+   */
+  protected readonly currency = computed(
+    () => this.cards()[0]?.currency ?? 'USD',
+  );
 
   constructor() {
     usePageMeta('student.pricing.metaTitle', 'student.pricing.metaDescription');
