@@ -23,6 +23,13 @@ export interface ChildProcessExecutorOptions {
   maxStderrBytes?: number;
   /** Extra wall-clock allowance on top of timeLimitMs for Node start-up. */
   startupGraceMs?: number;
+  /**
+   * Absolute path of a Python 3 interpreter (`DEV_PYTHON_PATH`). Opt-in:
+   * with it the executor also runs Python, WITHOUT a sandbox — the code can
+   * read and write anything the API's user can. For seeding and checking
+   * course content on a developer's own machine only.
+   */
+  pythonPath?: string;
 }
 
 const flags = process.allowedNodeEnvironmentFlags;
@@ -50,6 +57,9 @@ const CAN_STRIP_TYPES = flags.has('--experimental-strip-types');
  * (`__tests.constructor.constructor('return process')()` reached the API's
  * process and env). Network access is not restricted by Node's permission
  * model — production must use Judge0.
+ *
+ * Python (only with `pythonPath`) gets the same empty environment, time
+ * limit, output caps and temp dir, but no permission model at all.
  */
 export class ChildProcessExecutor implements CodeExecutor {
   readonly mode = 'dev' as const;
@@ -58,15 +68,19 @@ export class ChildProcessExecutor implements CodeExecutor {
   private readonly maxStdout: number;
   private readonly maxStderr: number;
   private readonly grace: number;
+  private readonly pythonPath: string | null;
 
   constructor(opts: ChildProcessExecutorOptions = {}) {
     this.nodePath = opts.nodePath ?? process.execPath;
     this.maxStdout = opts.maxStdoutBytes ?? 64 * 1024;
     this.maxStderr = opts.maxStderrBytes ?? 16 * 1024;
     this.grace = opts.startupGraceMs ?? 1500;
-    this.supportedLanguages = CAN_STRIP_TYPES
-      ? ['javascript', 'typescript']
-      : ['javascript'];
+    this.pythonPath = opts.pythonPath || null;
+    this.supportedLanguages = [
+      'javascript',
+      ...(CAN_STRIP_TYPES ? ['typescript'] : []),
+      ...(this.pythonPath ? ['python'] : []),
+    ];
   }
 
   async run(req: RunRequest): Promise<RunResponse> {
@@ -93,15 +107,22 @@ export class ChildProcessExecutor implements CodeExecutor {
     const file = join(dir, `main.${bundle.fileExt}`);
     try {
       await writeFile(file, bundle.source, 'utf8');
+      const python = bundle.fileExt === 'py';
       const heapMb = Math.max(16, Math.ceil(req.memoryLimitKb / 1024));
-      const args = [
-        ...(PERMISSION_FLAG ? [PERMISSION_FLAG, `--allow-fs-read=${dir}`] : []),
-        `--max-old-space-size=${heapMb}`,
-        '--disable-warning=ExperimentalWarning',
-        ...(bundle.fileExt === 'ts' ? ['--experimental-strip-types'] : []),
-        file,
-      ];
+      const args = python
+        ? // -I: isolated (no user site, no PYTHON* variables); -B: no .pyc.
+          ['-I', '-B', file]
+        : [
+            ...(PERMISSION_FLAG
+              ? [PERMISSION_FLAG, `--allow-fs-read=${dir}`]
+              : []),
+            `--max-old-space-size=${heapMb}`,
+            '--disable-warning=ExperimentalWarning',
+            ...(bundle.fileExt === 'ts' ? ['--experimental-strip-types'] : []),
+            file,
+          ];
       const proc = await this.spawnCapped(
+        python && this.pythonPath ? this.pythonPath : this.nodePath,
         args,
         dir,
         bundle.stdin,
@@ -120,7 +141,7 @@ export class ChildProcessExecutor implements CodeExecutor {
         errorKind = 'timeout';
         output = `Your code ran longer than ${req.timeLimitMs} ms.`;
       } else if (
-        /heap out of memory|Allocation failed|Reached heap limit/i.test(
+        /heap out of memory|Allocation failed|Reached heap limit|MemoryError/i.test(
           proc.stderr,
         )
       ) {
@@ -150,6 +171,7 @@ export class ChildProcessExecutor implements CodeExecutor {
   }
 
   private spawnCapped(
+    command: string,
     args: string[],
     cwd: string,
     stdin: string,
@@ -165,7 +187,7 @@ export class ChildProcessExecutor implements CodeExecutor {
   }> {
     return new Promise((resolve, reject) => {
       const started = Date.now();
-      const child = spawn(this.nodePath, args, {
+      const child = spawn(command, args, {
         cwd,
         env: {},
         stdio: ['pipe', 'pipe', 'pipe'],

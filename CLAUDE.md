@@ -110,10 +110,12 @@ doing it; note how when a step was simulated.
   take `Authorization: Bearer dev-token-<name>` (`dev-token-admin`,
   `dev-token-student`, or `dev-token-student<N>` for a fresh learner).
 - Stripe, RevenueCat, Judge0, FCM and the AI grader run as dev stubs.
-  Without `JUDGE0_URL`, Python exercises cannot run.
+  Without `JUDGE0_URL`, Python exercises run only with `DEV_PYTHON_PATH`
+  (an absolute path to python3; no sandbox, dev machines only).
 - Seed a clean database through the admin API:
   `seed-shop.mjs`, `seed-demo-course.mjs`, `seed-soft-skills-course.mjs`,
-  `seed-launch-courses.mjs --skip-python`, `seed-dev-plan.mjs` (all in
+  `seed-launch-courses.mjs` (`--skip-python` without `DEV_PYTHON_PATH`),
+  `seed-dev-plan.mjs` (all in
   `tools/scripts`).
 - `pnpm audit` high/critical advisories fail CI (`node infra/ci/audit-check.mjs`);
   fix them with an `overrides` entry in `pnpm-workspace.yaml`.

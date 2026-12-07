@@ -485,7 +485,8 @@
         "expected": "Expected",
         "actual": "Actual",
         "time": "ms"
-      }
+      },
+      "languageUnavailable": "{language} (not available: no runner here)"
     },
     "aiPrompt": {
       "title": "AI prompt editor",
@@ -870,7 +871,8 @@
         "fone": "Code fest",
         "folhas": "Spring"
       },
-      "cosmeticPlaceholder": "Choose one…"
+      "cosmeticPlaceholder": "Choose one…",
+      "dropDatesRequired": "A limited drop needs a start and an end date."
     },
     "gamification": {
       "title": "Gamification",

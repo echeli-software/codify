@@ -485,7 +485,8 @@
         "expected": "Esperado",
         "actual": "Obtido",
         "time": "ms"
-      }
+      },
+      "languageUnavailable": "{language} (indisponível: sem executor aqui)"
     },
     "aiPrompt": {
       "title": "Editor de prompt de IA",
@@ -870,7 +871,8 @@
         "fone": "Festival de código",
         "folhas": "Primavera"
       },
-      "cosmeticPlaceholder": "Escolha uma opção…"
+      "cosmeticPlaceholder": "Escolha uma opção…",
+      "dropDatesRequired": "Um drop limitado precisa de data de início e de fim."
     },
     "gamification": {
       "title": "Gamificação",

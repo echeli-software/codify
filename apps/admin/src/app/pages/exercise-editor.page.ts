@@ -9,6 +9,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { map } from 'rxjs';
+import { isBrowserExerciseLanguage } from '@codify/domain';
 import { I18nService, TranslatePipe } from '@codify/i18n';
 import {
   Badge,
@@ -215,7 +216,7 @@ export function parseTests(
           >
             <cdf-select
               inputId="ex-language"
-              [options]="languageOptions"
+              [options]="languageOptions()"
               [ngModel]="f.language"
               (ngModelChange)="onLanguage($event)"
             />
@@ -453,8 +454,37 @@ export class ExerciseEditorPage implements HasUnsavedChanges {
   private readonly errorsSvc = inject(AdminErrors);
   private readonly i18n = inject(I18nService);
 
-  protected readonly languageOptions: SelectOption<ExerciseLanguage>[] =
-    LANGUAGES.map((l) => ({ value: l, label: LANGUAGE_LABEL[l] }));
+  /** Languages the runner executes here; null until known (or on error). */
+  private readonly runnable = signal<string[] | null>(null);
+  /** The language the saved exercise has: always selectable. */
+  private readonly savedLanguage = signal<string | null>(null);
+  /**
+   * Every language, with the ones this environment's runner cannot execute
+   * marked and not selectable (the lesson's own language stays selectable,
+   * so an existing exercise still opens). Browser exercises need no runner.
+   */
+  protected readonly languageOptions = computed<
+    SelectOption<ExerciseLanguage>[]
+  >(() => {
+    this.i18n.currentLocale();
+    const runnable = this.runnable();
+    return LANGUAGES.map((l) => {
+      const ok =
+        runnable === null ||
+        isBrowserExerciseLanguage(l) ||
+        runnable.includes(l) ||
+        l === this.savedLanguage();
+      return {
+        value: l,
+        label: ok
+          ? LANGUAGE_LABEL[l]
+          : this.i18n.t('admin.exercise.languageUnavailable', {
+              language: LANGUAGE_LABEL[l],
+            }),
+        disabled: !ok,
+      };
+    });
+  });
   protected readonly lessonId = signal('');
   protected readonly lessonTitle = signal<string | null>(null);
   protected readonly exerciseId = signal<string | null>(null);
@@ -496,6 +526,7 @@ export class ExerciseEditorPage implements HasUnsavedChanges {
 
   constructor() {
     warnOnUnload(() => this.dirty());
+    void this.loadRunner();
     this.route.paramMap
       .pipe(
         map((p) => p.get('lessonId') ?? ''),
@@ -511,6 +542,14 @@ export class ExerciseEditorPage implements HasUnsavedChanges {
     return this.dirty();
   }
 
+  private async loadRunner(): Promise<void> {
+    try {
+      this.runnable.set((await this.client.runner()).languages);
+    } catch {
+      // Unknown: offer every language; saving still reports a refusal.
+    }
+  }
+
   private async load(lessonId: string): Promise<void> {
     try {
       const [lesson, ex] = await Promise.all([
@@ -520,6 +559,7 @@ export class ExerciseEditorPage implements HasUnsavedChanges {
       this.lessonTitle.set(lesson.title);
       if (ex) {
         this.exerciseId.set(ex.id);
+        this.savedLanguage.set(ex.language);
         this.f = {
           language: ex.language,
           entryFunction: ex.entryFunction,

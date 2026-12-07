@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs';
 import { ChildProcessExecutor } from './child-process.executor.js';
 import type { RunRequest } from './executor.types.js';
 
@@ -165,5 +166,56 @@ describe('ChildProcessExecutor', () => {
       expect(actual).not.toContain(SECRET);
       expect(actual).toContain('ERR_ACCESS_DENIED');
     });
+  });
+
+  describe('Python (opt-in, DEV_PYTHON_PATH)', () => {
+    const pythonPath = ['/usr/bin/python3', '/opt/homebrew/bin/python3'].find(
+      (p) => existsSync(p),
+    );
+    const py = { ...base, language: 'python' as const };
+
+    it('is off unless a Python path is given', async () => {
+      expect(executor.supportedLanguages).not.toContain('python');
+      const res = await executor.run({
+        ...py,
+        code: 'def solution(a, b):\n    return a + b',
+      });
+      expect(res.errorKind).toBe('error');
+    });
+
+    (pythonPath ? it : it.skip)(
+      'runs a solution, reports a wrong one and a syntax error',
+      async () => {
+        const withPython = new ChildProcessExecutor({
+          startupGraceMs: 4000,
+          pythonPath,
+        });
+        expect(withPython.supportedLanguages).toContain('python');
+        const ok = await withPython.run({
+          ...py,
+          code: 'def solution(a, b):\n    print("debug")\n    return a + b',
+        });
+        expect(ok.errorKind).toBeNull();
+        expect(ok.results.map((r) => r.passed)).toEqual([true, true]);
+        const wrong = await withPython.run({
+          ...py,
+          code: 'def solution(a, b):\n    return a * b',
+        });
+        expect(wrong.results.map((r) => r.passed)).toEqual([false, false]);
+        const broken = await withPython.run({
+          ...py,
+          code: 'def solution(a, b:',
+        });
+        expect(broken.errorKind).toBe('runtime');
+        expect(broken.output).toMatch(/SyntaxError/);
+        expect(broken.output).not.toMatch(/codify-run-/);
+        const loop = await withPython.run({
+          ...py,
+          timeLimitMs: 500,
+          code: 'def solution(a, b):\n    while True:\n        pass',
+        });
+        expect(loop.errorKind).toBe('timeout');
+      },
+    );
   });
 });

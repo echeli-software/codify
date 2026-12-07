@@ -1,3 +1,5 @@
+import { existsSync } from 'node:fs';
+import { isAbsolute } from 'node:path';
 import { Logger } from '@nestjs/common';
 import type { CodeExecutor } from './executor.types.js';
 import { ChildProcessExecutor } from './child-process.executor.js';
@@ -49,9 +51,24 @@ export function createCodeExecutor(
       'JUDGE0_URL is required in production (code execution must run on Judge0). Set JUDGE0_URL and JUDGE0_AUTH_TOKEN.',
     );
   }
-  const executor = new ChildProcessExecutor();
+  const pythonPath = devPythonPath(env['DEV_PYTHON_PATH']);
+  const executor = new ChildProcessExecutor({ pythonPath });
   log.warn(
     `JUDGE0_URL not set — using the local child-process executor (${executor.supportedLanguages.join(', ')}). Dev only.`,
   );
+  if (pythonPath)
+    log.warn(
+      `DEV_PYTHON_PATH is set: Python runs with ${pythonPath} and NO sandbox. Only for your own course content on your own machine.`,
+    );
   return executor;
+}
+
+/**
+ * `DEV_PYTHON_PATH`: an absolute path to a Python 3 interpreter that exists.
+ * Anything else (unset, relative, missing file) leaves Python off.
+ */
+export function devPythonPath(raw: string | undefined): string | undefined {
+  const path = raw?.trim();
+  if (!path || !isAbsolute(path) || !existsSync(path)) return undefined;
+  return path;
 }
