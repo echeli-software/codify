@@ -111,7 +111,7 @@ Tabs per role: ADMIN / TEACHER (own courses) see all; SUPPORT sees Overview, Cur
 
 - List: name, all-access flag, prices in USD/BRL, billing period, included categories chips, active toggle, sortOrder; a "No USD price" badge when the plan sells in BRL only (docs/09).
 - Detail tabs:
-  - **Basics**: name, slug, all-access, sortOrder.
+  - **Basics**: name, slug (a new plan's slug follows the name until the slug is edited), all-access, sortOrder.
   - **Pricing**: per (currency × period) row with `amountCents`, `maxInstallments`. "Sync to Stripe" creates the Product + Prices via API call (admin must confirm — destructive in prod).
   - **Categories**: matrix toggle. An all-access plan's column shows every category ticked and is read-only.
   - **Translations**.
@@ -123,7 +123,8 @@ Tabs per role: ADMIN / TEACHER (own courses) see all; SUPPORT sees Overview, Cur
   - Sprite upload (`AssetPicker`, accepts SVG, validates dimensions and slot anchor). As built: PNG/WebP only (SVG is rejected, docs/14 §3); dimensions are recorded, not validated against the slot anchor.
   - Live preview via `ItemSpritePreview` over a sample pet (`DEFAULT_SCENE_PET`), with a species and stage picker, so the staff member sees the habitat, frame, accessory or trick on a real pet.
   - The sprite is a cosmetic token chosen with a **key picker per slot** (`habitat:`, `frame:`, `trick:`, `petacc:`; `color:#hex` and an upload for BACKGROUND and FRAME; docs/08 §3). The slot and token must agree (400 `item.sprite_slot_mismatch`). A seasonal habitat carries a `seasonEventKey` and its window comes from the pet event (docs/08 §6).
-  - Cost / required level / premium-only / limited-drop window.
+  - Cost / required level / premium-only / limited-drop window. A limited drop needs both dates (a seasonal habitat takes its event's window instead); the form says so before saving.
+  - A new item's slug follows the name until the slug is edited; the slug is read-only once the item exists.
   - Translations.
 - "Schedule limited drop" wizard: pick items, set window, set notification copy.
 - Implemented: table shows the category and an inline active toggle. The wizard calls `POST /admin/items/drops { itemIds, startsAt, endsAt, copy: { pt-BR, en-US: { title, body } } }` (ADMIN, audited `item.drop_schedule`): items become limited drops on that window and the copy is stored as ContentTranslation `ITEM` / `dropTitle` + `dropBody` (`{item}` = item name). The drop-announcement job uses it when the window opens; a future window clears the item's previous announcement marker. SUPPORT reads items via `GET /admin/items` (+ `/categories`) and sees the page read-only.
