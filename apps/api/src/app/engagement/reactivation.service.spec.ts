@@ -6,7 +6,8 @@ import {
 } from './reactivation.service.js';
 import type { WelcomeBackQuest } from './welcome-back-quest.js';
 
-const NOW = new Date('2026-10-30T12:00:00Z');
+// 10:00 UTC: morning for the users below, who have no time zone (UTC).
+const NOW = new Date('2026-10-30T10:00:00Z');
 const daysAgo = (n: number) => new Date(NOW.getTime() - n * 86_400_000);
 
 interface U {
@@ -15,6 +16,7 @@ interface U {
   createdAt: Date;
   reactivationStage: number;
   dormantAt?: Date | null;
+  timezone?: string;
 }
 
 function setup(users: U[], subscribed: string[] = []) {
@@ -195,5 +197,27 @@ describe('ReactivationService', () => {
     prisma.user.updateMany.mockResolvedValueOnce({ count: 0 });
     await svc.run(NOW);
     expect(notifications.notify).not.toHaveBeenCalled();
+  });
+
+  it('reaches each lapsed user in their own morning (docs/15 Phase 16)', async () => {
+    const lapsed = (id: string, timezone: string): U => ({
+      id,
+      lastSeenAt: daysAgo(8),
+      createdAt: daysAgo(60),
+      reactivationStage: 0,
+      timezone,
+    });
+    const { svc, db, notifications } = setup([
+      lapsed('tokyo', 'Asia/Tokyo'),
+      lapsed('lisbon', 'Europe/Lisbon'),
+    ]);
+    // 10:00Z: 10:00 in Lisbon, 19:00 in Tokyo.
+    expect(await svc.run(NOW)).toMatchObject({ scanned: 2, day7: 1 });
+    expect(db.map((u) => u.reactivationStage)).toEqual([0, 7]);
+    // 01:00Z next day: 10:00 in Tokyo.
+    const tokyoMorning = new Date(NOW.getTime() + 15 * 3_600_000);
+    expect(await svc.run(tokyoMorning)).toMatchObject({ day7: 1 });
+    expect(db.map((u) => u.reactivationStage)).toEqual([7, 7]);
+    expect(notifications.notify).toHaveBeenCalledTimes(2);
   });
 });

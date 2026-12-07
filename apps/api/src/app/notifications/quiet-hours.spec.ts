@@ -1,4 +1,5 @@
 import {
+  isLocalMorning,
   isWithinQuietHours,
   localClock,
   minutesUntilQuietEnds,
@@ -47,5 +48,22 @@ describe('quiet hours', () => {
     expect(minutesUntilQuietEnds(23 * 60, 1320, 480)).toBe(9 * 60);
     expect(minutesUntilQuietEnds(7 * 60 + 30, 1320, 480)).toBe(30);
     expect(minutesUntilQuietEnds(12 * 60, 1320, 480)).toBe(0);
+  });
+
+  it('isLocalMorning is 09:00–12:00 in the user’s own zone (docs/15 Phase 16)', () => {
+    // 01:00Z = 10:00 in Tokyo, 01:00 in Lisbon.
+    const tokyoMorning = new Date('2026-12-08T01:00:00Z');
+    expect(isLocalMorning(tokyoMorning, 'Asia/Tokyo')).toBe(true);
+    expect(isLocalMorning(tokyoMorning, 'Europe/Lisbon')).toBe(false);
+    // 10:00Z = 10:00 in Lisbon, 19:00 in Tokyo.
+    const lisbonMorning = new Date('2026-12-08T10:00:00Z');
+    expect(isLocalMorning(lisbonMorning, 'Europe/Lisbon')).toBe(true);
+    expect(isLocalMorning(lisbonMorning, 'Asia/Tokyo')).toBe(false);
+    // The window is [09:00, 12:00); unknown zones count as UTC.
+    expect(isLocalMorning(new Date('2026-12-08T09:00:00Z'), null)).toBe(true);
+    expect(isLocalMorning(new Date('2026-12-08T12:00:00Z'), null)).toBe(false);
+    expect(isLocalMorning(new Date('2026-12-08T08:59:00Z'), 'Not/AZone')).toBe(
+      false,
+    );
   });
 });

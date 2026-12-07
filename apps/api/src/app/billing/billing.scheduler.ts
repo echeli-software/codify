@@ -35,8 +35,8 @@ export class BillingScheduler {
     }
   }
 
-  /** 12:43 UTC ≈ mid-morning in Brazil, outside default quiet hours. */
-  @Cron('43 12 * * *', {
+  /** Hourly: prepay renewal reminders where it is 09:00–12:00 local. */
+  @Cron('43 * * * *', {
     name: 'billing-pix-renewal-reminders',
     timeZone: 'UTC',
     disabled: !jobsEnabled(),
@@ -51,7 +51,7 @@ export class BillingScheduler {
     }
   }
 
-  /** Hourly: trial-ending reminders 2 days ahead (docs/09 §9). */
+  /** Hourly: trial-ending reminders 2 days ahead, 09:00–12:00 local (docs/09 §9). */
   @Cron('29 * * * *', {
     name: 'billing-trial-reminders',
     timeZone: 'UTC',

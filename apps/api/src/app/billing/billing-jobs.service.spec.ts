@@ -130,6 +130,28 @@ describe('BillingJobsService.sendRenewalReminders', () => {
     });
   });
 
+  it('waits for the subscriber’s morning (docs/15 Phase 16)', async () => {
+    // NOW is 12:43Z: 09:43 in São Paulo, 21:43 in Tokyo.
+    const { svc, push } = setup({
+      rows: [
+        prepayRow({ id: 'tokyo', user: { timezone: 'Asia/Tokyo' } }),
+        prepayRow({ id: 'sp', userId: 'user-2' }),
+      ],
+    });
+    expect(await svc.sendRenewalReminders(NOW)).toMatchObject({
+      candidates: 1,
+      notified: 1,
+    });
+    expect(push.notify).toHaveBeenCalledTimes(1);
+    // 00:43Z = 09:43 in Tokyo; São Paulo was already reminded.
+    const later = new Date(NOW.getTime() + 12 * 3_600_000);
+    expect(await svc.sendRenewalReminders(later)).toMatchObject({
+      candidates: 1,
+      notified: 1,
+    });
+    expect(push.notify).toHaveBeenCalledTimes(2);
+  });
+
   it('pushes "renew with PIX" once per subscription per period', async () => {
     const { svc, push, claimed } = setup({ rows: [prepayRow()] });
     expect(await svc.sendRenewalReminders(NOW)).toEqual({

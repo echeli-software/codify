@@ -162,7 +162,8 @@ describe('customer.subscription.trial_will_end', () => {
 
 describe('BillingJobsService.sendTrialReminders', () => {
   it('notifies trials ending within 2 days and skips ones already reminded', async () => {
-    const now = new Date('2026-11-08T12:00:00Z');
+    // 10:00 UTC: the subscribers' morning (they are on UTC).
+    const now = new Date('2026-11-08T10:00:00Z');
     const endsAt = new Date(now.getTime() + DAY_MS);
     const claimed = new Set<string>([trialReminderKey('s2', endsAt)]);
     const prisma = {
