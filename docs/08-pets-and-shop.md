@@ -58,7 +58,7 @@ SVG uploads are rejected (docs/14 §3 wins), so uploaded sprites are PNG or WebP
 
 - With no pet, or a pet key that has left the code catalog, it falls back to initials on the identity colour.
 - On rows the portrait is decorative (`aria-hidden`, the name is next to it). On profile and Today it is labelled "{displayName}, with {nickname or species name}".
-- **Reactions** (`PetReactionService`, subpath `@codify/ui-ionic/pet-reactions`; token `PET_REACTIONS` in `gamification-engine`): lesson and quiz completion play the pet's `hop` (400 ms); a level-up plays the equipped trick (default spin). A cheer replays if it fired within 4 s before the portrait mounted, so the hop still plays when the learner returns to Today. Only portraits marked as the user's **own** (Today, profile, shell) follow the app-wide reaction; other people's never hop. All off under OS reduced motion and `html.cdf-reduced-motion`.
+- **Reactions** (`PetReactionService`, subpath `@codify/ui-ionic/pet-reactions`; token `PET_REACTIONS` in `gamification-engine`): lesson and quiz completion play the pet's `hop` (400 ms); a level-up plays the equipped trick (default spin). A cheer replays if it fired within 90 s before the portrait mounted or came back into view, so the hop still plays when the learner returns to Today. Only portraits marked as the user's **own** (Today, profile, shell) follow the app-wide reaction; other people's never hop. All off under OS reduced motion and `html.cdf-reduced-motion`.
 - Storybook (`pet-portrait.stories.ts`) shows each accessory on 10 species and 4 monster bodies at 3 stages, and each habitat and frame at 32, 96 and 160 px in light and dark.
 
 ## 5. Identity API and public shape

@@ -396,7 +396,8 @@ This work is split across two phases:
 - "Download" UX on course / module / lesson surfaces.
 - Storage manager (Settings → Downloads).
 - Identity bundle on sign-in (pet, look, colour) and prefetch of uploaded sprites of owned items; pet, habitat and frame art is code and needs none.
-- Per-locale content translation prefetch.
+- Per-locale content translation prefetch: course, module and lesson titles. The lesson body is paywalled, so it is not a public translation field; `GET /lessons/:id/offline-bundle` returns title and body in the student's locale (source as fallback), the same as `GET /lessons/:id`.
+- Download jobs go easy on the rate limit: once one paid lesson answers 402, the course's other paid lessons are marked locked without a request, and a 429 is waited out (`Retry-After`, up to three waits per lesson) instead of failing the job.
 - Wi-Fi-only toggle + storage budget cap with LRU eviction.
 - Auto-download settings.
 
@@ -421,7 +422,7 @@ completions also carry a local reward `estimate` (lesson base XP / coins).
 enrollments, catalog, categories, league, identity, continue-card course +
 progress) and My courses keep their last successful response in
 localStorage, scoped by user id (`offline/response-cache.ts`), and render it
-offline with an "Offline · showing what you saw …" chip. The lesson player
+offline with an "Offline · last updated …" chip. The lesson player
 saves the course curriculum (`course-cache.ts`) so the outline, position and
 "Next" work offline; offline, "Next" skips to the next _downloaded_ lesson.
 

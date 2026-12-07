@@ -204,6 +204,7 @@ model Category {
   slug        String   @unique
   iconName    String?
   colorToken  String?  /// Refers to a token in libs/ui-tokens
+  goals       String[] /// Onboarding goals served: career | newTech | ai | softSkills
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 

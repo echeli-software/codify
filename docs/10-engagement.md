@@ -200,6 +200,7 @@ notificationId, data: { …data, url, onActionClick: { default: { operation: 'na
 - **Promotional notifications (Phase 14)** — marketing reaches **known adults only** (date of birth 18+ years
   ago; no date → nothing, fail closed): `NotificationService` writes nothing at all (not even the inbox row) for a
   PROMO to anyone else.
+  - The engagement cards (this prompt and the browser-notifications card) never open inside a lesson (`/lessons/…`): they wait until the learner is back on a course, Today or another page, so they cannot cover the exercise in front of them.
   - **One-time prompt** "Get alerts about bonus events?": `GET /api/me/promo-prompt` → `{ show, promptedAt }` (show
     for an adult with ≥ 1 completed lesson never asked); `POST /api/me/promo-prompt { push, email }` stamps
     `User.promoPromptedAt` whatever the answer (409 `PROMO_PROMPT_ANSWERED` afterwards; 403
@@ -310,7 +311,7 @@ Used carefully:
 - **Mystery chests** with **published drop tables** (see [07-gamification.md §10](./07-gamification.md)).
 - **Surprise XP boosts**: rare, ≤ 2/week, "next 15 minutes 2x XP — go!". Calibrated so a user who happens to be in-session sees them; non-spam.
   Implemented as a per-user `SURPRISE_BOOST` multiplier started after a completion (`boost.surprise`: 10 % chance,
-  2x XP, 15 min, ≤ 2 per rolling 7 days); the app shows a plain "Boost active" chip with no ticking time (no countdowns anywhere in the app, docs/07 §15); the boost still expires server-side.
+  2x XP, 15 min, ≤ 2 per rolling 7 days); the app shows a plain "2x" pill in the header ("2x XP · Boost active" on wide screens) with no ticking time (no countdowns anywhere in the app, docs/07 §15); the boost still expires server-side. On phones the chip is a "2x" pill in the shell header (`shell-boost`), because a floating chip covered buttons and cards; wide screens keep the floating chip (`surprise-boost`).
 
 We deliberately **do not** use:
 

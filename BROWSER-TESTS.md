@@ -50,17 +50,18 @@ with random slugs.)
 
 Open http://localhost:4201 → you'll hit the dev login.
 
-- [ ] Click **Student** → lands on the **Today** screen.
-- [ ] Bottom tabs / nav let you reach Catalog, League, Friends, Profile, etc.
-- [ ] Today shows your streak, XP/level, and daily quests (may be empty early).
-- [ ] **Today** hero is your **pet portrait** (pet in its habitat and frame),
+- [x] Click **Student** → lands on the **Today** screen.
+- [x] Bottom tabs / nav let you reach Catalog, League, Friends, Profile, etc.
+- [x] Today shows your streak, XP/level, and daily quests (may be empty early).
+- [x] **Today** hero is your **pet portrait** (pet in its habitat and frame),
       never a human avatar; tapping it opens Pets. Finish a lesson → the pet
       hops once (nothing under OS "reduce motion"). With no pet it shows your
       initials. Same pet badge in the header; `/avatar` lands on Today.
-- [ ] **First run** (a brand-new dev user: sign in with `dev-token-student<N>` for an
+- [x] **First run** (a brand-new dev user: sign in with `dev-token-student<N>` for an
       unused N): onboarding → first lesson → the starter nest opens on Today →
       adopt one and name it → the Today hero shows that pet in its habitat →
-      Shop: buy a habitat → League: your row has the pet badge → another
+      Shop: buy a habitat (what you can afford is listed first; a new learner
+      needs 250 coins, so top them up as the probe does) → League: your row has the pet badge → another
       student's `/u/<id>` shows the pet and its nickname. Automated by
       `node tools/scripts/probes/pets-identity-browser.mjs --phase=4`.
 
@@ -68,13 +69,13 @@ Open http://localhost:4201 → you'll hit the dev login.
 
 ## 2. Student — catalog & course detail
 
-- [ ] Go to **Catalog** → a grid/list of published courses loads.
-- [ ] Open **“Codify Demo”**.
-- [ ] Course detail shows the title, description, and a curriculum **path** of 4
+- [x] Go to **Catalog** → a grid/list of published courses loads.
+- [x] Open **“Codify Demo”**.
+- [x] Course detail shows the title, description, and a curriculum **path** of 4
       lesson nodes (reading, exercise, AI prompt, scenario), all marked free.
       Your pet stands beside the next lesson; tapping a node shows it in the
       card pinned to the bottom, with **Open lesson** and the download button.
-- [ ] A **Download for offline** button is present (used in §9).
+- [x] A **Download for offline** button is present (used in §9).
 
 ---
 
@@ -85,38 +86,38 @@ animation (XP + coins fly up) and mark the lesson done.
 
 ### 3a. Reading
 
-- [ ] Open **“Welcome (reading)”** → formatted text renders.
-- [ ] Tap **Mark as complete** → reward animation; lesson shows Completed.
+- [x] Open **“Welcome (reading)”** → formatted text renders.
+- [x] Tap **Mark as complete** → reward animation; lesson shows Completed.
 
 ### 3b. Exercise (auto-graded code)
 
-- [ ] Open **“Sum two numbers (exercise)”** → a code editor with starter code.
-- [ ] Click **Run** (starter is empty) → visible tests show as **FAIL**.
-- [ ] Replace the body so it returns `a + b`, e.g.
+- [x] Open **“Sum two numbers (exercise)”** → a code editor with starter code.
+- [x] Click **Run** (starter is empty) → visible tests show as **FAIL**.
+- [x] Replace the body so it returns `a + b`, e.g.
       `function solution(a, b) { return a + b; }`
-- [ ] Click **Submit** → **PASS / 100%**, “Solved!”, reward animation.
-- [ ] Immediately submit again → blocked by the rate limit (wait a few seconds).
-- [ ] (Optional) Submit `while(true){}` → caught as **TIMEOUT** (sandbox kills it).
+- [x] Click **Submit** → **PASS / 100%**, “Solved!”, reward animation.
+- [x] Immediately submit again → blocked by the rate limit (wait a few seconds).
+- [x] (Optional) Submit `while(true){}` → caught as **TIMEOUT** (sandbox kills it).
 
 ### 3c. AI prompt (rubric-graded)
 
-- [ ] Open **“Explain error handling (AI-graded)”** → prompt + a rubric checklist.
-- [ ] Submit a weak answer (e.g. “use try it”) → low score, criteria show ✗.
-- [ ] Wait ~3s, then submit a strong answer such as:
+- [x] Open **“Explain error handling (AI-graded)”** → prompt + a rubric checklist.
+- [x] Submit a weak answer (e.g. “use try it”) → low score, criteria show ✗.
+- [x] Wait ~3s, then submit a strong answer such as:
       _“In JavaScript you handle errors with a try/catch block: risky code goes
       in try and the catch clause receives the Error so you can react. It
       matters because an unhandled error can crash the program or leave the user
       stuck; catching lets you recover gracefully.”_
-- [ ] → **Passed**, the rubric items light up green, reward animation.
-- [ ] Submit the exact same answer again → served from **cache** (a “cached” tag).
+- [x] → **Passed**, the rubric items light up green, reward animation.
+- [x] Submit the exact same answer again → served from **cache** (a “cached” tag).
 
 ### 3d. Scenario (branching dialogue)
 
-- [ ] Open **“The angry customer (scenario)”** → a dialogue bubble + choice buttons.
-- [ ] Choose **“Apologise and investigate”** → advances to the next node.
-- [ ] Choose **“Offer a refund or reship”** → **Scenario complete**, outcome
+- [x] Open **“The angry customer (scenario)”** → a dialogue bubble + choice buttons.
+- [x] Choose **“Apologise and investigate”** → advances to the next node.
+- [x] Choose **“Offer a refund or reship”** → **Scenario complete**, outcome
       shown (resolved), reward animation.
-- [ ] Click **Play again** → restarts at the first node; pick a different branch
+- [x] Click **Play again** → restarts at the first node; pick a different branch
       (e.g. “Blame the courier”) → completes with a different outcome, **no
       second reward**.
 
@@ -124,41 +125,44 @@ animation (XP + coins fly up) and mark the lesson done.
 
 ## 4. Student — rewards & gamification surfaces
 
-- [ ] During §3, confirm XP/coin counters in the header increase.
-- [ ] If you cross a level threshold, a **level-up** celebration plays.
-- [ ] **Shop** page → buy an affordable item with coins (coin balance drops),
+- [x] During §3, confirm XP/coin counters in the header increase.
+- [x] If you cross a level threshold, a **level-up** celebration plays.
+- [x] **Shop** page → buy an affordable item with coins (coin balance drops),
       try-on preview works; premium items are flagged. There is no countdown
       anywhere: a limited card shows a plain date ("Available until 31 Dec").
-- [ ] **Pets** page → **Look**: pick a frame, a habitat and a trick you own (or
+- [x] **Pets** page → **Look**: pick a frame, a habitat and a trick you own (or
       "None"); the preview updates at once. Reload → the picks are still
       selected. "Find more in the shop" opens the Shop on that slot.
-- [ ] **Pets** → Look → **Colour**: 12 swatches, the picked one is pressed and
+- [x] **Pets** → Look → **Colour**: 12 swatches, the picked one is pressed and
       the portrait disc changes on Today, Profile and the League at once.
+      With a habitat equipped the habitat fills the portrait, and a hint
+      under the swatches says so.
       Offline: the swatches are disabled with a hint; equipping a frame still
       works, shows "queued", and syncs when you go back online (§9).
-- [ ] **Pets** → rename → a blocked word shows "Pick another name." inline and
+- [x] **Pets** → rename → a blocked word shows "Pick another name." inline and
       is not saved.
-- [ ] **League** and **Today** show the weekday the league resets, and the
-      boost chip says "Boost active" (no time left).
-- [ ] **League** page → you're placed in a weekly league cohort with a leaderboard.
+- [x] **League** and **Today** show the weekday the league resets. While a
+      boost runs, the header shows a pill: "2x" on a phone, "2x XP · Boost
+      active" on a wide screen (no time left on either, nothing floating).
+- [x] **League** page → you're placed in a weekly league cohort with a leaderboard.
       Every row is a 32 px pet badge in its owner's colour (two students with
       the same pet differ in colour); names visible; **no pet nicknames**; no
       human avatars. Your own row has no Report; other rows have **Report**.
-- [ ] **Report** a league row → pick a reason → "Thanks. Our team will take a
+- [x] **Report** a league row → pick a reason → "Thanks. Our team will take a
       look." Report the same row for the same reason again → still one report
       in the admin queue. Offline the Report button is disabled.
-- [ ] **Friends** page → search/add a friend, send a nudge (rate-limited).
+- [x] **Friends** page → search/add a friend, send a nudge (rate-limited).
       Rows show pet badges and a **Report** button, never a nickname.
 
 ---
 
 ## 5. Student — subscription (dev checkout)
 
-- [ ] **Subscription** page → current plan state + a list of plans with prices.
-- [ ] Click **Subscribe** on a plan → redirected to the dev success page, which
+- [x] **Subscription** page → current plan state + a list of plans with prices.
+- [x] Click **Subscribe** on a plan → redirected to the dev success page, which
       completes the stubbed checkout → status becomes **TRIALING/ACTIVE**.
-- [ ] Back on Subscription, **Manage subscription** opens the (stub) portal.
-- [ ] Find a course with **paid** lessons → before subscribing it shows a
+- [x] Back on Subscription, **Manage subscription** opens the (stub) portal.
+- [x] Find a course with **paid** lessons → before subscribing it shows a
       paywall; with an active plan covering its category, the lessons unlock.
 - [ ] (Mobile-only bits — “Restore purchases” + store IAP — are hidden on web by
       design; they only appear inside the native shell.)
@@ -167,25 +171,25 @@ animation (XP + coins fly up) and mark the lesson done.
 
 ## 6. Student — certificate of completion 🎓
 
-- [ ] Finish **all four** lessons in **Codify Demo** (§3).
-- [ ] On the course detail page a **“Get your certificate”** card appears.
-- [ ] Click it → **Certificate earned**; click **View certificate** →
+- [x] Finish **all four** lessons in **Codify Demo** (§3).
+- [x] On the course detail page a **“Get your certificate”** card appears.
+- [x] Click it → **Certificate earned**; click **View certificate** →
       `/verify/CDFY-XXXX-XXXX` shows the branded certificate image + your name.
-- [ ] Copy that URL into a fresh tab (or incognito, logged out) → it still
+- [x] Copy that URL into a fresh tab (or incognito, logged out) → it still
       verifies (the URL is **public**).
-- [ ] **Profile** page → a **Certificates** section lists it, plus an **invite
+- [x] **Profile** page → a **Certificates** section lists it, plus an **invite
       link** (referral share URL).
 
 ---
 
 ## 7. Student — profile & settings
 
-- [ ] **Profile** → your pet in a card portrait (nickname line, "Change look"
+- [x] **Profile** → your pet in a card portrait (nickname line, "Change look"
       → Pets); no human avatar. Another student's profile (`/u/<id>`) shows
       their pet portrait, nickname and species, and a "…" menu with **Report**.
-- [ ] **Profile** → change **Display name** → it saves (toast/checkmark).
-- [ ] Switch **Language** (pt-BR / en-US) → chrome strings update.
-- [ ] Toggle **theme** (light/dark) if present → persists on reload.
+- [x] **Profile** → change **Display name** → it saves (toast/checkmark).
+- [x] Switch **Language** (pt-BR / en-US) → chrome strings update.
+- [x] Toggle **theme** (light/dark) if present → persists on reload.
 
 ---
 
@@ -224,28 +228,28 @@ animation (XP + coins fly up) and mark the lesson done.
 
 Use Chrome DevTools → Network → **Offline**.
 
-- [ ] On Course detail, click **Download for offline** → progress completes,
+- [x] On Course detail, click **Download for offline** → progress completes,
       button shows Downloaded.
-- [ ] Go **Offline** (DevTools) → open a **downloaded** lesson → it still renders
+- [x] Go **Offline** (DevTools) → open a **downloaded** lesson → it still renders
       from local cache.
-- [ ] Complete a lesson while offline → it’s queued (“Saved offline”).
-- [ ] Go back **Online** → the queued completion **syncs** automatically (reward
+- [x] Complete a lesson while offline → it’s queued (“Saved offline”).
+- [x] Go back **Online** → the queued completion **syncs** automatically (reward
       reconciles).
-- [ ] Reload while **Offline** → the header badge and Today still draw your pet
+- [x] Reload while **Offline** → the header badge and Today still draw your pet
       portrait (initials with no pet); no provider profile photo is ever
       requested.
-- [ ] **Offline** on Pets → Look: equip a frame → it queues; **Online** → it
+- [x] **Offline** on Pets → Look: equip a frame → it queues; **Online** → it
       replays and the frame sticks.
-- [ ] **Downloads** page → lists downloaded courses; you can remove one.
+- [x] **Downloads** page → lists downloaded courses; you can remove one.
 
 ---
 
 ## 10. Quick sanity / regression
 
-- [ ] API health returns `{"status":"ok"}` at `/api/health`.
-- [ ] No red errors in the browser console during the happy paths above.
-- [ ] Reward animations don’t double-fire on a single completion.
-- [ ] Re-completing an already-finished lesson does **not** award XP again.
+- [x] API health returns `{"status":"ok"}` at `/api/health`.
+- [x] No red errors in the browser console during the happy paths above.
+- [x] Reward animations don’t double-fire on a single completion.
+- [x] Re-completing an already-finished lesson does **not** award XP again.
 
 ---
 

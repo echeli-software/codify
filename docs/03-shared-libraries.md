@@ -389,30 +389,31 @@ As built: not strictly admin-only. `LessonBlockRenderer` (with its code block an
 
 ### Organisms
 
-| Component            | Notes                                                                             |
-| -------------------- | --------------------------------------------------------------------------------- |
-| `AppShell`           | tabs (mobile) / sidebar (desktop ≥ md), header, slot                              |
-| `LessonPlayer`       | renders `LessonDoc` JSON via `BlockRendererProtocol` implementations              |
-| `QuizRenderer`       | radio/checkbox/match question types, immediate feedback                           |
-| `ExerciseRunner`     | Monaco editor + visible-tests panel + run/submit buttons + verdict UI             |
-| `ScenarioRunner`     | branching dialogue, choice scoring                                                |
-| `AiPromptPlayground` | textarea + "send" + rubric checklist that lights up                               |
-| `LeaderboardTable`   | virtualized; current-user pinned row; a portrait slot per row and a report action |
-| `ShopGrid`           | virtualized; rarity filters; affordability badge                                  |
-| `Inventory`          | grouped by slot; rarity filter, name search, bulk equip                           |
-| `DailyQuestList`     | three quests with progress bars                                                   |
-| `StreakWidget`       | calendar dots last 14 days, freezes shown                                         |
-| `LevelUpModal`       | full-screen celebration overlay                                                   |
-| `BadgeUnlockOverlay` | full-screen, GSAP timeline                                                        |
-| `MysteryChestOpener` | shake-to-open animation, rarity reveal — _deferred to chest phase, see 07 §10_    |
-| `CelebrationOverlay` | confetti + Lottie + SFX coordinator                                               |
-| `OnboardingCarousel` | swipeable, 3-step intro                                                           |
-| `CoursePreviewModal` | shows free-lesson list + plans-included                                           |
-| `PaywallSheet`       | for content gated by plan; lists plans-that-include and CTA                       |
+| Component            | Notes                                                                                            |
+| -------------------- | ------------------------------------------------------------------------------------------------ |
+| `AppShell`           | tabs (mobile) / sidebar (desktop ≥ md), header, slot                                             |
+| `LessonPlayer`       | renders `LessonDoc` JSON via `BlockRendererProtocol` implementations                             |
+| `QuizRenderer`       | radio/checkbox/match question types, immediate feedback                                          |
+| `ExerciseRunner`     | Monaco editor + visible-tests panel + run/submit buttons + verdict UI                            |
+| `ScenarioRunner`     | branching dialogue, choice scoring                                                               |
+| `AiPromptPlayground` | textarea + "send" + rubric checklist that lights up                                              |
+| `LeaderboardTable`   | virtualized; current-user pinned row; a portrait slot per row and a report action                |
+| `CourseThumb`        | course initial on its catalog cover tone, for dense lists                                        |
+| `ShopGrid`           | virtualized; rarity filters (`rarityFilter` off when the host page filters); affordability badge |
+| `Inventory`          | grouped by slot; rarity filter, name search, bulk equip                                          |
+| `DailyQuestList`     | three quests with progress bars                                                                  |
+| `StreakWidget`       | calendar dots last 14 days, freezes shown                                                        |
+| `LevelUpModal`       | full-screen celebration overlay                                                                  |
+| `BadgeUnlockOverlay` | full-screen, GSAP timeline                                                                       |
+| `MysteryChestOpener` | shake-to-open animation, rarity reveal — _deferred to chest phase, see 07 §10_                   |
+| `CelebrationOverlay` | confetti + Lottie + SFX coordinator                                                              |
+| `OnboardingCarousel` | swipeable, 3-step intro                                                                          |
+| `CoursePreviewModal` | shows free-lesson list + plans-included                                                          |
+| `PaywallSheet`       | for content gated by plan; lists plans-that-include and CTA                                      |
 
 ### Spot illustrations
 
-`<cdf-spot-illustration [scene]>` renders pet-based scenes (`empty`, `search`, `notFound`, `error`, `offline`, `allDone`, `locked`, `welcome1` to `welcome3`) using `avatar-art` pets with `DEFAULT_SCENE_PET` as fallback. Used by the empty / error / offline states, onboarding and `LessonCompletionCard`.
+`<cdf-spot-illustration [scene]>` renders pet-based scenes (`empty`, `search`, `notFound`, `error`, `offline`, `allDone`, `locked`, `welcome1` to `welcome3`, `birthday`) using `avatar-art` pets with `DEFAULT_SCENE_PET` as fallback. Used by the empty / error / offline states, onboarding, the date-of-birth form and `LessonCompletionCard`.
 
 ### Truly shared visuals (single source)
 

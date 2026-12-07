@@ -252,7 +252,7 @@ The single most powerful retention lever after streak.
   (`GamificationConfig`: `league.promotionReward`, `league.rank1Reward`,
   `streak.freezeCap`). The rank-1 badge is `league-champion-YYYY-MM`, created
   hidden on first use each month. `GET /api/league/last-week` returns the
-  caller's result; each member gets a `LEAGUE_RESULT` push after rollover.
+  caller's result (204 with no body when there is none yet); each member gets a `LEAGUE_RESULT` push after rollover.
 - Cohort placement takes a per-(tier, week) advisory lock so concurrent joins
   can't overfill a cohort past 30.
 

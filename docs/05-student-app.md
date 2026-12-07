@@ -66,7 +66,7 @@ Notifications bell (top-right on desktop, `Today` header on mobile) opens an in-
 0. **Date of birth** (launch decision 2026-11, 12+): when the account has none, onboarding opens with "When were you born?". It can't be skipped.
 1. **Welcome carousel** (3 slides, swipeable; auto-advance on tap).
 2. **Goal picker**: "Why are you here?" — career change / new tech / AI tooling / soft skills. Recorded; influences first-recommended courses.
-3. **Track picker**: top-3 recommended courses based on goal. Pick one to start (others suggested later).
+3. **Track picker**: top-3 recommended courses based on goal. Pick one to start (others suggested later). _As built_ (`recommendForGoal`, also ranking Today's "Recommended for you"): courses in a category the admin tagged for the goal (`Category.goals`, Admin → Categories → "Onboarding goals") come first, then keyword matches on the title or category name, then the rest in catalog order.
 4. **Schedule**: choose daily reminder time (default 8 PM local).
 5. **First lesson**: launches the first lesson of the chosen course; lesson is short and winnable.
 6. **First reward**: lesson complete → coin + XP shower → free starter nest → adopt and name a pet (docs/08 §10) → return to Today.
@@ -177,7 +177,7 @@ There is no Avatar tab and no avatar editor: `/avatar` is gone and falls to the 
 ### Shop
 
 - Tabs / chip filters by item category.
-- Filter by rarity, affordability, premium-only, limited-drop.
+- Filter by rarity, affordability, premium-only, limited-drop. What the learner can buy now is listed first, owned items last.
 - Item card: thumbnail, name, rarity glow, cost (with affordability check), required level if any.
 - Limited-drop section pinned at top. It shows a plain date ("Available until 31 Oct. Returns next year."), never a countdown.
 - Item detail sheet (bottom on mobile, side on desktop): big preview, full description, "Try on" (preview over the user's own pet portrait without buying; an accessory card says "Fits N of your 200 possible pets" and the sheet warns if the active pet can't wear it), "Buy" CTA with coin balance check.

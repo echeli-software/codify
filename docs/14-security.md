@@ -62,7 +62,7 @@ Threat model is consumer SaaS in Brazil + global. Highest-impact surfaces: code 
 - Per-user + per-IP token buckets in Redis.
 - Defaults:
   - Auth endpoints (Clerk-managed; minimal here): n/a.
-  - General API: 60 req/min/user, 600/min/IP.
+  - General API: 300 req/min/user, 3000/min/IP. Sized from the student app (a cold start is about 21 requests, a screen change 1 to 8); the original 60/600 blocked ordinary use within the first minute.
   - Reward-event endpoints (`lesson.complete`, `exercise.submit`, `quiz.submit`): 10/min/user.
   - AI-prompt grading: 5/min/user, 60/day/user.
   - Code submission: 1/3s/user, 200/day/user.
