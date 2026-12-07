@@ -1,7 +1,9 @@
 import {
   ArrayMaxSize,
   ArrayMinSize,
+  ArrayUnique,
   IsArray,
+  IsIn,
   IsInt,
   IsOptional,
   Max,
@@ -10,6 +12,8 @@ import {
   Length,
   Matches,
 } from 'class-validator';
+
+import { ONBOARDING_GOALS, type OnboardingGoal } from '../users/users.dto.js';
 
 const SLUG_PATTERN = /^[a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9])?$/;
 
@@ -46,6 +50,13 @@ export class CreateCategoryDto {
   @Min(0)
   @Max(100000)
   sortOrder?: number;
+
+  /** Onboarding goals this category serves (its courses lead for them). */
+  @IsOptional()
+  @IsArray()
+  @ArrayUnique()
+  @IsIn(ONBOARDING_GOALS, { each: true })
+  goals?: OnboardingGoal[];
 }
 
 /** PATCH /api/categories/:id body. */
@@ -83,6 +94,13 @@ export class UpdateCategoryDto {
   @Min(0)
   @Max(100000)
   sortOrder?: number;
+
+  /** Onboarding goals this category serves (its courses lead for them). */
+  @IsOptional()
+  @IsArray()
+  @ArrayUnique()
+  @IsIn(ONBOARDING_GOALS, { each: true })
+  goals?: OnboardingGoal[];
 }
 
 export interface CategoryResponse {
@@ -94,6 +112,8 @@ export interface CategoryResponse {
   colorToken: string | null;
   /** Catalog order (ascending). */
   sortOrder: number;
+  /** Onboarding goals this category serves. */
+  goals: OnboardingGoal[];
   createdAt: string;
   updatedAt: string;
 }

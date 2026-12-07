@@ -137,7 +137,13 @@ describe('ChildProcessExecutor', () => {
       });
       const actual = String(res.results[0].actual);
       expect(actual).not.toContain(SECRET);
-      expect(JSON.parse(actual).keys).toEqual([]);
+      // macOS adds __CF_USER_TEXT_ENCODING to every process it starts; it is
+      // not inherited from the API and holds only the user's text encoding.
+      expect(
+        (JSON.parse(actual).keys as string[]).filter(
+          (k) => k !== '__CF_USER_TEXT_ENCODING',
+        ),
+      ).toEqual([]);
       expect(JSON.parse(actual).pid).not.toBe(process.pid);
     });
 

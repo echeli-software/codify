@@ -508,6 +508,35 @@ describe('LessonsService.update — content validation', () => {
 });
 
 describe('LessonsService.offlineBundle', () => {
+  it('ships the title and body in the student’s locale, like the lesson detail', async () => {
+    const pt = kitchenSinkLessonDoc();
+    const i = pt.content.findIndex((b) => b.type === 'paragraph');
+    pt.content[i] = {
+      type: 'paragraph',
+      content: [{ type: 'text', text: 'Olá, sinais' }],
+    };
+    const { prisma, access } = setup({ isFree: true });
+    prisma.contentTranslation.findMany = jest.fn(async () => [
+      { field: 'title', value: 'Sinais 101', outdated: false },
+      { field: 'contentJson', value: JSON.stringify(pt), outdated: false },
+    ]);
+    const svc = new LessonsService(
+      prisma as never,
+      access as never,
+      { requestLocale: jest.fn(async () => 'pt-BR') } as never,
+    );
+    await runInTranslationContext({} as never, async () => {
+      const bundle = await svc.offlineBundle(STUDENT, 'lesson-1');
+      expect(bundle.lesson.title).toBe('Sinais 101');
+      expect(JSON.stringify(bundle.doc)).toContain('Olá, sinais');
+      expect(JSON.stringify(bundle.doc)).not.toContain('correctOptionIds');
+      const { salt, hashes } = bundle.quizAnswerHashes;
+      expect(
+        await checkQuizAnswerHash(hashes['quiz'], salt, 'quiz', ['a']),
+      ).toBe(true);
+    });
+  });
+
   it('ships the stripped doc plus answer hashes that verify the right answers', async () => {
     const { svc } = setup();
     const bundle = await svc.offlineBundle(STUDENT, 'lesson-1');

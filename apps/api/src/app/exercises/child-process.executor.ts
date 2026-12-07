@@ -1,5 +1,5 @@
 import { spawn } from 'node:child_process';
-import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, realpath, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { ExecutionErrorKind } from '@codify/domain';
@@ -86,7 +86,10 @@ export class ChildProcessExecutor implements CodeExecutor {
       testHarness: req.testHarness,
     });
 
-    const dir = await mkdtemp(join(tmpdir(), 'codify-run-'));
+    // Canonical path: where the temp dir sits behind a symlink (macOS:
+    // /var → /private/var) the permission model checks the real path, and
+    // the child could not even read its own entry file.
+    const dir = await realpath(await mkdtemp(join(tmpdir(), 'codify-run-')));
     const file = join(dir, `main.${bundle.fileExt}`);
     try {
       await writeFile(file, bundle.source, 'utf8');

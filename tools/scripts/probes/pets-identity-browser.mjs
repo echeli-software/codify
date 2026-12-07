@@ -109,7 +109,7 @@ async function phase1() {
     page.on('console', (m) => {
       if (m.type() === 'error' && !/status of 404/.test(m.text())) errors.push(`console: ${m.text().slice(0, 200)}`);
     });
-    // league/last-week answers 404 when there is no previous week: expected, not a defect.
+    // league/last-week answered 404 with no previous week in older builds (now 204); still tolerated.
     page.on('response', (r) => {
       if (r.status() >= 400 && !/\/league\/last-week/.test(r.url())) errors.push(`http ${r.status()}: ${r.url()}`);
     });

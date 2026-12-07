@@ -257,8 +257,9 @@ export class LessonsService {
 
   /**
    * GET /lessons/:id/offline-bundle (docs/16 §5). Same gating as
-   * `getById`; returns the stripped doc plus per-question answer hashes for
-   * instant offline feedback. The server still grades every attempt.
+   * `getById` and, for students, the same locale; returns the stripped doc
+   * plus per-question answer hashes for instant offline feedback. The
+   * server still grades every attempt.
    */
   async offlineBundle(
     actor: ApiUser,
@@ -271,11 +272,18 @@ export class LessonsService {
     } else {
       l = await this.load(id);
     }
-    const doc = this.readDoc(l.contentJson);
-    const salt = randomUUID();
     const meta = await this.meta(l);
+    // Students download what they read online: title and body in their
+    // locale (the runners below already are), falling back to the source.
+    // Without this a downloaded lesson was always in the source language.
+    const localized =
+      actor.role === 'STUDENT'
+        ? await this.localizeForStudent(l, meta.title)
+        : { title: meta.title, doc: l.contentJson };
+    const doc = this.readDoc(localized.doc);
+    const salt = randomUUID();
     return {
-      lesson: meta,
+      lesson: { ...meta, title: localized.title },
       doc: stripQuizAnswers(doc),
       quizAnswerHashes: {
         algorithm: 'sha256',

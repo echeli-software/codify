@@ -185,6 +185,9 @@ model Category {
   colorToken  String?
   /// Catalog ordering (docs/04 Catalog → Categories, drag to reorder).
   sortOrder   Int       @default(0)
+  /// Onboarding goals this category serves (career | newTech | ai |
+  /// softSkills): its courses lead the suggestions for those goals.
+  goals       String[]  @default([])
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
   deletedAt   DateTime?

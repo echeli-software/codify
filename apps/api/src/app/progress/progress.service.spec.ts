@@ -213,12 +213,15 @@ function recordSetup(opts: {
   course?: { lessons: number; completed: number };
   /** The event award completes a pet family. */
   petEventBadge?: boolean;
+  /** Lessons of this course the learner finished before this one. */
+  earlierInCourse?: number;
 }) {
   const grants: GrantRewardParams[] = [];
   const idemKeys: string[] = [];
   const tx = {
     progress: {
       create: jest.fn(async () => ({ id: 'p1' })),
+      count: jest.fn(async () => opts.earlierInCourse ?? 0),
       update: jest.fn(async ({ data }: { data: Record<string, number> }) => ({
         lessonId: 'l1',
         completedAt: new Date('2026-11-07T10:00:00Z'),
@@ -228,6 +231,7 @@ function recordSetup(opts: {
     user: {
       findUniqueOrThrow: jest.fn(async () => ({ totalXp: 100, coins: 50 })),
     },
+    enrollment: { upsert: jest.fn(async () => ({})) },
     idempotencyRecord: {
       create: jest.fn(async ({ data }: { data: { key: string } }) => {
         if (opts.idempotencyDupe) {
@@ -594,6 +598,28 @@ describe('recordCompletion — pet events', () => {
     });
     await replay.service.recordCompletion(params);
     expect(replay.petEvents.onLessonComplete).not.toHaveBeenCalled();
+  });
+});
+
+describe('recordCompletion — My courses', () => {
+  it('the first lesson finished in a course enrolls the learner (SELF)', async () => {
+    const { service, tx } = recordSetup({ type: 'READING' });
+    await service.recordCompletion(params);
+    expect(tx.enrollment.upsert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        update: {},
+        create: expect.objectContaining({ source: 'SELF' }),
+      }),
+    );
+  });
+
+  it('later lessons do not enroll again (a removed course stays removed)', async () => {
+    const { service, tx } = recordSetup({
+      type: 'READING',
+      earlierInCourse: 2,
+    });
+    await service.recordCompletion(params);
+    expect(tx.enrollment.upsert).not.toHaveBeenCalled();
   });
 });
 

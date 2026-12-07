@@ -79,8 +79,8 @@ describe('throttle groups', () => {
 
   it('matches the docs/14 §7 limits', () => {
     const byName = Object.fromEntries(THROTTLERS.map((t) => [t.name, t]));
-    expect(byName['default']).toMatchObject({ ttl: 60_000, limit: 60 });
-    expect(byName['ip']).toMatchObject({ ttl: 60_000, limit: 600 });
+    expect(byName['default']).toMatchObject({ ttl: 60_000, limit: 300 });
+    expect(byName['ip']).toMatchObject({ ttl: 60_000, limit: 3000 });
     expect(byName['reward']).toMatchObject({ ttl: 60_000, limit: 10 });
     expect(byName['ai-minute']).toMatchObject({ ttl: 60_000, limit: 5 });
     expect(byName['ai-day']).toMatchObject({ ttl: 86_400_000, limit: 60 });

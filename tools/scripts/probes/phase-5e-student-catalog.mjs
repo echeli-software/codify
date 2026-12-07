@@ -10,7 +10,7 @@
  *   4. Open the student app /catalog → grid present, our card present.
  *   5. Tap the category chip → grid still contains our card.
  *   6. Tap the card → land on /courses/:slug.
- *   7. Curriculum shows 2 lesson rows. Free one has data-lesson-free="true"
+ *   7. Curriculum path shows 2 lesson nodes. Free one has data-lesson-free="true"
  *      and a working router link; paid one has data-lesson-free="false"
  *      and the item is disabled (no click-through).
  *   8. Click the free lesson → land on /lessons/:id placeholder; the
@@ -190,7 +190,8 @@ else ok('catalog — seeded course card visible');
 // 5. Tap our category chip — grid still contains the card
 const chipName = `5e Cat ${tag}`;
 const clickedChip = await page.evaluate((name) => {
-  const chips = Array.from(document.querySelectorAll('.catalog-filters ion-chip'));
+  // Category tabs (role=tab buttons), not the old ion-chip filters.
+  const chips = Array.from(document.querySelectorAll('.catalog__tab'));
   const target = chips.find((c) => c.textContent?.trim().includes(name));
   if (!target) return false;
   target.click();
@@ -208,10 +209,11 @@ else {
 }
 
 // 6. Click the card → /courses/:slug
-await Promise.all([
-  page.waitForNavigation({ waitUntil: 'networkidle2' }),
-  page.click(`a[data-course-slug="${courseSlug}"]`),
-]);
+// In-app (router) navigation: wait for the URL, not a page load.
+await page.click(`a[data-course-slug="${courseSlug}"]`);
+await page
+  .waitForFunction((slug) => location.pathname.endsWith(`/courses/${slug}`), { timeout: 10_000 }, courseSlug)
+  .catch(() => {});
 if (!page.url().endsWith(`/courses/${courseSlug}`)) {
   fail(`course-detail nav — url is ${page.url()}`);
 } else {
@@ -224,11 +226,14 @@ const hero = await page.$('[data-testid="course-hero"]');
 if (!hero) fail('course-detail — hero card missing');
 else ok('course-detail — hero card present');
 
-const rows = await page.$$eval('cdf-lesson-item', (els) =>
+// The curriculum is a path of lesson nodes (cdf-lesson-path): one <li> per
+// lesson carrying the data-lesson-* state. A paid lesson without access is
+// locked (data-lesson-locked), still selectable so its card offers the plans.
+const rows = await page.$$eval('cdf-lesson-path [data-lesson-id]', (els) =>
   els.map((el) => ({
     id: el.getAttribute('data-lesson-id'),
     free: el.getAttribute('data-lesson-free'),
-    disabled: !!el.querySelector('ion-item[disabled]'),
+    disabled: el.getAttribute('data-lesson-locked') === 'true',
   })),
 );
 if (rows.length !== 2) {
@@ -249,19 +254,19 @@ if (!paidRow || paidRow.free !== 'false' || !paidRow.disabled) {
   ok('paid lesson row — free=false and disabled (locked)');
 }
 
-// 8. Click the free lesson row → /lessons/:id resolved
-const freeRowClickable = await page.evaluateHandle((id) => {
-  const root = document.querySelector(`cdf-lesson-item[data-lesson-id="${id}"]`);
-  return root?.querySelector('ion-item') ?? null;
-}, freeId);
+// 8. Pick the free lesson on the path, then "Open lesson" → /lessons/:id
+await page.click(`cdf-lesson-path [data-lesson-id="${freeId}"] button`);
+const freeRowClickable = await page.evaluateHandle(
+  () => document.querySelector('[data-testid="lesson-pick-open"]') ?? null,
+);
 const target = freeRowClickable.asElement();
 if (!target) {
-  fail('free lesson row — could not find clickable ion-item');
+  fail('free lesson — no "Open lesson" button in the pinned card');
 } else {
-  await Promise.all([
-    page.waitForNavigation({ waitUntil: 'networkidle2' }),
-    target.click(),
-  ]);
+  await target.click();
+  await page
+    .waitForFunction((id) => location.pathname.endsWith(`/lessons/${id}`), { timeout: 10_000 }, freeId)
+    .catch(() => {});
   if (!page.url().endsWith(`/lessons/${freeId}`)) {
     fail(`lesson nav — url is ${page.url()}`);
   } else {

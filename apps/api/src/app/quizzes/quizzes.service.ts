@@ -4,6 +4,7 @@ import {
   Injectable,
   Logger,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
 import { isUniqueViolation } from '../prisma/prisma-errors.js';
@@ -16,6 +17,8 @@ import {
   type LessonDoc,
 } from '@codify/lesson-schema';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { ContentLocalizer } from '../translations/content-localizer.service.js';
+import { checkTranslatedBody } from '../lessons/lesson-content.js';
 import { AccessService } from '../billing/access.service.js';
 import {
   ProgressService,
@@ -46,6 +49,7 @@ export class QuizzesService {
     private readonly prisma: PrismaService,
     private readonly access: AccessService,
     private readonly progress: ProgressService,
+    @Optional() private readonly localizer?: ContentLocalizer,
   ) {}
 
   async submit(
@@ -191,6 +195,11 @@ export class QuizzesService {
     grade: ReturnType<typeof gradeQuiz>,
     clientTimestamp: string | null,
   ): Promise<QuizAttemptResponse> {
+    // Grading runs on the source body; the explanations a passed attempt
+    // reveals should read in the learner's language, like the lesson did.
+    const translated = grade.passed
+      ? await this.localizedExplanations(lessonId)
+      : null;
     const response: QuizAttemptResponse = {
       attemptId,
       scorePct: grade.scorePct,
@@ -204,7 +213,7 @@ export class QuizzesService {
               id: q.id,
               correct: q.correct,
               correctOptionIds: q.correctOptionIds,
-              explanation: q.explanation,
+              explanation: translated?.get(q.id) ?? q.explanation,
             }
           : { id: q.id, correct: q.correct },
       ),
@@ -252,6 +261,52 @@ export class QuizzesService {
   }
 
   /** Published, accessible lesson whose doc contains at least one quiz block. */
+  /**
+   * Quiz explanations from the lesson's translation in the request locale,
+   * by question id. Empty when the locale is the course's source, or the
+   * translation is missing, outdated or no longer matches the source's
+   * structure (the same rule `GET /lessons/:id` applies). Never throws:
+   * the source explanation is the fallback.
+   */
+  private async localizedExplanations(
+    lessonId: string,
+  ): Promise<Map<string, string>> {
+    const out = new Map<string, string>();
+    if (!this.localizer) return out;
+    try {
+      const locale = await this.localizer.requestLocale();
+      const lesson = await this.prisma.lesson.findFirst({
+        where: { id: lessonId, deletedAt: null },
+        select: {
+          contentJson: true,
+          module: { select: { course: { select: { sourceLocale: true } } } },
+        },
+      });
+      if (!lesson || lesson.module.course.sourceLocale === locale) return out;
+      const row = await this.prisma.contentTranslation.findFirst({
+        where: {
+          entityType: 'LESSON',
+          entityId: lessonId,
+          locale,
+          field: 'contentJson',
+          outdated: false,
+        },
+        select: { value: true },
+      });
+      if (!row?.value) return out;
+      const checked = checkTranslatedBody(lesson.contentJson, row.value);
+      if (!checked.ok) return out;
+      for (const q of extractQuizzes(checked.doc)) {
+        if (q.explanation) out.set(q.id, q.explanation);
+      }
+    } catch (err) {
+      this.logger.warn(
+        `Quiz explanations fell back to the source (lesson=${lessonId}): ${String(err)}`,
+      );
+    }
+    return out;
+  }
+
   private async loadGradableDoc(
     actor: ApiUser,
     lessonId: string,

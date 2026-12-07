@@ -70,6 +70,7 @@ export class CategoriesService {
         iconName: input.iconName ?? null,
         colorToken: input.colorToken ?? null,
         sortOrder: input.sortOrder ?? (last ? last.sortOrder + 1 : 0),
+        goals: input.goals ?? [],
       },
     });
     return toResponse(created);
@@ -166,6 +167,7 @@ function toResponse(c: Category): CategoryResponse {
     iconName: c.iconName,
     colorToken: c.colorToken,
     sortOrder: c.sortOrder,
+    goals: c.goals as CategoryResponse['goals'],
     createdAt: c.createdAt.toISOString(),
     updatedAt: c.updatedAt.toISOString(),
   };

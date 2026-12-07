@@ -298,11 +298,11 @@ else ok('UI lesson page — completed badge present (loaded via /progress)');
 await page.goto(`http://localhost:4201/courses/${courseSlug}`, { waitUntil: 'networkidle2' });
 await page.waitForSelector('[data-testid="course-curriculum"]', { timeout: 8_000 }).catch(() => {});
 const freeCompletedFlag = await page.$eval(
-  `cdf-lesson-item[data-lesson-id="${freeId}"]`,
+  `cdf-lesson-path [data-lesson-id="${freeId}"]`,
   (el) => el.getAttribute('data-lesson-completed'),
 ).catch(() => null);
 const paidCompletedFlag = await page.$eval(
-  `cdf-lesson-item[data-lesson-id="${paidId}"]`,
+  `cdf-lesson-path [data-lesson-id="${paidId}"]`,
   (el) => el.getAttribute('data-lesson-completed'),
 ).catch(() => null);
 if (freeCompletedFlag !== 'true') fail(`curriculum — free row not marked completed: ${freeCompletedFlag}`);

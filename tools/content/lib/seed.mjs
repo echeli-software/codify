@@ -172,6 +172,7 @@ export async function ensureCategories(api, categories, log) {
       iconName: spec.iconName,
       colorToken: spec.colorToken,
       sortOrder: (i + 1) * 10,
+      goals: spec.goals ?? [],
     };
     const found = items.find((c) => c.slug === spec.slug);
     if (found) {

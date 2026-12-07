@@ -19,11 +19,15 @@ const onlyFor =
  * the client IP otherwise — except `ip`, which always keys on the IP.
  */
 export const THROTTLERS: ThrottlerOptions[] = [
-  { name: 'default', ttl: minutes(1), limit: 60 },
+  // Sized from the student app: a cold start is ~21 requests and a screen
+  // change 1 to 8, so 300 leaves an eager learner several times the headroom
+  // they can use by hand. Costly routes keep their own tighter buckets below.
+  { name: 'default', ttl: minutes(1), limit: 300 },
   {
     name: 'ip',
     ttl: minutes(1),
-    limit: 600,
+    // 10x the per-user limit: a classroom behind one address must fit.
+    limit: 3000,
     getTracker: (req) => ipTracker(req),
   },
   { name: 'reward', ttl: minutes(1), limit: 10, skipIf: onlyFor('reward') },

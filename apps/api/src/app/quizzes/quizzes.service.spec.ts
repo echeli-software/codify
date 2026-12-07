@@ -368,3 +368,81 @@ describe('QuizzesService.submit with an Idempotency-Key', () => {
     );
   });
 });
+
+describe('QuizzesService explanations in the request locale', () => {
+  const translatedDoc = () => {
+    const doc = docWith(quiz('q1', ['a']), quiz('q2', ['b', 'c']));
+    (doc.content[0] as { attrs: { explanation: string } }).attrs.explanation =
+      'porque q1';
+    return doc;
+  };
+
+  function localized(
+    opts: { locale?: string; row?: { value: string } | null } = {},
+  ) {
+    const { prisma, access, progress } = setup();
+    const source = docWith(quiz('q1', ['a']), quiz('q2', ['b', 'c']));
+    prisma.lesson.findFirst.mockImplementation(async () => ({
+      contentJson: source,
+      module: {
+        course: { status: 'PUBLISHED', deletedAt: null, sourceLocale: 'en-US' },
+      },
+    }));
+    const findFirst = jest.fn(async () =>
+      opts.row === undefined
+        ? { value: JSON.stringify(translatedDoc()) }
+        : opts.row,
+    );
+    (prisma as unknown as Record<string, unknown>)['contentTranslation'] = {
+      findFirst,
+    };
+    const localizer = {
+      requestLocale: jest.fn(async () => opts.locale ?? 'pt-BR'),
+    };
+    const svc = new QuizzesService(
+      prisma as never,
+      access as never,
+      progress as never,
+      localizer as never,
+    );
+    return { svc, findFirst };
+  }
+
+  const perfect = { answers: { q1: ['a'], q2: ['c', 'b'] } };
+
+  it('a passed attempt returns the translated explanation', async () => {
+    const { svc, findFirst } = localized();
+    const res = await svc.submit(actor, 'l1', perfect);
+    expect(res.perQuestion[0]?.explanation).toBe('porque q1');
+    // Untranslated question keeps the source text.
+    expect(res.perQuestion[1]?.explanation).toBe('because q2');
+    expect(findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({ locale: 'pt-BR', outdated: false }),
+      }),
+    );
+  });
+
+  it('keeps the source text in the source locale, without a lookup', async () => {
+    const { svc, findFirst } = localized({ locale: 'en-US' });
+    const res = await svc.submit(actor, 'l1', perfect);
+    expect(res.perQuestion[0]?.explanation).toBe('because q1');
+    expect(findFirst).not.toHaveBeenCalled();
+  });
+
+  it('falls back to the source when there is no usable translation', async () => {
+    for (const row of [null, { value: 'not json' }]) {
+      const { svc } = localized({ row });
+      const res = await svc.submit(actor, 'l1', perfect);
+      expect(res.perQuestion[0]?.explanation).toBe('because q1');
+    }
+  });
+
+  it('a failed attempt still reveals nothing', async () => {
+    const { svc, findFirst } = localized();
+    const res = await svc.submit(actor, 'l1', { answers: { q1: ['b'] } });
+    expect(res.passed).toBe(false);
+    expect(res.perQuestion[0]).toEqual({ id: 'q1', correct: false });
+    expect(findFirst).not.toHaveBeenCalled();
+  });
+});

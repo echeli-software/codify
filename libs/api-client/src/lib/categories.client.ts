@@ -3,6 +3,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
 import { API_CLIENT_CONFIG } from './api-config.js';
 import { withIdempotency } from './idempotency.js';
+import type { OnboardingGoal } from './types.js';
 
 export interface Category {
   id: string;
@@ -13,6 +14,8 @@ export interface Category {
   colorToken: string | null;
   /** Catalog order (ascending); drag-to-reorder in the admin. */
   sortOrder?: number;
+  /** Onboarding goals this category serves (its courses lead for them). */
+  goals?: OnboardingGoal[];
   createdAt: string;
   updatedAt: string;
 }
@@ -29,6 +32,7 @@ export interface CreateCategoryBody {
   iconName?: string;
   colorToken?: string;
   sortOrder?: number;
+  goals?: OnboardingGoal[];
 }
 
 export type UpdateCategoryBody = Partial<CreateCategoryBody>;

@@ -25,6 +25,7 @@ export const TRANSLATION_LOCALES = ['pt-BR'];
 export const categories = [
   {
     slug: 'programming',
+    goals: ['newTech', 'career'],
     name: 'Programming',
     description:
       'Logic, languages and the everyday tools of people who write code.',
@@ -40,6 +41,7 @@ export const categories = [
   },
   {
     slug: 'artificial-intelligence',
+    goals: ['ai'],
     name: 'Artificial Intelligence',
     description: 'How to use AI to program better, with critical judgement.',
     iconName: 'sparkles',
@@ -53,6 +55,7 @@ export const categories = [
   },
   {
     slug: 'career',
+    goals: ['career'],
     name: 'Career',
     description: 'From the first résumé to the first year working in tech.',
     iconName: 'briefcase',
@@ -67,6 +70,7 @@ export const categories = [
   },
   {
     slug: 'people-skills',
+    goals: ['softSkills'],
     name: 'People Skills',
     description: 'Communication, feedback and teamwork for technology teams.',
     iconName: 'people',

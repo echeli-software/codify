@@ -1,4 +1,14 @@
-import { Body, Controller, Get, Param, Post, Query } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  NotFoundException,
+  Param,
+  Post,
+  Query,
+  Res,
+} from '@nestjs/common';
+import type { Response } from 'express';
 import { Type } from 'class-transformer';
 import {
   IsBoolean,
@@ -69,12 +79,25 @@ export class LeaguesController {
     return this.leagues.getCurrent(actor.userId);
   }
 
-  /** My result for last week's cohort (404 until the rollover has run). */
+  /**
+   * My result for last week's cohort. 204 (no body) when there is none yet
+   * (new learner, or the rollover has not run): the app asks on every start,
+   * and "nothing yet" is not an error.
+   */
   @Roles('STUDENT')
   @RequireFeature('leagues.enabled')
   @Get('last-week')
-  lastWeek(@CurrentUser() actor: ApiUser): Promise<LastWeekResultView> {
-    return this.leagues.getLastWeek(actor.userId);
+  async lastWeek(
+    @CurrentUser() actor: ApiUser,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<LastWeekResultView | undefined> {
+    try {
+      return await this.leagues.getLastWeek(actor.userId);
+    } catch (err) {
+      if (!(err instanceof NotFoundException)) throw err;
+      res.status(204);
+      return undefined;
+    }
   }
 
   /** My finished league weeks, newest first (docs/05 League "Past weeks"). */

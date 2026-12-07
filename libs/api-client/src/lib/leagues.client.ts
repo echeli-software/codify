@@ -201,10 +201,12 @@ export class LeaguesClient {
   }
 
   /** My result for last week's cohort; rejects with a 404 ProblemDetailsError when there is none. */
-  lastWeek(): Promise<LastWeekResult> {
-    return firstValueFrom(
-      this.http.get<LastWeekResult>(`${this.base}/league/last-week`),
+  /** Null when there is no finished week yet (the API answers 204). */
+  async lastWeek(): Promise<LastWeekResult | null> {
+    const res = await firstValueFrom(
+      this.http.get<LastWeekResult | null>(`${this.base}/league/last-week`),
     );
+    return res ?? null;
   }
 
   /** ADMIN: run the weekly rollover now (idempotent). */

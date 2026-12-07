@@ -301,6 +301,23 @@ export class ProgressService {
         const created = await tx.progress.create({
           data: { userId, lessonId, xpAwarded: 0, coinsAwarded: 0 },
         });
+        // The first lesson finished in a course puts it in "My courses"
+        // (a SELF enrollment never grants paid access). Only the first, so
+        // a course the learner removed from the list stays removed.
+        const earlier = await tx.progress.count({
+          where: {
+            userId,
+            id: { not: created.id },
+            lesson: { module: { courseId } },
+          },
+        });
+        if (earlier === 0) {
+          await tx.enrollment.upsert({
+            where: { userId_courseId: { userId, courseId } },
+            update: {},
+            create: { userId, courseId, source: 'SELF' },
+          });
+        }
         // Server-authoritative reward: XP/coins (with multipliers), streak,
         // level-up, streak milestone — all in this transaction. One key per
         // (user, lesson) across every flow.
