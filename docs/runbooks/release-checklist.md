@@ -239,8 +239,9 @@ from the public footer, the sign-in screen and Settings.
       it on staging, review each course in the student app in both
       languages, then run it on production. Still to do by hand: cover
       images.
-- [ ] Demo/seed and QA data removed from production (`seed-demo-course`
-      and `seed-soft-skills-course` are for local development only).
+- [ ] Demo/seed and QA data removed from production (`seed-demo-course`,
+      `seed-soft-skills-course` and `seed-dev-plan` are for local
+      development only).
 - [ ] Plans and prices final in the admin and synced to Stripe; store
       product ids set for iOS/Android.
 - [ ] Gamification defaults, quest templates, badges and shop catalog
