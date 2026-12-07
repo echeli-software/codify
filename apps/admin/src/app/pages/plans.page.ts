@@ -530,6 +530,13 @@ function sameIds(a: readonly string[], b: readonly string[]): boolean {
   `,
   styles: [
     `
+      /* The plan list is short and the editor holds a price table: give
+         the editor the wide column. */
+      @media (min-width: 961px) {
+        .split {
+          grid-template-columns: minmax(240px, 1fr) minmax(0, 2fr);
+        }
+      }
       fieldset.plain {
         border: 0;
         padding: 0;

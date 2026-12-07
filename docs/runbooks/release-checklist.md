@@ -172,6 +172,14 @@ from the public footer, the sign-in screen and Settings.
       age of 12 holds outside Brazil (COPPA: 13 in the United States; GDPR:
       13–16 by country), tax on digital sales per market (Stripe Tax or
       equivalent), and the consent banner's wording for the EU.
+- [ ] Regional sections of both texts (docs/15 Phase 16: Brazil, EU / EEA /
+      UK / Switzerland, United States): legal confirms each, fills the
+      governing law, the EU / UK representative and every "[Legal to
+      confirm …]" note, and decides whether the withdrawal periods stated
+      (7 days Brazil, 14 days EU / UK) match what refunds actually do.
+- [ ] Stripe live account has USD and BRL enabled; every plan has a USD
+      price (a plan with none shows no price outside Brazil); check on a
+      real card checkout that wallets (Apple Pay, Google Pay, Link) appear.
 - [ ] The privacy policy also covers the date of birth, the IP-derived
       country, web push and promotional email (all added in Phase 14).
 - [ ] Decide how long guardian confirmations (`GuardianConsent`) are kept

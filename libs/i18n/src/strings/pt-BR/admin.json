@@ -253,13 +253,7 @@
       "EXERCISE": "Exercício",
       "AI_PROMPT": "Prompt de IA",
       "SCENARIO": "Cenário",
-      "CAPSTONE": "Projeto final",
-      "COMMON": "Comum",
-      "UNCOMMON": "Incomum",
-      "RARE": "Raro",
-      "LEGENDARY": "Lendário",
-      "teen": "Jovem",
-      "adult": "Adulto"
+      "CAPSTONE": "Projeto final"
     },
     "courses": {
       "title": "Cursos",
@@ -924,7 +918,13 @@
         "EXERCISE": "Exercício",
         "AI_PROMPT": "Resposta avaliada por IA",
         "SCENARIO": "Cenário",
-        "CAPSTONE": "Projeto final"
+        "CAPSTONE": "Projeto final",
+        "COMMON": "Comum",
+        "UNCOMMON": "Incomum",
+        "RARE": "Raro",
+        "LEGENDARY": "Lendário",
+        "teen": "Jovem",
+        "adult": "Adulto"
       },
       "rewards": "Recompensas",
       "rewardShort": "+{xp} XP · +{coins} moedas",

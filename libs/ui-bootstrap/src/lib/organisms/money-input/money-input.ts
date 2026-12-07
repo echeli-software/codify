@@ -30,7 +30,7 @@ import { Input as TextInput } from '../../atoms/input/input.js';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [FormsModule, TextInput],
   template: `
-    <span class="cdf-money">
+    <span class="cdf-money" (focusin)="onFocus()" (focusout)="onBlur()">
       <span class="cdf-money__symbol">{{ symbol() }}</span>
       <cdf-input
         class="cdf-money__field"
@@ -65,8 +65,17 @@ export class MoneyInput implements ControlValueAccessor {
   /** Stored value in cents. Source of truth. */
   protected readonly cents = signal<number | null>(null);
 
-  /** Display value as the user sees + types it. */
+  /** What the user is typing; set only while the field has focus. */
+  private readonly typing = signal<string | null>(null);
+
+  /**
+   * Display value. While the field has focus it is the text as typed:
+   * re-formatting to two decimals on every key would move the caret past
+   * them ("4.99" typed key by key became 400.02). It is formatted on blur.
+   */
   protected readonly display = computed(() => {
+    const typing = this.typing();
+    if (typing !== null) return typing;
     const c = this.cents();
     if (c === null) return '';
     return this.formatDisplay(c, this.i18n.currentLocale());
@@ -95,8 +104,17 @@ export class MoneyInput implements ControlValueAccessor {
   }
 
   protected onUserInput(raw: string): void {
+    this.typing.set(raw);
     this.cents.set(this.parseToCents(raw));
     this.onChange(this.cents());
+  }
+
+  protected onFocus(): void {
+    if (this.typing() === null) this.typing.set(this.display());
+  }
+
+  protected onBlur(): void {
+    this.typing.set(null);
     this.onTouched();
   }
 

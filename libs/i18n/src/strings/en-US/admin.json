@@ -253,13 +253,7 @@
       "EXERCISE": "Exercise",
       "AI_PROMPT": "AI prompt",
       "SCENARIO": "Scenario",
-      "CAPSTONE": "Capstone",
-      "COMMON": "Common",
-      "UNCOMMON": "Uncommon",
-      "RARE": "Rare",
-      "LEGENDARY": "Legendary",
-      "teen": "Teen",
-      "adult": "Adult"
+      "CAPSTONE": "Capstone"
     },
     "courses": {
       "title": "Courses",
@@ -924,7 +918,13 @@
         "EXERCISE": "Exercise",
         "AI_PROMPT": "AI-graded answer",
         "SCENARIO": "Scenario",
-        "CAPSTONE": "Final project"
+        "CAPSTONE": "Final project",
+        "COMMON": "Common",
+        "UNCOMMON": "Uncommon",
+        "RARE": "Rare",
+        "LEGENDARY": "Legendary",
+        "teen": "Teen",
+        "adult": "Adult"
       },
       "rewards": "Rewards",
       "rewardShort": "+{xp} XP · +{coins} coins",

@@ -259,7 +259,7 @@ const DEFAULT_RULE = JSON.stringify(
                         ></textarea>
                       }
                     }
-                    <p class="muted small">
+                    <p class="muted small default-value">
                       {{
                         'admin.gamification.defaults.defaultValue'
                           | translate: { value: show(row.entry.defaultValue) }
@@ -880,6 +880,10 @@ const DEFAULT_RULE = JSON.stringify(
   `,
   styles: [
     `
+      /* Default values can be one long JSON string with no spaces. */
+      .default-value {
+        overflow-wrap: anywhere;
+      }
       .config-list {
         display: flex;
         flex-direction: column;

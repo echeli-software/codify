@@ -542,6 +542,7 @@ export function spriteRefOf(
             <cdf-input
               inputId="item-slug"
               [(ngModel)]="form.slug"
+              [readonly]="!!form.id"
               data-testid="item-slug"
             />
           </cdf-form-field>
@@ -1212,7 +1213,10 @@ export class ItemsPage implements HasUnsavedChanges {
     this.formError.set(null);
     try {
       if (f.id) {
-        const updated = await this.client.updateItem(f.id, body);
+        // The slug is the item's permanent key: the API takes none on update.
+        const changes: Partial<CreateItemBody> = { ...body };
+        delete changes.slug;
+        const updated = await this.client.updateItem(f.id, changes);
         this.items.update((xs) =>
           xs.map((x) => (x.id === updated.id ? updated : x)),
         );
