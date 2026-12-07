@@ -1,6 +1,8 @@
 # 09 — Billing
 
-Stripe is the payment provider. Brazilian payment methods first-class: card (with installments), PIX, Boleto. Subscription model with category-bundled plans.
+Stripe is the payment provider. International first: every plan has a USD price, paid by card, shown to everyone outside Brazil. Brazilian users get BRL prices with card installments, PIX and Boleto. Subscription model with category-bundled plans.
+
+**One pricing currency per user (as built, docs/15 Phase 16).** `GET /plans` returns to a learner only the prices of their pricing currency: BRL when the account's country is Brazil and the plan has a BRL price, otherwise USD (`apps/api/src/app/billing/pricing-currency.ts`). Checkout refuses a price in another currency (`400 PRICE_CURRENCY_NOT_AVAILABLE`). Staff see every price. Installments are accepted only on a BRL annual price (`400 INSTALLMENTS_NOT_AVAILABLE`).
 
 ## 1. Concepts
 
@@ -82,8 +84,8 @@ Free preview ([04-admin-app.md §3](./04-admin-app.md) "Bulk: mark first N lesso
 
 ### Account setup
 
-- Stripe account in **BRL primary**, additional currencies enabled (USD secondary).
-- Brazilian payment methods activated: cards, PIX, Boleto.
+- Stripe account with **USD and BRL** enabled; USD is the international currency.
+- Payment methods activated: cards everywhere; PIX and Boleto for BRL.
 - Tax: enable Stripe Tax for non-BR customers; for BR, charge inclusive of taxes (we set prices accordingly; Brazilian SaaS typically does not add tax line items).
 - Statement descriptor: "CODIFY" (8 chars max effective).
 - Webhook endpoint: `https://api.codify.app/api/webhooks/stripe`, signing secret stored as env var.
@@ -92,9 +94,8 @@ Free preview ([04-admin-app.md §3](./04-admin-app.md) "Bulk: mark first N lesso
 
 - One **Stripe Product** per `Plan`.
 - Multiple **Stripe Prices** per Product:
-  - BRL monthly recurring
-  - BRL annual recurring (with discount, e.g. 20%)
-  - (Optional) USD monthly / annual
+  - USD monthly and annual recurring (required: the international price)
+  - BRL monthly and annual recurring (Brazil; annual with discount, e.g. 20%)
 - Annual prices: configure as `interval=year`. Display per-month equivalent + annual savings ("R$ 39,90/mo, billed R$ 478,80/year — save 20%").
 
 ### Installments (parcelamento)
@@ -257,6 +258,8 @@ Return URL: deep-link back to `Settings → Subscription`.
 
 ## 8. Pricing display
 
+**As built — public `/pricing` (docs/15 Phase 16).** The page shows the prices the plans API returns for the visitor (one currency), the free tier as zero in that currency, and a fine print that speaks only of automatic renewal; the line about installments, PIX and Boleto is added only when the prices are in reais. No currency is named in the strings.
+
 `libs/billing/formatPrice(price, locale, opts)` returns canonical strings:
 
 | Locale                      | Output                                                     |
@@ -279,8 +282,9 @@ Symbols and decimal/thousands separators per locale (Intl.NumberFormat).
   (`IdempotencyRecord billing_trial_reminder:<subscription>:<trialEndsAt>`), only while auto-renew is on.
   `customer.subscription.trial_will_end` (Stripe sends it 3 days ahead) mirrors the subscription and
   sends the reminder at once only when the trial ends within 2 days; otherwise — and for trials with no such
-  event (store trials) — the hourly `billing-trial-reminders` job (:29, behind `JOBS_ENABLED`) sends it at
-  the 2-day mark.
+  event (store trials) — the hourly `billing-trial-reminders` job (:29, behind `JOBS_ENABLED`) sends it
+  inside the 2-day window, when it is 09:00–12:00 for the subscriber (`isLocalMorning`). The prepay renewal
+  reminder (`billing-pix-renewal-reminders`, hourly at :43) picks subscribers the same way.
 - Cancel during trial → no charge; access revoked at trial end.
 
 ## 10. Promo codes
@@ -311,13 +315,13 @@ Not in initial scope. When added: one-time charges via Stripe Payment Intents, B
 
 Admin dashboard pulls (precomputed nightly):
 
-- MRR (BRL, USD), broken down by plan.
+- MRR per currency (USD first, never summed across currencies), broken down by plan.
 - New subs / churned / net new this week.
 - Trial → paid conversion %.
 - Average revenue per paying user (ARPPU).
 - Refund rate.
 
-Implementation: `GET /admin/reports/overview` (ADMIN) → `billing { mrr { currency: BRL, amountCents, byPlan[{ planId, planName, amountCents, subscriptions, excluded }] }, weeks[8]{ weekStart, newPaid, churned, netNew }, trialToPaid { trialsEnded, converted, rate }, arppu[{ currency, revenueCents, payingUsers, arppuCents }], refunds[{ currency, paidCents, refundedCents, payments, refundedPayments, rate }] }` — computed from Subscription / Payment / PlanPrice (MRR uses the dashboard's `computeMrr`; "new" = first non-failed payment of a subscription that week; "churned" = a subscription with a payment whose access ended that week; trial→paid = trials ended in the last 90 days with a payment after the trial; ARPPU over 30 days net of refunds; refund rate over 90 days). Cached 10 minutes per instance (`?fresh=1` recomputes) instead of a nightly precompute. The admin Analytics page renders it (docs/04).
+Implementation: `GET /admin/reports/overview` (ADMIN) → `billing { mrr { byCurrency[{ currency, amountCents, subscriptions }], byPlan[{ planId, planName, byCurrency[], subscriptions, excluded }] }, weeks[8]{ weekStart, newPaid, churned, netNew }, trialToPaid { trialsEnded, converted, rate }, arppu[{ currency, revenueCents, payingUsers, arppuCents }], refunds[{ currency, paidCents, refundedCents, payments, refundedPayments, rate }] }` — computed from Subscription / Payment / PlanPrice (MRR uses the dashboard's `computeMrr`; "new" = first non-failed payment of a subscription that week; "churned" = a subscription with a payment whose access ended that week; trial→paid = trials ended in the last 90 days with a payment after the trial; ARPPU over 30 days net of refunds; refund rate over 90 days). Cached 10 minutes per instance (`?fresh=1` recomputes) instead of a nightly precompute. The admin Analytics page renders it (docs/04).
 
 ### Win-back offer at checkout (docs/10 §13)
 

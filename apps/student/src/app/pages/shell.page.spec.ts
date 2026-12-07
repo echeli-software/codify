@@ -10,6 +10,7 @@ import {
   StreakService,
   XpService,
 } from '@codify/gamification-engine';
+import { LocaleSync } from '../components/locale-sync';
 import { TimeZoneSync } from '../components/time-zone';
 import { DownloadService } from '../offline/download.service';
 import { IdentityCacheService } from '../offline/identity-cache.service';
@@ -64,6 +65,7 @@ async function mount(bundle: Record<string, unknown> | null) {
       },
       { provide: DownloadService, useValue: { hydrate: jest.fn() } },
       { provide: TimeZoneSync, useValue: { check: jest.fn() } },
+      { provide: LocaleSync, useValue: { check: jest.fn() } },
     ],
   })
     // Only the header under test: the rest of the shell is stubbed out.

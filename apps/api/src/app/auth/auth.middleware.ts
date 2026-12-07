@@ -11,6 +11,7 @@ import {
   type AccountLifecycle,
 } from '../account/account-state.js';
 import { countryUpdate, requestCountry } from '../common/client-country.js';
+import { explicitRequestLocale } from '../translations/translations.logic.js';
 import { AppConfigService } from '../config/app-config.service.js';
 import { UserLifecycleService } from '../engagement/user-lifecycle.service.js';
 import { isUniqueViolation } from '../prisma/prisma-errors.js';
@@ -60,6 +61,11 @@ interface ResolvedRow extends AccountLifecycle {
 export interface RequestContext {
   /** `CF-IPCountry` (Cloudflare edges only) or the dev override. */
   country: string | null;
+  /**
+   * First supported `Accept-Language` tag: the language of an account
+   * created on this request (docs/11 §5). None → the column default, en-US.
+   */
+  locale?: string | null;
 }
 
 /** A resolved caller plus their account lifecycle state. */
@@ -132,6 +138,10 @@ export class AuthMiddleware implements NestMiddleware {
             country: requestCountry(req, {
               devOverride: this.config.devAuthEnabled,
             }),
+            locale: explicitRequestLocale(
+              undefined,
+              req.headers['accept-language'],
+            ),
           });
         } catch (err) {
           this.logger.warn(`Auth resolution failed: ${(err as Error).message}`);
@@ -253,6 +263,7 @@ export class AuthMiddleware implements NestMiddleware {
           ...(ctx.country
             ? { country: ctx.country, countryUpdatedAt: new Date() }
             : {}),
+          ...(ctx.locale ? { locale: ctx.locale } : {}),
         },
         select: USER_FIELDS,
       });

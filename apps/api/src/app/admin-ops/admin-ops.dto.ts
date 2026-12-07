@@ -60,13 +60,16 @@ export interface AdminDashboardKpis {
   activeSubscriptions: number;
   trialingSubscriptions: number;
   mrr: {
-    currency: 'BRL';
-    /** Monthly recurring revenue in BRL cents. */
-    amountCents: number;
     /**
-     * Active subscriptions left out because their plan has no BRL price
-     * for the billing period (no FX conversion is attempted).
+     * Monthly recurring revenue per currency, USD first. No FX conversion:
+     * the currencies are never added together.
      */
+    byCurrency: {
+      currency: string;
+      amountCents: number;
+      subscriptions: number;
+    }[];
+    /** Active subscriptions whose plan has no price for their currency and period. */
     excludedSubscriptions: number;
   };
   topCourses: TopCourseView[];

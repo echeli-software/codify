@@ -20,7 +20,7 @@ import {
 } from './modules.dto.js';
 import { ModulesService } from './modules.service.js';
 
-const DEFAULT_LOCALE = 'pt-BR';
+const DEFAULT_LOCALE = 'en-US';
 function pickLocale(h: string | undefined): string {
   return h?.split(',')[0]?.trim() || DEFAULT_LOCALE;
 }

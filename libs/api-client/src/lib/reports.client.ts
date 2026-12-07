@@ -1,6 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
+import type { CurrencyMrr } from './admin-ops.client.js';
 import { API_CLIENT_CONFIG } from './api-config.js';
 
 export interface RetentionCohort {
@@ -32,12 +33,12 @@ export interface ShopWeekReport {
 
 export interface BillingReport {
   mrr: {
-    currency: 'BRL';
-    amountCents: number;
+    /** Per currency, USD first (no FX conversion). */
+    byCurrency: CurrencyMrr[];
     byPlan: {
       planId: string;
       planName: string;
-      amountCents: number;
+      byCurrency: CurrencyMrr[];
       subscriptions: number;
       excluded: number;
     }[];

@@ -80,7 +80,7 @@ export class ContentLocalizer {
   /**
    * The current request's content locale: `?locale=`, else the first
    * supported Accept-Language tag, else the signed-in user's stored
-   * `User.locale`, else `pt-BR`. Memoized per request; `pt-BR` outside a
+   * `User.locale`, else `en-US`. Memoized per request; `en-US` outside a
    * request (jobs).
    */
   requestLocale(): Promise<string> {
@@ -191,7 +191,7 @@ export class ContentLocalizer {
    * The source text of `fields` changed: flag every existing translation of
    * them as outdated (column-sourced entities have no source-locale rows,
    * so every row is a translation). Pass only fields whose value changed.
-   * `sourceLocale` is the locale the columns are written in: `pt-BR` for
+   * `sourceLocale` is the locale the columns are written in: `en-US` for
    * catalog entities, the course's for exercises / AI prompts / scenarios
    * (null = unknown, flag every row).
    */

@@ -30,7 +30,7 @@ describe('MRR helpers', () => {
     expect(monthlyCents(23880, 'ANNUAL')).toBe(1990);
   });
 
-  it('sums BRL prices and counts plans without a BRL price as excluded', () => {
+  it('totals each currency apart, USD first, and counts subscriptions with no matching price as excluded', () => {
     const prices = [
       {
         planId: 'p1',
@@ -58,16 +58,42 @@ describe('MRR helpers', () => {
       currentPeriodStart: d('2026-01-01'),
       currentPeriodEnd: d('2026-02-01'),
     };
+    const brl = { currency: 'BRL' };
+    const usd = { currency: 'USD' };
     const out = computeMrr(
       [
-        { planId: 'p1', storeProductId: null, ...month },
+        // Brazilian web subscriber, charged in BRL.
+        { planId: 'p1', storeProductId: null, ...month, payments: [brl] },
         // Store subscription: the period comes from its product, not dates.
         { planId: 'p1', storeProductId: 'store_annual', ...month },
-        { planId: 'p2', storeProductId: null, ...month },
+        // Charged in USD on a plan with a USD price.
+        { planId: 'p2', storeProductId: null, ...month, payments: [usd] },
+        // No payment yet (trial just ended): priced by country → USD.
+        {
+          planId: 'p2',
+          storeProductId: null,
+          ...month,
+          user: { country: 'DE' },
+        },
+        // No payment, in Brazil, but the plan has no BRL price → USD.
+        {
+          planId: 'p2',
+          storeProductId: null,
+          ...month,
+          user: { country: 'BR' },
+        },
+        // Charged in BRL on a plan with no BRL price: left out.
+        { planId: 'p2', storeProductId: null, ...month, payments: [brl] },
       ],
       prices,
     );
-    expect(out).toEqual({ amountCents: 2990 + 1990, excluded: 1 });
+    expect(out).toEqual({
+      byCurrency: [
+        { currency: 'USD', amountCents: 999 * 3, subscriptions: 3 },
+        { currency: 'BRL', amountCents: 2990 + 1990, subscriptions: 2 },
+      ],
+      excluded: 1,
+    });
   });
 });
 
@@ -81,6 +107,8 @@ function setup() {
           storeProductId: null,
           currentPeriodStart: d('2026-11-01'),
           currentPeriodEnd: d('2026-12-01'),
+          payments: [{ currency: 'BRL' }],
+          user: { country: 'BR' },
         },
       ]),
       count: jest.fn(async () => 2),
@@ -171,7 +199,10 @@ describe('DashboardService.get', () => {
       paidConversionsThisWeek: 1,
       activeSubscriptions: 1,
       trialingSubscriptions: 2,
-      mrr: { currency: 'BRL', amountCents: 2990, excludedSubscriptions: 0 },
+      mrr: {
+        byCurrency: [{ currency: 'BRL', amountCents: 2990, subscriptions: 1 }],
+        excludedSubscriptions: 0,
+      },
     });
     expect(res.admin?.topCourses).toEqual([
       {

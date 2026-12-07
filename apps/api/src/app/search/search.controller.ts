@@ -18,7 +18,7 @@ export class SearchController {
     @Query() query: CatalogSearchQueryDto,
     @Headers('accept-language') acceptLanguage?: string,
   ): Promise<CatalogSearchResponse> {
-    const locale = acceptLanguage?.split(',')[0]?.trim() || 'pt-BR';
+    const locale = acceptLanguage?.split(',')[0]?.trim() || 'en-US';
     return this.svc.search(query.q, locale);
   }
 }

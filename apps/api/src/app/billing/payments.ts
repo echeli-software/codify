@@ -193,7 +193,7 @@ export function numberOr(v: unknown, fallback: number): number {
 export function currencyOf(obj: Record<string, unknown>): string {
   return typeof obj['currency'] === 'string'
     ? obj['currency'].toUpperCase()
-    : 'BRL';
+    : 'USD';
 }
 
 /** Invoice facts (amount: paid for invoice.paid, due for payment_failed). */

@@ -195,32 +195,39 @@ animation (XP + coins fly up) and mark the lesson done.
 
 ## 8. Admin app (sign in as Admin at :4202)
 
-- [ ] Open http://localhost:4202 → dev login → click **Admin** (Student is denied).
-- [ ] **Courses** → list loads; open a course → edit metadata, see modules/lessons.
-- [ ] Create a course → add a module → add a lesson.
-- [ ] **Lesson editor**: change a lesson’s **type** to EXERCISE / AI_PROMPT /
+_Walked on 2026-12-07 in headless Chrome (puppeteer) at 1280 and 390. Notes:
+the AI prompt rubric is now a form builder, not JSON; Python exercises cannot
+be verified locally (no `JUDGE0_URL`), JavaScript was used; item editing and
+the price amount field were re-checked after their fixes._
+
+- [x] Open http://localhost:4202 → dev login → click **Admin** (Student is denied).
+- [x] **Courses** → list loads; open a course → edit metadata, see modules/lessons.
+- [x] Create a course → add a module → add a lesson.
+- [x] **Lesson editor**: change a lesson’s **type** to EXERCISE / AI_PROMPT /
       SCENARIO → an **“Edit …”** button appears linking to the type editor:
-  - [ ] **Exercise editor** → set starter/solution + tests JSON, **Verify
+  - [x] **Exercise editor** → set starter/solution + tests JSON, **Verify
         solution** → “passes”.
-  - [ ] **AI prompt editor** → edit the rubric JSON, type a sample answer,
+  - [x] **AI prompt editor** → edit the rubric JSON, type a sample answer,
         **Grade sample** → per-criterion preview.
-  - [ ] **Scenario editor** → edit the graph JSON, **Save** (invalid graphs are
+  - [x] **Scenario editor** → edit the graph JSON, **Save** (invalid graphs are
         rejected with a reason).
-- [ ] **Plans** → create/edit a plan, set price(s), sync to (dev) Stripe; set a
+- [x] **Plans** → create/edit a plan, set price(s), sync to (dev) Stripe; set a
       RevenueCat entitlement id.
-- [ ] **Items** → manage shop items (create, price, flag premium/limited).
-- [ ] **Gamification** → review quests/badges/multipliers config.
-- [ ] **Reports** (`/user-reports`) → open reports show the reported pet
+- [x] **Items** → manage shop items (create, price, flag premium/limited).
+- [x] **Gamification** → review quests/badges/multipliers config.
+- [x] **Reports** (`/user-reports`) → open reports show the reported pet
       portrait, reason, reporter and the name snapshot. **Clear nickname**
       (confirm) closes the report, clears the pet's name and writes
       `user.report_resolved` to the audit log; Dismiss changes nothing.
-- [ ] **Pets** tab on a user → shows the pet items they own and can clear a
+- [x] **Pets** tab on a user → shows the pet items they own and can clear a
       nickname. Config `identity.publicBaseMaterial` on → rare-looking pets
       appear plain on the League and profiles (the owner's Pets page is
       unchanged).
-- [ ] **Categories** → CRUD.
+- [x] **Categories** → CRUD.
 - [ ] On a course, toggle **Capstone** (if surfaced) — capstone courses issue a
       “Capstone Certificate”.
+      _Toggle checked (badge appears, persists); issuing the certificate was
+      not exercised._
 
 ---
 

@@ -1,5 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { isUniqueViolation } from '../prisma/prisma-errors.js';
+import { isLocalMorning } from '../notifications/quiet-hours.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { NotificationService } from '../notifications/notification.service.js';
 import { AccessService } from './access.service.js';
@@ -151,6 +152,8 @@ export class BillingJobsService {
         select: { id: true },
       });
       if (renewed) continue;
+      // Sent in the subscriber's morning: a later hourly run picks up the rest.
+      if (!isLocalMorning(now, row.user.timezone)) continue;
       result.candidates += 1;
 
       const key = `${REMINDER_SCOPE}:${row.id}:${row.currentPeriodEnd.toISOString()}`;
@@ -228,8 +231,11 @@ export class BillingJobsService {
         user: { select: { timezone: true } },
       },
     });
-    const out = { candidates: rows.length, notified: 0, alreadyReminded: 0 };
+    const out = { candidates: 0, notified: 0, alreadyReminded: 0 };
     for (const row of rows) {
+      // Sent in the subscriber's morning (the 2-day window holds two).
+      if (!isLocalMorning(now, row.user.timezone)) continue;
+      out.candidates += 1;
       const endsAt = row.trialEndsAt as Date;
       const key = trialReminderKey(row.id, endsAt);
       if (!(await claimTrialReminder(this.prisma, key, row.userId))) {

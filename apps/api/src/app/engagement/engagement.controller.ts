@@ -33,6 +33,6 @@ export class EngagementController {
   @Post('reactivation/run')
   @HttpCode(200)
   runReactivation() {
-    return this.reactivation.run();
+    return this.reactivation.run(new Date(), { mode: 'manual' });
   }
 }

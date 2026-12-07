@@ -12,8 +12,8 @@ export const NOTIFICATION_CRONS = {
   dailyQuestReminders: '*/15 * * * *',
   /** Hourly: weekly recap for zones where it's Monday 09:00–12:00. */
   weeklyRecap: '20 * * * *',
-  /** Daily 13:40 UTC (late morning in Brazil): reactivation sweep. */
-  reactivation: '40 13 * * *',
+  /** Hourly: reactivation for lapsed users where it is 09:00–12:00. */
+  reactivation: '40 * * * *',
 } as const;
 
 /**

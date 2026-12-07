@@ -33,7 +33,7 @@ import type {
   SetActivePetResponse,
 } from './pets.dto.js';
 
-const DEFAULT_TZ = 'America/Sao_Paulo';
+const DEFAULT_TZ = 'UTC';
 
 const notOwned = () =>
   new NotFoundException({

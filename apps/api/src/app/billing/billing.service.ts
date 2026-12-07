@@ -8,6 +8,7 @@ import {
 } from '@nestjs/common';
 import { createHash } from 'node:crypto';
 import type { Prisma, Subscription } from '@prisma/client';
+import { hasBrazilianMethods, pricingCurrency } from './pricing-currency.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import type { ApiUser } from '../auth/auth.types.js';
 import { AccessService } from './access.service.js';
@@ -68,7 +69,13 @@ export class BillingService {
   ): Promise<CheckoutSessionResponse> {
     const price = await this.prisma.planPrice.findUnique({
       where: { id: dto.planPriceId },
-      include: { plan: true },
+      include: {
+        plan: {
+          include: {
+            prices: { where: { isActive: true }, select: { currency: true } },
+          },
+        },
+      },
     });
     if (
       !price ||
@@ -78,10 +85,26 @@ export class BillingService {
     ) {
       throw new NotFoundException('Plan price not found');
     }
+    // docs/15 Phase 16: one pricing currency per user, from their country.
+    const buyer = await this.prisma.user.findUnique({
+      where: { id: actor.userId },
+      select: { country: true },
+    });
+    const currency = pricingCurrency(
+      buyer?.country,
+      price.plan.prices.map((p) => p.currency),
+    );
+    if (price.currency.toUpperCase() !== currency) {
+      throw new BadRequestException({
+        code: 'PRICE_CURRENCY_NOT_AVAILABLE',
+        message: `This price is not available in your country; prices are in ${currency}`,
+        currency,
+      });
+    }
     const paymentMethod = dto.paymentMethod ?? 'card';
     if (
       paymentMethod !== 'card' &&
-      (price.period !== 'ANNUAL' || price.currency.toUpperCase() !== 'BRL')
+      (price.period !== 'ANNUAL' || !hasBrazilianMethods(price.currency))
     ) {
       // docs/09 §4: PIX / Boleto are one-shot annual prepay (no recurring charge).
       throw new BadRequestException(

@@ -46,7 +46,7 @@ Sidebar
 
 ### Dashboard
 
-- KPI cards (admin scope): WAU, MAU, paid conversions this week, active subscriptions, MRR (BRL), top 5 courses by completion.
+- KPI cards (admin scope): WAU, MAU, paid conversions this week, active subscriptions, MRR per currency (USD first), top 5 courses by completion.
 - Teacher scope: own course enrollments today, top lessons by drop-off, pending translations.
 - Recent audit activity (last 20 actions).
 - Coolify deploy status indicator (read-only, off `GITHUB_API` build webhook last result).
@@ -338,7 +338,7 @@ with a note that it comes from the IP address.
 - **Coin / XP ledger → Manual grant** (ADMIN, SUPPORT): coins (SUPPORT ≤ 1,000 per grant) and XP (ADMIN only) + reason; shows what you granted today against your daily limit; the ledger reloads with the `ADMIN_GRANT` row.
 - **Account → Payments → Refund** (SUPPORT, ADMIN; web payments only — App Store / Google Play rows say to refund in the store): amount (default: what is left), reason, typed confirmation; SUPPORT is told about the one-month cap and the API enforces it (docs/09 §5).
 
-**Analytics** (ADMIN; TEACHER sees only the Courses tab): Overview — MRR (BRL), trial → paid, ARPPU and refund rate per currency, MRR by plan, new / churned / net new per week, retention by signup cohort (D1 / D7 / D30), learners by country (top 10 by learners, "Other", "Unknown": learners, active 7 / 30 days, paid), the monthly-BRL "card only" checkout funnel (last 30 days: saw card only → card checkout / switched to annual / left; docs/09 §4), league participation and shop coins per week; every chart sits next to a table with the same data. Courses — enrolled → started → completed per course and per-lesson completions / drop-off. Events — the raw event counts (unchanged).
+**Analytics** (ADMIN; TEACHER sees only the Courses tab): Overview — MRR per currency, trial → paid, ARPPU and refund rate per currency, MRR by plan, new / churned / net new per week, retention by signup cohort (D1 / D7 / D30), learners by country (top 10 by learners, "Other", "Unknown": learners, active 7 / 30 days, paid), the monthly-BRL "card only" checkout funnel (last 30 days: saw card only → card checkout / switched to annual / left; docs/09 §4), league participation and shop coins per week; every chart sits next to a table with the same data. Courses — enrolled → started → completed per course and per-lesson completions / drop-off. Events — the raw event counts (unchanged).
 
 **Exercise health** (`/exercise-health`, ADMIN; docs/12 §11): per exercise learners, attempts, pass rate, mean attempts to pass, failures by verdict and the three most failed tests (from `Submission.resultJson`); "Re-test all <language> exercises" queues a run of every reference solution through the executor (`ExercisesService.verifyReference`, one job at a time per API instance) and lists the jobs with per-exercise results (polled while running; finished jobs are kept in the audit log as `exercise.bulk_retest`).
 

@@ -46,8 +46,8 @@ model User {
   clerkId       String    @unique
   email         String    @unique
   displayName   String
-  locale        String    @default("pt-BR")
-  timezone      String    @default("America/Sao_Paulo")
+  locale        String    @default("en-US")
+  timezone      String    @default("UTC")
   role          UserRole  @default(STUDENT)
   /// Pets-only identity (docs/08 §1): an IDENTITY_COLORS key (c01..c12); null =
   /// the per-user hash default. `avatarConfig` and `avatarUpdatedAt` are gone.
@@ -128,7 +128,7 @@ model Course {
   slug          String       @unique
   authorId      String
   author        User         @relation("CourseAuthor", fields: [authorId], references: [id])
-  sourceLocale  String       @default("pt-BR")
+  sourceLocale  String       @default("en-US")
   status        CourseStatus @default(DRAFT)
   difficulty    Int          @default(1) /// 1-5
   estimatedMinutes Int       @default(60)
@@ -247,10 +247,10 @@ model PlanPrice {
   planId          String
   plan            Plan          @relation(fields: [planId], references: [id], onDelete: Cascade)
   stripePriceId   String        @unique
-  currency        String        /// ISO-4217, e.g. "BRL"
+  currency        String        /// ISO-4217: "USD" (international) or "BRL"
   amountCents     Int
   period          BillingPeriod
-  maxInstallments Int?          /// Brazil: parcelamento up to 12. Null = no installments.
+  maxInstallments Int?          /// BRL annual price only: up to 12. Null = no installments.
   isActive        Boolean       @default(true)
 
   @@unique([planId, currency, period])

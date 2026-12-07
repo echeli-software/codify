@@ -33,7 +33,8 @@ export class RoleDirective {
   constructor() {
     effect(() => {
       const ok =
-        this.auth.isAuthenticated() && this.auth.hasAnyRole(this.codifyIfRole());
+        this.auth.isAuthenticated() &&
+        this.auth.hasAnyRole(this.codifyIfRole());
       if (ok && !this.rendered) {
         this.vcr.createEmbeddedView(this.tpl);
         this.rendered = true;

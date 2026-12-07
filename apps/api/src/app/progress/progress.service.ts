@@ -67,7 +67,7 @@ export type RecordCompletionResult = CompleteLessonResponse & {
 /** Sources whose re-pass pays the once-a-day RETAKE reward (docs/07 §2). */
 const RETAKE_SOURCES = new Set(['EXERCISE_PASS', 'AI_PROMPT_PASS']);
 
-const DEFAULT_TZ = 'America/Sao_Paulo';
+const DEFAULT_TZ = 'UTC';
 
 /**
  * Service backing the Progress feature.

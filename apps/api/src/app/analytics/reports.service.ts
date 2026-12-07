@@ -5,7 +5,12 @@ import {
 } from '@nestjs/common';
 import { currentWeekStart } from '@codify/domain';
 import type { ApiUser } from '../auth/auth.types.js';
-import { computeMrr } from '../admin-ops/dashboard.service.js';
+import {
+  MRR_SUB_SELECT,
+  computeMrr,
+  usdFirst,
+  type CurrencyMrr,
+} from '../admin-ops/dashboard.service.js';
 import { resolveTitles } from '../admin-ops/admin-ops.util.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import {
@@ -62,10 +67,10 @@ export interface ShopWeek {
 export interface PlanMrr {
   planId: string;
   planName: string;
-  /** BRL cents (annual ÷ 12). */
-  amountCents: number;
+  /** Per currency, USD first (annual ÷ 12; no FX conversion). */
+  byCurrency: CurrencyMrr[];
   subscriptions: number;
-  /** Subscriptions without a BRL price (no FX conversion). */
+  /** Subscriptions with no plan price for their currency and period. */
   excluded: number;
 }
 
@@ -84,7 +89,8 @@ export interface CurrencyAmount {
 }
 
 export interface BillingReport {
-  mrr: { currency: 'BRL'; amountCents: number; byPlan: PlanMrr[] };
+  /** Per currency, USD first; the currencies are never added together. */
+  mrr: { byCurrency: CurrencyMrr[]; byPlan: PlanMrr[] };
   weeks: BillingWeek[];
   /** Trials that ended in the last 90 days and how many paid afterwards. */
   trialToPaid: { trialsEnded: number; converted: number; rate: number | null };
@@ -348,12 +354,7 @@ export class ReportsService {
             source: { in: [...PAID_SOURCES] },
             status: { in: ['ACTIVE', 'PAST_DUE'] },
           },
-          select: {
-            planId: true,
-            storeProductId: true,
-            currentPeriodStart: true,
-            currentPeriodEnd: true,
-          },
+          select: MRR_SUB_SELECT,
         }),
         this.prisma.planPrice.findMany({
           select: {
@@ -423,19 +424,19 @@ export class ReportsService {
         return {
           planId: p.id,
           planName: p.name,
-          amountCents: m.amountCents,
+          byCurrency: m.byCurrency,
           subscriptions: mine.length,
           excluded: m.excluded,
         };
       })
       .filter((p) => p.subscriptions > 0)
-      .sort((a, b) => b.amountCents - a.amountCents);
+      .sort((a, b) => b.subscriptions - a.subscriptions);
 
     const t = trials[0];
     const ended = Number(t?.ended ?? 0);
     const converted = Number(t?.converted ?? 0);
     return {
-      mrr: { currency: 'BRL', amountCents: total.amountCents, byPlan },
+      mrr: { byCurrency: total.byCurrency, byPlan },
       weeks: weeks.map((w) => {
         const n = Number(newPaid.find((r) => sameDay(r.wk, w))?.n ?? 0);
         const c = Number(churned.find((r) => sameDay(r.wk, w))?.n ?? 0);
@@ -451,7 +452,7 @@ export class ReportsService {
         converted,
         rate: ended > 0 ? converted / ended : null,
       },
-      arppu: arppu.map((r) => {
+      arppu: usdFirst(arppu).map((r) => {
         const users = Number(r.users);
         const revenue = Number(r.revenue);
         return {
@@ -461,7 +462,7 @@ export class ReportsService {
           arppuCents: users > 0 ? Math.round(revenue / users) : 0,
         };
       }),
-      refunds: refunds.map((r) => {
+      refunds: usdFirst(refunds).map((r) => {
         const paid = Number(r.paid);
         const refunded = Number(r.refunded);
         return {

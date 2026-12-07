@@ -24,7 +24,7 @@ const PREASSIGN_BATCH = 500;
 
 type Tx = Prisma.TransactionClient;
 
-const DEFAULT_TZ = 'America/Sao_Paulo';
+const DEFAULT_TZ = 'UTC';
 
 export interface QuestView {
   id: string;

@@ -8,7 +8,7 @@ import type { NotifyContent } from '../notifications/notification.service.js';
  */
 
 const isPt = (locale: string | null | undefined) =>
-  (locale ?? 'pt-BR').toLowerCase().startsWith('pt');
+  (locale ?? 'en-US').toLowerCase().startsWith('pt');
 
 type Notice = Pick<NotifyContent, 'kind' | 'title' | 'body' | 'deepLink'> & {
   action: null;

@@ -8,6 +8,10 @@ import {
 } from '@nestjs/common';
 import type { Plan, PlanPrice, Prisma } from '@prisma/client';
 import { planIncludesCourse } from '@codify/domain';
+import {
+  hasBrazilianMethods,
+  pricesForCountry,
+} from '../billing/pricing-currency.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { isUniqueViolation } from '../prisma/prisma-errors.js';
 import {
@@ -28,6 +32,17 @@ import type {
   UpdatePlanDto,
   UpdatePlanPriceDto,
 } from './plans.dto.js';
+
+/** How a read is shaped for its caller. */
+export interface PlanReadOptions {
+  includeInactive: boolean;
+  localize?: boolean;
+  /**
+   * Non-staff callers: return only the prices in the pricing currency of
+   * this country (null = unknown → USD). Omitted = every currency (staff).
+   */
+  pricedFor?: { country: string | null };
+}
 
 type PlanWithRelations = Plan & {
   prices: PlanPrice[];
@@ -54,9 +69,26 @@ export class PlansService {
     @Optional() private readonly localizer?: ContentLocalizer,
   ) {}
 
+  /**
+   * The country a caller is priced for: the one stored on their account
+   * (`User.country`, refreshed daily from the edge), else the one detected
+   * on this request (signed-out visitors, accounts with none yet).
+   */
+  async pricingCountry(
+    userId: string | undefined,
+    detected: string | null,
+  ): Promise<string | null> {
+    if (!userId) return detected;
+    const row = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { country: true },
+    });
+    return row?.country ?? detected;
+  }
+
   async list(
     query: ListPlansQueryDto,
-    opts: { includeInactive: boolean; localize?: boolean },
+    opts: PlanReadOptions,
   ): Promise<PlanListResponse> {
     const where: Prisma.PlanWhereInput = opts.includeInactive
       ? {}
@@ -90,16 +122,14 @@ export class PlansService {
       );
     }
 
-    const map = (p: PlanWithRelations) => toResponse(p, opts.includeInactive);
+    const map = (p: PlanWithRelations) =>
+      toResponse(p, opts.includeInactive, opts.pricedFor);
     const items = plans.map(map);
     if (opts.localize) await this.localizePlans(items, query.locale);
     return { items, total: items.length };
   }
 
-  async getById(
-    id: string,
-    opts: { includeInactive: boolean; localize?: boolean },
-  ): Promise<PlanResponse> {
+  async getById(id: string, opts: PlanReadOptions): Promise<PlanResponse> {
     const plan = await this.prisma.plan.findFirst({
       where: opts.includeInactive
         ? { id }
@@ -107,7 +137,7 @@ export class PlansService {
       include: PLAN_INCLUDE,
     });
     if (!plan) throw new NotFoundException('Plan not found');
-    const res = toResponse(plan, opts.includeInactive);
+    const res = toResponse(plan, opts.includeInactive, opts.pricedFor);
     if (opts.localize) await this.localizePlans([res]);
     return res;
   }
@@ -168,6 +198,7 @@ export class PlansService {
           });
         }
         if (input.prices?.length) {
+          input.prices.forEach(assertInstallmentsAllowed);
           await tx.planPrice.createMany({
             data: input.prices.map((p) => ({
               planId: plan.id,
@@ -279,6 +310,7 @@ export class PlansService {
       throw new ConflictException(
         'A price for this currency + period already exists',
       );
+    assertInstallmentsAllowed(input);
     await this.withStoreProductConflict(() =>
       this.prisma.planPrice.create({
         data: {
@@ -312,8 +344,14 @@ export class PlansService {
     if (patch.storeProductId !== undefined)
       data.storeProductId = patch.storeProductId || null;
     if (patch.isActive !== undefined) data.isActive = patch.isActive;
-    if (patch.maxInstallments !== undefined)
+    if (patch.maxInstallments !== undefined) {
+      assertInstallmentsAllowed({
+        currency: price.currency,
+        period: price.period,
+        maxInstallments: patch.maxInstallments,
+      });
       data.maxInstallments = patch.maxInstallments;
+    }
     const updated = Object.keys(data).length
       ? await this.withStoreProductConflict(() =>
           this.prisma.planPrice.update({ where: { id: priceId }, data }),
@@ -447,11 +485,33 @@ function toPriceResponse(p: PlanPrice): PlanPriceResponse {
   };
 }
 
-/** Staff see every price line; students only the purchasable (active) ones. */
+/**
+ * Installments are a Brazilian card option: only an annual price in reais
+ * may carry them (docs/09 §Installments, docs/15 Phase 16).
+ */
+function assertInstallmentsAllowed(p: {
+  currency: string;
+  period: string;
+  maxInstallments?: number | null;
+}): void {
+  if (p.maxInstallments == null) return;
+  if (p.period !== 'ANNUAL' || !hasBrazilianMethods(p.currency))
+    throw new BadRequestException({
+      code: 'INSTALLMENTS_NOT_AVAILABLE',
+      message: 'Installments are only available on the BRL annual price',
+    });
+}
+
+/**
+ * Staff see every price line; everyone else the active ones in their one
+ * pricing currency (`pricedFor`, docs/15 Phase 16).
+ */
 function toResponse(
   p: PlanWithRelations,
   includeInactivePrices: boolean,
+  pricedFor?: { country: string | null },
 ): PlanResponse {
+  const visible = p.prices.filter((x) => includeInactivePrices || x.isActive);
   return {
     id: p.id,
     slug: p.slug,
@@ -464,9 +524,10 @@ function toResponse(
     trialDays: p.trialDays,
     sortOrder: p.sortOrder,
     categoryIds: p.categories.map((c) => c.categoryId),
-    prices: p.prices
-      .filter((x) => includeInactivePrices || x.isActive)
-      .map(toPriceResponse),
+    prices: (pricedFor
+      ? pricesForCountry(visible, pricedFor.country)
+      : visible
+    ).map(toPriceResponse),
     stripeProductId: p.stripeProductId,
     syncedToStripe: p.stripeProductId != null,
     createdAt: p.createdAt.toISOString(),

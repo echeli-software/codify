@@ -321,7 +321,7 @@ describe('PushService.sendToUser — quiet-hours deferral (docs/10 §3)', () => 
       {
         userId: 'u1',
         kind: 'LEAGUE_RESULT',
-        message: { title: 'T-pt-BR', body: 'B' },
+        message: { title: 'T-en-US', body: 'B' },
         deliverAt: '2026-10-08T11:00:00.000Z',
         notificationId: expect.any(String),
       },

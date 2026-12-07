@@ -1,3 +1,4 @@
+import { hasBrazilianMethods } from './pricing-currency.js';
 import { BadRequestException, Logger } from '@nestjs/common';
 import type Stripe from 'stripe';
 import {
@@ -150,7 +151,9 @@ export class StripeBillingProvider implements BillingProvider {
         );
       }
       const installments =
-        price.period === 'ANNUAL' && (price.maxInstallments ?? 0) >= 2;
+        price.period === 'ANNUAL' &&
+        hasBrazilianMethods(price.currency) &&
+        (price.maxInstallments ?? 0) >= 2;
       params = {
         mode: 'subscription',
         customer,

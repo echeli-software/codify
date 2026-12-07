@@ -44,6 +44,7 @@ import { StoragePrompt } from '../platform/storage-prompt.component.js';
 import { TelemetryService } from '../telemetry/telemetry.service.js';
 import { GlobalSearch } from '../components/global-search.component.js';
 import { BirthDateGateComponent } from '../components/birth-date/birth-date-gate.component.js';
+import { LocaleSync } from '../components/locale-sync.js';
 import { TimeZoneSync } from '../components/time-zone.js';
 import {
   ShellBreadcrumbs,
@@ -684,6 +685,8 @@ export class ShellPage {
     void this.downloads.hydrate();
     // docs/11 §6: send the device time zone on first sign-in / when it moves.
     void inject(TimeZoneSync).check();
+    // docs/11 §5: the account and the screen agree on a language.
+    void inject(LocaleSync).check();
     if (typeof window !== 'undefined' && window.matchMedia) {
       const mq = window.matchMedia(DESKTOP_QUERY);
       const onChange = () => this.desktop.set(mq.matches);

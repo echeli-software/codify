@@ -103,12 +103,11 @@
     },
     "pricing": {
       "metaTitle": "Pricing — Codify",
-      "metaDescription": "Start free. Upgrade to a plan to unlock every lesson in its courses — pay by card, PIX or Boleto.",
+      "metaDescription": "Start free. Upgrade to a plan to unlock every lesson in its courses. Cancel anytime.",
       "title": "Simple pricing",
       "subtitle": "Start free. Upgrade when you are ready — cancel anytime.",
       "free": {
         "name": "Free",
-        "price": "R$ 0",
         "perk1": "Free preview lessons in every course",
         "perk2": "Daily streak, quests and leagues",
         "perk3": "Certificates for free courses"
@@ -117,7 +116,8 @@
       "signInForPrices": "Create a free account to see current plan prices.",
       "loadError": "We couldn't load the plans right now. Please try again later.",
       "empty": "No paid plans are available right now.",
-      "fineprint": "Prices in your currency. Card payments can be split into installments; PIX and Boleto are available for annual plans in Brazil."
+      "fineprint": "Prices are shown in your currency. Subscriptions renew automatically; cancel anytime.",
+      "fineprintBrl": "On the annual plan you can pay by card in installments, or by PIX or Boleto."
     },
     "plans": {
       "allCourses": "Every course in the catalog",
@@ -529,7 +529,7 @@
         "PAUSED": "Paused"
       },
       "source": {
-        "STRIPE_WEB": "Web (card, PIX or Boleto)",
+        "STRIPE_WEB": "Web",
         "APPLE_IAP": "App Store",
         "GOOGLE_PLAY": "Google Play",
         "ADMIN_GRANT": "Granted by Codify"
@@ -1031,12 +1031,12 @@
       "draftNotice": "Draft pending legal review — this text is not yet in force. Bracketed items will be filled in before launch.",
       "privacy": {
         "title": "Privacy Policy",
-        "metaDescription": "How Codify collects, uses and protects your personal data under Brazil's LGPD.",
-        "intro": "This policy explains what personal data Codify collects when you use the website and apps, why, who we share it with and the rights you have under Brazil's General Data Protection Law (LGPD, Law 13.709/2018).",
+        "metaDescription": "How Codify collects, uses and protects your personal data, wherever you live.",
+        "intro": "This policy explains what personal data Codify collects when you use the website and apps, why, who we share it with and the rights you have. The regional sections at the end add what the law of your region requires.",
         "sections": [
           {
             "title": "Who we are",
-            "body": "Codify is operated by [company legal name], CNPJ [number], [registered address] (\"Codify\", \"we\"). We are the controller of the personal data described here. Our Data Protection Officer (DPO) can be reached at [dpo e-mail]."
+            "body": "Codify is operated by [company legal name], [company registration number], [registered address] (\"Codify\", \"we\"). We are the controller of the personal data described here. Privacy questions and requests go to [privacy e-mail]."
           },
           {
             "title": "Data we collect",
@@ -1048,15 +1048,15 @@
           },
           {
             "title": "Legal bases",
-            "body": "We process data to perform our contract with you (LGPD art. 7, V), to comply with legal and tax obligations (art. 7, II), on our legitimate interest in keeping the service secure and improving it (art. 7, IX), and on your consent where required, such as marketing e-mails (art. 7, I). You can withdraw consent at any time."
+            "body": "We process data to perform our contract with you, to comply with legal and tax obligations, on our legitimate interest in keeping the service secure and improving it, and on your consent where the law requires it, such as marketing e-mails. You can withdraw consent at any time."
           },
           {
             "title": "Who we share data with",
-            "body": "Only service providers that process data on our behalf: Clerk (sign-in), Stripe (card, PIX and Boleto payments), Apple and Google through RevenueCat (in-app purchases), Anthropic (grading answers to AI-graded prompts), Resend (e-mail delivery), Google Firebase (push notifications), DigitalOcean and Cloudflare (hosting, storage and content delivery) and Sentry (error monitoring). Code you submit runs on our own servers. We do not sell personal data or share it for advertising."
+            "body": "Only service providers that process data on our behalf: Clerk (sign-in), Stripe (payments), Apple and Google through RevenueCat (in-app purchases), Anthropic (grading answers to AI-graded prompts), Resend (e-mail delivery), Google Firebase (push notifications), DigitalOcean and Cloudflare (hosting, storage and content delivery) and Sentry (error monitoring). Code you submit runs on our own servers. We do not sell personal data or share it for advertising."
           },
           {
             "title": "International transfers",
-            "body": "Some providers above process data outside Brazil. When that happens we rely on the safeguards allowed by LGPD art. 33, such as standard contractual clauses, and we choose providers with adequate security commitments. [Legal to confirm the mechanism for each provider.]"
+            "body": "Our providers process data in several countries, which may not be the one you live in. When data leaves your country we rely on the safeguards its law allows, such as standard contractual clauses, and we choose providers with adequate security commitments. [Legal to confirm the mechanism for each provider.]"
           },
           {
             "title": "How long we keep data",
@@ -1064,11 +1064,11 @@
           },
           {
             "title": "Your rights",
-            "body": "Under LGPD art. 18 you may confirm and access your data, correct it, request anonymisation, blocking or deletion, port it, learn who we share it with, and withdraw consent. You can download all your data and delete your account yourself in Settings → Data & privacy, or contact our DPO. You may also lodge a complaint with the ANPD (National Data Protection Authority)."
+            "body": "You may ask us to confirm and give you access to your data, correct it, delete it, restrict its use or hand it over in a portable format, tell you who we share it with, and you may withdraw consent. You can download all your data and delete your account yourself in Settings → Data & privacy, or write to [privacy e-mail]. You may also complain to the data protection authority where you live; the regional sections name it."
           },
           {
             "title": "Children and teenagers",
-            "body": "Codify is for people aged 12 and older. At sign-up we ask for your date of birth; you set it once, and only our support team can correct it. If the date shows you are under 12, the account cannot be used: it and its data are deleted at once, with no restore period, keeping only the anonymised records described in \"How long we keep data\". Users aged 12 to 17 get safer settings: their profile is visible only to their friends; they do not appear in user search or friend suggestions (league tables show their name only); they cannot share their learning activity with friends; and they get no promotional notifications or marketing e-mails and cannot opt in to them. Before a user aged 12 to 17 buys a paid plan on the website, a parent or guardian confirms the purchase with their name and e-mail address and states that they are 18 or older and the user's parent or guardian. We keep that confirmation, with its date, IP address and browser, as the record of consent (LGPD art. 14) while the account exists, and send the parent or guardian a short e-mail about it. Purchases in the App Store or Google Play follow Apple's and Google's family controls. [Legal to confirm the age threshold, the consent process and how long guardian confirmations are kept.]"
+            "body": "Codify is for people aged 12 and older. At sign-up we ask for your date of birth; you set it once, and only our support team can correct it. If the date shows you are under 12, the account cannot be used: it and its data are deleted at once, with no restore period, keeping only the anonymised records described in \"How long we keep data\". Users aged 12 to 17 get safer settings: their profile is visible only to their friends; they do not appear in user search or friend suggestions (league tables show their name only); they cannot share their learning activity with friends; and they get no promotional notifications or marketing e-mails and cannot opt in to them. Before a user aged 12 to 17 buys a paid plan on the website, a parent or guardian confirms the purchase with their name and e-mail address and states that they are 18 or older and the user's parent or guardian. We keep that confirmation, with its date, IP address and browser, as the record of consent while the account exists, and send the parent or guardian a short e-mail about it. Purchases in the App Store or Google Play follow Apple's and Google's family controls. [Legal to confirm the age threshold, the consent process and how long guardian confirmations are kept.]"
           },
           {
             "title": "Cookies and local storage",
@@ -1076,13 +1076,27 @@
           },
           {
             "title": "Security",
-            "body": "Data is encrypted in transit, access is restricted to staff who need it and every administrative action is recorded in an audit log. No system is completely secure; if an incident puts your data at risk we will notify you and the ANPD as required by law."
+            "body": "Data is encrypted in transit, access is restricted to staff who need it and every administrative action is recorded in an audit log. No system is completely secure; if an incident puts your data at risk we will notify you and the competent authority as required by law."
           },
           {
             "title": "Changes and contact",
-            "body": "If we change this policy we will update the date above and, for material changes, notify you in the app or by e-mail. Questions or requests: [dpo e-mail]."
+            "body": "If we change this policy we will update the date above and, for material changes, notify you in the app or by e-mail. Questions or requests: [privacy e-mail]."
           }
-        ]
+        ],
+        "regions": {
+          "br": {
+            "title": "Brazil",
+            "body": "If you are in Brazil, the General Data Protection Law (LGPD, Law 13.709/2018) applies. Codify's CNPJ is [number]. Our legal bases are performance of the contract (art. 7, V), legal and tax obligations (art. 7, II), legitimate interest (art. 7, IX) and consent (art. 7, I). Transfers outside Brazil rely on the safeguards of art. 33. Your rights are those of art. 18, including anonymisation and blocking of data. Our Data Protection Officer (Encarregado) can be reached at [dpo e-mail], and you may complain to the ANPD (National Data Protection Authority). Stripe also processes PIX and Boleto payments. The record of a parent or guardian's consent is kept under LGPD art. 14."
+          },
+          "eu": {
+            "title": "European Union, EEA, United Kingdom and Switzerland",
+            "body": "If you are in the European Economic Area, the United Kingdom or Switzerland, the GDPR, the UK GDPR or the Swiss data protection law applies. Our legal bases are performance of the contract (GDPR art. 6(1)(b)), legal obligations (art. 6(1)(c)), legitimate interests (art. 6(1)(f)) and consent (art. 6(1)(a)). Transfers outside your region rely on adequacy decisions or standard contractual clauses, with the UK addendum where needed. You also have the right to object to processing based on legitimate interests. You may complain to the supervisory authority of your country, or to the ICO in the United Kingdom. Our representative in the EU and the UK: [representative, if one is required]. [Legal to confirm the age of digital consent in each country and how parental consent is collected where it is above 12.]"
+          },
+          "us": {
+            "title": "United States",
+            "body": "If you are in the United States: we do not sell personal information and do not share it for cross-context behavioural advertising. Depending on your state (for example California, under the CCPA/CPRA) you may ask to know, correct and delete your personal information, and we will not treat you differently for doing so; write to [privacy e-mail]. [Legal to confirm the state notices that apply, and how accounts of users aged 12 are handled under COPPA, which protects children under 13.]"
+          }
+        }
       },
       "terms": {
         "title": "Terms of Use",
@@ -1091,7 +1105,7 @@
         "sections": [
           {
             "title": "Agreement",
-            "body": "These Terms of Use form an agreement between you and [company legal name], CNPJ [number] (\"Codify\"). Our Privacy Policy explains how we handle personal data and is part of these terms."
+            "body": "These Terms of Use form an agreement between you and [company legal name], [company registration number] (\"Codify\"). Our Privacy Policy explains how we handle personal data and is part of these terms. The regional sections at the end add what the law of your region requires."
           },
           {
             "title": "Your account",
@@ -1099,15 +1113,15 @@
           },
           {
             "title": "Free and paid plans",
-            "body": "Part of the content is free. Paid plans unlock additional courses and features as described on the pricing page at the time of purchase. Prices are shown in Brazilian reais (BRL) and include applicable taxes unless stated otherwise."
+            "body": "Part of the content is free. Paid plans unlock additional courses and features as described on the pricing page at the time of purchase. Prices are shown in your currency before you pay — US dollars (USD) unless a local currency is offered where you live — and include applicable taxes unless stated otherwise."
           },
           {
             "title": "Payments and renewal",
-            "body": "Web subscriptions are billed by Stripe by card (including installments where offered), PIX or Boleto. Card subscriptions renew automatically at the end of each period until cancelled; PIX and Boleto plans are prepaid for their period and do not renew automatically. Purchases made in the App Store or Google Play are billed and managed by Apple or Google under their terms."
+            "body": "Web subscriptions are billed by Stripe by card and renew automatically at the end of each period until cancelled. Where other payment methods are offered in your country, the regional sections explain them. Purchases made in the App Store or Google Play are billed and managed by Apple or Google under their terms."
           },
           {
             "title": "Cancellation and refunds",
-            "body": "You can cancel a web subscription at any time in the app; you keep access until the end of the paid period. You may withdraw from a purchase within 7 days and receive a full refund, as provided by the Consumer Defense Code (art. 49). Refunds for App Store and Google Play purchases are handled by Apple or Google. [Legal to confirm any additional refund policy.]"
+            "body": "You can cancel a web subscription at any time in the app; you keep access until the end of the paid period. Where the law of your country gives you a right to withdraw from an online purchase, the regional sections explain it. Refunds for App Store and Google Play purchases are handled by Apple or Google. [Legal to confirm the refund policy.]"
           },
           {
             "title": "Coins, XP and virtual items",
@@ -1135,7 +1149,7 @@
           },
           {
             "title": "Service availability and liability",
-            "body": "We work to keep Codify available and accurate but cannot guarantee uninterrupted service. To the extent permitted by law, Codify is not liable for indirect damages. Nothing in these terms limits your rights as a consumer under Brazilian law."
+            "body": "We work to keep Codify available and accurate but cannot guarantee uninterrupted service. To the extent permitted by law, Codify is not liable for indirect damages. Nothing in these terms limits the rights you have as a consumer under the law of the country where you live."
           },
           {
             "title": "Changes to these terms",
@@ -1143,10 +1157,26 @@
           },
           {
             "title": "Governing law and contact",
-            "body": "These terms are governed by the laws of Brazil. Disputes will be resolved in the courts of [city/state], without prejudice to your right as a consumer to file in your own domicile. Contact: [support e-mail]."
+            "body": "These terms are governed by the laws of [governing law]. If you are a consumer, you keep the protection of the mandatory laws of the country where you live and may bring a claim in its courts. Contact: [support e-mail]."
           }
-        ]
-      }
+        ],
+        "regions": {
+          "br": {
+            "title": "Brazil",
+            "body": "If you are in Brazil: Codify's CNPJ is [number]. Prices are in Brazilian reais (BRL). On the annual plan you can pay by card in installments, or by PIX or Boleto; PIX and Boleto plans are prepaid for their period and do not renew automatically. You may withdraw from a purchase within 7 days and receive a full refund, as provided by the Consumer Defense Code (art. 49). As a consumer you may file a claim in the courts of your own domicile."
+          },
+          "eu": {
+            "title": "European Union, EEA, United Kingdom and Switzerland",
+            "body": "If you are a consumer in the European Economic Area, the United Kingdom or Switzerland, you may withdraw from a purchase within 14 days and receive a refund. Nothing in these terms takes away the protection of the mandatory consumer law of your country. [Legal to confirm the withdrawal wording for digital content that starts at once, and the dispute resolution notices.]"
+          },
+          "us": {
+            "title": "United States",
+            "body": "If you are in the United States: a card subscription renews automatically at the price shown at checkout until you cancel, and you can cancel online at any time on the Subscription page. [Legal to confirm the automatic renewal notices each state requires.]"
+          }
+        }
+      },
+      "regionsTitle": "Where you live",
+      "regionsIntro": "These sections add to the text above for people in each region. Where a regional section says something different, it applies to you instead."
     },
     "native": {
       "reminderTitle": "Time for today’s lesson",

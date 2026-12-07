@@ -28,7 +28,7 @@ import {
   type CourseListResponse,
 } from './courses.dto.js';
 
-const DEFAULT_LOCALE = 'pt-BR';
+const DEFAULT_LOCALE = 'en-US';
 
 function pickLocale(header: string | undefined): string {
   if (!header) return DEFAULT_LOCALE;

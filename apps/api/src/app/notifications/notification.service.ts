@@ -141,7 +141,7 @@ export class NotificationService {
     });
     if (!user || user.deletedAt) return NOT_FOUND;
 
-    const locale = user.locale ?? 'pt-BR';
+    const locale = user.locale ?? 'en-US';
     const c =
       typeof content === 'function'
         ? content({ locale, displayName: user.displayName })

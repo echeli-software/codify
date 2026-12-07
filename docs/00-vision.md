@@ -27,7 +27,7 @@ All three need: short sessions, mobile-friendly, clear progress, social proof, r
 
 1. **Daily-active retention competitive with Duolingo's reported D1/D7/D30** for the cohort that completes onboarding.
 2. **One block-editor lesson** authored by a non-developer in **under 20 minutes**.
-3. **Pay-converting trial flow** with PIX + installments — first-buy under 90 seconds from "subscribe" tap on Brazilian mobile.
+3. **Pay-converting trial flow** by card in USD, and with PIX + installments in Brazil — first-buy under 90 seconds from the "subscribe" tap on mobile.
 4. **Single shared design system** with no Bootstrap/Ionic visual divergence in branded primitives (button, card, initials avatar, price tag).
 5. **Server-authoritative gamification** — no client can fabricate XP, coins, or streaks.
 

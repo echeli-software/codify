@@ -158,7 +158,7 @@ starts, only to users who turned PROMO push on (docs/07 §15).
   typical session start — median of the first `app_opened` / `session_start` per local day over 28 days, once
   ≥ 7 days exist — else 20:00; never inside quiet hours; once per local day); weekly recap hourly, sent Monday
   09:00–12:00 user-local to users with XP or lessons last week (inbox + email, respects `emailEnabled`); the
-  reactivation sweep daily at 13:40 UTC (§13). ADMIN triggers: `POST /api/admin/engagement/{daily-quest-reminders|weekly-recap|reactivation}/run`.
+  reactivation sweep hourly for lapsed users where it is 09:00–12:00 local (§13; the admin trigger ignores the window). ADMIN triggers: `POST /api/admin/engagement/{daily-quest-reminders|weekly-recap|reactivation}/run`.
 - **SYSTEM** (inbox + push + email; bypasses quiet hours and every cap; cannot be turned off): sent when an
   account is **suspended** (`AccountService.suspend`, on the transition only, before the device tokens are
   dropped; the staff-only reason is never included; deep link `/account/suspended`) and for a **terms update**:

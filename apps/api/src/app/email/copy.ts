@@ -9,7 +9,7 @@ import type { NotificationKind } from '@prisma/client';
 export type CopyLocale = 'pt-BR' | 'en-US';
 
 export function copyLocale(locale: string | null | undefined): CopyLocale {
-  return (locale ?? 'pt-BR').toLowerCase().startsWith('pt') ? 'pt-BR' : 'en-US';
+  return (locale ?? 'en-US').toLowerCase().startsWith('pt') ? 'pt-BR' : 'en-US';
 }
 
 export interface Copy {
@@ -232,9 +232,9 @@ export function promoEmailCopy(
         minute: '2-digit',
       }).format(p.endsAt as Date);
     try {
-      ends = fmt(p.timezone || 'America/Sao_Paulo');
+      ends = fmt(p.timezone || 'UTC');
     } catch {
-      ends = fmt('America/Sao_Paulo');
+      ends = fmt('UTC');
     }
   }
   return pick<PromoEmailCopy>(

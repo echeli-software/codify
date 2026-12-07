@@ -8,7 +8,12 @@
  */
 export type UserRole = 'STUDENT' | 'TEACHER' | 'SUPPORT' | 'ADMIN';
 
-export const ALL_ROLES: readonly UserRole[] = ['STUDENT', 'TEACHER', 'SUPPORT', 'ADMIN'];
+export const ALL_ROLES: readonly UserRole[] = [
+  'STUDENT',
+  'TEACHER',
+  'SUPPORT',
+  'ADMIN',
+];
 
 export interface AuthUser {
   id: string;

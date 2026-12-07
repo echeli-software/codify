@@ -186,7 +186,7 @@ export class PushService {
 
     const built =
       typeof content === 'function'
-        ? content({ locale: user.locale ?? 'pt-BR' })
+        ? content({ locale: user.locale ?? 'en-US' })
         : content;
     const kind = built.kind ?? opts.kind ?? null;
     const message: Omit<PushMessage, 'token'> = {

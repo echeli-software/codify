@@ -6,7 +6,13 @@ import { AuthService } from '@codify/auth';
 import { provideI18n } from '@codify/i18n';
 import { staticTranslationBundles } from '@codify/i18n/testing';
 import { PublicLayoutComponent } from '../components/public-layout.component.js';
-import { LEGAL_SECTION_COUNT, LegalPage, type LegalDoc } from './legal.page.js';
+import {
+  LEGAL_REGIONS,
+  LEGAL_SECTION_COUNT,
+  LegalPage,
+  legalRegion,
+  type LegalDoc,
+} from './legal.page.js';
 
 /** Stand-in for the public chrome; the page body is what's under test. */
 @Component({
@@ -42,6 +48,41 @@ describe('legal strings', () => {
       expect(typeof legal['draftNotice']).toBe('string');
     },
   );
+
+  it.each(['pt-BR', 'en-US'] as const)(
+    '%s keeps Brazil-only terms out of the base text (docs/15 Phase 16)',
+    (locale) => {
+      const legal = legalStrings(locale);
+      for (const doc of ['privacy', 'terms'] as LegalDoc[]) {
+        const d = legal[doc] as Tree;
+        const regions = d['regions'] as Record<
+          string,
+          { title: string; body: string }
+        >;
+        for (const r of LEGAL_REGIONS) {
+          expect(regions[r].title.trim()).not.toBe('');
+          expect(regions[r].body.trim()).not.toBe('');
+        }
+        const base = JSON.stringify({ ...d, regions: undefined });
+        expect(base).not.toMatch(
+          /Bra[sz]il|LGPD|ANPD|CNPJ|PIX|Boleto|reais|BRL|GDPR|COPPA/,
+        );
+      }
+    },
+  );
+
+  it('guesses the region from the device time zone', () => {
+    expect(legalRegion('America/Sao_Paulo')).toBe('br');
+    expect(legalRegion('America/Manaus')).toBe('br');
+    expect(legalRegion('Europe/Lisbon')).toBe('eu');
+    expect(legalRegion('Europe/London')).toBe('eu');
+    expect(legalRegion('Europe/Istanbul')).toBeNull();
+    expect(legalRegion('America/Los_Angeles')).toBe('us');
+    expect(legalRegion('America/Indiana/Knox')).toBe('us');
+    expect(legalRegion('America/Toronto')).toBeNull();
+    expect(legalRegion('Asia/Tokyo')).toBeNull();
+    expect(legalRegion(null)).toBeNull();
+  });
 });
 
 describe('LegalPage', () => {

@@ -36,7 +36,7 @@ import {
 } from '../core/config-leaves';
 
 const ALL_LOCALES = ['pt-BR', 'en-US'] as const;
-const DEFAULT_LOCALE = 'pt-BR';
+const DEFAULT_LOCALE = 'en-US';
 const HEX = /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/;
 
 interface RateRow {

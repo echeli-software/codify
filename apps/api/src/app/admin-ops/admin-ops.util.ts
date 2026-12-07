@@ -1,7 +1,7 @@
 import { BadRequestException } from '@nestjs/common';
 import type { PrismaService } from '../prisma/prisma.service.js';
 
-export const DEFAULT_LOCALE = 'pt-BR';
+export const DEFAULT_LOCALE = 'en-US';
 
 /** Accept-Language "en-US,en;q=0.9" → "en-US" (same rule as courses). */
 export function pickLocale(header: string | undefined): string {

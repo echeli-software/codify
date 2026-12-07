@@ -6,7 +6,7 @@
 
 export const DEFAULT_QUIET_START = 22 * 60;
 export const DEFAULT_QUIET_END = 8 * 60;
-export const FALLBACK_TIMEZONE = 'America/Sao_Paulo';
+export const FALLBACK_TIMEZONE = 'UTC';
 
 export interface LocalClock {
   /** 'YYYY-MM-DD' in the user's timezone. */
@@ -44,6 +44,23 @@ export function localClock(
     date: `${get('year')}-${get('month')}-${get('day')}`,
     minutes: hour * 60 + Number(get('minute')),
   };
+}
+
+/** Scheduled messages go out in the user's morning: 09:00–12:00 local. */
+export const MORNING_FROM_MIN = 9 * 60;
+export const MORNING_UNTIL_MIN = 12 * 60;
+
+/**
+ * Is it 09:00–12:00 for someone in `timeZone`? Hourly jobs use this to
+ * reach each user in their own morning instead of at one fixed UTC hour
+ * (docs/10 §3, docs/15 Phase 16). Unknown zones count as UTC.
+ */
+export function isLocalMorning(
+  at: Date,
+  timeZone: string | null | undefined,
+): boolean {
+  const { minutes } = localClock(at, timeZone);
+  return minutes >= MORNING_FROM_MIN && minutes < MORNING_UNTIL_MIN;
 }
 
 export function quietWindow(

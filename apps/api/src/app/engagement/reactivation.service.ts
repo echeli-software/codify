@@ -7,6 +7,7 @@ import {
   winbackCopy,
 } from '../email/copy.js';
 import { NotificationService } from '../notifications/notification.service.js';
+import { isLocalMorning } from '../notifications/quiet-hours.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { WelcomeBackQuest } from './welcome-back-quest.js';
 
@@ -39,7 +40,9 @@ export interface ReactivationResult {
 }
 
 /**
- * Daily reactivation sweep (docs/10 §13). A user is lapsed when there has
+ * Reactivation sweep (docs/10 §13), hourly: each run handles the lapsed
+ * users for whom it is 09:00–12:00 local, so the message arrives in their
+ * morning wherever they are. A user is lapsed when there has
  * been no activity (`lastSeenAt`, else `createdAt`) for N days:
  *   - day 7  → one gentle REACTIVATION email (+ inbox);
  *   - day 14 → inbox + push: a welcome-back quest is waiting — the quest
@@ -64,7 +67,12 @@ export class ReactivationService {
     private readonly welcomeBack: WelcomeBackQuest,
   ) {}
 
-  async run(now: Date = new Date()): Promise<ReactivationResult> {
+  /** `manual` (the admin trigger) ignores the local-morning window. */
+  async run(
+    now: Date = new Date(),
+    opts: { mode?: 'scheduled' | 'manual' } = {},
+  ): Promise<ReactivationResult> {
+    const manual = opts.mode === 'manual';
     const out: ReactivationResult = {
       scanned: 0,
       day7: 0,
@@ -93,6 +101,7 @@ export class ReactivationService {
           lastSeenAt: true,
           createdAt: true,
           reactivationStage: true,
+          timezone: true,
         },
         orderBy: { id: 'asc' },
         take: BATCH,
@@ -106,6 +115,8 @@ export class ReactivationService {
           Math.floor((now.getTime() - since.getTime()) / DAY_MS),
         );
         if (target <= u.reactivationStage) continue;
+        // Not their morning yet: a later run today picks them up.
+        if (!manual && !isLocalMorning(now, u.timezone)) continue;
         // Claim the stage first: only one run/replica gets to send it, and
         // a user who came back meanwhile (lastSeenAt moved) is left alone.
         const claimed = await this.prisma.user.updateMany({

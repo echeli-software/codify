@@ -434,7 +434,7 @@ Deliverables:
   python3; the real Judge0 run happens when the seed runs on staging.
 - ⬜ Cover images (release checklist §9).
 
-## Phase 16 — International first (planned, November 2026)
+## Phase 16 — International first (built December 2026)
 
 **Goal**: the product owner decided on 23–24 November 2026 that Codify is
 **international first**: English is the first language and pricing is
@@ -499,18 +499,21 @@ each EU country choose between 13 and 16.
 
 **Acceptance**:
 
-- ⬜ A new account with an unknown browser language is in English; one
+- ✅ A new account with an unknown browser language is in English; one
   with `Accept-Language: pt-BR` is in Portuguese.
-- ⬜ A user whose country is not Brazil sees USD prices and cannot check
+- ✅ A user whose country is not Brazil sees USD prices and cannot check
   out a BRL price; a Brazilian user sees BRL prices with instalments and
   PIX / Boleto on the annual plan.
 - ✅ A scenario, an AI-prompt lesson and an exercise show in Portuguese to
   a pt-BR learner and in English to everyone else (Phase 15).
-- ⬜ Revenue reports show USD and BRL separately.
-- ⬜ A user in Tokyo and a user in Lisbon each get the renewal reminder
-  and the weekly recap during their own daytime.
-- ⬜ The English pricing and legal pages mention nothing Brazil-specific
-  unless the visitor is in Brazil.
+- ✅ Revenue reports show USD and BRL separately.
+- ✅ A user in Tokyo and a user in Lisbon each get the renewal reminder
+  and the weekly recap during their own daytime (unit tests with fixed
+  clocks; not watched on a running scheduler).
+- ✅ The English pricing page mentions nothing Brazil-specific unless the
+  visitor is in Brazil. The legal pages keep everything Brazil-specific
+  inside the collapsed "Brazil" regional section, open only for a visitor
+  in Brazil.
 
 ## Future (post-launch backlog)
 

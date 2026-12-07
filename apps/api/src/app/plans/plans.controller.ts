@@ -16,6 +16,8 @@ import { CurrentUser } from '../auth/current-user.decorator.js';
 import { Public } from '../auth/public.decorator.js';
 import { Roles } from '../auth/roles.decorator.js';
 import type { ApiUser } from '../auth/auth.types.js';
+import { requestCountry } from '../common/client-country.js';
+import { AppConfigService } from '../config/app-config.service.js';
 import { PlansService, planAuditSnapshot } from './plans.service.js';
 import {
   CreatePlanDto,
@@ -38,11 +40,28 @@ export class PlansController {
   constructor(
     private readonly plans: PlansService,
     private readonly audit: AuditService,
+    private readonly config: AppConfigService,
   ) {}
+
+  /**
+   * Staff read every currency (they edit prices); everyone else only the
+   * prices in their pricing currency (docs/15 Phase 16).
+   */
+  private async pricedFor(
+    req: Request,
+  ): Promise<{ country: string | null } | undefined> {
+    if (isStaff(req.user)) return undefined;
+    const detected = requestCountry(req, {
+      devOverride: this.config.devAuthEnabled,
+    });
+    return {
+      country: await this.plans.pricingCountry(req.user?.userId, detected),
+    };
+  }
 
   @Public()
   @Get()
-  list(
+  async list(
     @Req() req: Request,
     @Query() query: ListPlansQueryDto,
   ): Promise<PlanListResponse> {
@@ -53,15 +72,20 @@ export class PlansController {
     return this.plans.list(query, {
       includeInactive,
       localize: !isStaff(req.user),
+      pricedFor: await this.pricedFor(req),
     });
   }
 
   @Public()
   @Get(':id')
-  detail(@Req() req: Request, @Param('id') id: string): Promise<PlanResponse> {
+  async detail(
+    @Req() req: Request,
+    @Param('id') id: string,
+  ): Promise<PlanResponse> {
     return this.plans.getById(id, {
       includeInactive: isStaff(req.user),
       localize: !isStaff(req.user),
+      pricedFor: await this.pricedFor(req),
     });
   }
 

@@ -411,7 +411,7 @@ function sameIds(a: readonly string[], b: readonly string[]): boolean {
                                 'admin.plans.installments' | translate
                               "
                               [(ngModel)]="priceDrafts[pr.id].maxInstallments"
-                              [disabled]="!canEdit()"
+                              [disabled]="!canEdit() || !takesInstallments(pr)"
                             />
                           </td>
                           <td>
@@ -497,6 +497,7 @@ function sameIds(a: readonly string[], b: readonly string[]): boolean {
                         inputId="np-inst"
                         type="number"
                         [(ngModel)]="newPrice.maxInstallments"
+                        [disabled]="!takesInstallments(newPrice)"
                       />
                     </cdf-form-field>
                     <cdf-form-field
@@ -529,6 +530,13 @@ function sameIds(a: readonly string[], b: readonly string[]): boolean {
   `,
   styles: [
     `
+      /* The plan list is short and the editor holds a price table: give
+         the editor the wide column. */
+      @media (min-width: 961px) {
+        .split {
+          grid-template-columns: minmax(240px, 1fr) minmax(0, 2fr);
+        }
+      }
       fieldset.plain {
         border: 0;
         padding: 0;
@@ -604,16 +612,16 @@ export class PlansPage implements HasUnsavedChanges {
   private readonly formDirty = new DirtyTracker(() => this.form);
   private readonly priceDirty = new DirtyTracker(() => this.priceDrafts);
   protected newPrice = {
-    currency: 'BRL',
+    currency: 'USD',
     period: 'MONTHLY' as BillingPeriod,
-    amountCents: 2990 as number | null,
+    amountCents: 999 as number | null,
     maxInstallments: null as number | null,
     storeProductId: '',
   };
 
   protected readonly currencyOptions: SelectOption<string>[] = [
-    { value: 'BRL', label: 'BRL' },
     { value: 'USD', label: 'USD' },
+    { value: 'BRL', label: 'BRL' },
   ];
   protected readonly periodOptions = computed<SelectOption<BillingPeriod>[]>(
     () => {
@@ -869,6 +877,14 @@ export class PlansPage implements HasUnsavedChanges {
     }
   }
 
+  /** Installments are a Brazilian card option: the BRL annual price only. */
+  protected takesInstallments(p: {
+    currency: string;
+    period: BillingPeriod;
+  }): boolean {
+    return p.currency === 'BRL' && p.period === 'ANNUAL';
+  }
+
   protected async addPrice(p: Plan): Promise<void> {
     const n = this.newPrice;
     if (n.amountCents === null || n.amountCents < 0) {
@@ -881,7 +897,7 @@ export class PlansPage implements HasUnsavedChanges {
         currency: n.currency,
         period: n.period,
         amountCents: n.amountCents,
-        ...(n.maxInstallments
+        ...(n.maxInstallments && this.takesInstallments(n)
           ? { maxInstallments: Math.round(Number(n.maxInstallments)) }
           : {}),
         ...(n.storeProductId.trim()
