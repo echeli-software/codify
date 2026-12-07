@@ -210,7 +210,12 @@ describe('UserReportsService.report (POST /users/:id/report)', () => {
       'reports.rate_limited',
     );
     // The misses age out with the rolling window.
-    await svc.report('ana', 'real', 'OTHER', new Date(NOW.getTime() + 25 * HOUR));
+    await svc.report(
+      'ana',
+      'real',
+      'OTHER',
+      new Date(NOW.getTime() + 25 * HOUR),
+    );
     expect(db.reports).toHaveLength(1);
   });
 

@@ -177,6 +177,14 @@ export class I18nService {
     }
   }
 
+  /**
+   * Whether a language was chosen on this device (the switcher, or a sync
+   * with the account) as opposed to merely detected from the browser.
+   */
+  hasStoredChoice(): boolean {
+    return this.readPersisted() !== null;
+  }
+
   private persist(locale: Locale): void {
     try {
       localStorage.setItem(STORAGE_KEY, locale);

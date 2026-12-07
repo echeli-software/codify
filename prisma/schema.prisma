@@ -24,8 +24,8 @@ model User {
   clerkId             String    @unique
   email               String    @unique
   displayName         String
-  locale              String    @default("pt-BR")
-  timezone            String    @default("America/Sao_Paulo")
+  locale              String    @default("en-US")
+  timezone            String    @default("UTC")
   role                UserRole  @default(STUDENT)
   /// Quiet-hours window in user-local minutes-from-midnight. Null = defaults
   /// (22:00–08:00). See /docs/10-engagement.md §3.
@@ -215,7 +215,7 @@ model Course {
   author           User         @relation("CourseAuthor", fields: [authorId], references: [id])
   /// Locale the title/description in ContentTranslation-with-this-locale
   /// is the canonical source for. Other locales are translations.
-  sourceLocale     String       @default("pt-BR")
+  sourceLocale     String       @default("en-US")
   status           CourseStatus @default(DRAFT)
   difficulty       Int          @default(1) /// 1-5
   estimatedMinutes Int          @default(60)

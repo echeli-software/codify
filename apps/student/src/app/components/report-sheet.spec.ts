@@ -12,7 +12,11 @@ import { TelemetryService } from '../telemetry/telemetry.service';
 import { ReportSheet } from './report-sheet';
 
 function setup(
-  opts: { online?: boolean; pick?: string | null; picks?: (string | null)[] } = {},
+  opts: {
+    online?: boolean;
+    pick?: string | null;
+    picks?: (string | null)[];
+  } = {},
 ) {
   const online = signal(opts.online ?? true);
   const created: {

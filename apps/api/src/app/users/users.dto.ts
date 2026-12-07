@@ -33,7 +33,7 @@ function IsTimeZone(options?: ValidationOptions) {
       target: object.constructor,
       propertyName,
       options: {
-        message: `${propertyName} must be a valid IANA time zone (e.g. "America/Sao_Paulo")`,
+        message: `${propertyName} must be a valid IANA time zone (e.g. "Europe/Lisbon")`,
         ...options,
       },
       validator: { validate: isValidTimeZone },

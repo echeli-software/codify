@@ -6,7 +6,7 @@
 
 export const DEFAULT_QUIET_START = 22 * 60;
 export const DEFAULT_QUIET_END = 8 * 60;
-export const FALLBACK_TIMEZONE = 'America/Sao_Paulo';
+export const FALLBACK_TIMEZONE = 'UTC';
 
 export interface LocalClock {
   /** 'YYYY-MM-DD' in the user's timezone. */

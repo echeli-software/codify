@@ -25,7 +25,7 @@ export function termsUpdateCopy(
   locale: string,
   effectiveDate: string | null,
 ): { title: string; body: string } {
-  const pt = (locale || 'pt-BR').toLowerCase().startsWith('pt');
+  const pt = (locale || 'en-US').toLowerCase().startsWith('pt');
   const when = effectiveDate ? formatDay(effectiveDate, pt) : null;
   if (pt)
     return {

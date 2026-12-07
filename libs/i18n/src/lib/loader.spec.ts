@@ -64,11 +64,11 @@ describe('CodifyTranslateLoader (lazy namespaces)', () => {
     ).resolves.toEqual({ fake: { l: 'en-US' } });
     // Unknown locales fall back to the default one.
     await firstValueFrom(loader.getTranslation('xx'));
-    expect(load).toHaveBeenLastCalledWith('pt-BR');
+    expect(load).toHaveBeenLastCalledWith('en-US');
   });
 
   it('init waits for the strings, then t() is synchronous', async () => {
-    localStorage.setItem('codify.locale', 'pt-BR');
+    localStorage.setItem('codify.locale', 'en-US');
     TestBed.configureTestingModule({
       providers: [
         provideZonelessChangeDetection(),
@@ -77,15 +77,15 @@ describe('CodifyTranslateLoader (lazy namespaces)', () => {
     });
     const i18n = TestBed.inject(I18nService);
     await i18n.init();
-    expect(i18n.currentLocale()).toBe('pt-BR');
-    expect(i18n.t('common.save')).toBe('Salvar');
-    // Switching applies only once the other locale is loaded.
-    const switching = i18n.setLocale('en-US');
-    expect(i18n.currentLocale()).toBe('pt-BR');
-    await switching;
     expect(i18n.currentLocale()).toBe('en-US');
-    expect(document.documentElement.lang).toBe('en-US');
     expect(i18n.t('common.save')).toBe('Save');
+    // Switching applies only once the other locale is loaded.
+    const switching = i18n.setLocale('pt-BR');
+    expect(i18n.currentLocale()).toBe('en-US');
+    await switching;
+    expect(i18n.currentLocale()).toBe('pt-BR');
+    expect(document.documentElement.lang).toBe('pt-BR');
+    expect(i18n.t('common.save')).toBe('Salvar');
   });
 
   it('the last of two quick switches wins', async () => {

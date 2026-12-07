@@ -61,10 +61,10 @@ export class EmailUnsubscribeController {
           select: { id: true, locale: true, deletedAt: true },
         })
       : null;
-    const fallbackLocale = req.acceptsLanguages('pt-BR', 'pt', 'en-US', 'en');
+    const fallbackLocale = req.acceptsLanguages('en-US', 'en', 'pt-BR', 'pt');
     const locale =
       user?.locale ??
-      (typeof fallbackLocale === 'string' ? fallbackLocale : 'pt-BR');
+      (typeof fallbackLocale === 'string' ? fallbackLocale : 'en-US');
 
     let status = 200;
     let copy: ReturnType<typeof unsubscribePageCopy>;

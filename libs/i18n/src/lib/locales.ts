@@ -10,7 +10,7 @@ export type Locale = 'pt-BR' | 'en-US';
 
 export const SUPPORTED_LOCALES: readonly Locale[] = ['pt-BR', 'en-US'] as const;
 
-export const DEFAULT_LOCALE: Locale = 'pt-BR';
+export const DEFAULT_LOCALE: Locale = 'en-US';
 
 export interface LocaleMeta {
   code: Locale;

@@ -238,7 +238,7 @@ export class FriendsService {
       }),
     ]);
 
-    const locale = (await this.localizer?.requestLocale()) ?? 'pt-BR';
+    const locale = (await this.localizer?.requestLocale()) ?? 'en-US';
     const lessonSrc = new Map(
       progress.map((p) => [p.lessonId, p.lesson.module.course.sourceLocale]),
     );

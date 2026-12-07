@@ -10,7 +10,7 @@ import { promoEmailCopy } from '../email/copy.js';
 import { GamificationService, toStreakState } from './gamification.service.js';
 import { ENGAGEMENT_CRONS, jobsEnabled } from './jobs.js';
 
-const DEFAULT_TZ = 'America/Sao_Paulo';
+const DEFAULT_TZ = 'UTC';
 const BATCH = 500;
 /** A promo that started more than this long ago is no longer announced. */
 const PROMO_ANNOUNCE_WINDOW_MS = 24 * 60 * 60 * 1000;

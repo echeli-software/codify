@@ -19,12 +19,10 @@ describe('quiet hours', () => {
     });
   });
 
-  it('falls back to São Paulo for unknown zones', () => {
+  it('falls back to UTC for unknown zones', () => {
     const at = new Date('2026-10-07T12:00:00Z');
-    expect(localClock(at, 'Not/AZone')).toEqual(
-      localClock(at, 'America/Sao_Paulo'),
-    );
-    expect(localClock(at, null)).toEqual(localClock(at, 'America/Sao_Paulo'));
+    expect(localClock(at, 'Not/AZone')).toEqual(localClock(at, 'UTC'));
+    expect(localClock(at, null)).toEqual(localClock(at, 'UTC'));
   });
 
   it('defaults to 22:00–08:00', () => {

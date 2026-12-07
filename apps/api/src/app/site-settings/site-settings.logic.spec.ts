@@ -32,11 +32,11 @@ describe('site settings validation', () => {
   });
 
   it('requires the default locale and only supported locales', () => {
-    expect(validateEnabledLocales(['pt-BR'])).toEqual([]);
-    expect(validateEnabledLocales(['en-US'])).toEqual([
-      'enabledLocales must include the default locale pt-BR',
+    expect(validateEnabledLocales(['en-US'])).toEqual([]);
+    expect(validateEnabledLocales(['pt-BR'])).toEqual([
+      'enabledLocales must include the default locale en-US',
     ]);
-    expect(validateEnabledLocales(['pt-BR', 'fr-FR'])).toEqual([
+    expect(validateEnabledLocales(['en-US', 'fr-FR'])).toEqual([
       'enabledLocales: fr-FR is not a supported locale',
     ]);
   });
@@ -46,6 +46,7 @@ describe('coerceSettings / effectiveLocale', () => {
   it('falls back to defaults for missing or invalid rows', () => {
     const d = coerceSettings({});
     expect(d.locales.enabled).toEqual(['pt-BR', 'en-US']);
+    expect(d.locales.default).toBe('en-US');
     expect(d.branding).toEqual({ tokens: {}, label: null });
     expect(
       coerceSettings({ branding: { tokens: { primary: 'nope' } } }).branding,
@@ -53,9 +54,9 @@ describe('coerceSettings / effectiveLocale', () => {
       tokens: {},
       label: null,
     });
-    const s = coerceSettings({ locales: ['pt-BR'] });
-    expect(s.locales.enabled).toEqual(['pt-BR']);
-    expect(effectiveLocale('en-US', s)).toBe('pt-BR');
-    expect(effectiveLocale('pt-BR', s)).toBe('pt-BR');
+    const s = coerceSettings({ locales: ['en-US'] });
+    expect(s.locales.enabled).toEqual(['en-US']);
+    expect(effectiveLocale('pt-BR', s)).toBe('en-US');
+    expect(effectiveLocale('en-US', s)).toBe('en-US');
   });
 });

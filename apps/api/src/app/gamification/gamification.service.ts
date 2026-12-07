@@ -35,7 +35,7 @@ import type {
 
 type Tx = Prisma.TransactionClient;
 
-const DEFAULT_TZ = 'America/Sao_Paulo';
+const DEFAULT_TZ = 'UTC';
 
 /**
  * Exclusive cosmetics for the long streak milestones (docs/10 §1 "Streak

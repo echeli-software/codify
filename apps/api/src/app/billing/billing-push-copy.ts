@@ -10,7 +10,7 @@ export interface PushCopy {
 }
 
 const isPt = (locale: string | null | undefined) =>
-  (locale ?? 'pt-BR').toLowerCase().startsWith('pt');
+  (locale ?? 'en-US').toLowerCase().startsWith('pt');
 
 /** invoice.payment_failed → recovery notice (docs/09 §5 "Renewal"). */
 export function paymentFailedCopy(locale: string): PushCopy {
@@ -38,7 +38,7 @@ export function pixRenewalCopy(
     date = endsAt.toLocaleDateString(pt ? 'pt-BR' : 'en-US', {
       day: 'numeric',
       month: 'long',
-      timeZone: timeZone || 'America/Sao_Paulo',
+      timeZone: timeZone || 'UTC',
     });
   } catch {
     date = endsAt.toISOString().slice(0, 10);
@@ -67,7 +67,7 @@ export function trialEndingCopy(
     date = endsAt.toLocaleDateString(pt ? 'pt-BR' : 'en-US', {
       day: 'numeric',
       month: 'long',
-      timeZone: timeZone || 'America/Sao_Paulo',
+      timeZone: timeZone || 'UTC',
     });
   } catch {
     date = endsAt.toISOString().slice(0, 10);

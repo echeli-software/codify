@@ -39,10 +39,10 @@ export class RolesGuard implements CanActivate {
     const user = req.user;
     if (!user) throw new UnauthorizedException('Authentication required');
 
-    const required = this.reflector.getAllAndOverride<ApiUser['role'][]>(ROLES_KEY, [
-      ctx.getHandler(),
-      ctx.getClass(),
-    ]);
+    const required = this.reflector.getAllAndOverride<ApiUser['role'][]>(
+      ROLES_KEY,
+      [ctx.getHandler(), ctx.getClass()],
+    );
     if (!required || required.length === 0) return true;
     if (!required.includes(user.role)) {
       throw new ForbiddenException('Role not authorized');

@@ -103,31 +103,31 @@ describe('request locale', () => {
     expect(explicitRequestLocale('xx', undefined)).toBeNull();
   });
 
-  const user = jest.fn(async () => ({ locale: 'en-US' }));
+  const user = jest.fn(async () => ({ locale: 'pt-BR' }));
   const localizer = new ContentLocalizer({
     user: { findUnique: user },
   } as never);
 
-  it('falls back to the signed-in user’s locale, then pt-BR; memoized', async () => {
+  it('falls back to the signed-in user’s locale, then en-US; memoized', async () => {
     const signedIn = req({ user: { userId: 'u1' } } as never);
     await runInTranslationContext(signedIn, async () => {
-      expect(await localizer.requestLocale()).toBe('en-US');
-      expect(await localizer.requestLocale()).toBe('en-US');
+      expect(await localizer.requestLocale()).toBe('pt-BR');
+      expect(await localizer.requestLocale()).toBe('pt-BR');
     });
     expect(user).toHaveBeenCalledTimes(1);
     await runInTranslationContext(req(), async () => {
-      expect(await localizer.requestLocale()).toBe('pt-BR');
+      expect(await localizer.requestLocale()).toBe('en-US');
     });
     await runInTranslationContext(
       req({
-        headers: { 'accept-language': 'pt-BR' },
+        headers: { 'accept-language': 'en-US' },
         user: { userId: 'u1' },
       } as never),
-      async () => expect(await localizer.requestLocale()).toBe('pt-BR'),
+      async () => expect(await localizer.requestLocale()).toBe('en-US'),
     );
     expect(user).toHaveBeenCalledTimes(1);
     // Outside a request (jobs): the default locale.
-    expect(await localizer.requestLocale()).toBe('pt-BR');
+    expect(await localizer.requestLocale()).toBe('en-US');
   });
 });
 
@@ -142,7 +142,7 @@ describe('request locale — lookup failure', () => {
     } as never);
     await runInTranslationContext(
       req({ user: { userId: 'u1' } } as never),
-      async () => expect(await localizer.requestLocale()).toBe('pt-BR'),
+      async () => expect(await localizer.requestLocale()).toBe('en-US'),
     );
   });
 });

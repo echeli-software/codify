@@ -11,7 +11,7 @@
  */
 export const SUPPORTED_LOCALES = ['pt-BR', 'en-US'] as const;
 export type SupportedLocale = (typeof SUPPORTED_LOCALES)[number];
-export const DEFAULT_LOCALE: SupportedLocale = 'pt-BR';
+export const DEFAULT_LOCALE: SupportedLocale = 'en-US';
 
 /**
  * Language of the text held in an entity's own columns (categories, plans,

@@ -311,7 +311,7 @@ export function suspendedCopy(locale: string): {
   deepLink: string;
   action: null;
 } {
-  const pt = (locale || 'pt-BR').toLowerCase().startsWith('pt');
+  const pt = (locale || 'en-US').toLowerCase().startsWith('pt');
   return {
     title: pt ? 'Sua conta foi suspensa' : 'Your account has been suspended',
     body: pt

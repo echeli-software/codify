@@ -170,7 +170,7 @@ export class MasteryService {
       exercise.map((e) => [e.exerciseId, e._max.scorePct]),
     );
 
-    const locale = (await this.localizer?.requestLocale()) ?? 'pt-BR';
+    const locale = (await this.localizer?.requestLocale()) ?? 'en-US';
     const [courseTitles, moduleTitles, tr] = await Promise.all([
       contentTitles(
         this.prisma,

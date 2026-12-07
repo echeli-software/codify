@@ -591,7 +591,7 @@ export function leagueResultDue(
   let minutes: number;
   try {
     const parts = new Intl.DateTimeFormat('en-CA', {
-      timeZone: timezone || 'America/Sao_Paulo',
+      timeZone: timezone || 'UTC',
       year: 'numeric',
       month: '2-digit',
       day: '2-digit',

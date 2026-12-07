@@ -127,7 +127,7 @@ export class AuthService {
       email: opts.email ?? `${role.toLowerCase()}@codify.local`,
       displayName: opts.displayName ?? defaultDisplayName(role, opts.id),
       role,
-      locale: opts.locale ?? 'pt-BR',
+      locale: opts.locale ?? 'en-US',
     };
     const session: AuthSession = {
       token: opts.id
@@ -267,7 +267,7 @@ export class AuthService {
         email: me.email,
         displayName: me.displayName,
         role: me.role,
-        locale: me.locale ?? 'pt-BR',
+        locale: me.locale ?? 'en-US',
       };
       this.clerkUserId = clerkUser.id;
       this.state.set({

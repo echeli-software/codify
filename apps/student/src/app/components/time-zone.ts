@@ -6,7 +6,7 @@ import { OfflineSyncService } from '../offline/offline-sync.service.js';
 import { TelemetryService } from '../telemetry/telemetry.service.js';
 
 /** Server default until detection runs (docs/11 §6). */
-export const DEFAULT_TIME_ZONE = 'America/Sao_Paulo';
+export const DEFAULT_TIME_ZONE = 'UTC';
 const KEY = 'codify.tz.';
 
 /** What this device knows about the user's zone choice. */
@@ -79,7 +79,12 @@ export function supportedTimeZones(): string[] {
   } catch {
     /* older runtimes */
   }
-  return [DEFAULT_TIME_ZONE, 'America/New_York', 'Europe/Lisbon', 'UTC'];
+  return [
+    DEFAULT_TIME_ZONE,
+    'America/New_York',
+    'America/Sao_Paulo',
+    'Europe/Lisbon',
+  ];
 }
 
 /** Detects / syncs the account time zone once per session (FIX-9). */

@@ -511,6 +511,36 @@ describe('AuthMiddleware', () => {
       );
     });
 
+    it('a new account takes its language from Accept-Language (docs/15 Phase 16)', async () => {
+      const created = async (headers: Record<string, string>) => {
+        const prisma = fakePrisma();
+        const mw = new AuthMiddleware(
+          prisma as never,
+          cfg({ ALLOW_DEV_AUTH: 'true' }),
+          clerkStub(),
+        );
+        await use(mw, headers);
+        return (
+          prisma.user.create.mock.calls[0] as unknown as [
+            { data: Record<string, unknown> },
+          ]
+        )[0].data;
+      };
+      expect(
+        (await created({ 'accept-language': 'pt-BR,pt;q=0.9,en;q=0.8' }))[
+          'locale'
+        ],
+      ).toBe('pt-BR');
+      expect((await created({ 'accept-language': 'en-GB' }))['locale']).toBe(
+        'en-US',
+      );
+      // Unknown or missing: left to the column default (en-US).
+      expect(
+        (await created({ 'accept-language': 'ja-JP' }))['locale'],
+      ).toBeUndefined();
+      expect((await created({}))['locale']).toBeUndefined();
+    });
+
     it('ignores CF-IPCountry that did not come through Cloudflare', async () => {
       const prisma = fakePrisma();
       const dev = new AuthMiddleware(
