@@ -18,6 +18,7 @@ import { AuthService } from '@codify/auth';
 import {
   Badge,
   Button,
+  Checkbox,
   ConfirmDialogService,
   EmptyState,
   FormField,
@@ -34,6 +35,7 @@ import {
   CategoriesClient,
   PlansClient,
   type Category,
+  type OnboardingGoal,
   type Plan,
 } from '@codify/api-client';
 import { AdminErrors } from '../core/errors';
@@ -50,6 +52,7 @@ interface FormState {
   description: string;
   iconName: string;
   colorToken: string;
+  goals: OnboardingGoal[];
 }
 
 const EMPTY_FORM: FormState = {
@@ -58,7 +61,10 @@ const EMPTY_FORM: FormState = {
   description: '',
   iconName: '',
   colorToken: '',
+  goals: [],
 };
+
+const GOALS: OnboardingGoal[] = ['career', 'newTech', 'ai', 'softSkills'];
 
 /** ui-tokens colours a category may use (`--cdf-color-<token>`). */
 export const CATEGORY_COLOR_TOKENS = [
@@ -93,6 +99,7 @@ const CATEGORY_SLUG = /^[a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9])?$/;
     CdkDropList,
     Badge,
     Button,
+    Checkbox,
     EmptyState,
     FormField,
     Icon,
@@ -302,6 +309,19 @@ const CATEGORY_SLUG = /^[a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9])?$/;
                   />
                 </span>
               </cdf-form-field>
+              <fieldset class="goal-pick" data-testid="cat-goals">
+                <legend>{{ 'admin.categories.goals' | translate }}</legend>
+                <p class="muted small">
+                  {{ 'admin.categories.goalsHelp' | translate }}
+                </p>
+                @for (g of goalOptions; track g) {
+                  <cdf-checkbox
+                    [ngModel]="form.goals.includes(g)"
+                    (ngModelChange)="toggleGoal(g, $event)"
+                    [label]="'admin.categories.goal.' + g | translate"
+                  />
+                }
+              </fieldset>
               <div class="form-actions">
                 <cdf-button
                   kind="primary"
@@ -402,6 +422,27 @@ const CATEGORY_SLUG = /^[a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9])?$/;
         width: 28px;
         height: 28px;
         flex-shrink: 0;
+      }
+      .goal-pick {
+        border: 0;
+        padding: 0;
+        margin: 0 0 var(--cdf-space-3);
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: var(--cdf-space-1);
+      }
+      .goal-pick legend {
+        float: none;
+        width: auto;
+        margin: 0;
+        padding: 0;
+        font-size: var(--cdf-font-size-sm);
+        font-weight: var(--cdf-font-weight-medium);
+        color: var(--cdf-color-text);
+      }
+      .goal-pick p {
+        margin: 0;
       }
       .color-pick {
         display: flex;
@@ -556,6 +597,13 @@ export class CategoriesPage implements HasUnsavedChanges {
     this.dirty.mark();
   }
 
+  protected readonly goalOptions = GOALS;
+
+  protected toggleGoal(goal: OnboardingGoal, on: boolean): void {
+    const rest = this.form.goals.filter((g) => g !== goal);
+    this.form = { ...this.form, goals: on ? [...rest, goal] : rest };
+  }
+
   protected async startEdit(row: Category): Promise<void> {
     if (!(await this.confirmDiscard())) return;
     this.form = {
@@ -565,6 +613,7 @@ export class CategoriesPage implements HasUnsavedChanges {
       description: row.description ?? '',
       iconName: row.iconName ?? '',
       colorToken: row.colorToken ?? '',
+      goals: [...(row.goals ?? [])],
     };
     this.errors.set({});
     this.formError.set(null);
@@ -603,6 +652,7 @@ export class CategoriesPage implements HasUnsavedChanges {
       description: f.description.trim() || undefined,
       iconName: f.iconName.trim() || undefined,
       colorToken: f.colorToken.trim() || undefined,
+      goals: f.goals,
     };
     try {
       if (f.id) {
@@ -613,6 +663,9 @@ export class CategoriesPage implements HasUnsavedChanges {
         this.toast.success(
           this.i18n.t('admin.categories.updated', { name: updated.name }),
         );
+        // Saved: what is in the form is the clean state now (without this
+        // the reload below asked "discard changes?" after every save).
+        this.dirty.mark();
         await this.startEdit(updated);
       } else {
         const created = await this.client.create(body);
