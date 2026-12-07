@@ -12,7 +12,8 @@
  *   --draft                 seed without publishing
  *   --no-verify             skip the code-runner and sample-answer checks
  *   --skip-python           seed, leaving out courses with Python exercises
- *                           (for an API without JUDGE0_URL)
+ *                           (for an API without JUDGE0_URL or
+ *                           DEV_PYTHON_PATH)
  *
  * Environment: API_URL (default http://localhost:3000/api) and SEED_TOKEN
  * (default the dev admin token; in staging/production an ADMIN session

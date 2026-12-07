@@ -65,6 +65,8 @@ Adding a language = adding a Judge0 image with the runtime + writing a test harn
 
 As built: `infra/judge0/image` extends `judge0/judge0:1.13.1` with Node.js 22 and Python 3.12 as Judge0 languages **222** (JavaScript), **223** (TypeScript via Node's `--experimental-strip-types`) and **312** (Python); the API defaults to these ids and `JUDGE0_LANGUAGE_IDS` overrides them. The stock 1.13.1 image only has Node 12 / TS 3.7 / Python 3.8 (ids 63 / 74 / 71).
 
+**Dev runner (as built).** Without `JUDGE0_URL` (never in production) the API runs JavaScript and TypeScript in a separate Node process under Node's permission model (`ChildProcessExecutor`). Python is off unless `DEV_PYTHON_PATH` names a Python 3 interpreter: it then runs with the same empty environment, time limit, output caps and temp directory, but **no sandbox**, so it is only for seeding and checking course content on a developer's own machine (Judge0 does not run on cgroup v2 Docker hosts such as OrbStack). `GET /exercises/runner` (ADMIN, TEACHER) returns `{ mode, languages }`; the exercise editor marks the languages the active runner cannot execute and does not let them be picked.
+
 ### Browser-side exercises (HTML/CSS/JS)
 
 - Run in the browser, not Judge0.
