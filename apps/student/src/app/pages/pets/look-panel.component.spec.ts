@@ -78,6 +78,28 @@ const opts = (g: HTMLElement) =>
   );
 
 describe('LookPanel', () => {
+  it('says the habitat covers the colour, only while one is worn', async () => {
+    const { fixture, host, el } = await mount();
+    const hint = () => el.querySelector('[data-testid="look-color-covered"]');
+    expect(hint()).toBeNull();
+    host.id.set(
+      identity({
+        background: {
+          itemId: 'b1',
+          slug: 'sky',
+          name: 'Sky',
+          slot: 'BACKGROUND',
+          rarity: 'COMMON',
+          spriteAssetId: 'habitat:sky',
+          spriteUrl: null,
+        } as PortraitIdentity['background'],
+      }),
+    );
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(hint()).not.toBeNull();
+  });
+
   it('lists owned frames/habitats/tricks with None first', async () => {
     const { el } = await mount();
     expect(opts(group(el, 'FRAME'))).toEqual(['none', 'f1', 'f2']);

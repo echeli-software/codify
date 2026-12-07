@@ -175,12 +175,14 @@ import { toPortraitIdentity } from '../pets/portrait-identity.js';
             <ul class="up__badges" data-testid="profile-badges">
               @for (b of p.badges; track b.slug) {
                 <li>
-                  <cdf-app-card padding="normal" class="up__badge">
-                    <cdf-icon [name]="badgeIcon(b.iconName)" size="md" />
-                    <span>{{ b.name }}</span>
-                    <small class="up__muted">{{
-                      b.awardedAt | locale: 'date'
-                    }}</small>
+                  <cdf-app-card padding="normal">
+                    <div class="up__badge">
+                      <cdf-icon [name]="badgeIcon(b.iconName)" size="md" />
+                      <span class="up__badge-name">{{ b.name }}</span>
+                      <small class="up__muted">{{
+                        b.awardedAt | locale: 'date'
+                      }}</small>
+                    </div>
                   </cdf-app-card>
                 </li>
               }
@@ -284,6 +286,10 @@ import { toPortraitIdentity } from '../pets/portrait-identity.js';
         align-items: center;
         gap: 4px;
         text-align: center;
+      }
+      .up__badge-name {
+        font-weight: 600;
+        line-height: 1.2;
       }
     `,
   ],

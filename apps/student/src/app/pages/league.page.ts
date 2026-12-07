@@ -42,9 +42,14 @@ import {
   type LeagueHistoryEntry,
 } from '@codify/api-client';
 import { I18nService, LocalePipe, TranslatePipe } from '@codify/i18n';
+import { AuthService } from '@codify/auth';
 import { OfflineGate } from '../platform/offline-gate.component.js';
 import { errorMessageKey } from '../platform/app-toast.service.js';
 import { TelemetryService } from '../telemetry/telemetry.service.js';
+import {
+  MutationTracker,
+  staleOnReentry,
+} from '../platform/mutation-tracker.js';
 import { resetWeekday } from './shared/reset-day.js';
 import { ReportSheet } from '../components/report-sheet.js';
 import { toPortraitIdentity } from '../pets/portrait-identity.js';
@@ -59,13 +64,23 @@ const TIER_ICON: Record<string, string> = {
   DIAMOND: '💎',
 };
 
-/** Has the last-week summary for `weekStart` already been shown? */
+/** Per-account key, so a second learner on the same device still sees theirs. */
+export function lastWeekSeenKey(userId: string | null | undefined): string {
+  return userId ? `${SEEN_KEY}:${userId}` : SEEN_KEY;
+}
+
+/**
+ * Has the last-week summary for `weekStart` already been shown to this
+ * account? Falls back to the old device-wide key so nobody sees it twice.
+ */
 export function lastWeekSeen(
   weekStart: string,
   storage: Pick<Storage, 'getItem'> | null,
+  userId?: string | null,
 ): boolean {
   try {
-    return storage?.getItem(SEEN_KEY) === weekStart;
+    const own = storage?.getItem(lastWeekSeenKey(userId));
+    return (own ?? storage?.getItem(SEEN_KEY)) === weekStart;
   } catch {
     return false;
   }
@@ -167,13 +182,15 @@ export function lastWeekSeen(
               </cdf-app-card>
 
               <p class="lg__legend">
-                <span class="lg__zone lg__zone--up">
-                  <cdf-icon name="chevron-up" size="xs" />
-                  {{
-                    'student.league.promoteLegend'
-                      | translate: { count: lg.promoteCount }
-                  }}
-                </span>
+                @if (lg.promoteCount > 0) {
+                  <span class="lg__zone lg__zone--up">
+                    <cdf-icon name="chevron-up" size="xs" />
+                    {{
+                      'student.league.promoteLegend'
+                        | translate: { count: lg.promoteCount }
+                    }}
+                  </span>
+                }
                 @if (lg.demoteCount > 0) {
                   <span class="lg__zone lg__zone--down">
                     <cdf-icon name="chevron-down" size="xs" />
@@ -540,6 +557,7 @@ export function lastWeekSeen(
 })
 export class LeaguePage {
   private readonly client = inject(LeaguesClient);
+  private readonly auth = inject(AuthService);
   protected readonly reportSheet = inject(ReportSheet);
   /** userId → the member's badge portrait (public identity: no nickname). */
   protected readonly portraits = computed(() => {
@@ -586,8 +604,24 @@ export class LeaguePage {
     return lg ? resetWeekday(lg.resetAt, locale) : '';
   });
 
+  private readonly stale = staleOnReentry(inject(MutationTracker));
+
   constructor() {
     void this.load();
+  }
+
+  /** The tab stays mounted: pick up the XP of a lesson just finished. */
+  ionViewWillEnter(): void {
+    if (this.stale()) void this.refreshStandings();
+  }
+
+  /** Quiet: no skeleton, and a failure keeps the standings on screen. */
+  private async refreshStandings(): Promise<void> {
+    try {
+      this.league.set(await this.client.currentLeague());
+    } catch {
+      // Keep what is shown; pull to refresh reports errors.
+    }
   }
 
   async load(): Promise<void> {
@@ -627,9 +661,12 @@ export class LeaguePage {
     try {
       const lw = await this.client.lastWeek();
       this.lastWeek.set(lw);
-      if (!lastWeekSeen(lw.weekStart, safeStorage())) this.sheetOpen.set(true);
+      if (!lw) return;
+      if (!lastWeekSeen(lw.weekStart, safeStorage(), this.auth.user()?.id)) {
+        this.sheetOpen.set(true);
+      }
     } catch {
-      // 404 = no finished week yet; nothing to show.
+      // Feature off or offline: nothing to show.
       this.lastWeek.set(null);
     }
   }
@@ -649,7 +686,10 @@ export class LeaguePage {
     const lw = this.lastWeek();
     if (!open && lw) {
       try {
-        localStorage.setItem(SEEN_KEY, lw.weekStart);
+        localStorage.setItem(
+          lastWeekSeenKey(this.auth.user()?.id),
+          lw.weekStart,
+        );
       } catch {
         // Storage unavailable — the sheet may show again; harmless.
       }

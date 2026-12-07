@@ -20,6 +20,7 @@ import {
   BottomSheet,
   CoinCounter,
   EmptyState,
+  ErrorState,
   Icon,
   ItemSprite,
   PetPortrait,
@@ -45,9 +46,16 @@ import {
   SHOP_ACCESSORY_WEARERS,
   petCanWearShopAccessory,
 } from '@codify/domain';
-import { RewardOrchestrator, SoundService } from '@codify/gamification-engine';
+import {
+  CoinService,
+  RewardOrchestrator,
+  SoundService,
+} from '@codify/gamification-engine';
 import { I18nService, TranslatePipe } from '@codify/i18n';
-import { AppToastService } from '../platform/app-toast.service.js';
+import {
+  AppToastService,
+  errorMessageKey,
+} from '../platform/app-toast.service.js';
 import { OfflineGate } from '../platform/offline-gate.component.js';
 import { TelemetryService } from '../telemetry/telemetry.service.js';
 import { ActivePetService } from '../pets/active-pet.service.js';
@@ -107,6 +115,7 @@ const REASON_KEYS: Record<string, string> = {
     ItemSprite,
     CoinCounter,
     EmptyState,
+    ErrorState,
     Icon,
     PetPortrait,
     ShopGrid,
@@ -236,6 +245,14 @@ const REASON_KEYS: Record<string, string> = {
 
           @if (loading()) {
             <cdf-app-skeleton shape="rect" [height]="320" />
+          } @else if (loadFailed(); as e) {
+            <cdf-error-state
+              scene="error"
+              data-testid="shop-error"
+              [title]="'student.shop.loadError' | translate"
+              [description]="e | translate"
+              (retry)="retry()"
+            />
           } @else if (
             items().length === 0 || (limitedOnly() && limited().length === 0)
           ) {
@@ -258,6 +275,7 @@ const REASON_KEYS: Record<string, string> = {
                   </h2>
                   <cdf-shop-grid
                     [items]="limitedUi()"
+                    [rarityFilter]="false"
                     [balance]="coins()"
                     [level]="level()"
                     [isPremium]="isPremium()"
@@ -275,6 +293,7 @@ const REASON_KEYS: Record<string, string> = {
                   <cdf-shop-grid
                     data-testid="shop-grid"
                     [items]="regularUi()"
+                    [rarityFilter]="false"
                     [balance]="coins()"
                     [level]="level()"
                     [isPremium]="isPremium()"
@@ -440,6 +459,13 @@ const REASON_KEYS: Record<string, string> = {
         padding-bottom: var(--cdf-space-2);
         margin-bottom: var(--cdf-space-2);
       }
+      /* Chip rows scroll sideways by touch; no scrollbar under them. */
+      .sh__filters {
+        scrollbar-width: none;
+      }
+      .sh__filters::-webkit-scrollbar {
+        display: none;
+      }
       .sh__chip {
         flex: 0 0 auto;
         border: 1px solid var(--cdf-color-border);
@@ -541,7 +567,10 @@ export class ShopPage {
   protected readonly items = signal<ShopItem[]>([]);
   /** GET /me/identity: what I wear now (the try-on base). */
   protected readonly me = signal<MeIdentity | null>(null);
-  protected readonly coins = signal(0);
+  /** Starts at the app-wide balance, so a failed load never reads 0. */
+  protected readonly coins = signal(inject(CoinService).displayed());
+  /** Error key when the items could not be loaded and none are showing. */
+  protected readonly loadFailed = signal<string | null>(null);
   protected readonly level = signal(1);
   protected readonly isPremium = signal(false);
   protected readonly slot = signal<ItemSlot | null>(null);
@@ -568,10 +597,13 @@ export class ShopPage {
   protected readonly limitedUi = computed(() =>
     this.limited().map((i) => this.toTile(i)),
   );
+  /** What you can buy now comes first; what you already own goes last. */
   protected readonly regularUi = computed(() =>
     this.items()
       .filter((i) => !i.isLimitedDrop)
-      .map((i) => this.toTile(i)),
+      .map((item, at) => ({ item, at, rank: shopRank(item) }))
+      .sort((a, b) => a.rank - b.rank || a.at - b.at)
+      .map(({ item }) => this.toTile(item)),
   );
   /** Try-on: my own portrait with the selected frame/habitat/trick in. */
   protected readonly preview = computed<PortraitIdentity | null>(() => {
@@ -639,7 +671,10 @@ export class ShopPage {
       day: 'numeric',
       month: 'short',
       timeZone: 'UTC',
-    }).format(new Date(new Date(until).getTime() - 1));
+    })
+      .format(new Date(new Date(until).getTime() - 1))
+      // pt-BR abbreviates as "dez.": the sentence adds its own full stop.
+      .replace(/\.$/, '');
     return this.i18n.t(
       i.returnsYearly
         ? 'student.shop.returnsYearly'
@@ -687,7 +722,15 @@ export class ShopPage {
           next.set(i.categorySlug, i.categoryName ?? i.categorySlug);
         return next;
       });
+      this.loadFailed.set(null);
+    } else if (this.items().length === 0) {
+      // Nothing to show: an error state, not "nothing here yet".
+      this.loadFailed.set(errorMessageKey(res.error));
     } else this.toast.error(res.error);
+  }
+
+  protected retry(): void {
+    void this.load();
   }
 
   protected setCategory(slug: string | null): void {
@@ -824,4 +867,9 @@ export class ShopPage {
       this.toast.error(err);
     }
   }
+}
+
+/** Buyable (0), not yet (1), owned (2). The server order holds inside each. */
+export function shopRank(i: Pick<ShopItem, 'owned' | 'canBuy'>): number {
+  return i.owned ? 2 : i.canBuy ? 0 : 1;
 }

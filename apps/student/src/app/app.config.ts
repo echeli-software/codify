@@ -33,6 +33,8 @@ import { provideLazyContentTranslationSource } from './platform/lazy-providers';
 import { StudentLocalePersistence } from './platform/locale-persistence';
 import { isNativeRuntime } from './platform/runtime';
 import { accountStateInterceptor } from './pages/account/account-state';
+import { inFlightGetInterceptor } from './platform/in-flight-get.interceptor';
+import { mutationTrackerInterceptor } from './platform/mutation-tracker';
 import { translationFallbackInterceptor } from './platform/translation-fallback.interceptor';
 import { TELEMETRY_CONSENT, consentAllows } from './telemetry/consent';
 import { MissingTranslationHandler } from '@ngx-translate/core';
@@ -50,9 +52,13 @@ export const appConfig: ApplicationConfig = {
       // accountStateInterceptor routes 403 ACCOUNT_DELETED / _SUSPENDED to
       // the restore / suspended screens (docs/14 §13).
       withInterceptors([
+        // First: overlapping identical GETs share one request.
+        inFlightGetInterceptor,
         authInterceptor(),
         ...apiClientInterceptors(),
         accountStateInterceptor,
+        // Lets mounted pages skip reloads when the learner changed nothing.
+        mutationTrackerInterceptor,
         // docs/11 §3: one-time toast when content falls back to another locale.
         translationFallbackInterceptor,
       ]),

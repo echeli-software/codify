@@ -6,6 +6,7 @@ import {
   readGoalRecord,
   resolveOnboardingGoal,
   timeToMinute,
+  recommendForGoal,
 } from './onboarding-flow.component';
 
 describe('onboarding schedule helpers', () => {
@@ -147,5 +148,78 @@ describe('onboarding goal on the account (LRN-10)', () => {
       goal: 'newTech',
       migrate: false,
     });
+  });
+});
+
+describe('recommendForGoal — launch catalog', () => {
+  const cats = [
+    { id: 'car', name: 'Career' },
+    { id: 'ppl', name: 'People Skills' },
+    { id: 'ai', name: 'Artificial Intelligence' },
+    { id: 'prog', name: 'Programming' },
+    { id: 'demo', name: 'Demo' },
+  ];
+  const course = (title: string, cat: string) =>
+    ({ id: title, slug: title, title, categoryIds: [cat] }) as never;
+  // Catalog order, as the API returns it.
+  const catalog = [
+    course('Tech Career: From Your First Job to Your First Year', 'car'),
+    course('Communication and Teamwork for Devs', 'ppl'),
+    course('AI for Developers', 'ai'),
+    course('Git and GitHub in Practice', 'prog'),
+    course('Programming Logic with JavaScript', 'prog'),
+    course('Codify Demo', 'demo'),
+  ];
+  const titles = (goal: Parameters<typeof recommendForGoal>[0], n = 2) =>
+    recommendForGoal(goal, catalog, cats)
+      .slice(0, n)
+      .map((c) => c.title);
+
+  it('a new technology leads with the programming courses', () => {
+    expect(titles('newTech')).toEqual([
+      'Git and GitHub in Practice',
+      'Programming Logic with JavaScript',
+    ]);
+  });
+
+  it('changing careers leads with the career course, then programming', () => {
+    expect(titles('career', 3)).toEqual([
+      'Tech Career: From Your First Job to Your First Year',
+      'Git and GitHub in Practice',
+      'Programming Logic with JavaScript',
+    ]);
+  });
+
+  it('AI matches by category name too, and soft skills is not "career"', () => {
+    const byCategory = recommendForGoal(
+      'ai',
+      [catalog[0], course('Models in practice', 'ai')] as never,
+      cats,
+    );
+    expect(byCategory[0].title).toBe('Models in practice');
+    expect(titles('softSkills', 1)).toEqual([
+      'Communication and Teamwork for Devs',
+    ]);
+  });
+});
+
+describe('recommendForGoal — categories tagged by the admin', () => {
+  const course = (title: string, cat: string) =>
+    ({ id: title, slug: title, title, categoryIds: [cat] }) as never;
+
+  it('a tagged category leads, even when no keyword matches', () => {
+    const cats = [
+      { id: 'x', name: 'Kubernetes', goals: ['newTech' as const] },
+      { id: 'y', name: 'Programming' },
+    ];
+    const out = recommendForGoal(
+      'newTech',
+      [course('Programming basics', 'y'), course('Pods and nodes', 'x')],
+      cats,
+    );
+    expect(out.map((c) => c.title)).toEqual([
+      'Pods and nodes',
+      'Programming basics',
+    ]);
   });
 });

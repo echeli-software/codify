@@ -39,6 +39,7 @@ import {
   type CourseCategoryRef,
   EmptyState,
   ErrorState,
+  Icon,
   SearchBar,
   Stagger,
 } from '@codify/ui-ionic';
@@ -156,6 +157,7 @@ export function plansForCourse(
     CourseCard,
     EmptyState,
     ErrorState,
+    Icon,
     SearchBar,
     TranslatePipe,
     ContentTranslatePipe,
@@ -185,6 +187,21 @@ export function plansForCourse(
             data-testid="my-courses-link"
             >{{ 'student.myCourses.title' | translate }}</a
           >
+          <!-- Phones: level / access / language / sort fold behind this. -->
+          <button
+            type="button"
+            class="catalog__toggle"
+            data-testid="filters-toggle"
+            aria-controls="catalog-filters"
+            [attr.aria-expanded]="filtersOpen()"
+            (click)="filtersOpen.set(!filtersOpen())"
+          >
+            <cdf-icon name="filter" size="sm" />
+            {{ 'student.catalog.filtersLabel' | translate }}
+            @if (moreFilterCount(); as n) {
+              <span class="catalog__toggle-count">{{ n }}</span>
+            }
+          </button>
         </div>
 
         <div
@@ -215,7 +232,9 @@ export function plansForCourse(
         </div>
 
         <div
+          id="catalog-filters"
           class="catalog__filters"
+          [class.catalog__filters--closed]="!filtersOpen()"
           role="group"
           [attr.aria-label]="'student.catalog.filtersLabel' | translate"
           data-testid="catalog-filters"
@@ -332,7 +351,11 @@ export function plansForCourse(
                 'student.catalog.count' | translate: { count: cards().length }
               }}
             </p>
-            <ul class="catalog__grid cdf-fade-in" data-testid="catalog-grid" cdfStagger>
+            <ul
+              class="catalog__grid cdf-fade-in"
+              data-testid="catalog-grid"
+              cdfStagger
+            >
               @for (c of cards(); track c.id) {
                 <li>
                   <a
@@ -415,6 +438,54 @@ export function plansForCourse(
         gap: var(--cdf-space-1);
         align-items: center;
         margin-bottom: var(--cdf-space-2);
+      }
+      .catalog__tabs {
+        scrollbar-width: none;
+      }
+      .catalog__tabs::-webkit-scrollbar {
+        display: none;
+      }
+      .catalog__toggle {
+        display: none;
+        align-items: center;
+        gap: 6px;
+        margin-inline-start: auto;
+        border: 1px solid var(--cdf-color-border);
+        background: var(--cdf-color-surface);
+        color: var(--cdf-color-text);
+        border-radius: 999px;
+        padding: 4px 12px;
+        min-height: 36px;
+        font: inherit;
+        font-size: var(--cdf-font-size-sm);
+        font-weight: 600;
+        cursor: pointer;
+      }
+      .catalog__toggle[aria-expanded='true'] {
+        border-color: var(--cdf-color-primary);
+        color: var(--cdf-color-primary);
+      }
+      .catalog__toggle:focus-visible {
+        outline: 2px solid var(--cdf-color-primary);
+        outline-offset: 2px;
+      }
+      .catalog__toggle-count {
+        min-width: 20px;
+        height: 20px;
+        line-height: 20px;
+        border-radius: 999px;
+        text-align: center;
+        font-size: var(--cdf-font-size-xs);
+        background: var(--cdf-color-primary);
+        color: var(--cdf-color-primary-on, #fff);
+      }
+      @media (max-width: 767px) {
+        .catalog__toggle {
+          display: inline-flex;
+        }
+        .catalog__filters--closed {
+          display: none;
+        }
       }
       .catalog__chip,
       .catalog__clear {
@@ -558,6 +629,17 @@ export class CatalogPage {
     () => this.filters().categoryId,
   );
   protected readonly skeletonRows = Array.from({ length: 8 }, (_, i) => i);
+  /** Phones: whether the folded filter group is showing. */
+  protected readonly filtersOpen = signal(false);
+  /** Active filters inside the folded group (shown on its toggle). */
+  protected readonly moreFilterCount = computed(() => {
+    const f = this.filters();
+    return (
+      (f.difficulty ? 1 : 0) +
+      (f.access !== 'all' ? 1 : 0) +
+      (f.language ? 1 : 0)
+    );
+  });
   protected readonly filtered = computed(() => {
     const f = this.filters();
     return (

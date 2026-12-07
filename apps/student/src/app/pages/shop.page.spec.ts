@@ -26,7 +26,7 @@ import { AppToastService } from '../platform/app-toast.service';
 import { TelemetryService } from '../telemetry/telemetry.service';
 import { ActivePetService } from '../pets/active-pet.service';
 import { IdentityCacheService } from '../offline/identity-cache.service';
-import { ShopPage } from './shop.page';
+import { ShopPage, shopRank } from './shop.page';
 
 function shopItem(over: Partial<ShopItem> = {}): ShopItem {
   return {
@@ -191,6 +191,18 @@ const notes = (el: HTMLElement) =>
   Array.from(el.querySelectorAll('.cdf-shop__note')).map((n) => text(n));
 
 describe('ShopPage', () => {
+  it('a failed load shows an error state with retry, not "nothing here"', async () => {
+    const { fixture, el, itemsClient } = await mount([]);
+    expect(el.querySelector('[data-testid="shop-error"]')).toBeNull();
+    (itemsClient.shop as jest.Mock).mockRejectedValueOnce({ status: 429 });
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    (fixture.componentInstance as any).retry();
+    for (let i = 0; i < 4; i++) await new Promise((r) => setTimeout(r, 0));
+    fixture.detectChanges();
+    expect(el.querySelector('[data-testid="shop-error"]')).not.toBeNull();
+    expect(el.querySelector('cdf-empty-state')).toBeNull();
+  });
+
   it('formats the last inclusive day in UTC whatever the viewer timezone', async () => {
     const spy = jest.spyOn(Intl, 'DateTimeFormat');
     try {
@@ -353,5 +365,19 @@ describe('ShopPage', () => {
       'FRAME',
       'EMOTE',
     ]);
+  });
+});
+
+describe('shopRank', () => {
+  it('puts buyable items first and owned ones last', () => {
+    const items = [
+      { id: 'locked', owned: false, canBuy: false },
+      { id: 'owned', owned: true, canBuy: false },
+      { id: 'buyable', owned: false, canBuy: true },
+    ];
+    const order = [...items]
+      .sort((a, b) => shopRank(a) - shopRank(b))
+      .map((i) => i.id);
+    expect(order).toEqual(['buyable', 'locked', 'owned']);
   });
 });

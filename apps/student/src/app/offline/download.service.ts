@@ -36,6 +36,10 @@ export const DEFAULT_BUDGET_BYTES = 1024 * MB; // 1 GB (docs/16 §5)
 const UPDATE_CHECK_TTL_MS = 30 * 60_000;
 /** Per-lesson fetch retries before a download is marked failed. */
 const ITEM_RETRIES = 2;
+/** How many times one lesson waits out a 429 before the job fails. */
+const THROTTLE_WAITS = 3;
+const THROTTLE_WAIT_DEFAULT_MS = 15_000;
+const THROTTLE_WAIT_MAX_MS = 90_000;
 /** IDs per `GET /translations` request (server cap is 100). */
 const TRANSLATION_BATCH = 100;
 
@@ -752,6 +756,9 @@ export class DownloadService {
 
   // ─── Internals ──────────────────────────────────────────────────────────
 
+  /** Paid lesson ids per course, for the job in flight. */
+  private readonly paidLessons = new Map<string, Set<string>>();
+
   private computeStatus(courseId: string): CourseDownloadStatus {
     const rec = this.downloads().find((d) => d.courseId === courseId);
     const job = this.jobs()[courseId];
@@ -799,6 +806,14 @@ export class DownloadService {
       });
       return null;
     }
+    this.paidLessons.set(
+      courseId,
+      new Set(
+        detail.modules.flatMap((m) =>
+          m.lessons.filter((l) => !l.isFree).map((l) => l.id),
+        ),
+      ),
+    );
     const prev = this.recordFor(courseId);
     const totalLessons = detail.modules.reduce(
       (n, m) => n + m.lessons.length,
@@ -887,14 +902,36 @@ export class DownloadService {
       try {
         const added = await this.fetchLessonWithRetry(courseId, lessonId);
         if (added === 'locked') {
+          // Access is per course: once one paid lesson is refused, the
+          // other paid lessons would be too. Mark them locked without
+          // asking, so a mostly-paid course does not spend dozens of
+          // requests (and the rate limit) on refusals.
+          const paid = this.paidLessons.get(courseId);
+          const alsoLocked = paid?.has(lessonId)
+            ? job.queue.slice(1).filter((id) => paid.has(id))
+            : [];
           const rec = this.recordFor(courseId);
           if (rec) {
             await this.putRecord({
               ...rec,
               lockedLessonIds: [
-                ...new Set([...(rec.lockedLessonIds ?? []), lessonId]),
+                ...new Set([
+                  ...(rec.lockedLessonIds ?? []),
+                  lessonId,
+                  ...alsoLocked,
+                ]),
               ],
             });
+          }
+          if (alsoLocked.length > 0) {
+            const skip = new Set(alsoLocked);
+            const cur = this.jobs()[courseId];
+            if (cur) {
+              this.patchJob(courseId, {
+                queue: cur.queue.filter((id) => !skip.has(id)),
+                done: cur.done + alsoLocked.length,
+              });
+            }
           }
         } else {
           fetchedLessons.push(lessonId);
@@ -990,6 +1027,7 @@ export class DownloadService {
     lessonId: string,
   ): Promise<'ok' | 'locked'> {
     let lastErr: unknown;
+    let throttled = 0;
     for (let attempt = 0; attempt <= ITEM_RETRIES; attempt += 1) {
       try {
         const bundle = await this.lessonsClient.offlineBundle(lessonId);
@@ -1018,6 +1056,16 @@ export class DownloadService {
           throw err;
         }
         lastErr = err;
+        // Rate limited: a long course asks for more than a minute's
+        // allowance. Wait as long as the server says and go on, instead
+        // of failing the whole download.
+        if (status === 429 && throttled < THROTTLE_WAITS) {
+          throttled += 1;
+          attempt -= 1;
+          await sleep(retryAfterMs(err));
+          if (this.jobs()[courseId]?.state !== 'running') throw err;
+          continue;
+        }
         if (attempt < ITEM_RETRIES) await sleep(1000 * 2 ** attempt);
       }
     }
@@ -1056,7 +1104,10 @@ export class DownloadService {
       const plan: [TranslatableEntityType, string[], string[]][] = [
         ['COURSE', [courseId], ['title', 'description']],
         ['MODULE', moduleIds, ['title']],
-        ['LESSON', lessonIds, ['title', 'contentJson']],
+        // Title only: the body is paywalled, so the public resolve endpoint
+        // refuses `contentJson` (400). The bundle already carries the body
+        // in the learner's locale.
+        ['LESSON', lessonIds, ['title']],
       ];
       for (const [type, ids, fields] of plan) {
         for (let i = 0; i < ids.length; i += TRANSLATION_BATCH) {
@@ -1341,6 +1392,15 @@ function stripSize(
 function describeError(err: unknown): string {
   const p = toProblemDetails(err);
   return p.status ? `http_${p.status}` : 'network';
+}
+
+/** The server's `Retry-After` (seconds) for a 429, within sane bounds. */
+export function retryAfterMs(err: unknown): number {
+  const headers = (err as { headers?: { get?: (k: string) => string | null } })
+    ?.headers;
+  const sec = Number(headers?.get?.('Retry-After'));
+  if (!Number.isFinite(sec) || sec <= 0) return THROTTLE_WAIT_DEFAULT_MS;
+  return Math.min(sec * 1000 + 500, THROTTLE_WAIT_MAX_MS);
 }
 
 function sleep(ms: number): Promise<void> {

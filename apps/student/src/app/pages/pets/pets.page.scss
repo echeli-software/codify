@@ -79,9 +79,13 @@
 .pets__name {
   margin: 0;
   font-size: var(--cdf-font-size-xl, 1.4rem);
+  line-height: 1.2;
+  // Up to two lines: a nickname is short, but a phone hero is narrow.
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .pets__icon-btn {

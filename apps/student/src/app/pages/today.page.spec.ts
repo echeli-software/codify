@@ -1,5 +1,6 @@
 import { CUSTOM_ELEMENTS_SCHEMA, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { MutationTracker } from '../platform/mutation-tracker';
 import { provideRouter } from '@angular/router';
 import { provideIonicAngular } from '@ionic/angular/standalone';
 import {
@@ -163,6 +164,34 @@ describe('TodayPage league card', () => {
     f.detectChanges();
     expect(el()?.textContent?.replace(/\s+/g, ' ').trim()).toBe(before);
     expect(interval).not.toHaveBeenCalled();
+  });
+});
+
+describe('TodayPage re-entry', () => {
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => {
+    jest.useRealTimers();
+    jest.restoreAllMocks();
+    TestBed.resetTestingModule();
+  });
+
+  it('reloads progress and quests when the learner comes back after a write (not on first entry or a plain tab hop)', async () => {
+    const f = await mount();
+    // The spec's clients share one failing mock: count its calls.
+    const calls = TestBed.inject(EnrollmentsClient).mine as jest.Mock;
+    const first = calls.mock.calls.length;
+    f.componentInstance.ionViewWillEnter();
+    await jest.advanceTimersByTimeAsync(0);
+    expect(calls.mock.calls.length).toBe(first);
+    // A plain tab hop (nothing written since): no reload.
+    f.componentInstance.ionViewWillEnter();
+    await jest.advanceTimersByTimeAsync(0);
+    expect(calls.mock.calls.length).toBe(first);
+    // The learner finished a lesson (a write went through): reload.
+    TestBed.inject(MutationTracker).bump();
+    f.componentInstance.ionViewWillEnter();
+    await jest.advanceTimersByTimeAsync(0);
+    expect(calls.mock.calls.length).toBeGreaterThan(first);
   });
 });
 

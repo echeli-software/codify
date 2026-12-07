@@ -13,7 +13,7 @@ import {
   type MeResponse,
 } from '@codify/api-client';
 import { I18nService, TranslatePipe } from '@codify/i18n';
-import { AppButton } from '@codify/ui-ionic';
+import { AppButton, SpotIllustration } from '@codify/ui-ionic';
 import { AppSessionService } from '../../platform/app-session.service.js';
 import {
   AgeGateService,
@@ -49,7 +49,7 @@ function deviceZone(): string | undefined {
 @Component({
   selector: 'cdf-birth-date-form',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [AppButton, TranslatePipe],
+  imports: [AppButton, SpotIllustration, TranslatePipe],
   template: `
     <form
       class="dob"
@@ -57,6 +57,7 @@ function deviceZone(): string | undefined {
       (submit)="submit($event)"
       data-testid="birth-date-form"
     >
+      <cdf-spot-illustration class="dob__art" scene="birthday" />
       <h2 class="dob__title" [id]="ids.title">
         {{ 'student.age.title' | translate }}
       </h2>
@@ -150,6 +151,10 @@ function deviceZone(): string | undefined {
   `,
   styles: [
     `
+      .dob__art {
+        display: block;
+        margin: 0 auto var(--cdf-space-3);
+      }
       .dob__title {
         font-size: var(--cdf-font-size-xl);
         margin: 0 0 var(--cdf-space-2);

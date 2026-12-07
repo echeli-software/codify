@@ -230,7 +230,8 @@ const COMPARE_ROWS: (keyof CompareStats)[] = [
                     [attr.data-user-id]="r.senderId"
                     [disabled]="!reportSheet.enabled()"
                     [attr.aria-label]="
-                      'student.report.moreNamed' | translate: { name: r.senderName }
+                      'student.report.moreNamed'
+                        | translate: { name: r.senderName }
                     "
                     (click)="more(r.senderId, r.senderName)"
                   >
@@ -310,7 +311,8 @@ const COMPARE_ROWS: (keyof CompareStats)[] = [
                     [attr.data-user-id]="f.userId"
                     [disabled]="!reportSheet.enabled()"
                     [attr.aria-label]="
-                      'student.report.moreNamed' | translate: { name: f.displayName }
+                      'student.report.moreNamed'
+                        | translate: { name: f.displayName }
                     "
                     (click)="more(f.userId, f.displayName)"
                   >
@@ -445,6 +447,23 @@ const COMPARE_ROWS: (keyof CompareStats)[] = [
         text-decoration: none;
         min-width: 0;
         border-radius: 8px;
+      }
+      /* Phones: the name keeps the first line; the actions go under it. */
+      @media (max-width: 479px) {
+        .fr__row {
+          display: grid;
+          grid-template-columns: minmax(0, 1fr) auto auto;
+        }
+        .fr__row > [data-testid='compare-btn'] {
+          grid-row: 2;
+          grid-column: 1;
+          justify-self: start;
+        }
+        .fr__row > [data-testid='nudge-btn'] {
+          grid-row: 2;
+          grid-column: 2 / span 2;
+          justify-self: end;
+        }
       }
       .fr__person:focus-visible {
         outline: 2px solid var(--cdf-color-primary);

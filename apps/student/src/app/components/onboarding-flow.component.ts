@@ -25,6 +25,7 @@ import { BirthDateFormComponent } from './birth-date/birth-date-form.component.j
 import { AgeGateService } from './birth-date/birth-date.js';
 import {
   AppButton,
+  CourseThumb,
   Icon,
   OnboardingCarousel,
   type IconName,
@@ -89,11 +90,19 @@ export function resolveOnboardingGoal(
   };
 }
 
+/**
+ * Words that tie a course (title or category name, en-US or pt-BR) to a
+ * goal. Kept broad on purpose: a goal that matches nothing falls back to
+ * catalog order, which read as "we ignored your answer".
+ */
 const GOAL_HINTS: Record<OnboardingGoal, RegExp> = {
-  career: /(web|front|back|program|javascript|python|code)/i,
-  newTech: /(typescript|react|angular|cloud|mobile|data|python)/i,
-  ai: /(\bai\b|\bia\b|prompt|machine|intelig)/i,
-  softSkills: /(soft|comunica|communic|lider|leader|career|carreira)/i,
+  career:
+    /(career|carreira|program|l[oó]gic|javascript|python|web|front|back|code|c[oó]digo)/i,
+  newTech:
+    /(program|typescript|javascript|python|react|angular|\bgit|web|cloud|nuvem|mobile|data|dados|devops|secur|seguran|code|c[oó]digo)/i,
+  ai: /(\bai\b|\bia\b|artificial|intellig|intelig|prompt|machine|\bllm)/i,
+  softSkills:
+    /(soft|people|pessoa|comunica|communic|team|equipe|lider|leader|feedback)/i,
 };
 
 /** Default daily reminder (docs/05 Onboarding "Schedule": 8 PM local). */
@@ -137,21 +146,28 @@ export async function firstLessonRoute(
 }
 
 /**
- * Up to three courses for a goal: matches on title / category names first,
+ * Up to three courses for a goal: first those in a category the admin
+ * tagged for that goal, then keyword matches on title / category names,
  * then the rest of the catalog in its original order (exported for tests).
  */
 export function recommendForGoal(
   goal: OnboardingGoal,
   courses: readonly CourseListItem[],
-  categories: readonly Pick<Category, 'id' | 'name'>[],
+  categories: readonly Pick<Category, 'id' | 'name' | 'goals'>[],
   limit = 3,
 ): CourseListItem[] {
   const names = new Map(categories.map((c) => [c.id, c.name]));
   const re = GOAL_HINTS[goal];
+  const tagged = new Set(
+    categories.filter((c) => c.goals?.includes(goal)).map((c) => c.id),
+  );
   const score = (c: CourseListItem) =>
-    re.test(c.title) || c.categoryIds.some((id) => re.test(names.get(id) ?? ''))
-      ? 1
-      : 0;
+    c.categoryIds.some((id) => tagged.has(id))
+      ? 2
+      : re.test(c.title) ||
+          c.categoryIds.some((id) => re.test(names.get(id) ?? ''))
+        ? 1
+        : 0;
   return [...courses]
     .map((c, i) => ({ c, i, s: score(c) }))
     .sort((a, b) => b.s - a.s || a.i - b.i)
@@ -174,6 +190,7 @@ export function recommendForGoal(
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     AppButton,
+    CourseThumb,
     Icon,
     OnboardingCarousel,
     TranslatePipe,
@@ -255,13 +272,16 @@ export function recommendForGoal(
                   (click)="pickCourse(c)"
                   [attr.data-course-id]="c.id"
                 >
-                  <strong>{{
-                    c.id | tContent: 'COURSE' : 'title' : c.title
-                  }}</strong>
-                  <span class="ob__muted">{{
-                    'student.onboarding.lessons'
-                      | translate: { count: c.lessonCount }
-                  }}</span>
+                  <cdf-course-thumb [title]="c.title" [size]="44" />
+                  <span class="ob__course-text">
+                    <strong>{{
+                      c.id | tContent: 'COURSE' : 'title' : c.title
+                    }}</strong>
+                    <span class="ob__muted">{{
+                      'student.onboarding.lessons'
+                        | translate: { count: c.lessonCount }
+                    }}</span>
+                  </span>
                 </button>
               }
             </div>
@@ -341,6 +361,17 @@ export function recommendForGoal(
         display: grid;
         grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
         gap: var(--cdf-space-2);
+      }
+      .ob__option.ob__option--course {
+        flex-direction: row;
+        align-items: center;
+        gap: 12px;
+      }
+      .ob__course-text {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        min-width: 0;
       }
       .ob__option {
         display: flex;

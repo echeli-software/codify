@@ -403,24 +403,15 @@ function celebrationKind(kinds: readonly RewardKind[]): string {
         flex: 1;
         min-width: 0;
       }
+      /* Announced to screen readers only: the header pill (shell-boost) is
+         what you see. A floating chip covered buttons and cards. */
       .boost {
-        position: fixed;
-        right: 16px;
-        bottom: calc(136px + env(safe-area-inset-bottom, 0px));
-        z-index: 999;
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-        padding: 6px 12px;
-        border-radius: 999px;
-        background: var(--cdf-color-xp, #7c3aed);
-        color: #fff;
-        font-weight: 700;
-        font-size: var(--cdf-font-size-sm);
-        box-shadow: 0 6px 18px rgba(124, 58, 237, 0.35);
-      }
-      .boost__time {
-        font-variant-numeric: tabular-nums;
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+        white-space: nowrap;
       }
       .cel {
         position: fixed;
@@ -488,9 +479,6 @@ function celebrationKind(kinds: readonly RewardKind[]): string {
       @media (min-width: 768px) {
         .rt {
           bottom: 24px;
-        }
-        .boost {
-          bottom: 96px;
         }
       }
       @media (prefers-reduced-motion: no-preference) {
@@ -673,16 +661,21 @@ export class RewardOverlays {
     }
     try {
       const lw = await this.leagues.lastWeek();
-      if (!lw.promoted) return;
+      if (!lw?.promoted) return;
+      const key = `${LEAGUE_CELEBRATED_KEY}:${this.auth.user()?.id ?? ''}`;
       let seen: string | null = null;
       try {
-        seen = localStorage.getItem(LEAGUE_CELEBRATED_KEY);
+        // Per account (two learners can share a device); the bare key is
+        // what older builds wrote.
+        seen =
+          localStorage.getItem(key) ??
+          localStorage.getItem(LEAGUE_CELEBRATED_KEY);
       } catch {
         seen = null;
       }
       if (seen === lw.weekStart) return;
       try {
-        localStorage.setItem(LEAGUE_CELEBRATED_KEY, lw.weekStart);
+        localStorage.setItem(key, lw.weekStart);
       } catch {
         // Private mode: the celebration may repeat next boot — harmless.
       }

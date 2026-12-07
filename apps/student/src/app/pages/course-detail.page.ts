@@ -153,8 +153,16 @@ export function courseAccess(opts: {
         } @else if (course(); as c) {
           @if (fromCache()) {
             <p class="cd__offline" role="status" data-testid="course-cached">
-              <cdf-icon name="cloud-offline" size="xs" />
-              {{ 'student.course.cached' | translate }}
+              <cdf-icon
+                [name]="cacheStale() ? 'warning' : 'cloud-offline'"
+                size="xs"
+              />
+              {{
+                (cacheStale()
+                  ? 'student.course.cachedStale'
+                  : 'student.course.cached'
+                ) | translate
+              }}
             </p>
           }
 
@@ -951,6 +959,8 @@ export class CourseDetailPage {
   protected readonly notFound = signal(false);
   protected readonly errorKey = signal<string | null>(null);
   protected readonly fromCache = signal(false);
+  /** The cached copy is showing because a request failed, not offline. */
+  protected readonly cacheStale = signal(false);
   protected readonly course = signal<CourseDetail | null>(null);
   protected readonly completedIds = signal<Set<string>>(new Set());
   protected readonly plansForCourse = signal<readonly Plan[]>([]);
@@ -1185,6 +1195,7 @@ export class CourseDetailPage {
     this.notFound.set(false);
     this.errorKey.set(null);
     this.fromCache.set(false);
+    this.cacheStale.set(false);
     this.completedIds.set(new Set());
     this.plansForCourse.set([]);
     this.activePlanIds.set(new Set());
@@ -1209,6 +1220,9 @@ export class CourseDetailPage {
         this.courseId.set(cached.detail.id);
         this.completedIds.set(new Set(cached.completedIds));
         this.fromCache.set(true);
+        // Online but the request failed (rate limit, server error): say so
+        // instead of claiming the device is offline.
+        this.cacheStale.set(kind !== 'network');
       } else if (kind === 'notFound') {
         this.notFound.set(true);
         this.course.set(null);
@@ -1305,6 +1319,13 @@ export class CourseDetailPage {
   // ─── Plans ────────────────────────────────────────────────────────────
 
   protected openPaywall(planId: string | null = null): void {
+    // No plan lists this course (or the plans did not load): the sheet has
+    // nothing to show, so go to the full plan list instead of doing nothing.
+    if (this.plansForCourse().length === 0) {
+      this.telemetry.track('plans_view', { source: 'paywall' });
+      void this.router.navigate(['/subscription']);
+      return;
+    }
     this.paywallPlanId.set(planId);
     this.paywallOpen.set(true);
     this.telemetry.track('plans_view', { source: 'paywall' });

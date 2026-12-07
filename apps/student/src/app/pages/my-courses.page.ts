@@ -27,12 +27,17 @@ import {
   EmptyState,
   ErrorState,
   Stagger,
+  CourseThumb,
 } from '@codify/ui-ionic';
 import { errorMessageKey } from '../platform/app-toast.service.js';
 import { AuthService } from '@codify/auth';
 import { NetworkStatusService } from '../offline/network-status.service.js';
 import { withResponseCache } from '../offline/response-cache.js';
 import { CachedDataChip } from '../offline/cached-data-chip.component.js';
+import {
+  MutationTracker,
+  staleOnReentry,
+} from '../platform/mutation-tracker.js';
 
 /** Completion fraction 0–1 for an enrollment's progress. */
 export function enrollmentProgress(e: Pick<MyEnrollment, 'progress'>): number {
@@ -45,6 +50,7 @@ export function enrollmentProgress(e: Pick<MyEnrollment, 'progress'>): number {
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     Stagger,
+    CourseThumb,
     RouterLink,
     IonHeader,
     IonToolbar,
@@ -103,11 +109,16 @@ export function enrollmentProgress(e: Pick<MyEnrollment, 'progress'>): number {
             }}</cdf-app-button>
           </cdf-empty-state>
         } @else {
-          <ul class="mc__list cdf-fade-in" data-testid="my-courses-list" cdfStagger>
+          <ul
+            class="mc__list cdf-fade-in"
+            data-testid="my-courses-list"
+            cdfStagger
+          >
             @for (e of items(); track e.id) {
               <li [attr.data-course-id]="e.courseId">
                 <cdf-app-card padding="normal">
                   <div class="mc__row">
+                    <cdf-course-thumb [title]="e.course.title" />
                     <div class="mc__main">
                       <h2 class="mc__title">
                         <a [routerLink]="['/courses', e.course.slug]">{{
@@ -198,6 +209,10 @@ export function enrollmentProgress(e: Pick<MyEnrollment, 'progress'>): number {
         justify-content: space-between;
         margin-bottom: var(--cdf-space-2);
       }
+      .mc__main {
+        flex: 1;
+        min-width: 0;
+      }
       .mc__title {
         margin: 0 0 4px;
         font-size: var(--cdf-font-size-md);
@@ -230,13 +245,20 @@ export class MyCoursesPage {
   protected readonly errorKey = signal<string | null>(null);
   protected readonly items = signal<MyEnrollment[]>([]);
 
+  private readonly stale = staleOnReentry(inject(MutationTracker));
+
   constructor() {
     void this.load();
   }
 
-  protected async load(): Promise<void> {
-    this.loading.set(true);
-    this.errorKey.set(null);
+  /** The page stays mounted: refresh progress after a lesson, quietly. */
+  ionViewWillEnter(): void {
+    if (this.stale()) void this.load(true);
+  }
+
+  protected async load(quiet = false): Promise<void> {
+    if (!quiet) this.loading.set(true);
+    if (!quiet) this.errorKey.set(null);
     try {
       const res = await withResponseCache(
         this.auth.user()?.id,
@@ -247,7 +269,8 @@ export class MyCoursesPage {
       this.items.set(res.value);
       this.fromCache.set(res.fromCache);
     } catch (err) {
-      this.errorKey.set(errorMessageKey(err));
+      // A quiet refresh that fails keeps the list already on screen.
+      if (!quiet) this.errorKey.set(errorMessageKey(err));
     } finally {
       this.loading.set(false);
     }

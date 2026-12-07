@@ -23,6 +23,7 @@ import {
 import {
   CoinService,
   CoinTarget,
+  RewardOrchestrator,
   StreakService,
   StreakTarget,
   XpService,
@@ -206,9 +207,30 @@ const DESKTOP_QUERY = '(min-width: 768px)';
         role="group"
         [attr.aria-label]="'studentPlatform.shell.statsLabel' | translate"
       >
+        @if (boost(); as bo) {
+          <!-- The boost lives in the header on every screen: a floating
+               chip covered buttons and cards. -->
+          <span
+            class="stat stat--boost"
+            data-testid="shell-boost"
+            [attr.title]="
+              'gamification.boost.label' | translate: { value: bo.value }
+            "
+          >
+            <cdf-icon name="rocket" size="xs" /><span class="stat__short">{{
+              'gamification.boost.short' | translate: { value: bo.value }
+            }}</span
+            ><span class="stat__long"
+              >{{
+                'gamification.boost.chip' | translate: { value: bo.value }
+              }}
+              · {{ 'gamification.boost.active' | translate }}</span
+            >
+          </span>
+        }
         @if (level(); as lv) {
           <span
-            class="stat"
+            class="stat stat--level"
             [attr.title]="
               'studentPlatform.shell.level' | translate: { level: lv }
             "
@@ -452,6 +474,30 @@ const DESKTOP_QUERY = '(min-width: 768px)';
       .stat--xp {
         color: var(--cdf-color-xp, #7c3aed);
       }
+      .stat--boost {
+        padding: 2px 8px;
+        border-radius: 999px;
+        background: var(--cdf-color-xp, #7c3aed);
+        color: #fff;
+      }
+      .stat__long {
+        display: none;
+      }
+      @media (min-width: 768px) {
+        .stat__short {
+          display: none;
+        }
+        .stat__long {
+          display: inline;
+        }
+      }
+      /* Phones: the level (also on Today) makes room for the boost, so the
+         name is not squeezed out. */
+      @media (max-width: 479px) {
+        .bar__stats:has(.stat--boost) .stat--level {
+          display: none;
+        }
+      }
       @media (max-width: 380px) {
         .stat--xp {
           display: none;
@@ -577,6 +623,7 @@ export class ShellPage {
   });
   protected readonly level = computed(() => this.xpState.level());
   protected readonly xp = computed(() => this.xpState.displayed());
+  protected readonly boost = inject(RewardOrchestrator).surpriseBoost;
   protected readonly coins = computed(() => this.coinState.displayed());
   protected readonly streak = computed(() => this.streakState.currentDays());
   /** Estimated rewards of queued offline completions (docs/16 §8). */

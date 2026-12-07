@@ -4,6 +4,7 @@ import {
   computed,
   inject,
   signal,
+  viewChild,
 } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import {
@@ -84,6 +85,7 @@ import { GrowthLinksService } from './shared/growth-links.service.js';
 import { DownloadService } from '../offline/download.service.js';
 import { resetWeekday } from './shared/reset-day.js';
 import { FeatureFlagsService } from '../platform/feature-flags.service.js';
+import { MutationTracker } from '../platform/mutation-tracker.js';
 import { PromoBanner } from '../components/promotions/promo-banner.component.js';
 import { ActivePetService } from '../pets/active-pet.service.js';
 import { ownPortrait } from '../pets/portrait-identity.js';
@@ -374,13 +376,30 @@ export class TodayPage {
   }
 
   private entered = false;
+  private readonly mutations = inject(MutationTracker);
+  private writesAtLoad = 0;
+  private readonly nestPrompt = viewChild(StarterNestPromptComponent);
 
   /**
-   * Back on Today (after a lesson, say): the pet's mood may have changed.
-   * The first entry is covered by the constructor's `loadAll()`.
+   * Back on Today (after a lesson, say): progress, quests and the pet's
+   * mood may have changed. The first entry is covered by the
+   * constructor's `loadAll()`.
    */
   ionViewWillEnter(): void {
-    if (this.entered) void this.activePet.refresh();
+    const writes = this.mutations.count;
+    // Only when the learner changed something since the last load: a plain
+    // tab hop would otherwise spend eight requests of the per-minute API
+    // allowance on data that cannot have moved (pull to refresh still works).
+    if (this.entered && writes !== this.writesAtLoad) {
+      void this.activePet.refresh();
+      // The page stays mounted under a lesson: without this the continue
+      // card still pointed at the lesson just finished, quests did not
+      // tick, and the starter nest never opened after the first lesson.
+      void this.loadSummary();
+      void this.loadLearning();
+      this.nestPrompt()?.recheck();
+    }
+    this.writesAtLoad = writes;
     this.entered = true;
   }
 

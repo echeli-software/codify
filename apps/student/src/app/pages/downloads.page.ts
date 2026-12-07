@@ -442,8 +442,10 @@ type PrefKey = 'wifiOnly' | 'autoUpdate' | 'autoDownloadEnrolled';
       }
       cdf-app-toggle {
         display: flex;
+        align-items: center;
         width: 100%;
         min-height: 44px;
+        padding: 6px 0;
       }
       :host ::ng-deep cdf-app-toggle ion-toggle {
         width: 100%;

@@ -8,7 +8,7 @@ import { provideI18n } from '@codify/i18n';
 import { TelemetryService } from '../telemetry/telemetry.service';
 import { OfflineGate } from '../platform/offline-gate.component';
 import { ReportSheet } from '../components/report-sheet';
-import { LeaguePage } from './league.page';
+import { LeaguePage, lastWeekSeen, lastWeekSeenKey } from './league.page';
 
 const LEAGUE = {
   tier: 'BRONZE',
@@ -205,5 +205,34 @@ describe('LeaguePage rows', () => {
     );
     expect(buttons.length).toBeGreaterThan(0);
     expect(buttons.every((b) => b.disabled)).toBe(true);
+  });
+});
+
+describe('lastWeekSeen', () => {
+  const WEEK = '2026-11-30T00:00:00Z';
+  const store = (data: Record<string, string>) => ({
+    getItem: (k: string) => data[k] ?? null,
+  });
+
+  it('is tracked per account', () => {
+    const s = store({ [lastWeekSeenKey('a')]: WEEK });
+    expect(lastWeekSeen(WEEK, s, 'a')).toBe(true);
+    expect(lastWeekSeen(WEEK, s, 'b')).toBe(false);
+  });
+
+  it('honours the old device-wide flag until the account has its own', () => {
+    const legacy = { 'codify.league.lastWeekSeen': WEEK };
+    expect(lastWeekSeen(WEEK, store(legacy), 'a')).toBe(true);
+    expect(
+      lastWeekSeen(
+        WEEK,
+        store({ ...legacy, [lastWeekSeenKey('a')]: 'old' }),
+        'a',
+      ),
+    ).toBe(false);
+  });
+
+  it('is false when storage is unavailable', () => {
+    expect(lastWeekSeen(WEEK, null, 'a')).toBe(false);
   });
 });

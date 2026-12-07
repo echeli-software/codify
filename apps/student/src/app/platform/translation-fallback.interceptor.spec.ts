@@ -1,4 +1,5 @@
 import { signal } from '@angular/core';
+import { Location } from '@angular/common';
 import { TestBed } from '@angular/core/testing';
 import {
   HttpClient,
@@ -14,11 +15,13 @@ import { I18nService } from '@codify/i18n';
 import { AppToastService } from './app-toast.service';
 import {
   FALLBACK_NOTICE_STORAGE_PREFIX,
+  isContentPage,
   translationFallbackInterceptor,
 } from './translation-fallback.interceptor';
 
 describe('translationFallbackInterceptor', () => {
   const locale = signal<'pt-BR' | 'en-US'>('en-US');
+  let page = '/lessons/l1';
 
   function setup() {
     TestBed.configureTestingModule({
@@ -26,6 +29,7 @@ describe('translationFallbackInterceptor', () => {
         provideHttpClient(withInterceptors([translationFallbackInterceptor])),
         provideHttpClientTesting(),
         { provide: I18nService, useValue: { currentLocale: locale } },
+        { provide: Location, useValue: { path: () => page } },
       ],
     });
     return {
@@ -47,6 +51,25 @@ describe('translationFallbackInterceptor', () => {
   beforeEach(() => {
     sessionStorage.clear();
     locale.set('en-US');
+    page = '/lessons/l1';
+  });
+
+  it('waits for a course or lesson page: lists stay quiet', async () => {
+    const s = setup();
+    page = '/catalog?q=js';
+    await get(s, { 'X-Translation-Fallback': 'pt-BR' });
+    expect(s.toast.toasts()).toHaveLength(0);
+    page = '/courses/logic';
+    await get(s, { 'X-Translation-Fallback': 'pt-BR' });
+    expect(s.toast.toasts()).toHaveLength(1);
+  });
+
+  it('isContentPage: a course or lesson, not the lists', () => {
+    expect(isContentPage('/courses/logic')).toBe(true);
+    expect(isContentPage('/lessons/l1?from=today')).toBe(true);
+    expect(isContentPage('/catalog')).toBe(false);
+    expect(isContentPage('/my-courses')).toBe(false);
+    expect(isContentPage('/today')).toBe(false);
   });
 
   it('shows one info toast per locale per session', async () => {

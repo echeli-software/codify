@@ -151,6 +151,11 @@ const ORDER: { slot: LookSlot; label: string }[] = [
               'student.pets.look.colorOffline' | translate
             }}</span>
           }
+          @if (habitatWorn()) {
+            <span class="look__muted" data-testid="look-color-covered">{{
+              'student.pets.look.colorCovered' | translate
+            }}</span>
+          }
         </div>
       </div>
     </div>
@@ -284,6 +289,14 @@ export class LookPanel {
       this.pickedColor.set(null);
     });
   }
+
+  /**
+   * A habitat fills the portrait, so the colour only shows without one:
+   * say so, or a colour pick looks like it did nothing.
+   */
+  protected readonly habitatWorn = computed(
+    () => this.selectedOf('BACKGROUND') !== null,
+  );
 
   private itemsOf(slot: LookSlot): LookOwnedItem[] {
     return this.owned().find((o) => o.slot === slot)?.items ?? [];

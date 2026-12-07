@@ -11,6 +11,12 @@ export function formatBytes(bytes: number, locale: string): string {
     v /= 1024;
     i += 1;
   }
+  // Under 1 kB reads as kB ("0 kB", "1 kB"): Intl's short form of the base
+  // unit is the odd-looking "0 byte".
+  if (i === 0) {
+    v = v === 0 ? 0 : 1;
+    i = 1;
+  }
   try {
     return new Intl.NumberFormat(locale, {
       style: 'unit',

@@ -123,6 +123,14 @@ export class StarterNestPromptComponent {
    * mount), and skipped when the last overview shows the starter used and
    * no nest open — the starter can never come back.
    */
+  /**
+   * Look again: Today stays mounted while the learner does their first
+   * lesson, so it asks on every return (no-op once the sheet is open).
+   */
+  recheck(): void {
+    if (!this.open()) void this.check();
+  }
+
   private async check(): Promise<void> {
     if (this.auth.role() !== 'STUDENT' || !this.network.online()) return;
     const key = this.dismissKey();

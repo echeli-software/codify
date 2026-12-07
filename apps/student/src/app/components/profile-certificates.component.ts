@@ -112,11 +112,17 @@ import { shareLink } from '../pages/shared/share.js';
         align-items: center;
         gap: var(--cdf-space-2);
       }
+      /* The share button keeps its width: its label never wraps. */
+      .pc__list li cdf-app-button {
+        flex: none;
+        white-space: nowrap;
+      }
       .pc__info {
         display: flex;
         flex-direction: column;
         gap: 2px;
         min-width: 0;
+        flex: 1;
       }
       .pc__info a {
         font-weight: 600;

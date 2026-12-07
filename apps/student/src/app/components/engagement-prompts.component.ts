@@ -7,6 +7,7 @@ import {
   signal,
   untracked,
 } from '@angular/core';
+import { Location } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { NotificationsClient } from '@codify/api-client';
 import {
@@ -215,6 +216,7 @@ type Card = 'promo' | 'webPush';
 })
 export class EngagementPrompts {
   private readonly orchestrator = inject(RewardOrchestrator);
+  private readonly location = inject(Location);
   private readonly overlays = inject(OverlayHostService);
   private readonly notifications = inject(NotificationsClient);
   private readonly webPush = inject(WebPushService);
@@ -244,11 +246,20 @@ export class EngagementPrompts {
     });
   }
 
-  /** After the reward toast (and any celebration) has gone. */
+  /**
+   * After the reward toast (and any celebration) has gone, and never inside
+   * a lesson: reward toasts can arrive late, after the learner has opened
+   * the next lesson, and the card would cover what they are doing. It waits
+   * until they are back on a course, Today or any other page.
+   */
   private schedule(delayMs = REWARD_TOAST_MS + 600, tries = 0): void {
     if (this.timer) clearTimeout(this.timer);
     this.timer = setTimeout(() => {
       this.timer = null;
+      if (this.location.path().startsWith('/lessons/')) {
+        this.schedule(1500, tries);
+        return;
+      }
       // Wait for a level-up / badge celebration to be dismissed first.
       if (this.overlays.current() && tries < 120) {
         this.schedule(1500, tries + 1);

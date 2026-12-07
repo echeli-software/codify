@@ -16,6 +16,7 @@ import {
   DownloadService,
   autoDownloadSelection,
   planEviction,
+  retryAfterMs,
   type DownloadRecord,
 } from './download.service';
 import {
@@ -289,6 +290,29 @@ describe('DownloadService', () => {
     expect(offlineBundle).toHaveBeenCalledTimes(3);
   });
 
+  it('waits out a 429 and carries on instead of failing the download', async () => {
+    const svc = setup();
+    const before = offlineBundle.mock.calls.length;
+    offlineBundle.mockImplementationOnce(async () => {
+      throw Object.assign(new Error('throttled'), {
+        status: 429,
+        headers: { get: () => '0.01' },
+      });
+    });
+    await svc.downloadCourse('c1');
+    expect(svc.status('c1')().state).not.toBe('error');
+    // The throttled lesson was asked for again.
+    expect(offlineBundle.mock.calls.length - before).toBe(4);
+  });
+
+  it('retryAfterMs reads the header, with a default and a cap', () => {
+    const h = (v: string | null) => ({ headers: { get: () => v } });
+    expect(retryAfterMs(h('30'))).toBe(30_500);
+    expect(retryAfterMs(h(null))).toBe(15_000);
+    expect(retryAfterMs(h('9999'))).toBe(90_000);
+    expect(retryAfterMs(new Error('x'))).toBe(15_000);
+  });
+
   it('treats 402 lessons as locked (skipped), not as a failure', async () => {
     const svc = setup();
     offlineBundle.mockImplementation(async (id: string) => {
@@ -316,6 +340,8 @@ describe('DownloadService', () => {
     await svc.downloadCourse('c1');
     expect(svc.recordFor('c1')?.lockedLessonIds?.sort()).toEqual(['l2', 'l3']);
     expect(svc.status('c1')().state).not.toBe('error');
+    // l2 was refused, so the other paid lesson (l3) is never requested.
+    expect(offlineBundle).toHaveBeenCalledTimes(2);
   });
 
   it('asks before evicting when over budget, and declining keeps everything', async () => {

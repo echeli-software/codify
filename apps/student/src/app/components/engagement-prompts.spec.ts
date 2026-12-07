@@ -1,3 +1,4 @@
+import { Location } from '@angular/common';
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideIonicAngular } from '@ionic/angular/standalone';
@@ -114,6 +115,20 @@ describe('EngagementPrompts', () => {
     expect(f.nativeElement.textContent).toContain(
       'Get alerts about bonus events?',
     );
+  });
+
+  it('never shows inside a lesson; shows once the learner leaves', async () => {
+    const f = await setup();
+    const location = TestBed.inject(Location);
+    location.go('/lessons/a');
+    toastSig.set(toast(1));
+    f.detectChanges();
+    await settle(f, REWARD_TOAST_MS + 5000);
+    expect(el(f, 'promo-prompt')).toBeNull();
+    expect(notifications.promoPrompt).not.toHaveBeenCalled();
+    location.go('/courses/x');
+    await settle(f, 2000);
+    expect(el(f, 'promo-prompt')).not.toBeNull();
   });
 
   it('accepting with the email box ticked sends push + email, then offers browser notifications', async () => {

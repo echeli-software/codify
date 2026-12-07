@@ -44,6 +44,10 @@ import {
   XpService,
 } from '@codify/gamification-engine';
 import { AppToastService } from '../platform/app-toast.service.js';
+import {
+  MutationTracker,
+  staleOnReentry,
+} from '../platform/mutation-tracker.js';
 import { AppSessionService } from '../platform/app-session.service.js';
 import { ProfileCertificatesComponent } from '../components/profile-certificates.component.js';
 import { ReferralCardComponent } from '../components/referral-card.component.js';
@@ -600,19 +604,26 @@ export class ProfilePage {
   protected readonly displayNameMax = DISPLAY_NAME_MAX_LENGTH;
   protected displayName = this.auth.user()?.displayName ?? '';
 
+  private readonly stale = staleOnReentry(inject(MutationTracker));
+
   constructor() {
     void this.activePet.refresh();
     void this.loadStats();
   }
 
-  private async loadStats(): Promise<void> {
+  /** The tab stays mounted: pick up XP, level and badges just earned. */
+  ionViewWillEnter(): void {
+    if (this.stale()) void this.loadStats(true);
+  }
+
+  private async loadStats(quiet = false): Promise<void> {
     try {
       // The server id (the dev-mode auth stub has its own placeholder id).
       const me = await this.me.me();
       this.profile.set(await this.leagues.profile(me.id));
     } catch {
-      // Offline: the stats card stays hidden.
-      this.profile.set(null);
+      // Offline: the stats card stays hidden (a quiet refresh keeps it).
+      if (!quiet) this.profile.set(null);
     }
   }
 
