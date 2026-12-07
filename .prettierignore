@@ -12,3 +12,6 @@ pnpm-lock.yaml
 # Capacitor native projects (generated config + synced web build)
 apps/student/android
 apps/student/ios
+
+# Probes are dense on purpose (CLAUDE.md): never reformatted
+tools/scripts/probes

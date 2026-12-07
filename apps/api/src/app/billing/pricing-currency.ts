@@ -41,3 +41,18 @@ export function pricesForCountry<T extends { currency: string }>(
   );
   return prices.filter((p) => p.currency.toUpperCase() === currency);
 }
+
+/**
+ * Do these prices leave people outside the regional markets with nothing
+ * to buy? True when some price is active and none of them is in the
+ * international currency (docs/15 Phase 16: every plan has USD prices).
+ */
+export function lacksInternationalPrice(
+  prices: readonly { currency: string; isActive?: boolean }[],
+): boolean {
+  const active = prices.filter((p) => p.isActive !== false);
+  return (
+    active.length > 0 &&
+    !active.some((p) => p.currency.toUpperCase() === INTERNATIONAL_CURRENCY)
+  );
+}

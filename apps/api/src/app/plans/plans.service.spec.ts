@@ -75,7 +75,13 @@ function setup() {
       update: tx.plan.update,
     },
     planPrice: {
-      findFirst: jest.fn(async (): Promise<unknown> => current.prices[0]),
+      findMany: jest.fn(async (): Promise<unknown[]> => current.prices),
+      findFirst: jest.fn(
+        async (): Promise<unknown> => ({
+          ...current.prices[0],
+          plan: { isActive: current.isActive },
+        }),
+      ),
       update: jest.fn(async ({ data }: { data: Record<string, unknown> }) => {
         const next = { ...current.prices[0], ...data };
         current = { ...current, prices: [next] };
@@ -260,6 +266,7 @@ describe('Pricing currency by country (docs/15 Phase 16)', () => {
     const { svc, prisma } = setup();
     Object.assign(prisma.planPrice, {
       findUnique: jest.fn(async () => null),
+      findMany: jest.fn(async () => [price({ id: 'usd', currency: 'USD' })]),
       create: jest.fn(async () => ({})),
     });
     const add = (currency: string, period: 'MONTHLY' | 'ANNUAL') =>
@@ -276,5 +283,60 @@ describe('Pricing currency by country (docs/15 Phase 16)', () => {
       response: { code: 'INSTALLMENTS_NOT_AVAILABLE' },
     });
     await expect(add('BRL', 'ANNUAL')).resolves.toBeDefined();
+  });
+
+  it('an active plan keeps an active USD price', async () => {
+    const usd = price({ id: 'usd', currency: 'USD' });
+    const brl = price({ id: 'brl' });
+    const refused = { response: { code: 'USD_PRICE_REQUIRED' } };
+    const withPrices = (prices: unknown[], isActive = true) => {
+      const s = setup();
+      Object.assign(s.prisma.planPrice, {
+        findUnique: jest.fn(async () => null),
+        findMany: jest.fn(async () => prices),
+        create: jest.fn(async () => ({})),
+      });
+      s.prisma.plan.findFirst.mockResolvedValue(plan({ isActive, prices }));
+      s.prisma.plan.findUnique.mockResolvedValue({ isActive } as never);
+      return s;
+    };
+    const brlPrice = { currency: 'BRL', period: 'ANNUAL', amountCents: 100 };
+
+    // A BRL price cannot be the first price of an active plan.
+    await expect(
+      withPrices([]).svc.addPrice('p1', brlPrice as never),
+    ).rejects.toMatchObject(refused);
+    await expect(
+      withPrices([usd]).svc.addPrice('p1', brlPrice as never),
+    ).resolves.toBeDefined();
+    // An inactive plan is built in any order, but cannot go live like that.
+    await expect(
+      withPrices([], false).svc.addPrice('p1', brlPrice as never),
+    ).resolves.toBeDefined();
+    await expect(
+      withPrices([brl], false).svc.update('p1', { isActive: true }),
+    ).rejects.toMatchObject(refused);
+    // The last USD price cannot be removed or switched off while BRL sells.
+    await expect(
+      withPrices([usd, brl]).svc.removePrice('p1', 'usd'),
+    ).rejects.toMatchObject(refused);
+    const off = withPrices([usd, brl]);
+    off.prisma.planPrice.findFirst.mockResolvedValue({
+      ...usd,
+      plan: { isActive: true },
+    });
+    await expect(
+      off.svc.updatePrice('p1', 'usd', { isActive: false }),
+    ).rejects.toMatchObject(refused);
+    // Creating a plan with regional prices only is refused too.
+    const fresh = withPrices([]);
+    fresh.prisma.plan.findUnique.mockResolvedValue(null);
+    await expect(
+      fresh.svc.create({
+        slug: 'br-only',
+        name: 'BR',
+        prices: [brlPrice],
+      } as never),
+    ).rejects.toMatchObject(refused);
   });
 });

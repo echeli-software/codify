@@ -90,7 +90,7 @@ const plan = (
     slug: `p6e-plan-${tag}`,
     name: 'P6e Plan',
     categoryIds: [cat.id],
-    prices: [{ currency: 'BRL', amountCents: 1990, period: 'MONTHLY' }],
+    prices: [{ currency: 'USD', amountCents: 1990, period: 'MONTHLY' }],
   })
 ).body;
 must(cat?.id && course?.id && paid?.id && plan?.id, 'seed', JSON.stringify({ plan: plan?.id }));

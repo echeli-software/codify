@@ -2,7 +2,7 @@
 
 Stripe is the payment provider. International first: every plan has a USD price, paid by card, shown to everyone outside Brazil. Brazilian users get BRL prices with card installments, PIX and Boleto. Subscription model with category-bundled plans.
 
-**One pricing currency per user (as built, docs/15 Phase 16).** `GET /plans` returns to a learner only the prices of their pricing currency: BRL when the account's country is Brazil and the plan has a BRL price, otherwise USD (`apps/api/src/app/billing/pricing-currency.ts`). Checkout refuses a price in another currency (`400 PRICE_CURRENCY_NOT_AVAILABLE`). Staff see every price. Installments are accepted only on a BRL annual price (`400 INSTALLMENTS_NOT_AVAILABLE`).
+**One pricing currency per user (as built, docs/15 Phase 16).** `GET /plans` returns to a learner only the prices of their pricing currency: BRL when the account's country is Brazil and the plan has a BRL price, otherwise USD (`apps/api/src/app/billing/pricing-currency.ts`). Checkout refuses a price in another currency (`400 PRICE_CURRENCY_NOT_AVAILABLE`). Staff see every price. Installments are accepted only on a BRL annual price (`400 INSTALLMENTS_NOT_AVAILABLE`). An active plan that has active prices must have an active USD one: creating a plan, adding, removing or switching off a price, and activating a plan are refused with `400 USD_PRICE_REQUIRED` when they would leave it without (an inactive plan can be built in any order). The admin plan list marks such a plan "No USD price".
 
 ## 1. Concepts
 
