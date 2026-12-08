@@ -196,8 +196,8 @@ animation (XP + coins fly up) and mark the lesson done.
 ## 8. Admin app (sign in as Admin at :4202)
 
 _Walked on 2026-12-07 in headless Chrome (puppeteer) at 1280 and 390. Notes:
-the AI prompt rubric is now a form builder, not JSON; Python exercises cannot
-be verified locally (no `JUDGE0_URL`), JavaScript was used; item editing and
+the AI prompt rubric is now a form builder, not JSON; Python exercises could not
+be verified locally then (they now run with `DEV_PYTHON_PATH`), JavaScript was used; item editing and
 the price amount field were re-checked after their fixes._
 
 - [x] Open http://localhost:4202 → dev login → click **Admin** (Student is denied).
