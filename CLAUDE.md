@@ -125,5 +125,7 @@ doing it; note how when a step was simulated.
 ## Where to look
 
 - Current status and pending work: the newest `docs/runbooks/status-*.md`.
+- Planned UX, engagement and fun work: `docs/improvements/README.md`. To run
+  improvement N (`/improve N`), follow that README and the item's brief.
 - What must be true before launch: `docs/runbooks/release-checklist.md`.
 - Who owns which component: `docs/19-component-ownership.md`.
