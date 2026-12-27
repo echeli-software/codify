@@ -30,6 +30,11 @@ import {
   type IdentityColorKey,
   type PetLocale,
 } from '@codify/domain';
+import {
+  PET_STAGE_RATE,
+  SoundService,
+  petVoiceCue,
+} from '@codify/gamification-engine';
 import { I18nService, TranslatePipe } from '@codify/i18n';
 import {
   AppButton,
@@ -156,6 +161,7 @@ export class PetsPage {
   private readonly auth = inject(AuthService);
   private readonly network = inject(NetworkStatusService);
   private readonly toast = inject(AppToastService);
+  private readonly sound = inject(SoundService);
   private readonly i18n = inject(I18nService);
   private readonly activePet = inject(ActivePetService);
   private readonly offlineSync = inject(OfflineSyncService);
@@ -346,6 +352,7 @@ export class PetsPage {
         this.setLook({ ...before, equipped }, userId);
         await this.patchBundleLook(equipped);
       }
+      this.sound.playCue('toggle');
     } catch (err) {
       this.toast.error(err);
       // A fresh object: the panel drops its optimistic pick.
@@ -382,6 +389,7 @@ export class PetsPage {
       return;
     }
     this.telemetry.track('identity_color_set', { color });
+    this.sound.playCue('toggle');
     await this.identityCache.applyLook(res);
   }
 
@@ -456,6 +464,7 @@ export class PetsPage {
     this.settingKey.set(key);
     try {
       const { active } = await this.pets.setActive(key);
+      this.speak(active);
       this.patchOverview((o) => ({
         ...o,
         active,
@@ -485,11 +494,19 @@ export class PetsPage {
       this.overview.set(o);
       saveResponse(this.auth.user()?.id, 'pets.overview', o);
       this.telemetry.track('pet_mentor_set', { cleared: key === null });
+      this.sound.playCue('toggle');
     } catch (err) {
       this.toast.error(err);
     } finally {
       this.mentorKey.set(null);
     }
+  }
+
+  /** The pet answers what was just done for it. */
+  private speak(pet: PetView): void {
+    this.sound.playCue(petVoiceCue(pet.art), {
+      rate: PET_STAGE_RATE[pet.stage],
+    });
   }
 
   protected startRename(): void {
@@ -523,6 +540,7 @@ export class PetsPage {
     this.savingName.set(true);
     try {
       const renamed = await this.pets.rename(pet.key, name);
+      this.speak(renamed);
       this.patchOverview((o) => ({
         ...o,
         active: o.active?.key === renamed.key ? renamed : o.active,
@@ -552,6 +570,8 @@ export class PetsPage {
     this.dressingKey.set(key);
     try {
       const pet = await this.pets.setAccessory(key, itemId);
+      if (itemId) this.speak(pet);
+      else this.sound.playCue('toggle');
       const isActive = this.active()?.key === pet.key;
       this.patchOverview((o) => ({
         ...o,

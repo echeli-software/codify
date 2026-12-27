@@ -371,6 +371,17 @@ describe('LessonPage state machine', () => {
     ).toBeTruthy();
   });
 
+  it('a pet reaching a new stage plays its cue; plain growth does not', async () => {
+    const playCue = jest
+      .spyOn(TestBed.inject(SoundService), 'playCue')
+      .mockImplementation(() => undefined);
+    const { page } = await create();
+    page.petGrew({ grewFrom: null });
+    expect(playCue).not.toHaveBeenCalledWith('grow');
+    page.petGrew({ grewFrom: 'baby' });
+    expect(playCue).toHaveBeenCalledWith('grow');
+  });
+
   it('quiz 402 while submitting → paywall', async () => {
     lessons.detail.mockResolvedValue(quizLesson);
     sync.submitQuiz.mockRejectedValue(

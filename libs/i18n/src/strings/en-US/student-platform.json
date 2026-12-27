@@ -235,6 +235,7 @@
       "reportsSelf": "You can't report yourself."
     },
     "push": {
+      "channel": "Reminders and news",
       "open": "Open"
     }
   }

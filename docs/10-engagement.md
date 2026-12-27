@@ -241,26 +241,58 @@ notificationId, data: { …data, url, onActionClick: { default: { operation: 'na
 
 ### Sound design (short, opt-out)
 
-_As built:_ 14 cues (`tap`, `toggle`, `correct`, `wrong`, `combo`, `coin`,
-`xp`, `reward`, `levelUp`, `badge`, `streak`, `chest`, `sheetOpen`,
-`success`) from Kenney CC0 packs, processed by
-`tools/scripts/build-sfx.mjs` (mapping in `sfx-map.json`) into mono 96 kbps
-mp3s in `apps/student/public/assets/sfx/` (sources in its `LICENSES.md`).
-`SoundService` loads them from the `SFX_BASE_URL` token, preloads on the
-first pointerdown, applies master volume 0.6, throttles the same cue to
-60 ms and falls back to a synth cue if a sample fails. Rules: never on
-navigation, scroll, typing or generic buttons; `tap` only on commit actions
-(Finish, Adopt, Buy) — Check plays `correct` / `wrong` instead; wired to bottom sheets (`sheetOpen`), shop Buy
-(`tap` + `coin`), toggles (`toggle`), non-quiz complete (`success`) and the
-lesson (`correct` / `wrong` / `combo`). The Storybook "Demo/SoundBoard"
-story plays every cue.
+_As built:_ original cues mixed from recordings of real instruments (VCSL
+and VSCO 2 CE by Versilian Studios, both CC0). The score is
+`tools/scripts/sfx/cues.mjs`, the recordings are listed in
+`sfx/instruments.mjs`, and `node tools/scripts/build-sfx.mjs` downloads them
+once and renders stereo mp3s into `apps/student/public/assets/sfx/`.
 
-- Rewards: rising arpeggio (~0.4s).
-- Level up: short fanfare (~1.2s).
-- Badge: distinct chime (~0.6s).
-- Wrong answer: soft thud (~0.2s).
-- Mystery chest: pop + rarity-flavored sting.
-- All samples are loudness-normalized to -16 LUFS integrated (-1.5 dBTP peak) by `build-sfx.mjs`, then given the per-cue `gainDb` from `sfx-map.json` (UI cues quieter), to avoid jarring users.
+The palette is a small acoustic band: marimba, harp, glockenspiel,
+vibraphone and plucked strings, with brass for the big moments, all in C
+major pentatonic, so cues that overlap never clash. Pets are instruments, as
+in "Peter and the Wolf": capybara recorder, cat clarinet, duck oboe, frog
+guiro and slit drum, owl ocarina, bat piccolo, octopus slit drum and plucked
+strings, robot FM piano, dragon trombone mouthpiece, axolotl vibraphone,
+monsters bassoon. The Storybook "Demo/SoundBoard" story plays every cue.
+
+| Cue                       | Moment                                                                  | Sound                                                                               |
+| ------------------------- | ----------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| `tap` (3 takes)           | Commit actions (Finish, Adopt, Buy)                                     | One soft wooden note                                                                |
+| `toggle`, `sheetOpen`     | Switches, look picks, nudges; sheets, reroll                            | Two tiny notes; a breath of air                                                     |
+| `correct`                 | Right answer, passed review                                             | Two-note marimba hop, a scale step higher per right answer in a row                 |
+| `combo`                   | 3+ right answers in a row                                               | A quiet sparkle after `correct`, at the same height                                 |
+| `wrong` (3 takes)         | Wrong answer, failed review, exercise or AI prompt                      | Two plucked strings that slump; never a buzzer                                      |
+| `coin` (3 takes)          | Purchase, promo code                                                    | Two small bells                                                                     |
+| `reward` (3 takes)        | Lesson, quiz, exercise done                                             | A short phrase to hum                                                               |
+| `success`                 | Done without a reward, end of a review, adoption, enrolling, new friend | Three rising notes                                                                  |
+| `quest`                   | Daily quest done                                                        | Clap, clap, done                                                                    |
+| `grow`                    | The pet reached a new stage                                             | A harp run upwards, 1 s after the lesson phrase                                     |
+| `streak`                  | Streak milestone                                                        | A cymbal swell into a warm chord                                                    |
+| `badge`, `chest`          | Badge; mystery chest, opening a nest                                    | Chime; rattle, pop and shine                                                        |
+| `levelUp`, `league`       | Level up; league promotion                                              | A run into "ta-daa"; a small parade                                                 |
+| `notify`                  | Push notification, daily reminder (docs/17)                             | Three notes, "Co-di-fy"                                                             |
+| `pet-<species>` (2 takes) | Tapping, choosing, naming or dressing a pet; a new pet says hello       | An instrument per species, higher for `baby` / `teen`; monsters share `pet-monstro` |
+
+What keeps it from getting annoying:
+
+- Never on navigation, scroll, typing, errors or generic buttons. Check plays
+  `correct` / `wrong` instead of `tap`.
+- The more often a cue plays, the shorter and quieter it is. The build
+  levels each cue by its loudest 100 ms: interface about -31 dB, answers
+  -18 to -23, rewards -16, `levelUp` / `league` -14.5; peaks stay under
+  -3 dBFS, with little above 4 kHz.
+- A cue with several takes never plays the same one twice in a row.
+- A small cue repeated within 4 s gets softer each time (down to 40 %).
+- One celebration at a time: a new one fades out the one still ringing.
+- Nothing plays while the app is in the background, and on Safari / iOS the
+  audio session is `ambient`, so the learner's own music keeps playing.
+
+`SoundService` loads the kit from the `SFX_BASE_URL` token on the first
+pointerdown (pet voices on first use), applies master volume 0.6 and a
+limiter, throttles the same cue to 60 ms (pets 500 ms) and falls back to a
+synth cue if a sample fails. Pets speak through ui-ionic's optional
+`PET_VOICE` token, which the student app binds to `SoundService`.
+
 - Master mute on by default in headphones-not-detected? Out of scope; respect device mute and user toggle.
 
 ### Haptics (mobile)

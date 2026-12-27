@@ -127,6 +127,18 @@ animation (XP + coins fly up) and mark the lesson done.
 
 - [x] During §3, confirm XP/coin counters in the header increase.
 - [x] If you cross a level threshold, a **level-up** celebration plays.
+- [ ] **Sounds** (speaker on): right answers in a row climb the scale, a wrong
+      one is a soft slumping pluck and starts over; finishing plays a short phrase
+      and the level-up fanfare starts with its overlay, not before.
+- [ ] Tap your pet (Today, or beside the quiz button) → it speaks in its
+      species' voice. Tap it fast → no stutter.
+- [ ] **Sounds elsewhere** (speaker on): a review answers right or wrong; a
+      nest opens with a rattle and pop; a pet answers when you choose, name
+      or dress it; browsing, tabs and errors stay silent.
+- [ ] iPhone and Android app: receive a push with the app closed → the
+      three-note Codify sound plays, not the phone's default.
+- [ ] iPhone: play music in another app, then use Codify → the music keeps
+      playing.
 - [x] **Shop** page → buy an affordable item with coins (coin balance drops),
       try-on preview works; premium items are flagged. There is no countdown
       anywhere: a limited card shows a plain date ("Available until 31 Dec").

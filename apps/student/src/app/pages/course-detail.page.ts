@@ -32,6 +32,7 @@ import {
   type Plan,
 } from '@codify/api-client';
 import { formatPrice } from '@codify/billing';
+import { SoundService } from '@codify/gamification-engine';
 import { ContentTranslatePipe, I18nService, TranslatePipe } from '@codify/i18n';
 import {
   AppButton,
@@ -945,6 +946,7 @@ export class CourseDetailPage {
   private readonly downloads = inject(DownloadService);
   private readonly network = inject(NetworkStatusService);
   private readonly toast = inject(AppToastService);
+  private readonly sound = inject(SoundService);
   private readonly telemetry = inject(TelemetryService);
   /** Pending-sync clock per lesson (docs/16 §10). */
   protected readonly sync = inject(OfflineSyncService);
@@ -1284,6 +1286,7 @@ export class CourseDetailPage {
     this.enrolling.set(true);
     try {
       await this.enrollments.enroll(c.id);
+      this.sound.playCue('success');
       const mine = await this.enrollments.mine();
       this.enrollment.set(mine.find((e) => e.courseId === c.id) ?? null);
       this.downloads.onEnrolled(c.id);

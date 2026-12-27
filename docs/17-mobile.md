@@ -93,6 +93,26 @@ together.
 6. Both files and the key are secrets/config per environment — keep them out
    of git (CI injects them before `cap sync`).
 
+#### Push sound
+
+Pushes and the local reminder play the Codify notification sound: the
+three-note `notify` cue ("Co-di-fy") of the sound kit (docs/10 §4), mixed by
+`tools/scripts/build-sfx.mjs` into `codify_notification.wav`.
+
+- **iOS**: in the app bundle (`ios/App/App/`, App target); the API names it in
+  `aps.sound`. It also plays for a push received while the app is open.
+- **Android 8+**: in `res/raw`; the sound belongs to the notification channel
+  `codify_updates`, which `NativePushService.register()` creates. A channel's
+  sound cannot change once it exists on a phone: to change it, use a new
+  channel id in `push-sound.ts`, `fcm-push.provider.ts` and
+  `AndroidManifest.xml`. With the app open, the in-app toast plays `notify`
+  through `SoundService`, so the in-app mute applies.
+- **Local reminder**: `LocalNotifications.sound` in `capacitor.config.ts`
+  (Android) and `sound` on the notification (iOS).
+- **Web push**: browsers play the system sound; they do not support a custom
+  one.
+- An app without the file or the channel falls back to the default sound.
+
 ### Lesson images offline on device
 
 Course downloads store lesson images on the device filesystem in the native

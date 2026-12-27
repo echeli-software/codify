@@ -36,7 +36,11 @@ import {
 } from '@codify/domain';
 import { I18nService } from '@codify/i18n';
 import { SPRITE_URL_RESOLVER } from '../../atoms/item-sprite/sprite-url-resolver.js';
-import { PET_HOP_MS, PetReactionService } from './pet-reaction.service.js';
+import {
+  PET_HOP_MS,
+  PET_VOICE,
+  PetReactionService,
+} from './pet-reaction.service.js';
 
 export interface CosmeticRef {
   spriteAssetId: string;
@@ -194,6 +198,7 @@ export class PetPortrait {
   private readonly allowLocalHttp = isDevMode();
   private readonly reactions = inject(PetReactionService);
   private readonly i18n = inject(I18nService);
+  private readonly voice = inject(PET_VOICE, { optional: true });
 
   /** What the inner `cdf-pet` plays; own portraits only. */
   protected readonly reaction = signal<'none' | 'hop' | TrickKey>('none');
@@ -260,9 +265,16 @@ export class PetPortrait {
 
   private readonly play: (kind: 'hop' | 'trick') => void;
 
-  /** Tapping an own card / scene portrait plays its trick. */
+  /**
+   * Tapping an own card / scene portrait plays its trick, with its voice
+   * (also under reduced motion, where the trick is skipped).
+   */
   protected onTap(): void {
-    if (this.variant() !== 'badge') this.play('trick');
+    if (this.variant() === 'badge') return;
+    this.play('trick');
+    const pet = this.identity().pet;
+    if (this.own() && pet && this.renderable())
+      this.voice?.speak(pet.art, pet.stage);
   }
 
   protected readonly px = computed(

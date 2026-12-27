@@ -6,6 +6,7 @@ import type { SplashScreenPlugin } from '@capacitor/splash-screen';
 import { isNativeRuntime, runtimePlatform } from '../platform/runtime.js';
 import { TelemetryService } from '../telemetry/telemetry.service.js';
 import { NativePushService } from './native-push.service.js';
+import { PUSH_SOUND_FILE } from './push-sound.js';
 
 /** Id of the local daily-reminder notification (stable → replaceable). */
 export const LOCAL_REMINDER_ID = 7001;
@@ -108,6 +109,7 @@ export class NativeShellService {
             id: LOCAL_REMINDER_ID,
             title: copy.title,
             body: copy.body,
+            sound: PUSH_SOUND_FILE,
             schedule: {
               on: { hour: Math.floor(at / 60), minute: at % 60 },
               repeats: true,

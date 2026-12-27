@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { DevicesClient, ProblemDetailsError } from '@codify/api-client';
+import { provideI18n } from '@codify/i18n';
 import { TelemetryService } from '../telemetry/telemetry.service';
 import {
   NativePlatformService,
@@ -15,6 +16,7 @@ describe('NativePlatformService', () => {
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
+        provideI18n(),
         {
           provide: DevicesClient,
           useValue: { register, unregister: jest.fn() },

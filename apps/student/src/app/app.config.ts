@@ -18,8 +18,18 @@ import {
   STUDENT_PLATFORM_STRINGS,
   STUDENT_STRINGS,
 } from '@codify/i18n/student';
-import { PET_REACTIONS, SFX_BASE_URL } from '@codify/gamification-engine';
-import { PetReactionService } from '@codify/ui-ionic/pet-reactions';
+import {
+  PET_REACTIONS,
+  PET_STAGE_RATE,
+  SFX_BASE_URL,
+  SoundService,
+  petVoiceCue,
+} from '@codify/gamification-engine';
+import {
+  PET_VOICE,
+  PetReactionService,
+  type PetVoice,
+} from '@codify/ui-ionic/pet-reactions';
 import { authInterceptor, provideAuth } from '@codify/auth';
 import {
   SiteConfigClient,
@@ -108,6 +118,17 @@ export const appConfig: ApplicationConfig = {
     // Rewards cheer the pet (subpath import keeps the
     // rest of ui-ionic out of the initial bundle).
     { provide: PET_REACTIONS, useExisting: PetReactionService },
+    // Tapping the pet: each species has its own voice (docs/10 §4).
+    {
+      provide: PET_VOICE,
+      useFactory: (): PetVoice => {
+        const sound = inject(SoundService);
+        return {
+          speak: (art, stage) =>
+            sound.playCue(petVoiceCue(art), { rate: PET_STAGE_RATE[stage] }),
+        };
+      },
+    },
     // docs/11 §3: content translations — API online, downloads offline.
     provideLazyContentTranslationSource(),
     // PWA (docs/16 §6): app shell precached by the Angular service worker,

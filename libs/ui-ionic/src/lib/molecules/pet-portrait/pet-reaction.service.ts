@@ -1,4 +1,4 @@
-import { Injectable, signal, type Signal } from '@angular/core';
+import { Injectable, InjectionToken, signal, type Signal } from '@angular/core';
 
 /**
  * A short pet reaction: `hop` for a lesson cheer, `trick` for a level-up
@@ -6,6 +6,17 @@ import { Injectable, signal, type Signal } from '@angular/core';
  */
 export type PetReaction = 'none' | 'hop' | 'trick';
 export type PetCheerKind = 'lesson' | 'levelUp';
+
+/** Lets a pet be heard; `art` / `stage` are the portrait's. */
+export interface PetVoice {
+  speak(art: { kind: string; species?: string }, stage: string): void;
+}
+
+/**
+ * Optional: the student app binds this to the gamification-engine
+ * `SoundService`; without it (admin, Storybook) pets are silent.
+ */
+export const PET_VOICE = new InjectionToken<PetVoice>('PET_VOICE');
 
 /** How long the hop plays (mirrors `cdf-pet`'s 400ms hop). */
 export const PET_HOP_MS = 400;

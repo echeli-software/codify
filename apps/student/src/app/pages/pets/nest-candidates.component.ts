@@ -23,9 +23,11 @@ import {
 } from '@codify/domain';
 import {
   MotionAndSoundService,
+  PET_STAGE_RATE,
   RewardOrchestrator,
   SoundService,
   confettiBurst,
+  petVoiceCue,
 } from '@codify/gamification-engine';
 import { TranslatePipe } from '@codify/i18n';
 import { AppButton } from '@codify/ui-ionic';
@@ -414,6 +416,7 @@ export class NestCandidates {
     this.rerolling.set(true);
     try {
       this.nestChange.emit(await this.pets.reroll());
+      this.sound.playCue('sheetOpen');
     } catch (err) {
       this.failed(err);
     } finally {
@@ -464,9 +467,17 @@ export class NestCandidates {
     this.stale.emit();
   }
 
-  /** Hop (the template), confetti and the `success` cue; badges overlay. */
+  /**
+   * Hop (the template), confetti and the `success` cue, then the new pet
+   * says hello; with badges the overlay and its cue come next instead.
+   */
   private celebrate(res: AdoptPetResponse): void {
     this.sound.playCue('success');
+    if (!res.badgesUnlocked?.length)
+      this.sound.playCue(petVoiceCue(res.art), {
+        delayMs: 700,
+        rate: PET_STAGE_RATE['baby'],
+      });
     if (!this.motion.reducedMotion() && typeof window !== 'undefined') {
       void confettiBurst({
         x: window.innerWidth / 2,

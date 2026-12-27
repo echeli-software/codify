@@ -15,6 +15,7 @@ import {
   type PetsOverview,
 } from '@codify/api-client';
 import type { PetLocale } from '@codify/domain';
+import { SoundService } from '@codify/gamification-engine';
 import { TranslatePipe } from '@codify/i18n';
 import { AppButton, EmptyState } from '@codify/ui-ionic';
 import { NetworkStatusService } from '../../offline/network-status.service.js';
@@ -207,6 +208,7 @@ export class NestPanel {
   private readonly pets = inject(PetsClient);
   private readonly network = inject(NetworkStatusService);
   private readonly toast = inject(AppToastService);
+  private readonly sound = inject(SoundService);
 
   readonly overview = input.required<PetsOverview>();
   readonly locale = input.required<PetLocale>();
@@ -252,6 +254,7 @@ export class NestPanel {
     this.opening.set(true);
     try {
       const nest = await this.pets.openNest({ useTreat });
+      this.sound.playCue('chest');
       const o = this.overview();
       this.overviewChange.emit({
         ...o,

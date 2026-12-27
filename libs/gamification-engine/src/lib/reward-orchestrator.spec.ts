@@ -300,6 +300,49 @@ describe('RewardOrchestrator', () => {
     });
   });
 
+  describe('sound', () => {
+    const cues = () =>
+      (TestBed.inject(SoundService).play as jest.Mock).mock.calls.map(
+        ([kind]) => kind,
+      );
+    const badge = { id: 'b1', name: 'First steps', icon: 'trophy' };
+
+    it('opens with what was earned; each overlay brings its own cue', async () => {
+      const r = await settle(
+        orchestrator.grant(
+          lesson(5, 0, { levelUp: { newLevel: 2 }, badgesUnlocked: [badge] }),
+        ),
+      );
+      expect(cues()).toEqual(['lessonComplete', 'levelUp']);
+      overlays.dismiss();
+      await advance(16);
+      expect(cues()).toEqual(['lessonComplete', 'levelUp', 'badgeUnlock']);
+      overlays.dismiss();
+      await settle(r.overlays);
+    });
+
+    it('plays a lone badge once, with its overlay', async () => {
+      await settle(
+        orchestrator.grant({
+          kind: 'badgeUnlock',
+          canonical: { xp: 0, coins: 0 },
+          badgesUnlocked: [badge],
+        }),
+      );
+      expect(cues()).toEqual(['badgeUnlock']);
+    });
+
+    it('reduced motion has no overlays: only the strongest cue plays', async () => {
+      motion.setMotionPref('off');
+      await settle(
+        orchestrator.grant(
+          lesson(5, 0, { levelUp: { newLevel: 2 }, badgesUnlocked: [badge] }),
+        ),
+      );
+      expect(cues()).toEqual(['levelUp']);
+    });
+  });
+
   describe('reduced motion', () => {
     it('skips overlays + coin-fly and puts level-up/badge into the toast', async () => {
       motion.setMotionPref('off');
