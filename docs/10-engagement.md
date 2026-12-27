@@ -393,8 +393,9 @@ and counts a lapse. It returns the score, per-question feedback with the
 key (the card can't be retried until due again), the new card, the
 mastery of the lesson's topics and the remaining `dueCount`; 409
 `review.not_due` (not due, or a concurrent review won), 404
-`review.not_found`, 402 without access. Reviews pay no XP or coins and are
-not quiz attempts. Mastery rule: **GOLD additionally requires every
+`review.not_found`, 402 without access. A pass pays 5 XP for the first
+five reviews of the day and keeps the streak (`reward` in the response, null
+for a miss; docs/07 §2, §15). Reviews are not quiz attempts. Mastery rule: **GOLD additionally requires every
 completed lesson's review card in the topic (and course) to be in box ≥ 3**
 — two passed reviews at least four days apart; BRONZE and SILVER are
 unchanged. Topics and courses carry `reviews: { cards, due, mastered }` and

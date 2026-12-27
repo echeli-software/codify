@@ -31,8 +31,10 @@ const COMPLETION_KINDS = new Set([
   'scenarioComplete',
 ]);
 
-/** A finished lesson or the first day of a streak — a meaningful moment. */
+/** A finished lesson or an extended streak, but never in a review session. */
 export function isMeaningfulMoment(t: RewardToastEvent): boolean {
+  // More cards are waiting: a prompt would cover the next question.
+  if (t.kinds.includes('review')) return false;
   return (
     t.kinds.some((k) => COMPLETION_KINDS.has(k)) || !!t.streakChange?.extended
   );

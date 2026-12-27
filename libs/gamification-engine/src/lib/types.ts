@@ -14,6 +14,8 @@ export type RewardKind =
   | 'exercisePass'
   | 'aiPromptComplete'
   | 'scenarioComplete'
+  /** A passed review: not a lesson, and silent (its result has the cue). */
+  | 'review'
   | 'dailyQuestComplete'
   | 'streakMilestone'
   | 'levelUp'

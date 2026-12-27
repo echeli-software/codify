@@ -332,6 +332,24 @@ describe('RewardOrchestrator', () => {
       expect(cues()).toEqual(['badgeUnlock']);
     });
 
+    it('a review stays silent: its result has just played', async () => {
+      const review = {
+        kind: 'review' as const,
+        canonical: { xp: 5, coins: 0 },
+        questsCompleted: [
+          { id: 'q', templateId: 't', title: 'Earn XP', xp: 0, coins: 20 },
+        ],
+      };
+      await settle(orchestrator.grant(review));
+      expect(cues()).toEqual([]);
+      // A level-up still has its own moment, with its overlay.
+      await settle(orchestrator.grant({ ...review, levelUp: { newLevel: 2 } }));
+      expect(cues()).toEqual(['levelUp']);
+      motion.setMotionPref('off');
+      await settle(orchestrator.grant(review));
+      expect(cues()).toEqual(['levelUp']);
+    });
+
     it('reduced motion has no overlays: only the strongest cue plays', async () => {
       motion.setMotionPref('off');
       await settle(

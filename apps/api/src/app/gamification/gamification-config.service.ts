@@ -58,6 +58,12 @@ export interface GamificationConfigValues {
   /** A newly reached scenario ending (SCENARIO_BRANCH), at most `dailyCap` per scenario per day. */
   'earning.scenarioBranch': RewardAmount & { dailyCap: number };
   /**
+   * A passed review (REVIEW), at most `dailyCap` paid ones per local day; the
+   * rest still count for the streak. Never 0: the streak week is drawn from
+   * XP rows, so an unpaid study day would look like a frozen one.
+   */
+  'earning.review': RewardAmount & { dailyCap: number };
+  /**
    * Daily coin cap per CoinSource, user-local day (docs/07 §5, §12). Sources
    * not listed are uncapped. The excess goes to the weekly bonus pool.
    */
@@ -125,6 +131,7 @@ export const GAMIFICATION_CONFIG_DEFAULTS: GamificationConfigValues = {
   'earning.quizPerQuestionBonus': { xp: 0, coins: 0 },
   'earning.retake': { xp: 5, coins: 2 },
   'earning.scenarioBranch': { xp: 10, coins: 5, dailyCap: 3 },
+  'earning.review': { xp: 5, coins: 0, dailyCap: 5 },
   'coins.dailyCaps': { LESSON_COMPLETE: 200 },
   'coins.weeklyPoolCap': 500,
   'league.zones': { ...DEFAULT_LEAGUE_ZONES },
@@ -160,6 +167,7 @@ export const CAPPABLE_COIN_SOURCES = [
   'CAPSTONE_PASS',
   'RETAKE',
   'SCENARIO_BRANCH',
+  'REVIEW',
   'DAILY_QUEST',
   'BADGE_UNLOCK',
   'STREAK_MILESTONE',
@@ -289,6 +297,12 @@ export function validateConfigValue(
       return isReward(value, ['dailyCap'])
         ? null
         : 'must be { xp, coins, dailyCap } with non-negative integers (dailyCap ≤ 10)';
+    case 'earning.review': {
+      const v = value as { xp: number; dailyCap: number };
+      return isReward(value, ['dailyCap']) && v.xp >= 1 && v.dailyCap >= 1
+        ? null
+        : 'must be { xp, coins, dailyCap } with integers (xp ≥ 1, coins ≥ 0, dailyCap 1–10)';
+    }
     case 'earning.byLessonType': {
       if (!value || typeof value !== 'object' || Array.isArray(value))
         return 'must be an object of { "<LESSON_TYPE>": { xp, coins } }';

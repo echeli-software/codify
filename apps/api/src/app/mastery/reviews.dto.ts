@@ -1,6 +1,7 @@
 import { Type } from 'class-transformer';
 import { IsInt, IsObject, IsOptional, Max, Min } from 'class-validator';
 import type { LessonDoc } from '@codify/lesson-schema';
+import type { RewardResult } from '../gamification/gamification.types.js';
 import type { MasteryLevel } from './mastery.logic.js';
 
 export const REVIEW_QUEUE_DEFAULT = 10;
@@ -80,6 +81,8 @@ export interface ReviewResult {
   correctCount: number;
   totalCount: number;
   passThresholdPct: number;
+  /** The answers that were graded: a replay marks the first ones. */
+  answers: Record<string, string[]>;
   perQuestion: ReviewQuestionFeedback[];
   card: {
     previousBox: number;
@@ -92,4 +95,9 @@ export interface ReviewResult {
   topics: ReviewTopicMastery[];
   /** Cards still due after this one. */
   dueCount: number;
+  /**
+   * What a passed review paid (0 XP past the daily limit, the streak still
+   * advances). Null for a miss.
+   */
+  reward: RewardResult | null;
 }

@@ -46,6 +46,7 @@ function setup(
     granted?: boolean;
     locale?: string;
     translation?: unknown;
+    paidToday?: number;
   } = {},
 ) {
   const card =
@@ -63,6 +64,7 @@ function setup(
           },
         }
       : opts.card;
+  const records = new Map<string, string>();
   const prisma = {
     $queryRaw: jest.fn(async () => []),
     reviewCard: {
@@ -74,7 +76,38 @@ function setup(
       findMany: jest.fn(async () => (card ? [card] : [])),
       updateMany: jest.fn(async () => ({ count: 1 })),
     },
+    user: {
+      findUniqueOrThrow: jest.fn(async () => ({
+        timezone: 'America/Sao_Paulo',
+        totalXp: 105,
+        coins: 20,
+      })),
+    },
+    xpEvent: { count: jest.fn(async () => opts.paidToday ?? 0) },
+    petInstance: { findMany: jest.fn(async () => []) },
+    idempotencyRecord: {
+      findUnique: jest.fn(async ({ where }: { where: { key: string } }) =>
+        records.has(where.key)
+          ? { responseHash: records.get(where.key) }
+          : null,
+      ),
+      create: jest.fn(
+        async ({ data }: { data: { key: string; responseHash: string } }) => {
+          records.set(data.key, data.responseHash);
+        },
+      ),
+    },
+    $transaction: jest.fn(async (run: (tx: unknown) => unknown) => run(prisma)),
+    lesson: {
+      findFirst: jest.fn(async () => ({
+        contentJson: lessonDoc,
+        module: { course },
+      })),
+    },
     contentTranslation: {
+      findFirst: jest.fn(async () =>
+        opts.translation ? { value: JSON.stringify(opts.translation) } : null,
+      ),
       findMany: jest.fn(async (args: { where: { field: unknown } }) =>
         args.where.field === 'contentJson'
           ? opts.translation
@@ -122,13 +155,30 @@ function setup(
         `${fallback}*`,
     })),
   };
+  const gamification = {
+    grantReward: jest.fn(async (p: { baseXp: number; baseCoins: number }) => ({
+      xp: p.baseXp,
+      coins: p.baseCoins,
+      totals: { totalXp: 0, coins: 0, level: 1 },
+      streak: { currentDays: 1, extended: true },
+    })),
+  };
+  const quests = { onEvent: jest.fn(async () => []) };
+  const config = {
+    get: jest.fn(async () => ({ xp: 5, coins: 0, dailyCap: 5 })),
+  };
+  const petGrants = { flush: jest.fn(async () => undefined) };
   const svc = new ReviewsService(
     prisma as never,
     access as never,
     mastery as never,
+    gamification as never,
+    quests as never,
+    config as never,
+    petGrants as never,
     localizer as never,
   );
-  return { svc, prisma, access, mastery };
+  return { svc, prisma, access, mastery, gamification, quests, petGrants };
 }
 
 describe('quizOnlyDoc', () => {
@@ -338,5 +388,103 @@ describe('ReviewsService.submit', () => {
     await expect(noQuiz.svc.submit('u1', 'l1', {}, now)).rejects.toBeInstanceOf(
       BadRequestException,
     );
+  });
+});
+
+describe('ReviewsService.submit — the reward (docs/07 §2)', () => {
+  const right = { q1: ['a'], q2: ['b'] };
+
+  it('a pass pays flat XP, keeps the streak and never counts as a lesson', async () => {
+    const { svc, prisma, gamification, quests, petGrants } = setup();
+    const res = await svc.submit('u1', 'l1', right, now);
+    expect(gamification.grantReward).toHaveBeenCalledWith(
+      expect.objectContaining({
+        baseXp: 5,
+        baseCoins: 0,
+        xpSource: 'REVIEW',
+        coinSource: 'REVIEW',
+        idempotencyKey: 'review:card1:2',
+        countsForStreak: true,
+        flat: true,
+      }),
+      prisma,
+    );
+    expect(quests.onEvent).toHaveBeenCalledWith(prisma, 'u1', {
+      type: 'review_pass',
+      xpEarned: 5,
+      streakAdvanced: true,
+      repeat: true,
+    });
+    // The learner's own day: midnight in São Paulo.
+    expect(prisma.xpEvent.count).toHaveBeenCalledWith({
+      where: {
+        userId: 'u1',
+        source: 'REVIEW',
+        createdAt: { gte: new Date('2026-11-08T03:00:00Z') },
+      },
+    });
+    expect(petGrants.flush).toHaveBeenCalledWith(prisma);
+    expect(res.reward).toEqual(
+      expect.objectContaining({
+        xp: 5,
+        totals: expect.objectContaining({ totalXp: 105, coins: 20 }),
+      }),
+    );
+  });
+
+  it('past the daily limit it pays 0 and still counts as studying', async () => {
+    const { svc, gamification } = setup({ paidToday: 5 });
+    const res = await svc.submit('u1', 'l1', right, now);
+    expect(gamification.grantReward).toHaveBeenCalledWith(
+      expect.objectContaining({ baseXp: 0, countsForStreak: true }),
+      expect.anything(),
+    );
+    expect(res.passed).toBe(true);
+    expect(res.reward?.xp).toBe(0);
+  });
+
+  it('explains the answers in the language of the learner', async () => {
+    const translated = JSON.parse(JSON.stringify(lessonDoc));
+    translated.content[1].attrs.explanation = 'Because it is A';
+    const { svc } = setup({ locale: 'en-US', translation: translated });
+    const res = await svc.submit('u1', 'l1', right, now);
+    expect(res.perQuestion[0].explanation).toBe('Because it is A');
+  });
+
+  it('a miss pays nothing and moves no quest', async () => {
+    const { svc, gamification, quests } = setup();
+    const res = await svc.submit('u1', 'l1', { q1: ['a'], q2: ['a'] }, now);
+    expect(res.reward).toBeNull();
+    expect(gamification.grantReward).not.toHaveBeenCalled();
+    expect(quests.onEvent).not.toHaveBeenCalled();
+  });
+
+  it('the same key again gets the first answer; another key gets 409', async () => {
+    const { svc, prisma, gamification } = setup();
+    const first = await svc.submit('u1', 'l1', right, now, 'key-12345');
+    // The card has moved on, and the learner changed an answer meanwhile.
+    prisma.reviewCard.updateMany.mockResolvedValue({ count: 0 });
+    const again = await svc.submit(
+      'u1',
+      'l1',
+      { q1: ['b'], q2: ['b'] },
+      now,
+      'key-12345',
+    );
+    expect(again).toEqual(first);
+    expect(gamification.grantReward).toHaveBeenCalledTimes(1);
+    await expect(
+      svc.submit('u1', 'l1', right, now, 'key-67890'),
+    ).rejects.toBeInstanceOf(ConflictException);
+  });
+
+  it('sent twice at once: the loser returns the answer of the winner', async () => {
+    const { svc, prisma, gamification } = setup();
+    const first = await svc.submit('u1', 'l1', right, now, 'key-12345');
+    prisma.idempotencyRecord.findUnique.mockResolvedValueOnce(null);
+    prisma.reviewCard.updateMany.mockResolvedValueOnce({ count: 0 });
+    const twin = await svc.submit('u1', 'l1', right, now, 'key-12345');
+    expect(twin).toEqual(first);
+    expect(gamification.grantReward).toHaveBeenCalledTimes(1);
   });
 });

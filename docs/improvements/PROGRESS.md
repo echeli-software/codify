@@ -20,6 +20,7 @@ with the worktree's `.env`; the apps from `nx serve <app> --port …` with
 | 9    | Done  | "feat(student): each species has its own cheer, and growing up has a scene" |
 | 10   | Done  | "feat: the weekly recap has a page in the app"                              |
 | 8    | Done  | "feat: save for a shop item, and show what is within reach first"           |
+| 6    | Done  | "feat: passed reviews earn XP and keep the streak"                          |
 
 ## 1. Reward and completion card
 
@@ -180,3 +181,27 @@ Choices:
 
 Only unit tested: retired, closed sale, season over and already owned; pinning
 while the shop refreshes.
+
+## 6. Reviews earn XP and keep the streak
+
+Adds a migration (`20261228010000_review_reward`, the `REVIEW` source for XP and
+coins). Values as in the "Decided" table.
+
+Choices:
+
+- `earning.review` refuses 0 for XP and for the daily limit, because the streak
+  week is drawn from XP rows. So review pay cannot be switched off in the admin.
+- The reward is drawn in the review result, not in a toast: the toast covered
+  "Next".
+- No reward cue at all during a review, also when it completes a quest: the
+  result has just played `correct`. A level-up or milestone still plays its own
+  cue with its overlay; with reduced motion there is no overlay and no cue.
+- Past the daily limit the page says nothing about it.
+- The "bonus events" card no longer opens after a review: it covered the next
+  question.
+- A repeated request returns the first answer. It is stored in
+  `IdempotencyRecord` and deleted by the account purge.
+- Fixed on the way: explanations in reviews were in English for pt-BR learners.
+
+Only unit tested: leaving while the answer is checked, a review done meanwhile
+on another device, the admin validation and the purge.

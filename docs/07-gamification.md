@@ -28,6 +28,7 @@ The single most important system in the product. Server is authoritative for all
 | Exercise pass (retake)         | 5      | 2      | Cap once per day                      |
 | AI prompt pass                 | 20     | 10     | Same first-time vs retake rule        |
 | Scenario complete (per branch) | 10     | 5      | Cap 3 branches per scenario per day   |
+| Review passed (≥ 70 %)         | 5      | 0      | Flat; 5 paid a day (docs/10 §7)       |
 | Daily quest complete           | 0      | 20     | Quest defines XP separately           |
 | Streak day milestone (7)       | 0      | 50     | One-time per milestone hit            |
 | Streak day milestone (14)      | 0      | 100    |                                       |
@@ -150,7 +151,7 @@ Level 50 should take a determined daily learner ~6 months at default rates. Abov
 
 ## 6. Streaks
 
-- A streak day is satisfied by **any of**: a lesson completion, an exercise pass, or a daily quest completion in the user's local day.
+- A streak day is satisfied by **any of**: a lesson completion, an exercise pass, a passed review (also past its daily XP limit), or a daily quest completion in the user's local day.
 - Tracked in `Streak` table (one row per user); `lastActivityDate` stored as user-local date.
 - **Freezes** are auto-applied on a missed day, capped at 2 banked. Earned: 1 per 7-day streak hit, 1 per weekly league win.
 - Freezes are **earned, never sold**. (We refuse to monetize loss aversion.)
@@ -364,6 +365,7 @@ option.
 - Per-source daily caps configurable in `GamificationConfig` rows; admin-editable.
 - Rate limit: max 10 reward events per user per minute (well above legitimate use).
 - Cooldown on retake-XP for exercises (1 per day per exercise).
+- Reviews: the card moves and pays in one transaction, under the user's row lock (taken before counting the day's paid reviews). `POST /me/reviews/:lessonId` honours `Idempotency-Key`: the same key returns the first answer with its reward, another key gets 409.
 - Submission scoring is server-side; client cannot claim a score.
 - Coin grants > 1000 require admin role (audit-logged).
 - Nightly drift check: latest `CoinTransaction.balanceAfter` per user vs `SUM(delta)`; alert on mismatch.
@@ -419,6 +421,15 @@ key (admin: Gamification → Defaults; League zone sizes on the Leagues page).
   streak, XP / exercise / streak quests and badges, not lesson-count
   quests. Responses carry the reward with `alreadyCompleted: true,
 retake: true`.
+- **Reviews**: a passed spaced-repetition review pays `earning.review`
+  (5 / 0, source `REVIEW`), flat, for the first `dailyCap` (5) of the
+  user-local day. Later ones pay 0. Each passed review counts for the
+  streak; its XP reaches the league, the pet and the XP quests. Reviews
+  never move lesson or exercise quests and never check badges. A miss
+  pays nothing. `xp` and `dailyCap` must be at least 1: the streak week is
+  drawn from XP rows. The client shows it as kind `review`: drawn in the
+  review result instead of a toast (which would cover "Next"), and silent,
+  because the result has just played `correct`.
 - **Daily coin caps** (`coins.dailyCaps`, default `{ LESSON_COMPLETE: 200 }`,
   user-local day): the part of a grant over the cap goes to the user's
   `CoinBonusPool` for the UTC week (cap `coins.weeklyPoolCap`, 500); the

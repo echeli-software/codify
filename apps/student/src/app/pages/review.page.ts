@@ -1,9 +1,12 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
+  ElementRef,
   computed,
   inject,
   signal,
+  viewChild,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import {
@@ -15,27 +18,37 @@ import {
   IonContent,
 } from '@ionic/angular/standalone';
 import {
+  ProblemDetailsError,
   MasteryClient,
+  uuidV4,
   type ReviewCard,
   type ReviewResult,
 } from '@codify/api-client';
-import { SoundService } from '@codify/gamification-engine';
+import { RewardOrchestrator, SoundService } from '@codify/gamification-engine';
 import type { LessonDoc, QuizAnswers } from '@codify/lesson-schema';
 import { LessonBlockRenderer } from '@codify/ui-bootstrap';
 import {
   AppButton,
   AppCard,
   AppSkeleton,
+  CoinBadge,
   EmptyState,
   ErrorState,
   Icon,
+  XpBadge,
 } from '@codify/ui-ionic';
-import { LocalePipe, TranslatePipe } from '@codify/i18n';
+import { I18nService, LocalePipe, TranslatePipe } from '@codify/i18n';
 import { OfflineGate } from '../platform/offline-gate.component.js';
 import {
   AppToastService,
   errorMessageKey,
 } from '../platform/app-toast.service.js';
+import {
+  RewardAnchorService,
+  type RewardSlot,
+} from '../components/reward-anchor.service.js';
+import { rewardPayload } from '../components/reward-grant.js';
+import { rewardCardLines } from '../components/reward-lines.js';
 import { TelemetryService } from '../telemetry/telemetry.service.js';
 import { allQuizzesAnswered } from './lesson/lesson-state.js';
 import {
@@ -64,9 +77,11 @@ import {
     AppButton,
     AppCard,
     AppSkeleton,
+    CoinBadge,
     EmptyState,
     ErrorState,
     Icon,
+    XpBadge,
     OfflineGate,
     LocalePipe,
     TranslatePipe,
@@ -171,11 +186,39 @@ import {
                           }}
                         </p>
                       }
+                      @if (reward(); as w) {
+                        <!-- The shell reads the reward out. -->
+                        <div
+                          class="rv__reward"
+                          data-testid="review-reward"
+                          aria-hidden="true"
+                        >
+                          @if (w.xp > 0) {
+                            <cdf-xp-badge
+                              [value]="w.xp"
+                              size="sm"
+                              tone="gain"
+                            />
+                          }
+                          @if (w.coins > 0) {
+                            <cdf-coin-badge
+                              [value]="w.coins"
+                              size="sm"
+                              tone="gain"
+                            />
+                          }
+                          @for (line of rewardLines(); track $index) {
+                            <p [class.rv__muted]="line.muted">
+                              {{ line.text }}
+                            </p>
+                          }
+                        </div>
+                      }
                     </div>
                   </div>
                 }
 
-                <div class="rv__actions">
+                <div class="rv__actions" #actions>
                   @if (result()) {
                     <cdf-app-button
                       kind="primary"
@@ -301,6 +344,18 @@ import {
       .rv__result p {
         margin: 4px 0 0;
       }
+      .rv__reward {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--cdf-space-2);
+        margin-top: var(--cdf-space-2);
+        font-size: var(--cdf-font-size-sm);
+        font-weight: 600;
+      }
+      .rv__reward p {
+        flex-basis: 100%;
+        margin: 0;
+      }
       .rv__actions {
         display: flex;
         gap: var(--cdf-space-2);
@@ -319,6 +374,22 @@ export class ReviewPage {
   private readonly client = inject(MasteryClient);
   private readonly toast = inject(AppToastService);
   private readonly sound = inject(SoundService);
+  private readonly rewards = inject(RewardOrchestrator);
+  private readonly anchor = inject(RewardAnchorService);
+  private readonly i18n = inject(I18nService);
+  /** Ionic can keep the page mounted behind another tab. */
+  private onScreen = true;
+  private claimed: RewardSlot | null = null;
+  /** The reward of this result, drawn in it: a toast would cover "Next". */
+  protected readonly reward = computed(() => this.slot()());
+  /** One per result, so a late reward never lands in the next one. */
+  private readonly slot = signal<RewardSlot>(signal(null));
+  protected readonly rewardLines = computed(() => {
+    const r = this.reward();
+    this.i18n.currentLocale();
+    return r ? rewardCardLines(r, (k, p) => this.i18n.t(k, p)) : [];
+  });
+  private readonly actions = viewChild<ElementRef<HTMLElement>>('actions');
   private readonly telemetry = inject(TelemetryService);
 
   protected readonly boxes = REVIEW_BOXES;
@@ -334,6 +405,8 @@ export class ReviewPage {
   private readonly dueLeft = signal(0);
   protected readonly reviewed = signal(0);
   protected readonly passedCount = signal(0);
+  /** One per card, so checking again after a lost answer pays and shows once. */
+  private requestKey = uuidV4();
 
   protected readonly total = computed(() => this.items().length);
   protected readonly card = computed(() => this.items()[this.index()] ?? null);
@@ -360,6 +433,17 @@ export class ReviewPage {
 
   constructor() {
     void this.load();
+    inject(DestroyRef).onDestroy(() => this.ionViewWillLeave());
+  }
+
+  ionViewWillEnter(): void {
+    this.onScreen = true;
+  }
+
+  /** Left before it was read: the toast shows it on the next page. */
+  ionViewWillLeave(): void {
+    this.onScreen = false;
+    if (this.claimed) this.anchor.release(this.claimed);
   }
 
   async load(): Promise<void> {
@@ -384,12 +468,19 @@ export class ReviewPage {
     if (!c || !this.canSubmit()) return;
     this.submitting.set(true);
     try {
-      const r = await this.client.submitReview(c.lessonId, this.answers());
+      const r = await this.client.submitReview(
+        c.lessonId,
+        this.answers(),
+        this.requestKey,
+      );
+      // After a lost answer the marks belong to what was sent first.
+      this.answers.set(r.answers);
       this.result.set(r);
       this.dueLeft.set(r.dueCount);
       this.reviewed.update((n) => n + 1);
       if (r.passed) this.passedCount.update((n) => n + 1);
       this.sound.playCue(r.passed ? 'correct' : 'wrong');
+      this.celebrate(r);
       this.telemetry.track('review_completed', {
         lessonId: c.lessonId,
         passed: r.passed,
@@ -398,9 +489,35 @@ export class ReviewPage {
       });
     } catch (err) {
       this.toast.error(err);
+      // Reviewed already (another tab or device): move on to what is due.
+      if (err instanceof ProblemDetailsError && err.status === 409)
+        await this.load();
     } finally {
       this.submitting.set(false);
     }
+  }
+
+  /**
+   * A pass past the daily limit pays nothing: only show it when something
+   * else happened (a streak day, a quest). Silent: the result has its cue.
+   */
+  private celebrate({ reward: r }: ReviewResult): void {
+    if (!r) return;
+    const quiet =
+      r.xp <= 0 &&
+      r.coins <= 0 &&
+      !r.streak?.extended &&
+      !r.streakMilestone &&
+      !r.questsCompleted?.length;
+    if (quiet) return;
+    // An answer that arrives after the learner left is for the toast.
+    if (this.onScreen) {
+      this.claimed = this.slot();
+      this.anchor.claim(this.claimed);
+    }
+    void this.rewards.grant(
+      rewardPayload('review', r, [], this.actions()?.nativeElement ?? null),
+    );
   }
 
   protected next(): void {
@@ -423,7 +540,12 @@ export class ReviewPage {
   }
 
   private reset(): void {
+    this.requestKey = uuidV4();
     this.answers.set({});
     this.result.set(null);
+    // Not drawn yet: the toast shows it. Drawn: keep the claim, or the toast
+    // would come up again over the next question.
+    if (!this.reward()) this.anchor.release(this.slot());
+    this.slot.set(signal(null));
   }
 }

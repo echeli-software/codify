@@ -38,6 +38,7 @@ const HAPTIC_FOR: Record<RewardKind, HapticIntensity> = {
   exercisePass: 'medium',
   aiPromptComplete: 'light',
   scenarioComplete: 'medium',
+  review: 'light',
   dailyQuestComplete: 'medium',
   streakMilestone: 'heavy',
   levelUp: 'heavy',
@@ -664,9 +665,11 @@ function pickIntensity(kinds: RewardKind[]): HapticIntensity {
 
 /**
  * The kind whose cue opens the run: the strongest one, leaving out those
- * whose overlay will play its own cue. Null when only overlays are left.
+ * whose overlay will play its own cue. Null when only overlays are left,
+ * and for a review: its result has just played `correct`.
  */
 function openingKind(c: CollapsedPayload, reduced: boolean): RewardKind | null {
+  if (c.kinds.includes('review') && !c.lessonKinds.length) return null;
   if (reduced) return strongestKind(c.kinds);
   const later = new Set<RewardKind>();
   if (c.levelUp) later.add('levelUp');

@@ -68,7 +68,8 @@ export interface QuestEventContext {
    * Which flow completed the lesson. Every kind is also a lesson
    * completion (it arrives through ProgressService.recordCompletion), so
    * lesson-count quests advance on all of them; kind-specific quests
-   * (e.g. EXERCISE_PASS) only on their own kind.
+   * (e.g. EXERCISE_PASS) only on their own kind. A review is no lesson:
+   * it always comes with `repeat`.
    */
   type:
     | 'lesson_complete'
@@ -76,7 +77,8 @@ export interface QuestEventContext {
     | 'exercise_pass'
     | 'ai_prompt_pass'
     | 'scenario_complete'
-    | 'capstone_pass';
+    | 'capstone_pass'
+    | 'review_pass';
   courseId?: string | null;
   categoryIds?: string[];
   xpEarned?: number;

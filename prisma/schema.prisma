@@ -492,6 +492,8 @@ enum XpSource {
   RETAKE
   /// A newly reached scenario ending (docs/07 §2).
   SCENARIO_BRANCH
+  /// A passed spaced-repetition review (docs/07 §2, docs/10 §7).
+  REVIEW
 }
 
 /// Immutable XP journal. The user's current XP is SUM(amount); we also keep
@@ -531,6 +533,7 @@ enum CoinSource {
   REFERRAL
   RETAKE
   SCENARIO_BRANCH
+  REVIEW
   /// Payout of coins held back by the daily per-source caps (docs/07 §5).
   WEEKLY_BONUS
 }

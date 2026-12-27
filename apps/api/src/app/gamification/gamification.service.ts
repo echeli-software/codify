@@ -104,6 +104,7 @@ export const STUDY_XP_SOURCES: XpSource[] = [
   'CAPSTONE_PASS',
   'RETAKE',
   'SCENARIO_BRANCH',
+  'REVIEW',
 ];
 
 /** Streak row → the pure-rule state (lastActivityDate is a local day at UTC midnight). */

@@ -46,6 +46,19 @@ describe('isMeaningfulMoment', () => {
     ).toBe(true);
     expect(isMeaningfulMoment(toast(1, { kinds: ['promoCode'] }))).toBe(false);
   });
+
+  it('never in the middle of a review session', () => {
+    expect(
+      isMeaningfulMoment(
+        toast(1, {
+          kinds: ['review'],
+          streakChange: {
+            extended: true,
+          } as RewardToastEvent['streakChange'],
+        }),
+      ),
+    ).toBe(false);
+  });
 });
 
 describe('EngagementPrompts', () => {

@@ -14,11 +14,23 @@ import {
   sanitizeQuizAnswers,
   stripQuizAnswers,
   type LessonDoc,
+  type QuizAnswers,
 } from '@codify/lesson-schema';
+import { localDayStart } from '@codify/domain';
+import { levelFromXp } from '@codify/ui-core';
+import type { Prisma } from '@prisma/client';
 import { AccessService } from '../billing/access.service.js';
+import { GamificationConfigService } from '../gamification/gamification-config.service.js';
+import { GamificationService } from '../gamification/gamification.service.js';
+import type { RewardResult } from '../gamification/gamification.types.js';
+import { QuestsService } from '../gamification/quests.service.js';
+import { lockUserRow } from '../gamification/user-lock.js';
 import { contentTitles } from '../leagues/learner-stats.js';
 import { checkTranslatedBody } from '../lessons/lesson-content.js';
+import { petGrowth, petXpSnapshot } from '../pets/pet-growth.js';
+import { PetGrantsService } from '../pets/pet-grants.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { localizedExplanations } from '../quizzes/quiz-explanations.js';
 import { ContentLocalizer } from '../translations/content-localizer.service.js';
 import { MasteryService } from './mastery.service.js';
 import { LIVE_LESSON, ensureReviewCards } from './review-cards.js';
@@ -30,6 +42,15 @@ import {
   type ReviewResult,
 } from './reviews.dto.js';
 import { REVIEW_PASS_PCT, isDue, nextReview } from './reviews.logic.js';
+
+const DEFAULT_TZ = 'UTC';
+
+/** What a repeat of the same request needs (IdempotencyRecord.responseHash). */
+interface StoredReview {
+  answers: QuizAnswers;
+  card: ReviewResult['card'];
+  reward: RewardResult | null;
+}
 
 /**
  * Only the quiz blocks of a doc, as a doc the lesson renderer can show.
@@ -51,9 +72,10 @@ export function quizOnlyDoc(doc: LessonDoc): LessonDoc {
  * Spaced-repetition reviews (docs/10 §7): the due queue and server-side
  * grading of a review. A review re-asks a completed lesson's quiz blocks,
  * graded with the quiz grader against the stored answer key; the result
- * moves the card between Leitner boxes (`reviews.logic.ts`). Reviews pay
- * no XP or coins (the earning rules have no review reward) and are not
- * quiz attempts, so they never change a lesson's best score.
+ * moves the card between Leitner boxes (`reviews.logic.ts`). A pass
+ * pays `earning.review` and keeps the streak (docs/07 §2, §6); a miss pays
+ * nothing. Reviews are not quiz attempts, so they never change a lesson's
+ * best score.
  */
 @Injectable()
 export class ReviewsService {
@@ -61,6 +83,10 @@ export class ReviewsService {
     private readonly prisma: PrismaService,
     private readonly access: AccessService,
     private readonly mastery: MasteryService,
+    private readonly gamification: GamificationService,
+    private readonly quests: QuestsService,
+    private readonly config: GamificationConfigService,
+    private readonly petGrants: PetGrantsService,
     @Optional() private readonly localizer?: ContentLocalizer,
   ) {}
 
@@ -212,13 +238,15 @@ export class ReviewsService {
    * between boxes. 404 `review.not_found` (no card / lesson gone), 409
    * `review.not_due` (not due yet, or a concurrent review won), 402 when
    * the lesson is no longer accessible, 400 `NO_QUIZ` when its quiz was
-   * removed.
+   * removed. The same `idempotencyKey` again (a lost response, a double
+   * send) returns the first answer with its reward.
    */
   async submit(
     userId: string,
     lessonId: string,
     answers: Record<string, unknown>,
     now = new Date(),
+    idempotencyKey?: string,
   ): Promise<ReviewResult> {
     await ensureReviewCards(this.prisma, userId);
     const card = await this.prisma.reviewCard.findFirst({
@@ -242,6 +270,11 @@ export class ReviewsService {
         code: 'review.not_found',
         message: 'Nothing to review for this lesson',
       });
+    const recordKey = idempotencyKey
+      ? `review:${userId}:${lessonId}:${idempotencyKey}`
+      : null;
+    const seen = await this.seen(recordKey);
+    if (seen) return this.view(userId, lessonId, card, seen, now);
     if (!isDue(card.dueAt, now))
       throw new ConflictException({
         code: 'review.not_due',
@@ -269,55 +302,211 @@ export class ReviewsService {
         message: 'This lesson has no quiz to review',
       });
 
-    const grade = gradeQuiz(doc, sanitizeQuizAnswers(doc, answers), {
-      passThresholdPct: REVIEW_PASS_PCT,
-    });
+    const clean = sanitizeQuizAnswers(doc, answers);
+    const grade = gradeQuiz(doc, clean, { passThresholdPct: REVIEW_PASS_PCT });
     const next = nextReview(card, grade.scorePct, now);
-    // Optimistic: only the review that still sees the card as it was wins.
-    const { count } = await this.prisma.reviewCard.updateMany({
-      where: { id: card.id, reviews: card.reviews, dueAt: card.dueAt },
-      data: {
-        box: next.box,
-        dueAt: next.dueAt,
-        reviews: next.reviews,
-        lapses: next.lapses,
-        lastResult: next.passed,
-        lastReviewedAt: now,
-      },
+    const owner: { tx?: Prisma.TransactionClient } = {};
+    // The card and its reward together: once the card has moved it is no
+    // longer due, so a reward lost in between could never be paid.
+    const done = await this.prisma.$transaction(async (tx) => {
+      owner.tx = tx;
+      // First, so two reviews at once cannot both take the last paid place.
+      await lockUserRow(tx, userId);
+      // Optimistic: only the review that still sees the card as it was wins.
+      const { count } = await tx.reviewCard.updateMany({
+        where: { id: card.id, reviews: card.reviews, dueAt: card.dueAt },
+        data: {
+          box: next.box,
+          dueAt: next.dueAt,
+          reviews: next.reviews,
+          lapses: next.lapses,
+          lastResult: next.passed,
+          lastReviewedAt: now,
+        },
+      });
+      if (count === 0) return null;
+      const stored: StoredReview = {
+        answers: clean,
+        card: {
+          previousBox: card.box,
+          box: next.box,
+          dueAt: next.dueAt.toISOString(),
+          reviews: next.reviews,
+          lapses: next.lapses,
+        },
+        reward: next.passed
+          ? await this.pay(
+              tx,
+              userId,
+              lessonId,
+              `review:${card.id}:${next.reviews}`,
+              now,
+            )
+          : null,
+      };
+      if (recordKey)
+        await tx.idempotencyRecord.create({
+          data: {
+            key: recordKey,
+            scope: 'review',
+            userId,
+            responseHash: JSON.stringify(stored),
+          },
+        });
+      return stored;
     });
-    if (count === 0)
+    if (!done) {
+      // The same request sent twice at once: the other one did the work.
+      const twin = await this.seen(recordKey);
+      if (twin) return this.view(userId, lessonId, card, twin, now);
       throw new ConflictException({
         code: 'review.not_due',
         message: 'This review was just submitted',
       });
+    }
+    if (owner.tx) await this.petGrants.flush(owner.tx);
+    return this.view(userId, lessonId, card, done, now);
+  }
 
-    const [view, dueCount] = await Promise.all([
+  /** The stored outcome of an earlier request with the same key. */
+  private async seen(recordKey: string | null): Promise<StoredReview | null> {
+    if (!recordKey) return null;
+    const row = await this.prisma.idempotencyRecord.findUnique({
+      where: { key: recordKey },
+      select: { responseHash: true },
+    });
+    return row?.responseHash
+      ? (JSON.parse(row.responseHash) as StoredReview)
+      : null;
+  }
+
+  /**
+   * Pay a passed review (docs/07 §2): flat, up to the day's limit. Past it
+   * the grant is 0 XP, and the review still counts as studying today.
+   * The caller holds the user's row lock.
+   */
+  private async pay(
+    tx: Prisma.TransactionClient,
+    userId: string,
+    lessonId: string,
+    idempotencyKey: string,
+    now: Date,
+  ): Promise<RewardResult> {
+    const [rule, user, petsBefore] = await Promise.all([
+      this.config.get('earning.review', tx),
+      tx.user.findUniqueOrThrow({
+        where: { id: userId },
+        select: { timezone: true },
+      }),
+      petXpSnapshot(tx, userId),
+    ]);
+    const paidToday = await tx.xpEvent.count({
+      where: {
+        userId,
+        source: 'REVIEW',
+        createdAt: { gte: localDayStart(now, user.timezone || DEFAULT_TZ) },
+      },
+    });
+    const pays = paidToday < rule.dailyCap;
+    const reward = await this.gamification.grantReward(
+      {
+        userId,
+        baseXp: pays ? rule.xp : 0,
+        baseCoins: pays ? rule.coins : 0,
+        xpSource: 'REVIEW',
+        coinSource: 'REVIEW',
+        refType: 'review',
+        refId: lessonId,
+        idempotencyKey,
+        lessonId,
+        countsForStreak: true,
+        flat: true,
+      },
+      tx,
+    );
+    reward.questsCompleted = await this.quests.onEvent(tx, userId, {
+      type: 'review_pass',
+      xpEarned: reward.xp,
+      streakAdvanced: reward.streak?.extended ?? false,
+      repeat: true, // never a lesson for the lesson quests
+    });
+    if (petsBefore.length > 0) {
+      const [after, stageXp] = await Promise.all([
+        petXpSnapshot(tx, userId),
+        this.config.get('pets.stageXp', tx),
+      ]);
+      reward.petGrowth = petGrowth(petsBefore, after, stageXp);
+    }
+    return reward;
+  }
+
+  /** The response, from what was stored and how things are now. */
+  private async view(
+    userId: string,
+    lessonId: string,
+    card: { lesson: { contentJson: unknown; module: { courseId: string } } },
+    done: StoredReview,
+    now: Date,
+  ): Promise<ReviewResult> {
+    const doc = migrateLessonDoc(card.lesson.contentJson as LessonDoc, {
+      validate: null,
+    });
+    const grade = gradeQuiz(doc, done.answers, {
+      passThresholdPct: REVIEW_PASS_PCT,
+    });
+    const [explanations, view, dueCount, user, tr] = await Promise.all([
+      localizedExplanations(this.prisma, this.localizer, lessonId),
       this.mastery.forUser(userId, now),
       this.prisma.reviewCard.count({
         where: { userId, dueAt: { lte: now }, ...LIVE_LESSON },
       }),
+      done.reward
+        ? this.prisma.user.findUniqueOrThrow({
+            where: { id: userId },
+            select: { totalXp: true, coins: true },
+          })
+        : null,
+      this.localizer?.localize([
+        {
+          entityType: 'QUEST',
+          items: (done.reward?.questsCompleted ?? []).flatMap((q) =>
+            q.templateId
+              ? [{ id: q.templateId, values: { title: q.title } }]
+              : [],
+          ),
+        },
+      ]),
     ]);
+    // The quest's own reward came after the review's: the totals of now.
+    const reward =
+      done.reward && user
+        ? {
+            ...done.reward,
+            totals: { ...user, level: levelFromXp(user.totalXp) },
+            questsCompleted: (done.reward.questsCompleted ?? []).map((q) => ({
+              ...q,
+              title: q.templateId
+                ? (tr?.text('QUEST', q.templateId, 'title', q.title) ?? q.title)
+                : q.title,
+            })),
+          }
+        : null;
     const courseId = card.lesson.module.courseId;
     return {
       lessonId,
       scorePct: grade.scorePct,
-      passed: next.passed,
+      passed: grade.passed,
       correctCount: grade.correctCount,
       totalCount: grade.totalCount,
       passThresholdPct: REVIEW_PASS_PCT,
+      answers: done.answers,
       perQuestion: grade.perQuestion.map((q) => ({
         id: q.id,
         correct: q.correct,
         correctOptionIds: q.correctOptionIds,
-        explanation: q.explanation,
+        explanation: explanations.get(q.id) ?? q.explanation,
       })),
-      card: {
-        previousBox: card.box,
-        box: next.box,
-        dueAt: next.dueAt.toISOString(),
-        reviews: next.reviews,
-        lapses: next.lapses,
-      },
+      card: done.card,
       topics: view.topics
         .filter((t) => t.courses.some((c) => c.courseId === courseId))
         .map((t) => ({
@@ -327,6 +516,7 @@ export class ReviewsService {
           mastery: t.mastery,
         })),
       dueCount,
+      reward,
     };
   }
 }

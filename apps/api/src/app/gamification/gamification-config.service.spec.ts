@@ -84,6 +84,24 @@ describe('validateConfigValue', () => {
   });
 });
 
+describe('earning.review', () => {
+  const check = (v: unknown) => validateConfigValue('earning.review', v);
+  it('takes a positive XP and daily limit, and any coins', () => {
+    expect(check({ xp: 1, coins: 0, dailyCap: 1 })).toBeNull();
+    expect(check({ xp: 5, coins: 2, dailyCap: 10 })).toBeNull();
+  });
+  it('refuses 0: the streak week would show a studied day as frozen', () => {
+    for (const v of [
+      { xp: 0, coins: 0, dailyCap: 5 },
+      { xp: 5, coins: 0, dailyCap: 0 },
+      { xp: 5, coins: 0, dailyCap: 11 },
+      { xp: 5, coins: 0 },
+      null,
+    ])
+      expect(check(v)).toMatch(/xp ≥ 1/);
+  });
+});
+
 describe('pet config', () => {
   it('config defaults expose pet odds summing to 1', () => {
     for (const k of [

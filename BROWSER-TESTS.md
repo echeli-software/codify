@@ -193,6 +193,10 @@ animation (XP + coins fly up) and mark the lesson done.
       three-note Codify sound plays, not the phone's default.
 - [ ] iPhone: play music in another app, then use Codify → the music keeps
       playing.
+- [ ] **Reviews pay**: with reviews due, pass one → "+5 XP", the header XP
+      goes up and today is filled on the streak week; no second sound over the
+      result. Miss one → no reward shown. The sixth pass of the day pays 0. A
+      lesson quest does not move, an XP quest does.
 - [x] **Shop** page → buy an affordable item with coins (coin balance drops),
       try-on preview works; premium items are flagged. There is no countdown
       anywhere: a limited card shows a plain date ("Available until 31 Dec").

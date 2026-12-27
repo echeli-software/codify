@@ -188,6 +188,7 @@ export interface GamificationConfigValues {
   'earning.quizPerQuestionBonus': RewardAmount;
   'earning.retake': RewardAmount;
   'earning.scenarioBranch': RewardAmount & { dailyCap: number };
+  'earning.review': RewardAmount & { dailyCap: number };
   'coins.dailyCaps': Record<string, number>;
   'coins.weeklyPoolCap': number;
   'league.zones': LeagueZones;
