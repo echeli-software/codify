@@ -48,7 +48,7 @@ let nextId = 0;
       [class.cdf-quiz--check-anim]="animateCheck()"
       [id]="'quiz-' + q.id"
       [attr.aria-describedby]="
-        uid + '-hint' + (r || check() ? ' ' + uid + '-feedback' : '')
+        uid + '-hint' + (r || check() || nudge() ? ' ' + uid + '-feedback' : '')
       "
     >
       <legend class="cdf-quiz__question">{{ q.question }}</legend>
@@ -126,7 +126,15 @@ let nextId = 0;
               : 'ui.lesson.quiz.checkWrong'
             ) | translate
           }}</strong>
+          @if (nudge(); as hint) {
+            <p>{{ hint }}</p>
+          }
         </div>
+      } @else if (!r && nudge()) {
+        <!-- Trying again: the hint stays in sight. -->
+        <p class="cdf-quiz__feedback" [id]="uid + '-feedback'">
+          {{ nudge() }}
+        </p>
       }
       @if (r) {
         <div class="cdf-quiz__feedback" role="status" [id]="uid + '-feedback'">
@@ -138,6 +146,9 @@ let nextId = 0;
                 : 'ui.lesson.quiz.notQuite'
             ) | translate
           }}</strong>
+          @if (nudge(); as hint) {
+            <p>{{ hint }}</p>
+          }
           @if (r.explanation) {
             <p>{{ r.explanation }}</p>
           }
@@ -175,6 +186,12 @@ export class LessonQuiz {
   protected readonly check = computed(
     () => this.ctx.checks()[this.quiz().id] ?? null,
   );
+  /** Answered wrong at least once, and not solved or revealed since. */
+  private readonly missed = signal(false);
+  /** The author's hint, while the learner can still use it. */
+  protected readonly nudge = computed(() =>
+    this.missed() ? (this.quiz().hint ?? null) : null,
+  );
   /**
    * Pop / shake only for a check made while this block is on screen — a
    * check already present at first render (restored from storage, or the
@@ -194,6 +211,13 @@ export class LessonQuiz {
     effect(() => {
       const checked = this.check() !== null;
       untracked(() => this.animateCheck.set(rendered && checked));
+    });
+    effect(() => {
+      const r = this.result();
+      const last = r ?? this.check();
+      if (!last) return;
+      const over = last.correct || (r?.correctOptionIds ?? []).length > 0;
+      this.missed.set(!over);
     });
   }
 

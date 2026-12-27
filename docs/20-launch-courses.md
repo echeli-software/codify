@@ -511,6 +511,8 @@ You were hired. How to start well, deal with the feeling of not being good enoug
 - **Shape:** anything the API would reject (lengths, ids, block nesting), and this document being out of date.
 - **Translation drift:** a translation that is not the same course as its English source: a different number of modules, lessons, blocks, quiz options or tests, another answer key, test data, rubric shape or scenario graph. Every check above also runs on the translated text.
 
+It warns, without failing, about a quiz without a hint for a wrong answer and a hint that contains the right answer.
+
 Concepts that are taught but never used again are listed as warnings. The seed then repeats the authoritative checks through the API: lesson schema, scenario graph, rubric rules, every reference solution on the code runner, and the two sample answers through the grader.
 
 ## Running the seed

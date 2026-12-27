@@ -276,6 +276,7 @@ export function kitchenSinkLessonDoc(): LessonDoc {
           correctOptionIds: ['a'],
           explanation:
             'computed() is read-only and effect() runs side effects.',
+          hint: 'Which one gives you a set() method?',
         },
       },
       {

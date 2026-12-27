@@ -260,6 +260,12 @@ export interface QuizAttrs {
   correctOptionIds?: string[];
   /** Shown after answering. Stripped from student-delivered docs. */
   explanation?: string | null;
+  /**
+   * A nudge shown after a wrong answer, while the learner can still retry.
+   * SENT to students with the lesson (it works offline), so it must not
+   * give the answer away. Absent in lessons written before it existed.
+   */
+  hint?: string | null;
 }
 
 export interface QuizNode {

@@ -468,6 +468,55 @@ describe('LessonBlockRenderer', () => {
     });
   });
 
+  describe('hints', () => {
+    const HINT = 'Which one gives you a set() method?';
+    const wrong = {
+      scorePct: 0,
+      passed: false,
+      perQuestion: [
+        { id: 'quiz', correct: false, correctOptionIds: [], explanation: null },
+      ],
+    };
+    const shown = (el: HTMLElement) =>
+      el.querySelector('#quiz-quiz')?.textContent?.includes(HINT) ?? false;
+
+    it('shows after a wrong check and stays while retrying', async () => {
+      const { fixture, host, el } = await mount();
+      expect(shown(el)).toBe(false);
+      host.checks.set({ quiz: { correct: false } });
+      await settle(fixture);
+      expect(shown(el)).toBe(true);
+      host.checks.set({});
+      await settle(fixture);
+      expect(shown(el)).toBe(true);
+      host.checks.set({ quiz: { correct: true } });
+      await settle(fixture);
+      expect(shown(el)).toBe(false);
+    });
+
+    it('never shows after a right check', async () => {
+      const { fixture, host, el } = await mount();
+      host.checks.set({ quiz: { correct: true } });
+      await settle(fixture);
+      expect(shown(el)).toBe(false);
+    });
+
+    it('shows with a failed result, not once the answer is revealed', async () => {
+      const { fixture, host, el } = await mount();
+      host.result.set(wrong);
+      await settle(fixture);
+      expect(shown(el)).toBe(true);
+      host.result.set(
+        gradeQuiz(kitchenSinkLessonDoc(), { quiz: ['b'], q2: ['a'] }),
+      );
+      await settle(fixture);
+      expect(shown(el)).toBe(false);
+      host.result.set(null);
+      await settle(fixture);
+      expect(shown(el)).toBe(false);
+    });
+  });
+
   describe('match and order quizzes', () => {
     it('pairs with selects and reports only a complete match', async () => {
       const { fixture, host, el } = await mount();

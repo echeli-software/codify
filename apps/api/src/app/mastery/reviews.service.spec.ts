@@ -137,6 +137,18 @@ describe('quizOnlyDoc', () => {
     expect(doc.content.map((b) => b.type)).toEqual(['quiz', 'quiz']);
     expect(doc.version).toBe(1);
   });
+
+  it('drops the hints: the answer is shown right after', () => {
+    const quiz = lessonDoc.content.find((b) => b.type === 'quiz') as {
+      attrs: Record<string, unknown>;
+    };
+    const doc = quizOnlyDoc({
+      type: 'doc',
+      version: 1,
+      content: [{ type: 'quiz', attrs: { ...quiz.attrs, hint: 'Think.' } }],
+    } as never);
+    expect(JSON.stringify(doc)).not.toContain('Think.');
+  });
 });
 
 describe('ReviewsService.queue (docs/10 §7)', () => {

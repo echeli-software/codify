@@ -331,6 +331,8 @@ describe('LessonsService.getById — quiz answer hashes', () => {
     const json = JSON.stringify(res);
     expect(json).not.toContain('correctOptionIds');
     expect(json).not.toContain('explanation');
+    // The hint is written to be read before the answer: it is sent.
+    expect(json).toContain('Which one gives you a set() method?');
     const quizzes = extractQuizzes(kitchenSinkLessonDoc());
     expect(quizzes).toHaveLength(4);
     const { algorithm, salt, hashes } = res.quizAnswerHashes ?? {

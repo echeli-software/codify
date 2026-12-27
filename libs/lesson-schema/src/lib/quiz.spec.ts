@@ -157,6 +157,8 @@ describe('stripQuizAnswers', () => {
       expect(q.attrs.options.length).toBeGreaterThan(1);
     }
     expect(JSON.stringify(stripped)).not.toContain('correctOptionIds');
+    // The hint stays: it is shown while the learner can still retry.
+    expect(quizzes[0].attrs.hint).toBe('Which one gives you a set() method?');
     // Original keeps its keys; non-quiz content is unchanged.
     expect(
       (d.content.find((b) => b.type === 'quiz') as QuizNode).attrs
@@ -165,6 +167,19 @@ describe('stripQuizAnswers', () => {
     expect(stripped.content.filter((b) => b.type !== 'quiz')).toEqual(
       d.content.filter((b) => b.type !== 'quiz'),
     );
+  });
+
+  it('a translation may leave the hint out or change it', () => {
+    const d = choiceDoc();
+    const t = structuredClone(d);
+    const q = t.content.find((b): b is QuizNode => b.type === 'quiz');
+    for (const hint of [undefined, null, 'Qual delas tem set()?']) {
+      if (q) q.attrs.hint = hint;
+      expect(lessonStructureIssues(d, t)).toEqual([]);
+      expect(lessonDocSchema.safeParse(t).success).toBe(true);
+    }
+    if (q) q.attrs.hint = 'x'.repeat(301);
+    expect(lessonDocSchema.safeParse(t).success).toBe(false);
   });
 
   it('a stripped doc no longer validates as an authored doc', () => {

@@ -31,13 +31,19 @@ import {
 } from './reviews.dto.js';
 import { REVIEW_PASS_PCT, isDue, nextReview } from './reviews.logic.js';
 
-/** Only the quiz blocks of a doc, as a doc the lesson renderer can show. */
+/**
+ * Only the quiz blocks of a doc, as a doc the lesson renderer can show.
+ * Without the hints: a review shows the answer right after.
+ */
 export function quizOnlyDoc(doc: LessonDoc): LessonDoc {
   return {
     type: 'doc',
     version: doc.version ?? LESSON_DOC_VERSION,
     ...(doc.attrs ? { attrs: doc.attrs } : {}),
-    content: extractQuizzes(doc).map((attrs) => ({ type: 'quiz', attrs })),
+    content: extractQuizzes(doc).map(({ hint: _, ...attrs }) => ({
+      type: 'quiz',
+      attrs,
+    })),
   };
 }
 

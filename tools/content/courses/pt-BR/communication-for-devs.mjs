@@ -74,6 +74,7 @@ const comunicacaoClara = module(
           'Revisa o texto do login.',
         ],
         correct: 1,
+        hint: 'O Caio vai ler só esta mensagem, entre outras tarefas. Com qual delas ele consegue agir sem te mandar nenhuma pergunta?',
         explanation:
           'A segunda abre com o pedido, dá o contexto mínimo (o que, quanto, onde) e o prazo com o motivo. A primeira esconde o assunto, a terceira mistura três temas e a quarta é curta mas não diz qual texto nem até quando.',
       }),
@@ -88,6 +89,7 @@ const comunicacaoClara = module(
           'Um cumprimento mais longo antes do assunto',
         ],
         correct: [0, 1, 2],
+        hint: 'Imagine que você recebeu essa mensagem e quer ajudar. Para cada item, pergunte se tê-lo mudaria o que você faz em seguida.',
         explanation:
           'Sem contexto ninguém sabe se consegue ajudar, "alguém vê?" deixa todo mundo esperando que outro responda, e sem prazo a mensagem fica para depois. Alongar o cumprimento só empurra o assunto para mais longe.',
       }),
@@ -143,6 +145,7 @@ const comunicacaoClara = module(
           'Quero iniciar o projeto para testar a tarefa 88. O comando falha com "Port 3000 is already in use". Já reiniciei o computador e continua. O que mais pode estar usando essa porta?',
         ],
         correct: 3,
+        hint: 'Imagine que é você quem vai responder. Em quais mensagens você teria de perguntar algo antes de sugerir qualquer coisa?',
         explanation:
           'A última traz objetivo, erro exato, o que já foi tentado e uma pergunta específica: dá para responder sem perguntar nada de volta. As outras obrigam quem ajuda a arrancar essas informações antes de começar.',
       }),
@@ -156,6 +159,7 @@ const comunicacaoClara = module(
           '"Procura na documentação, tem tudo lá."',
         ],
         correct: 0,
+        hint: 'Os 5 segundos são a solução que o colega imaginou. Você já sabe qual problema ela deveria resolver?',
         explanation:
           'A pergunta dele é sobre o caminho (Y), não sobre o objetivo (X). Responder só ao Y pode ajudá-lo a construir a solução errada; perguntar pelo objetivo revela o problema real. Dizer "não faça" sem motivo nem alternativa não ensina nada.',
       }),
@@ -297,6 +301,7 @@ const comunicacaoClara = module(
           'Em uma nova reunião com o time inteiro para repassar a decisão',
         ],
         correct: 2,
+        hint: 'Pense em alguém que não estava na chamada e vai mexer no cadastro daqui a meses. O que essa pessoa vai conseguir encontrar?',
         explanation:
           'A decisão precisa estar onde quem for mexer no cadastro vai procurar, inclusive quem não estava na chamada. Mensagem privada ninguém mais encontra, e uma reunião só para repassar gasta o tempo de todos com algo que duas linhas resolvem.',
       }),
@@ -309,6 +314,7 @@ const comunicacaoClara = module(
           '"Busca quase pronta, faltam uns detalhes."',
         ],
         correct: 0,
+        hint: 'Tente planejar o dia seguinte do time só com essa frase. Ela traz fatos ou uma impressão de como o trabalho está indo?',
         explanation:
           'A primeira diz o que terminou, o que está em andamento com previsão e que não há bloqueio. "Tudo andando" e "quase pronta" não permitem a ninguém planejar, e esforço ("foi puxado") não é status.',
       }),
@@ -479,6 +485,7 @@ const comunicacaoClara = module(
           '"Lia, sobre a tela de pedidos: faltou um ícone, as cores do botão estão estranhas e queria sua opinião sobre a fonte. Dá uma olhada?"',
         ],
         correct: 0,
+        hint: 'A Lia conseguiria começar a desenhar logo depois de ler? Conte os assuntos de cada mensagem e o que ela ainda teria de perguntar.',
         explanation:
           'A primeira tem pedido, prazo com motivo e o contexto para a Lia começar sem perguntar nada. A segunda obriga a uma troca extra só para descobrir o assunto, a terceira não diz qual ícone nem para quando, e a quarta junta três assuntos sem pedido claro.',
       }),
@@ -492,6 +499,7 @@ const comunicacaoClara = module(
           'Mais pontos de exclamação, para mostrar urgência',
         ],
         correct: 1,
+        hint: 'O objetivo e o erro já estão lá. O que mais você precisaria saber para não sugerir algo inútil?',
         explanation:
           'A mensagem tem objetivo e erro, mas quem responde não sabe o que já foi descartado nem se funcionava antes, e vai sugerir o que a pessoa já testou. Culpados e desculpas não ajudam a resolver.',
       }),
@@ -509,6 +517,7 @@ const comunicacaoClara = module(
             'Reunião curta',
           ],
         ],
+        hint: 'Pergunte quanto tempo a informação precisa durar e quanta ida e volta ela exige. O que rola e some não serve para consultar depois.',
         explanation:
           'Aviso rápido vai no chat. O que precisa ser encontrado daqui a um mês vai na tarefa. E quando o texto não está resolvendo, dez minutos de conversa valem mais do que outras 30 mensagens (com o resultado registrado depois).',
       }),
@@ -524,6 +533,7 @@ const comunicacaoClara = module(
           'Um pedido para que ninguém conte ao cliente',
         ],
         correct: [0, 1, 2],
+        hint: 'Para cada item, pergunte se ele ajuda quem depende da entrega a replanejar, e se aquela decisão cabe mesmo a você.',
         explanation:
           'Causa, nova estimativa e opções permitem que o time replaneje. O relato hora a hora enterra a informação que importa, e esconder do cliente não é decisão sua: quem cuida do cliente precisa justamente do aviso cedo.',
       }),
@@ -537,6 +547,7 @@ const comunicacaoClara = module(
           'Mandar a pergunta completa já na primeira mensagem',
         ],
         correct: 3,
+        hint: 'Conte as idas e voltas. Quando a Bia leu a mensagem pela primeira vez, o que ela já podia fazer com ela?',
         explanation:
           'Em comunicação assíncrona cada ida e volta pode custar horas. Com a pergunta inteira na primeira mensagem, a resposta das 11h30 já seria a solução. Insistir ou ligar transforma algo simples em interrupção.',
       }),
@@ -550,6 +561,7 @@ const comunicacaoClara = module(
           '"Alguém entende de textos aí?"',
         ],
         correct: 2,
+        hint: 'Em cada pergunta, procure o motivo por trás do pedido. Quem responde teria base para sugerir um caminho diferente?',
         explanation:
           'A terceira conta o objetivo (comparar CPFs) junto com a dificuldade. Assim quem responde pode indicar algo melhor do que apagar espaços, como limpar tudo o que não é número. As duas primeiras só perguntam pelo caminho imaginado.',
       }),
@@ -609,6 +621,7 @@ const feedback = module(
           '"Hoje no grupo do cliente você respondeu que não era problema nosso. Ele abriu uma reclamação com a Júlia meia hora depois. O que você quis dizer ali?"',
         ],
         correct: 3,
+        hint: 'Confira cada frase: uma câmera poderia ter registrado aquilo ou é um julgamento sobre a pessoa? E dá para saber o que aquilo causou?',
         explanation:
           'A última ancora no momento (hoje, no grupo), descreve a frase dita, mostra a consequência e pede a visão do colega. "Grosso" e "postura" são rótulos, "sempre" e "todo mundo" generalizam, e "cuidado" não diz o que aconteceu nem o que mudar.',
       }),
@@ -621,6 +634,7 @@ const feedback = module(
           ['"...e três pessoas ficaram sem dar o status."', 'Impacto'],
         ],
         distractors: ['Rótulo'],
+        hint: 'Pergunte o que cada trecho responde. O que uma câmera registraria e a consequência disso são partes diferentes.',
         explanation:
           'A situação localiza o fato, o comportamento descreve o que foi feito de um jeito que dá para observar, e o impacto mostra por que aquilo importa. Nenhum dos trechos julga a pessoa, por isso "rótulo" sobra.',
       }),
@@ -742,6 +756,7 @@ const feedback = module(
           '"Tá bom, vou falar mais."',
         ],
         correct: 2,
+        hint: 'Imagine que a conversa termine logo depois da sua resposta. Você saberia o que sua líder viu, e em qual reunião?',
         explanation:
           '"Pouco participativo" é uma impressão; pedir um exemplo traz o fato por trás dela e mostra abertura. As duas primeiras respostas se justificam antes de entender, e "vou falar mais" promete uma mudança sem saber qual é o problema.',
       }),
@@ -755,6 +770,7 @@ const feedback = module(
           '"Ficou bom, né?"',
         ],
         correct: 1,
+        hint: 'Tente responder a cada pedido só com "ficou legal". Em quais deles isso bastaria para encerrar a conversa?',
         explanation:
           'A pergunta delimita o assunto (a divisão em etapas daquela tarefa) e convida à crítica ("o que faria diferente"). As abertas demais recebem "ficou legal", e "ficou bom, né?" pede aprovação, não informação.',
       }),
@@ -817,6 +833,7 @@ const feedback = module(
           '"x??"',
         ],
         correct: 0,
+        hint: 'O autor vai ler isso sem ouvir o seu tom. Depois de cada comentário, ele saberia o que mudar e por quê?',
         explanation:
           'O primeiro diz que é sugestão, propõe uma alternativa e explica o porquê com um efeito concreto na leitura. Os outros julgam o código ou a pessoa sem dizer o que mudar, e "x??" obriga o autor a adivinhar.',
       }),
@@ -831,6 +848,7 @@ const feedback = module(
           'Responder "meu código, minhas regras"',
         ],
         correct: [0, 2],
+        hint: 'Você pode discordar, mas o revisor não lê pensamentos. Cada atitude deixa claro em que pé ficou o assunto e mantém a conversa no código?',
         explanation:
           'Sugestão pode ser recusada, mas com resposta e motivo: comentário sem resposta deixa o revisor sem saber se foi lido. Checar se bloqueia evita mal-entendido. O código é do time, não de quem escreveu.',
       }),
@@ -1094,6 +1112,7 @@ const feedback = module(
           '"Finalmente alguém documentou isso."',
         ],
         correct: 2,
+        hint: 'Um elogio pode ser agradável e não ensinar nada. Depois de cada um, a Bia saberia o que exatamente funcionou no guia?',
         explanation:
           'O terceiro diz o que foi feito, quando foi usado e o efeito concreto (15 minutos, sem ajuda), e ainda aponta a parte que mais valeu. Os dois primeiros são agradáveis mas não dizem o que repetir, e o último soa como crítica ao time.',
       }),
@@ -1107,6 +1126,7 @@ const feedback = module(
           '"Ok." E não tocar mais no assunto',
         ],
         correct: 1,
+        hint: 'O comentário veio vago. Depois de cada resposta, o colega teria vontade de contar mais, e sobre algo específico?',
         explanation:
           'O feedback veio vago, mas pode ter informação útil: agradecer e pedir o ponto específico transforma impressão em fato. Citar os ensaios e a complexidade do tema é se justificar, e o "ok" encerra a conversa sem aprender nada.',
       }),
@@ -1125,6 +1145,7 @@ const feedback = module(
           ['"Por que o arredondamento é feito antes da soma?"', 'Dúvida'],
           ['"Essa mensagem de erro ficou ótima, diz o que fazer."', 'Elogio'],
         ],
+        hint: 'Imagine que você é o autor. Em qual comentário basta responder, em qual você pode recusar e em qual é obrigatório mudar o código?',
         explanation:
           'Deixar o tipo claro diz ao autor o que é obrigatório (risco com dados de cartão), o que é preferência, o que é pergunta genuína e o que deve ser repetido. Sem isso, todo comentário parece uma exigência.',
       }),
@@ -1138,6 +1159,7 @@ const feedback = module(
           '"dúvida: o que acontece se a idade vier negativa? Pelo que testei, o cadastro é salvo assim. Vale barrar aqui?"',
         ],
         correct: 3,
+        hint: 'Leia cada um como se você fosse o autor: ele fala do que o código faz ou de você? E daria para saber o que o revisor notou?',
         explanation:
           'O último pergunta antes de afirmar, fala do comportamento do código, mostra o efeito observado e propõe um caminho. "Como sempre" e "você não pensou" atacam a pessoa, e "Validação!!!" não diz onde, o quê nem por quê.',
       }),
@@ -1153,6 +1175,7 @@ const feedback = module(
           'Começar por "você tem o costume de..."',
         ],
         correct: [0, 1, 3],
+        hint: 'Para cada escolha, pergunte se ela ajuda o colega a ouvir ou o leva a se defender, e se ela fica no que aconteceu hoje.',
         explanation:
           'Perto do fato, em privado, com comportamento e impacto observáveis, e abrindo espaço para a visão dele. Crítica no canal expõe a pessoa, e "você tem o costume" generaliza a partir de uma reunião.',
       }),
@@ -1166,6 +1189,7 @@ const feedback = module(
           'Vou corrigir tudo calado para acabar logo',
         ],
         correct: 0,
+        hint: 'O fato são 14 comentários sobre linhas de código. O que cada leitura acrescenta a esse fato, e ela deixa espaço para discutir o código?',
         explanation:
           'Muitos comentários costumam indicar revisão atenta, não desprezo: são sobre aquelas linhas, não sobre o seu valor. Responder a cada um e priorizar os bloqueios mantém a conversa no código. Corrigir calado desperdiça a chance de discutir os pontos em que você tem motivo para discordar.',
       }),
@@ -1221,6 +1245,7 @@ const conflitos = module(
           '"O que mais cansa são as mudanças de requisito no meio do caminho, é isso? Quantas vezes já mudou?"',
         ],
         correct: 3,
+        hint: 'Uma paráfrase mostra o que você entendeu e permite que a pessoa corrija. Teste cada resposta com esses dois critérios.',
         explanation:
           'A última devolve o que entendeu com outras palavras, checa ("é isso?") e abre para mais informação. Repetir a frase não mostra entendimento, e as duas primeiras pulam para conselho antes de entender o problema.',
       }),
@@ -1234,6 +1259,7 @@ const conflitos = module(
           '"Alguma dúvida?"',
         ],
         correct: 2,
+        hint: 'Imagine que a pessoa não entendeu nada e tem vergonha de dizer. Quais perguntas deixariam isso passar despercebido?',
         explanation:
           'Perguntas de sim ou não recebem "sim" por educação ou vergonha, principalmente de quem acabou de chegar. Pedir que a pessoa descreva o primeiro passo mostra o que ela de fato entendeu e onde vale explicar de novo.',
       }),
@@ -1284,6 +1310,7 @@ const conflitos = module(
           '"Que critério a gente usa para decidir?"',
         ],
         correct: 1,
+        hint: 'Discordar com firmeza não é o sinal. Veja do que cada frase trata: ela ainda fala da escolha que o time precisa fazer?',
         explanation:
           'A segunda deixa de falar da ferramenta e passa a falar da pessoa, atribuindo a ela uma intenção. As outras discordam com força, mas continuam no problema: custo, tempo e critério.',
       }),
@@ -1297,6 +1324,7 @@ const conflitos = module(
           'Propor ao colega levarem juntos as duas opções para a tech lead decidir',
         ],
         correct: 3,
+        hint: 'A conversa entre vocês dois não resolveu, e a entrega está travada. Qual passo destrava sem transformar o colega em adversário?',
         explanation:
           'Vocês já tentaram direto e o impasse trava a entrega: é hora de escalar. Ir juntos, com as duas opções, mantém o assunto na tarefa. Reclamar pelas costas transforma em conflito de relacionamento, e decidir sozinho ou esperar só adia o problema.',
       }),
@@ -1490,6 +1518,7 @@ const prazosEClientes = module(
           '"Ainda não vi a documentação. Olho hoje e até as 16h te passo uma faixa, com o que pode fazê-la mudar."',
         ],
         correct: 3,
+        hint: 'Seu líder precisa de algo para planejar, e você ainda não tem base para um número. Com o que você pode se comprometer agora, sendo honesto?',
         explanation:
           'Um número solto vira compromisso sem base, e "impossível" ou "depende" não ajudam ninguém a planejar. A última resposta diz o que falta para estimar, quando a estimativa vem e que ela virá com faixa e premissas.',
       }),
@@ -1503,6 +1532,7 @@ const prazosEClientes = module(
           '"Dá, mas vai ficar sem teste."',
         ],
         correct: 0,
+        hint: 'A entrega está cheia, então algo precisa ceder. Em cada resposta, quem fica sabendo o que cede, e quem decide isso?',
         explanation:
           'A primeira mostra duas trocas possíveis (escopo ou prazo) e devolve a decisão de prioridade a quem pediu. "Eu me viro" esconde o custo, o "não" seco não oferece saída, e cortar testes decide sozinho que a qualidade é o lado que cede.',
       }),
@@ -1710,6 +1740,7 @@ const prazosEClientes = module(
           '"Problemas técnicos acontecem. Estamos trabalhando para melhorar."',
         ],
         correct: 2,
+        hint: 'Leia como a diretora, que não trabalha com servidores. Depois de cada mensagem, o que ela ainda teria de perguntar a você?',
         explanation:
           'A terceira responde, na ordem, o que aconteceu no mundo dela (matrículas), que já voltou, o que foi feito e quando vem a próxima informação. A primeira é jargão sem impacto, a segunda esconde o tamanho do problema e a quarta não informa nada.',
       }),
@@ -1723,6 +1754,7 @@ const prazosEClientes = module(
           'O que o time está fazendo',
           'Quando ela terá a próxima atualização',
         ],
+        hint: 'Pense nas perguntas que surgem na cabeça de quem recebe a notícia. Quais só fazem sentido depois que outra foi respondida?',
         explanation:
           'A ordem segue as perguntas de quem recebe a notícia: primeiro "o que houve?" e "isso me afeta?", depois "vocês estão cuidando?" e por fim "quando eu fico sabendo mais?". Começar pela causa técnica adia a resposta que mais importa para ela.',
       }),
@@ -1837,6 +1869,7 @@ const prazosEClientes = module(
           '"Podemos marcar um treinamento para a sua equipe."',
         ],
         correct: 1,
+        hint: 'Suponha que a dificuldade do cliente esteja em uma tela que nem passou pela sua cabeça. Depois de qual resposta você descobriria isso?',
         explanation:
           '"Complicado" pode significar dezenas de coisas. Uma pergunta aberta sobre um caso concreto revela o problema real antes de alguém gastar dias na solução errada. Refazer o menu e marcar treinamento são soluções para um problema que ainda ninguém entendeu.',
       }),
@@ -1850,6 +1883,7 @@ const prazosEClientes = module(
           'Avisar na sexta, quando o atraso estiver confirmado',
         ],
         correct: 0,
+        hint: 'A estimativa se apoiava em uma condição com data. Essa data já passou? E quem ainda está planejando com os números antigos?',
         explanation:
           'A premissa existe para isso: quando ela cai, a estimativa muda no mesmo dia e quem planeja precisa saber. Ter avisado da dependência não substitui avisar que ela falhou, e esperar até sexta tira do time dois dias de reação.',
       }),
@@ -1874,6 +1908,7 @@ const prazosEClientes = module(
             'Objetivo, erro completo, o que já tentou',
           ],
         ],
+        hint: 'Em cada situação, imagine a próxima pergunta ou reação da outra pessoa. Qual técnica responde a isso antes que ela precise falar?',
         explanation:
           'Cada situação pede uma ferramenta diferente: negociar tornando o custo visível, ouvir antes de responder, traduzir para o mundo de quem lê e pedir ajuda com as informações que permitem ajudar.',
       }),
@@ -1887,6 +1922,7 @@ const prazosEClientes = module(
           '"Meu PR está aguardando sua revisão desde segunda, e a entrega é amanhã."',
         ],
         correct: 3,
+        hint: 'Para cada frase, pergunte como você a comprovaria. Seria preciso saber o que se passa na cabeça da outra pessoa?',
         explanation:
           'Só a última descreve algo que os dois conseguem verificar (desde quando, qual prazo). As outras adivinham o que se passa na cabeça do colega, e ele responde se defendendo da acusação em vez de revisar o PR.',
       }),
@@ -1902,6 +1938,7 @@ const prazosEClientes = module(
           'A explicação detalhada da falha no banco de dados',
         ],
         correct: [0, 2, 3],
+        hint: 'Para cada item, pergunte se a dona da academia o usaria para cuidar dos clientes dela ou para decidir alguma coisa.',
         explanation:
           'Ela precisa do impacto, da ação e do próximo contato para cuidar dos clientes dela. O detalhe técnico não muda nenhuma decisão que ela vá tomar, e apontar um colega para alguém de fora só expõe a pessoa: quem responde é o time.',
       }),
@@ -1915,6 +1952,7 @@ const prazosEClientes = module(
           '"Os prazos é que são sempre irreais."',
         ],
         correct: 2,
+        hint: 'Teste cada resposta: se ela pensou em três entregas e você só se lembra de uma, você sairia da conversa sabendo o que mudar?',
         explanation:
           'Agradecer e pedir exemplos mostra onde a percepção dela e a sua divergem; o caso do Pix pode entrar depois, com calma. Rebater na hora encerra a conversa, colar um rótulo em si mesmo ("sou péssimo") não muda nada, e culpar os prazos devolve o problema.',
       }),
@@ -1928,6 +1966,7 @@ const prazosEClientes = module(
           'Pedir no canal para o time votar em quem tem razão',
         ],
         correct: 1,
+        hint: 'Dias de mensagens não resolveram, e o tom está piorando. Cada passo ajuda a entender o outro lado ou só tenta vencer?',
         explanation:
           'O texto já mostrou que não resolve e o tom indica que está virando conflito de relacionamento. Uma conversa curta, buscando o interesse por trás da posição do outro, costuma destravar, e registrar a decisão evita reabrir o assunto. Votar "quem tem razão" transforma a questão em disputa pública.',
       }),

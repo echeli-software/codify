@@ -76,6 +76,7 @@ const comoAIaEscreve = module(
           'Ele pesquisou a conta na internet',
         ],
         correct: 1,
+        hint: 'O modelo tem um único jeito de produzir uma resposta, seja uma frase ou uma conta. O que ele faz a cada passo?',
         explanation:
           'O modelo gera texto provável, e um número é só mais uma sequência de tokens. Em contas pequenas e comuns o padrão costuma levar ao resultado certo; em contas grandes, alguns dígitos podem sair errados com o mesmo tom seguro. Por isso contas importantes se conferem em uma calculadora ou rodando código.',
       }),
@@ -89,6 +90,7 @@ const comoAIaEscreve = module(
           'Que a chance de erro é menor do que em respostas sem essa frase',
         ],
         correct: 2,
+        hint: 'Como essa frase foi produzida? Procure o momento em que algo poderia ter sido executado ou consultado.',
         explanation:
           'A frase foi gerada do mesmo jeito que o resto: como texto provável. O modelo não testou nem consultou nada para escrevê-la, então ela aparece igual antes de um código certo e antes de um código errado.',
       }),
@@ -139,6 +141,7 @@ const comoAIaEscreve = module(
           'Ele não tem as regras de ontem: você precisa colocá-las de novo no contexto',
         ],
         correct: 3,
+        hint: 'Liste o que o modelo enxerga ao escrever a primeira resposta de hoje. Por onde entraria a conversa de ontem?',
         explanation:
           'O modelo não muda nem guarda nada por causa de uma conversa. Tudo o que ele usa está no contexto atual, e uma conversa nova começa vazia. Provavelmente ele vai responder mesmo assim, inventando uma continuação plausível, o que é pior do que admitir que não sabe.',
       }),
@@ -153,6 +156,7 @@ const comoAIaEscreve = module(
           'Um exemplo do conteúdo do arquivo, sem senhas nem chaves',
         ],
         correct: [0, 1, 3],
+        hint: 'Para cada item, pergunte: alguém que nunca viu o seu projeto precisaria disso para entender este erro em particular?',
         explanation:
           'O assistente precisa do que é relevante para o problema: o erro, o código envolvido e o formato do dado. Despejar o projeto inteiro ocupa a janela com texto que não ajuda e dilui o que importa.',
       }),
@@ -202,6 +206,7 @@ const comoAIaEscreve = module(
           'Fazer o mesmo pedido de novo e ver se o nome se repete',
         ],
         correct: 0,
+        hint: 'O assistente conseguiria escrever um exemplo tão bom quanto esse para uma biblioteca que não existe? Teste cada passo com esse caso em mente.',
         explanation:
           'Um exemplo bem escrito é tão fácil de gerar para uma biblioteca inventada quanto para uma real. Perguntar "tem certeza?" ou repetir o pedido só produz mais texto provável; quem confirma a existência é uma fonte fora do modelo.',
       }),
@@ -215,6 +220,7 @@ const comoAIaEscreve = module(
           'Pelo menos uma está errada, e a documentação da versão que você usa é que decide',
         ],
         correct: 3,
+        hint: 'A ordem em que as respostas chegam diz algo sobre serem verdadeiras? Pense no que poderia resolver a dúvida.',
         explanation:
           'Respostas diferentes para a mesma pergunta são esperadas, porque a geração envolve sorteio. A ordem em que vieram não diz qual é a boa, e pode ser que nenhuma seja. O desempate vem de fora: a documentação, ou rodar o código.',
       }),
@@ -272,6 +278,7 @@ const comoAIaEscreve = module(
           'Analisar a planilha real de salários da empresa',
         ],
         correct: 2,
+        hint: 'Para cada tarefa, pergunte quem perceberia um resultado errado e o que está sendo exposto ou decidido no caminho.',
         explanation:
           'Código repetitivo é fácil de conferir, e é isso que torna a delegação segura. As outras opções falham cada uma por um motivo: o desconto é decisão do negócio, a criptografia ninguém conseguiria avaliar, e a planilha de salários é dado sensível.',
       }),
@@ -293,6 +300,7 @@ const comoAIaEscreve = module(
           ],
         ],
         distractors: ['É impossível para um modelo de linguagem'],
+        hint: 'Pergunte o que está em jogo em cada pedido: o que sai das suas mãos, quem tem direito de escolher ou como você verificaria a resposta.',
         explanation:
           'Nenhum dos três é impossível para o modelo; o que muda é o risco. Explicação se confere, regra de negócio o modelo só pode supor, e dados de clientes não devem sair da empresa.',
       }),
@@ -317,6 +325,7 @@ const comoAIaEscreve = module(
           'Das duas igualmente, porque toda resposta é sorteada ao acaso',
         ],
         correct: 1,
+        hint: 'Para cada um dos dois assuntos, pergunte quanto o modelo pode ter lido sobre ele durante o treinamento.',
         explanation:
           'O que surgiu depois do treinamento não está nos padrões que o modelo aprendeu. Em vez de dizer "não conheço", ele costuma montar uma resposta com cara de certa a partir de bibliotecas parecidas. A capital aparece em incontáveis textos e é muito menos arriscada, embora nenhuma resposta venha com garantia.',
       }),
@@ -330,6 +339,7 @@ const comoAIaEscreve = module(
           'O modelo está testando a sua atenção',
         ],
         correct: 0,
+        hint: 'O que o modelo recebe junto com cada mensagem nova, e isso tem limite de tamanho?',
         explanation:
           'O modelo só usa o que está no contexto. Em conversas longas, o começo pode ser cortado ou resumido, e a regra some junto. Ele não tem opinião sobre o seu projeto nem intenção de testar ninguém; repetir a regra a coloca de volta na janela.',
       }),
@@ -344,6 +354,7 @@ const comoAIaEscreve = module(
           'Podem dar respostas diferentes para a mesma pergunta',
         ],
         correct: [0, 1, 3],
+        hint: 'Imagine o modelo escolhendo um pedaço da resposta após o outro. Cada afirmação combina com o que ele faz, e pode saber, nesse momento?',
         explanation:
           'O modelo gera texto provável, com um sorteio que faz as respostas variarem, e por si só não roda nada. Ele não tem como avisar que está inventando, porque não distingue o que conferiu do que apenas soa certo.',
       }),
@@ -357,6 +368,7 @@ const comoAIaEscreve = module(
           'O código gerado é sempre mais lento do que o escrito à mão',
         ],
         correct: 2,
+        hint: 'Suponha que a função devolva 120 quando o imposto deveria ser 150. O que a Júlia veria na tela?',
         explanation:
           'Um código pode rodar perfeitamente e calcular o valor errado. Sem conhecer a regra, a Júlia não distingue um resultado certo de um plausível, e mesmo assim responde pelo que entregar. O caminho é obter a regra com quem a conhece antes de pedir o código.',
       }),
@@ -370,6 +382,7 @@ const comoAIaEscreve = module(
           'Rodar a função com alguns valores, inclusive os menos comuns',
           'Incorporar a função ao projeto',
         ],
+        hint: 'Pense no que você faria se cada passo desse errado. Quais deles vale fazer antes de qualquer código rodar?',
         explanation:
           'Primeiro você descobre o que não conhece, depois confirma em uma fonte fora do modelo, depois vê o código funcionando. Incorporar ao projeto vem por último, porque desfazer depois custa mais do que conferir antes.',
       }),
@@ -383,6 +396,7 @@ const comoAIaEscreve = module(
           'Listar causas comuns de laços que não param, sem saber qual é a do Caio',
         ],
         correct: 3,
+        hint: 'O que o assistente tem à frente quando responde ao Caio? Separe o que ele enxerga do que só pode supor.',
         explanation:
           'O código do Caio não está no contexto, então o modelo responde com o que é típico para essa pergunta. Pode até ajudar, mas é uma lista genérica. Com o laço colado na mensagem, a resposta trata do caso dele.',
       }),
@@ -455,6 +469,7 @@ const prompts = module(
           'Validar idade é uma tarefa difícil demais para um assistente',
         ],
         correct: 2,
+        hint: 'Releia o pedido como se você fosse outra pessoa. Quais dos seus desejos estão mesmo escritos ali, e quem decidiu o resto?',
         explanation:
           'O modelo respondeu ao que estava escrito e completou o resto com o que é comum em pedidos parecidos. Cada lacuna do prompt vira uma aposta. Dizer a linguagem, a faixa válida e o tipo de retorno elimina três apostas de uma vez.',
       }),
@@ -473,6 +488,7 @@ const prompts = module(
           ],
           ['"Para 1500, o resultado é 1.5 km"', 'Exemplo'],
         ],
+        hint: 'Cada trecho fala do código, da situação em que ele será usado ou da resposta que você vai receber? Um deles mostra em vez de descrever.',
         explanation:
           'Contexto diz onde o código vai viver, restrição diz o que não pode, formato diz como a resposta deve chegar e exemplo mostra um resultado certo. Separar as partes ajuda a notar qual delas ficou de fora.',
       }),
@@ -583,6 +599,7 @@ const prompts = module(
           'Explicar em mais detalhes o que é uma reclamação',
         ],
         correct: 1,
+        hint: 'O que está faltando ao assistente: esforço, o significado das palavras ou uma noção clara de como é uma resposta?',
         explanation:
           'Os exemplos mostram ao mesmo tempo o critério e o formato: uma mensagem, uma palavra. O modelo continua o padrão que vê. Maiúsculas e repetição não acrescentam informação sobre como a resposta deve ser.',
       }),
@@ -596,6 +613,7 @@ const prompts = module(
           'São todos do mesmo tipo: nenhum mostra nome composto, espaço sobrando ou texto vazio',
         ],
         correct: 3,
+        hint: 'Imagine pessoas reais digitando o nome em um formulário. Para o que elas digitam, esses exemplos diriam à função o que fazer?',
         explanation:
           'Três exemplos iguais informam o mesmo que um. O modelo fica sem saber o que fazer com "ana maria", com "  ana " ou com uma string vazia, e vai supor. Exemplos variados, com os casos de borda, são os que definem a regra.',
       }),
@@ -649,6 +667,7 @@ const prompts = module(
           '"Reescreva tudo de um jeito melhor."',
         ],
         correct: 0,
+        hint: 'Coloque-se no lugar do assistente. Só com a mensagem, você saberia o que testar e a qual resultado chegar?',
         explanation:
           'A primeira mensagem traz a entrada, o que aconteceu e o que deveria acontecer. As outras não dizem onde está o problema, e o modelo fica livre para mudar qualquer coisa, inclusive o que já estava certo.',
       }),
@@ -662,6 +681,7 @@ const prompts = module(
           'Colar o projeto inteiro para ele entender melhor',
         ],
         correct: 2,
+        hint: 'O que o modelo lê toda vez que responde? Pergunte o que cada opção acrescenta a esse texto ou retira dele.',
         explanation:
           'A solução descartada continua no contexto e segue influenciando as respostas. Uma conversa nova, com um resumo enxuto, tira esse peso. A insistência do modelo não é sinal de qualidade: ele não tem convicção, só continua o texto que tem à frente.',
       }),
@@ -775,6 +795,7 @@ const prompts = module(
           '"Troque os nomes das variáveis por nomes melhores."',
         ],
         correct: 1,
+        hint: 'A função já funciona. O que ainda falta a você antes de aceitá-la, e qual resposta traria isso?',
         explanation:
           'Uma explicação com valores concretos transforma as linhas obscuras em algo que você consegue acompanhar e conferir rodando. Encurtar ou renomear não aumenta o seu entendimento, e pedir uma confirmação só gera um "sim" sem verificação.',
       }),
@@ -788,6 +809,7 @@ const prompts = module(
           'Que a explicação também pode estar errada, e que a execução é o que decide',
         ],
         correct: 3,
+        hint: 'Compare as duas fontes: como o assistente chegou àquela frase, e como você chegou a [3, 2, 1]?',
         explanation:
           'O modelo descreveu o que uma função assim normalmente faria, sem executá-la. Entre o que o texto diz e o que o código faz ao rodar, vale o que o código faz. A explicação serve como guia de leitura, não como prova.',
       }),
@@ -845,6 +867,7 @@ const programando = module(
           'O assistente gerou a função acima. Com qual entrada ela devolve um resultado errado?',
         options: ['`[3, 9, 4]`', '`[7]`', '`[-5, -2, -8]`', '`[0, 1]`'],
         correct: 2,
+        hint: 'Anote o valor de resultado antes do laço e acompanhe item por item. O valor devolvido sempre veio da lista?',
         explanation:
           '`resultado` começa em 0. Em uma lista só de negativos, nenhum número é maior que 0, e a função devolve 0, que nem está na lista (o certo seria -2). Com valores positivos o defeito não aparece, e é por isso que os casos de borda fazem parte da revisão.',
       }),
@@ -859,6 +882,7 @@ const programando = module(
           'Se você entende o que cada linha faz',
         ],
         correct: [0, 1, 3],
+        hint: 'Para cada item, pergunte: se você pulasse essa conferência, um erro poderia chegar ao projeto sem ninguém notar?',
         explanation:
           'Um teste com valores comuns cobre só o caminho mais fácil. Bordas, nomes inventados e trechos que você não entende são onde os erros de código gerado se escondem. Quantidade de comentários não diz se o código está certo.',
       }),
@@ -1057,6 +1081,7 @@ function applyDiscount(total, coupon) {
           'Pedir a função duas vezes e ficar com a versão mais curta',
         ],
         correct: 2,
+        hint: 'Em cada opção, quem ou o que decide que um resultado está certo: a regra do problema, o código gerado ou a sorte?',
         explanation:
           'Casos definidos antes vêm da regra do problema e servem de juiz independente. Testes gerados depois, a partir da função, tendem a repetir as suposições dela, inclusive as erradas.',
       }),
@@ -1070,6 +1095,7 @@ function applyDiscount(total, coupon) {
           'Consultar a especificação para saber qual dos dois está errado',
         ],
         correct: 3,
+        hint: 'Um teste e uma função podem estar errados. Quando os dois discordam, o que nenhum deles consegue dizer a você?',
         explanation:
           'Tanto a função quanto o teste foram gerados, e qualquer um pode estar errado. Mudar um deles "até passar" só garante que os dois concordam entre si. O que diz qual é o comportamento certo é a regra do problema.',
       }),
@@ -1189,6 +1215,7 @@ function applyDiscount(total, coupon) {
           'O que você esperava que a função devolvesse',
         ],
         correct: [0, 1, 3],
+        hint: 'Falha para alguns usuários e funciona para outros. Cada item ajuda alguém a enxergar o que dá errado e quando?',
         explanation:
           'Erro completo, um caso que falha ao lado de um que funciona e o resultado esperado dão ao modelo o que ele precisa para apontar a diferença. Urgência não é informação sobre o problema e não muda a qualidade da resposta.',
       }),
@@ -1202,6 +1229,7 @@ function applyDiscount(total, coupon) {
           'Tudo bem aceitar, já que a sugestão veio do assistente',
         ],
         correct: 1,
+        hint: 'Siga o programa depois desse bloco. Que valor ele tem em mãos, e o que a próxima linha vai fazer com ele?',
         explanation:
           'Silenciar o erro não muda o que o causou. O programa segue com um valor faltando ou errado, e o problema reaparece mais adiante, longe da origem e mais difícil de achar. Uma correção só é correção quando você sabe dizer qual era a causa.',
       }),
@@ -1326,6 +1354,7 @@ const responsabilidade = module(
           'Montar registros inventados com o mesmo formato e a mesma característica que provoca a falha',
         ],
         correct: 3,
+        hint: 'Para onde o texto vai no momento em que você envia? E o que há nesses registros que faz a função falhar?',
         explanation:
           'O que o modelo precisa é do formato e da característica que provoca a falha, como um campo vazio ou um caractere especial, e isso cabe em dados inventados. Pedir sigilo não muda para onde o texto vai, e apagar a conversa na tela não garante que ele saiu dos servidores.',
       }),
@@ -1339,6 +1368,7 @@ const responsabilidade = module(
           'Apagar o comentário, para não chamar atenção',
         ],
         correct: 1,
+        hint: 'Pense em todos que podem abrir este arquivo, agora e daqui a um ano. O que cada opção muda no que eles encontram?',
         explanation:
           'Tudo o que está no código-fonte é lido por quem tem acesso ao projeto e tende a ser copiado para outros lugares. Uma senha forte no mesmo lugar tem o mesmo problema. "Troque depois" costuma virar nunca, então a correção é feita antes de salvar.',
       }),
@@ -1389,6 +1419,7 @@ const responsabilidade = module(
           'Verificar se a licença é aceita no seu projeto',
           'Instalar e testar',
         ],
+        hint: 'Em cada passo, pergunte quais outros um resultado ruim tornaria inúteis, e quando o código de terceiros começa a rodar na sua máquina.',
         explanation:
           'Primeiro você confirma que o pacote existe e é o que você pensa, depois se é confiável, depois se pode usá-lo. Instalar vem por último porque a instalação já executa código de terceiros na sua máquina.',
       }),
@@ -1402,6 +1433,7 @@ const responsabilidade = module(
           'O problema é da ferramenta, que gerou um código difícil',
         ],
         correct: 1,
+        hint: 'Imagine que amanhã apareça um defeito nessa função. A quem vão pedir a correção, e o que essa pessoa vai precisar saber?',
         explanation:
           'Contar que usou IA foi a parte certa. O problema é ter colocado no projeto um código que ele não entende: se houver um defeito ali, é ele quem vai ter de explicar e corrigir. Usar a ferramenta não tira de ninguém o dever de entender o que entrega.',
       }),
@@ -1448,6 +1480,7 @@ const responsabilidade = module(
           'Pedir três soluções diferentes e escolher a mais curta',
         ],
         correct: 2,
+        hint: 'Qual parte de um exercício realmente treina você? Em cada opção, veja quem acaba fazendo essa parte.',
         explanation:
           'A dica mantém com você a parte que ensina: chegar à solução. Ler ou copiar à mão uma resposta pronta dá a sensação de ter entendido, mas não treina a habilidade de produzir a solução, que é a que será cobrada depois.',
       }),
@@ -1461,6 +1494,7 @@ const responsabilidade = module(
           'Gerar o trabalho final de uma disciplina, para ganhar tempo',
         ],
         correct: 0,
+        hint: 'Em cada situação, pergunte de qual prática você estaria abrindo mão e se ainda precisa dela.',
         explanation:
           'Quando você já domina a tarefa, delegar não tira nenhuma prática de que você precise, e você tem como revisar o resultado. Nas outras situações, o que está sendo delegado é exatamente o esforço que produziria o aprendizado.',
       }),
@@ -1613,6 +1647,7 @@ const responsabilidade = module(
           'Descrever o formato com mais adjetivos',
         ],
         correct: 0,
+        hint: 'O que o assistente não sabe quando escolhe os nomes dos campos? Veja se cada opção dá a ele essa informação.',
         explanation:
           'Um objeto de exemplo define os nomes dos campos sem margem para interpretação, e o modelo continua o padrão que vê. "Padronize" não diz qual é o padrão, e uma conversa nova perde até o pouco que já estava combinado.',
       }),
@@ -1626,6 +1661,7 @@ const responsabilidade = module(
           'Que os testes já podem ser descartados',
         ],
         correct: 2,
+        hint: 'Suponha que a função já tivesse um defeito desde o começo. Quais valores os testes criados a partir dela esperariam?',
         explanation:
           'Testes derivados do código herdam as suposições dele. Se a função trata errado um caso, o teste gerado a partir dela tende a esperar o mesmo resultado errado. Para valer como prova, os casos precisam vir da regra do problema.',
       }),
@@ -1641,6 +1677,7 @@ const responsabilidade = module(
           'O que você esperava e o que aconteceu',
         ],
         correct: [0, 1, 3, 4],
+        hint: 'Faça duas perguntas sobre cada item: ele ajuda a entender o erro, e você poderia mostrá-lo a um desconhecido?',
         explanation:
           'O assistente precisa do erro, do código, do formato dos dados e da diferença entre o esperado e o que aconteceu. Nada disso exige dados reais de pessoas: registros inventados no mesmo formato reproduzem o problema sem expor ninguém.',
       }),
@@ -1654,6 +1691,7 @@ const responsabilidade = module(
           'Nenhum: nomes parecidos são comuns e inofensivos',
         ],
         correct: 1,
+        hint: 'Quem pode escolher o nome de um pacote ao publicá-lo, e o que acontece na sua máquina quando você instala um?',
         explanation:
           'Modelos erram nomes de pacotes, e há quem publique pacotes maliciosos com esses nomes quase certos. Instalar executa código de terceiros na sua máquina, então a conferência no repositório oficial vem antes.',
       }),
@@ -1667,6 +1705,7 @@ const responsabilidade = module(
           'Que você aceitou um código sem entendê-lo; faltou pedir a explicação e conferi-la antes de entregar',
         ],
         correct: 3,
+        hint: 'Volte ao momento antes da entrega. Que passo teria preparado você para essa pergunta?',
         explanation:
           'Entender cada linha faz parte da revisão, e o assistente pode ajudar nisso se você pedir uma explicação e a conferir rodando o código. Quem entrega responde pelo código, e isso inclui conseguir explicá-lo e alterá-lo.',
       }),
@@ -1681,6 +1720,7 @@ const responsabilidade = module(
           'Rodar os testes, incluindo os casos de borda',
           'Se algo falhar, voltar à conversa com a entrada, o esperado e o que aconteceu',
         ],
+        hint: 'Alguns passos alimentam outros. O que o prompt vai precisar conter, e o que vale descobrir antes de qualquer código rodar?',
         explanation:
           'Os casos vêm primeiro porque também alimentam o prompt como exemplos. A leitura antes da execução pega nomes inventados e trechos que você não entende. E o retorno à conversa só é útil quando leva informação nova e específica.',
       }),
@@ -1702,6 +1742,7 @@ const responsabilidade = module(
             'Injeção de prompt',
           ],
         ],
+        hint: 'Pergunte o que causou cada falha: a idade do conhecimento, a quantidade de texto, um texto escrito por outros ou um palpite que soa certo.',
         explanation:
           'São quatro causas diferentes, e cada uma pede uma reação: conferir na documentação, verificar a versão que você usa, repetir a regra ou recomeçar a conversa, e desconfiar de conteúdo vindo de fora.',
       }),
@@ -1715,6 +1756,7 @@ const responsabilidade = module(
           'Porque o assistente se recusaria a opinar',
         ],
         correct: 0,
+        hint: 'O que o modelo sabe sobre o orçamento e os planos desta empresa? Pense em que a resposta dele se basearia.',
         explanation:
           'O modelo não sabe o que o cliente quer nem quanto a empresa pode gastar com frete. Ele responderia com uma regra comum em lojas, com tom seguro, e o time implementaria uma decisão que ninguém tomou. O assistente pode ajudar a listar as opções; a escolha é do cliente.',
       }),

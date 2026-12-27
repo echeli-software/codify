@@ -76,6 +76,7 @@ const howAiWritesCode = module(
           'It searched for the calculation on the internet',
         ],
         correct: 1,
+        hint: 'The model has a single way of producing an answer, whether it is a sentence or a sum. What does it do at each step?',
         explanation:
           'The model generates likely text, and a number is just another sequence of tokens. For small, common calculations the pattern usually leads to the right result; for large ones, a few digits can come out wrong in the same confident tone. That is why calculations that matter get checked on a calculator or by running code.',
       }),
@@ -89,6 +90,7 @@ const howAiWritesCode = module(
           'That the chance of a mistake is lower than in answers without that sentence',
         ],
         correct: 2,
+        hint: 'How was that sentence produced? Look for the moment when something could have been run or looked up.',
         explanation:
           'The sentence was generated the same way as everything else: as likely text. The model did not test or look anything up to write it, so it shows up just the same before correct code and before broken code.',
       }),
@@ -139,6 +141,7 @@ const howAiWritesCode = module(
           "It does not have yesterday's rules: you need to put them into the context again",
         ],
         correct: 3,
+        hint: "List what the model can see when it writes its first reply today. Where would yesterday's conversation come in?",
         explanation:
           'The model does not change or store anything because of a conversation. Everything it uses is in the current context, and a new conversation starts empty. It will probably answer anyway, inventing a plausible continuation, which is worse than admitting it does not know.',
       }),
@@ -153,6 +156,7 @@ const howAiWritesCode = module(
           "A sample of the file's contents, without passwords or keys",
         ],
         correct: [0, 1, 3],
+        hint: 'For each item, ask: would someone who has never seen your project need this to understand this particular error?',
         explanation:
           'The assistant needs what is relevant to the problem: the error, the code involved and the shape of the data. Dumping the whole project fills the window with text that does not help and dilutes what matters.',
       }),
@@ -202,6 +206,7 @@ const howAiWritesCode = module(
           'Make the same request again and see whether the name repeats',
         ],
         correct: 0,
+        hint: 'Could the assistant write an equally good example for a library that does not exist? Test each step against that case.',
         explanation:
           'A well-written example is as easy to generate for a made-up library as for a real one. Asking "are you sure?" or repeating the request only produces more likely text; what confirms the library exists is a source outside the model.',
       }),
@@ -215,6 +220,7 @@ const howAiWritesCode = module(
           'At least one is wrong, and the documentation for the version you use is what decides',
         ],
         correct: 3,
+        hint: 'Does the order in which answers arrive say anything about whether they are true? Think about what could settle the doubt.',
         explanation:
           'Different answers to the same question are expected, because generation involves a draw. The order they came in does not say which is good, and it may be that neither is. The tiebreaker comes from outside: the documentation, or running the code.',
       }),
@@ -272,6 +278,7 @@ const howAiWritesCode = module(
           "Analyzing the company's real salary spreadsheet",
         ],
         correct: 2,
+        hint: 'For each task, ask who would notice if the result were wrong, and what is being exposed or decided along the way.',
         explanation:
           'Repetitive code is easy to check, and that is what makes delegating it safe. Each of the other options fails for its own reason: the discount is a business decision, nobody could evaluate the encryption, and the salary spreadsheet is sensitive data.',
       }),
@@ -293,6 +300,7 @@ const howAiWritesCode = module(
           ],
         ],
         distractors: ['It is impossible for a language model'],
+        hint: 'Ask what is at stake in each request: what leaves your hands, who is entitled to choose, or how you would verify the answer.',
         explanation:
           'None of the three is impossible for the model; what changes is the risk. An explanation can be checked, a business rule the model can only guess, and customer data should not leave the company.',
       }),
@@ -317,6 +325,7 @@ const howAiWritesCode = module(
           'Both equally, because every answer is drawn at random',
         ],
         correct: 1,
+        hint: 'For each of the two subjects, ask how much the model could have read about it during training.',
         explanation:
           'What appeared after training is not in the patterns the model learned. Instead of saying "I don\'t know it", it usually assembles a right-looking answer out of similar libraries. The capital appears in countless texts and is far less risky, although no answer comes with a guarantee.',
       }),
@@ -330,6 +339,7 @@ const howAiWritesCode = module(
           'The model is testing whether you are paying attention',
         ],
         correct: 0,
+        hint: 'What does the model receive along with each new message, and does that have a size limit?',
         explanation:
           'The model only uses what is in the context. In long conversations the beginning may be cut or summarized, and the rule goes with it. It has no opinion about your project and no intention of testing anyone; repeating the rule puts it back in the window.',
       }),
@@ -343,6 +353,7 @@ const howAiWritesCode = module(
           'They can give different answers to the same question',
         ],
         correct: [0, 1, 3],
+        hint: 'Picture the model choosing one piece of the answer after another. Does each statement fit what it does, and can know, at that moment?',
         explanation:
           'The model generates likely text, with a draw that makes answers vary, and on its own it runs nothing. It has no way to warn you that it is making something up, because it does not distinguish what it checked from what merely sounds right.',
       }),
@@ -356,6 +367,7 @@ const howAiWritesCode = module(
           'Generated code is always slower than hand-written code',
         ],
         correct: 2,
+        hint: 'Suppose the function returns 120 when the tax should be 150. What would Julia see on the screen?',
         explanation:
           'Code can run perfectly and calculate the wrong amount. Without knowing the rule, Julia cannot tell a correct result from a plausible one, and she still answers for what she ships. The way forward is to get the rule from someone who knows it before asking for the code.',
       }),
@@ -369,6 +381,7 @@ const howAiWritesCode = module(
           'Run the function with a few values, including the less common ones',
           'Add the function to the project',
         ],
+        hint: 'Think about where each step sends you if it goes badly. Which ones would you rather do before any code runs?',
         explanation:
           'First you find what you do not know, then you confirm it at a source outside the model, then you watch the code work. Adding it to the project comes last, because undoing later costs more than checking first.',
       }),
@@ -382,6 +395,7 @@ const howAiWritesCode = module(
           "List common causes of loops that never stop, without knowing which one is Kai's",
         ],
         correct: 3,
+        hint: 'What does the assistant have in front of it when it answers Kai? Separate what it can see from what it can only suppose.',
         explanation:
           "Kai's code is not in the context, so the model answers with what is typical for that question. It may even help, but it is a generic list. With the loop pasted into the message, the answer deals with his case.",
       }),
@@ -454,6 +468,7 @@ const promptsThatWork = module(
           'Validating an age is too hard a task for an assistant',
         ],
         correct: 2,
+        hint: 'Reread the request as if you were a stranger. Which of your wishes are really written there, and who decided the rest?',
         explanation:
           'The model answered what was written and completed the rest with what is common in similar requests. Every gap in the prompt becomes a bet. Stating the language, the valid range and the return type removes three bets at once.',
       }),
@@ -469,6 +484,7 @@ const promptsThatWork = module(
           ],
           ['"For 1500, the result is 1.5 km"', 'Example'],
         ],
+        hint: 'Is each line about the code, the situation it will run in or the reply you will get? One of them shows instead of describing.',
         explanation:
           'Context says where the code will live, a constraint says what is not allowed, format says how the answer should arrive and an example shows a correct result. Separating the parts helps you notice which one was left out.',
       }),
@@ -573,6 +589,7 @@ const promptsThatWork = module(
           'Explaining in more detail what a complaint is',
         ],
         correct: 1,
+        hint: 'What is the assistant missing: effort, the meaning of the words, or a clear picture of what a reply looks like?',
         explanation:
           'The examples show the criterion and the format at the same time: one message, one word. The model continues the pattern it sees. Capital letters and repetition add no information about what the answer should look like.',
       }),
@@ -586,6 +603,7 @@ const promptsThatWork = module(
           'They are all the same kind: none shows a two-part name, a stray space or empty text',
         ],
         correct: 3,
+        hint: 'Imagine real people typing their names into a form. For what they type, would these examples tell the function what to do?',
         explanation:
           'Three identical examples say the same as one. The model is left not knowing what to do with "mary ann", with "  ana " or with an empty string, and it will guess. Varied examples, with the edge cases, are the ones that define the rule.',
       }),
@@ -642,6 +660,7 @@ const promptsThatWork = module(
           '"Rewrite everything in a better way."',
         ],
         correct: 0,
+        hint: "Put yourself in the assistant's place. From the message alone, would you know what to test and what result to aim for?",
         explanation:
           'The first message carries the input, what happened and what should have happened. The others do not say where the problem is, and the model is free to change anything, including what was already right.',
       }),
@@ -655,6 +674,7 @@ const promptsThatWork = module(
           'Paste the whole project so it understands better',
         ],
         correct: 2,
+        hint: 'What does the model read every time it replies? Ask what each option adds to that text or removes from it.',
         explanation:
           "The rejected solution is still in the context and keeps influencing the answers. A new conversation, with a lean summary, lifts that weight. The model's insistence is no sign of quality: it has no conviction, it only continues the text in front of it.",
       }),
@@ -762,6 +782,7 @@ const promptsThatWork = module(
           '"Replace the variable names with better ones."',
         ],
         correct: 1,
+        hint: 'The function already works. What do you still lack before you can accept it, and which reply would give you that?',
         explanation:
           'An explanation with concrete values turns the obscure lines into something you can follow and check by running it. Shortening or renaming does not increase your understanding, and asking for confirmation only produces a "yes" with no verification behind it.',
       }),
@@ -775,6 +796,7 @@ const promptsThatWork = module(
           'That the explanation can be wrong too, and that running the code is what decides',
         ],
         correct: 3,
+        hint: 'Compare the two sources: how did the assistant arrive at that sentence, and how did you arrive at [3, 2, 1]?',
         explanation:
           'The model described what a function like that would normally do, without running it. Between what the text says and what the code does when it runs, what the code does wins. The explanation is a reading guide, not proof.',
       }),
@@ -832,6 +854,7 @@ const programmingWithAi = module(
           'The assistant generated the function above. With which input does it return a wrong result?',
         options: ['`[3, 9, 4]`', '`[7]`', '`[-5, -2, -8]`', '`[0, 1]`'],
         correct: 2,
+        hint: 'Note the value of result before the loop, then trace it item by item. Is the value returned always one that came from the list?',
         explanation:
           'result starts at 0. In a list of only negative numbers, none is greater than 0, and the function returns 0, which is not even in the list (the right answer would be -2). With positive values the bug does not show, and that is why edge cases are part of the review.',
       }),
@@ -846,6 +869,7 @@ const programmingWithAi = module(
           'Whether you understand what each line does',
         ],
         correct: [0, 1, 3],
+        hint: 'For each item, ask: if you skipped this check, could a mistake reach the project without anyone noticing?',
         explanation:
           'A test with common values covers only the easiest path. Edges, made-up names and parts you do not understand are where the errors in generated code hide. The number of comments says nothing about whether the code is right.',
       }),
@@ -994,6 +1018,7 @@ const programmingWithAi = module(
           'Ask for the function twice and keep the shorter version',
         ],
         correct: 2,
+        hint: 'In each option, who or what decides that a result is correct: the rule of the problem, the generated code or chance?',
         explanation:
           "Cases defined beforehand come from the rule of the problem and act as an independent judge. Tests generated afterwards, from the function, tend to repeat the function's assumptions, wrong ones included.",
       }),
@@ -1007,6 +1032,7 @@ const programmingWithAi = module(
           'Go to the specification to find out which of the two is wrong',
         ],
         correct: 3,
+        hint: 'A test and a function can each be wrong. When they disagree, what does neither of them tell you?',
         explanation:
           'Both the function and the test were generated, and either one can be wrong. Changing one of them "until it passes" only guarantees that the two agree with each other. What says which behavior is correct is the rule of the problem.',
       }),
@@ -1105,6 +1131,7 @@ const programmingWithAi = module(
           'What you expected the function to return',
         ],
         correct: [0, 1, 3],
+        hint: 'It fails for some users and works for others. Does each item help someone see what goes wrong and when?',
         explanation:
           'The full error, a failing case next to a working one and the expected result give the model what it needs to point at the difference. Urgency is not information about the problem and does not change the quality of the answer.',
       }),
@@ -1118,6 +1145,7 @@ const programmingWithAi = module(
           'It is fine to accept, since the suggestion came from the assistant',
         ],
         correct: 1,
+        hint: 'Follow the program past that block. What value does it have in hand, and what will the next line do with it?',
         explanation:
           'Silencing the error does not change what caused it. The program carries on with a missing or wrong value, and the problem reappears further along, far from its origin and harder to find. A fix is only a fix when you can say what the cause was.',
       }),
@@ -1241,6 +1269,7 @@ const usingAiResponsibly = module(
           'Build made-up records with the same format and the same trait that triggers the failure',
         ],
         correct: 3,
+        hint: 'Where does the text go the moment you press send? And what is it about those records that makes the function fail?',
         explanation:
           'What the model needs is the format and the trait that triggers the failure, such as an empty field or a special character, and that fits in made-up data. Asking for confidentiality does not change where the text goes, and deleting the conversation on screen does not guarantee it left the servers.',
       }),
@@ -1254,6 +1283,7 @@ const usingAiResponsibly = module(
           'Delete the comment, so it does not draw attention',
         ],
         correct: 1,
+        hint: 'Think of everyone who can open this file, now and a year from now. What does each option change about what they find?',
         explanation:
           'Everything in the source code is read by whoever has access to the project and tends to be copied elsewhere. A strong password in the same place has the same problem. "Change later" tends to become never, so the fix is made before saving.',
       }),
@@ -1304,6 +1334,7 @@ const usingAiResponsibly = module(
           'Verify that the license is accepted in your project',
           'Install and test',
         ],
+        hint: "For each step, ask which others a bad result would make pointless, and when someone else's code starts running on your machine.",
         explanation:
           "First you confirm the package exists and is what you think it is, then whether it is trustworthy, then whether you may use it. Installing comes last because installation already runs someone else's code on your machine.",
       }),
@@ -1317,6 +1348,7 @@ const usingAiResponsibly = module(
           'The problem lies with the tool, which generated difficult code',
         ],
         correct: 1,
+        hint: 'Imagine a bug appears in that function tomorrow. Who will be asked to fix it, and what will that person need to know?',
         explanation:
           'Saying he used AI was the right part. The problem is having put into the project code he does not understand: if there is a bug in it, he is the one who will have to explain and fix it. Using the tool relieves nobody of the duty to understand what they ship.',
       }),
@@ -1363,6 +1395,7 @@ const usingAiResponsibly = module(
           'Asking for three different solutions and picking the shortest',
         ],
         correct: 2,
+        hint: 'Which part of an exercise actually trains you? In each option, look at who ends up doing that part.',
         explanation:
           'The hint leaves the part that teaches with you: getting to the solution. Reading a finished answer or copying it by hand gives the feeling of having understood, but does not train the skill of producing the solution, which is the one you will be asked for later.',
       }),
@@ -1376,6 +1409,7 @@ const usingAiResponsibly = module(
           'Generating the final assignment for a class, to save time',
         ],
         correct: 0,
+        hint: 'For each situation, ask which practice you would be giving up and whether you still need it.',
         explanation:
           'When you have already mastered the task, delegating takes away no practice you need, and you are able to review the result. In the other situations, what is being delegated is exactly the effort that would produce the learning.',
       }),
@@ -1528,6 +1562,7 @@ const usingAiResponsibly = module(
           'Describing the format with more adjectives',
         ],
         correct: 0,
+        hint: 'What does the assistant not know when it chooses the field names? See whether each option gives it that information.',
         explanation:
           'An example object defines the field names with no room for interpretation, and the model continues the pattern it sees. "Standardize" does not say what the standard is, and a new conversation loses even the little that had been agreed.',
       }),
@@ -1541,6 +1576,7 @@ const usingAiResponsibly = module(
           'That the tests can now be thrown away',
         ],
         correct: 2,
+        hint: 'Suppose the function had a bug from the start. Which values would the tests written from it expect?',
         explanation:
           'Tests derived from the code inherit its assumptions. If the function handles a case wrongly, the test generated from it tends to expect the same wrong result. To count as proof, the cases have to come from the rule of the problem.',
       }),
@@ -1556,6 +1592,7 @@ const usingAiResponsibly = module(
           'What you expected and what happened',
         ],
         correct: [0, 1, 3, 4],
+        hint: 'Ask two things of each item: does it help to understand the error, and could you show it to a stranger?',
         explanation:
           "The assistant needs the error, the code, the format of the data and the difference between expected and actual. None of that requires real people's data: made-up records in the same format reproduce the problem without exposing anyone.",
       }),
@@ -1569,6 +1606,7 @@ const usingAiResponsibly = module(
           'None: similar names are common and harmless',
         ],
         correct: 1,
+        hint: 'Who can choose the name of a package when publishing it, and what happens on your machine when you install one?',
         explanation:
           "Models get package names wrong, and some people publish malicious packages under those almost-right names. Installing runs someone else's code on your machine, so the check in the official registry comes first.",
       }),
@@ -1582,6 +1620,7 @@ const usingAiResponsibly = module(
           'That you accepted code without understanding it; you should have asked for the explanation and checked it before shipping',
         ],
         correct: 3,
+        hint: 'Go back to the moment before you shipped it. Which step would have prepared you for that question?',
         explanation:
           'Understanding every line is part of the review, and the assistant can help with that if you ask for an explanation and check it by running the code. Whoever ships answers for the code, and that includes being able to explain it and change it.',
       }),
@@ -1596,6 +1635,7 @@ const usingAiResponsibly = module(
           'Run the tests, including the edge cases',
           'If something fails, go back to the conversation with the input, the expected result and what happened',
         ],
+        hint: 'Some steps feed others. What will the prompt need to contain, and what is worth finding out before any code runs?',
         explanation:
           'The cases come first because they also feed the prompt as examples. Reading before running catches made-up names and parts you do not understand. And going back to the conversation is only useful when it carries new, specific information.',
       }),
@@ -1620,6 +1660,7 @@ const usingAiResponsibly = module(
             'Prompt injection',
           ],
         ],
+        hint: 'Ask what caused each failure: the age of the knowledge, the amount of text, text written by others, or a guess that sounds right.',
         explanation:
           'These are four different causes, and each calls for its own reaction: check the documentation, verify the version you use, repeat the rule or restart the conversation, and be suspicious of content that comes from outside.',
       }),
@@ -1633,6 +1674,7 @@ const usingAiResponsibly = module(
           'Because the assistant would refuse to give an opinion',
         ],
         correct: 0,
+        hint: "What does the model know about this company's budget and plans? Think about what its answer would be based on.",
         explanation:
           'The model does not know what the customer wants or how much the company can spend on shipping. It would answer with a rule common in stores, in a confident tone, and the team would implement a decision nobody made. The assistant can help list the options; the choice belongs to the customer.',
       }),

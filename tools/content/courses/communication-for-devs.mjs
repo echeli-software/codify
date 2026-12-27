@@ -74,6 +74,7 @@ const clearCommunication = module(
           'Review the login copy.',
         ],
         correct: 1,
+        hint: 'Sam will read only this message, between other tasks. Which one is enough to act on, with no question sent back?',
         explanation:
           "The second one opens with the request, gives the minimum context (what, how much, where) and the deadline with its reason. The first hides the subject, the third mixes three topics, and the fourth is short but doesn't say which copy or by when.",
       }),
@@ -88,6 +89,7 @@ const clearCommunication = module(
           'A longer greeting before getting to the subject',
         ],
         correct: [0, 1, 2],
+        hint: 'Imagine you received this message and want to help. For each item, ask whether having it would change what you do next.',
         explanation:
           'Without context nobody knows whether they can help, "can someone" leaves everyone waiting for somebody else to answer, and without a deadline the message gets left for later. A longer greeting only pushes the subject further away.',
       }),
@@ -143,6 +145,7 @@ const clearCommunication = module(
           'I want to start the project to test task 88. The command fails with "Port 3000 is already in use". I restarted my computer and it still happens. What else could be using that port?',
         ],
         correct: 3,
+        hint: 'Imagine answering each message. In which ones would you have to ask something before you could suggest anything?',
         explanation:
           'The last one has the goal, the exact error, what was already tried and a specific question: it can be answered without asking anything back. The others force the helper to pull that information out before they can start.',
       }),
@@ -156,6 +159,7 @@ const clearCommunication = module(
           '"Check the docs, it\'s all there."',
         ],
         correct: 0,
+        hint: 'The 5 seconds are the solution your teammate imagined. Do you already know which problem it is meant to solve?',
         explanation:
           'Their question is about the path (Y), not the goal (X). Answering only Y may help them build the wrong solution; asking about the goal reveals the real problem. Saying "don\'t do it" with no reason and no alternative teaches nothing.',
       }),
@@ -295,6 +299,7 @@ const clearCommunication = module(
           'In a new meeting with the whole team to pass the decision along',
         ],
         correct: 2,
+        hint: 'Think of someone who was not on the call and will change the sign-up months from now. What will that person be able to find?',
         explanation:
           "The decision has to be where whoever touches sign-up will look for it, including people who were not on the call. Nobody else can find a private message, and a meeting just to pass it along spends everyone's time on something two lines can settle.",
       }),
@@ -307,6 +312,7 @@ const clearCommunication = module(
           '"Search is almost ready, just a few details left."',
         ],
         correct: 0,
+        hint: "Try to plan the team's next day using only that sentence. Does it give you facts or an impression of how the work is going?",
         explanation:
           'The first says what is finished, what is in progress with a forecast, and that nothing is blocking. "All moving along" and "almost ready" don\'t let anyone plan, and effort ("it was rough") is not status.',
       }),
@@ -477,6 +483,7 @@ const clearCommunication = module(
           '"Lina, about the orders screen: an icon is missing, the button colors look odd and I\'d like your opinion on the font. Can you take a look?"',
         ],
         correct: 0,
+        hint: 'Could Lina start drawing right after reading? Count the subjects in each message and what she would still have to ask.',
         explanation:
           "The first has the request, the deadline with its reason and the context Lina needs to start without asking anything. The second forces an extra exchange just to find out the subject, the third doesn't say which icon or by when, and the fourth bundles three subjects with no clear request.",
       }),
@@ -490,6 +497,7 @@ const clearCommunication = module(
           'More exclamation marks, to show urgency',
         ],
         correct: 1,
+        hint: 'The goal and the error are already there. What else would you need to know so as not to suggest something useless?',
         explanation:
           "The message has the goal and the error, but whoever answers doesn't know what was already ruled out or whether it worked before, and will suggest what the person already tested. Culprits and apologies don't help solve it.",
       }),
@@ -504,6 +512,7 @@ const clearCommunication = module(
             'Short meeting',
           ],
         ],
+        hint: 'Ask how long the information has to last and how much back-and-forth it needs. What scrolls away is no good for looking things up later.',
         explanation:
           'A quick heads-up goes in the chat. What must be found a month from now goes in the task. And when text is not settling it, ten minutes of conversation are worth more than another 30 messages (with the outcome recorded afterwards).',
       }),
@@ -519,6 +528,7 @@ const clearCommunication = module(
           'A request that nobody tell the client',
         ],
         correct: [0, 1, 2],
+        hint: 'For each item, ask whether it helps the people who depend on the delivery to replan, and whether that decision is yours to make.',
         explanation:
           'Cause, new estimate and options let the team replan. The hour-by-hour account buries the information that matters, and hiding it from the client is not your call: whoever looks after the client is exactly the person who needs the early warning.',
       }),
@@ -532,6 +542,7 @@ const clearCommunication = module(
           'Sending the complete question in the very first message',
         ],
         correct: 3,
+        hint: 'Count the round trips. When Mei read the message for the first time, what could she already do with it?',
         explanation:
           'In asynchronous communication each round trip can cost hours. With the whole question in the first message, the 11:30 reply would already have been the solution. Insisting or calling turns something simple into an interruption.',
       }),
@@ -545,6 +556,7 @@ const clearCommunication = module(
           '"Does anyone here know about strings?"',
         ],
         correct: 2,
+        hint: 'In each question, look for the reason behind the request. Would someone answering have enough to suggest a different path?',
         explanation:
           'The third shares the goal (comparing phone numbers) along with the difficulty. That way the person answering can point to something better than deleting spaces, such as stripping everything that is not a digit. The first two only ask about the imagined path.',
       }),
@@ -604,6 +616,7 @@ const feedback = module(
           '"Today in the client\'s group chat you answered that it wasn\'t our problem. He filed a complaint with Julia half an hour later. What did you mean there?"',
         ],
         correct: 3,
+        hint: 'Check each sentence: could a camera have recorded it, or is it a judgment about the person? And can you tell what it led to?',
         explanation:
           'The last one anchors in the moment (today, in the group chat), describes the sentence that was said, shows the consequence and asks for the teammate\'s view. "Rude" and "attitude" are labels, "always" and "everyone" generalize, and "watch how you talk" says neither what happened nor what to change.',
       }),
@@ -617,6 +630,7 @@ const feedback = module(
           ['"...and three people didn\'t get to give their status."', 'Impact'],
         ],
         distractors: ['Label'],
+        hint: 'Ask what each fragment answers. What a camera would record and the consequence of it are different parts.',
         explanation:
           'The situation locates the event, the behavior describes what was done in a way that can be observed, and the impact shows why it matters. None of the fragments judges the person, which is why "label" is left over.',
       }),
@@ -732,6 +746,7 @@ const feedback = module(
           '"Okay, I\'ll talk more."',
         ],
         correct: 2,
+        hint: 'Imagine the conversation ends right after your reply. Would you know what your manager saw, and in which meeting?',
         explanation:
           '"Not very engaged" is an impression; asking for an example brings out the fact behind it and shows openness. The first two answers justify before understanding, and "I\'ll talk more" promises a change without knowing what the problem is.',
       }),
@@ -745,6 +760,7 @@ const feedback = module(
           '"It turned out good, right?"',
         ],
         correct: 1,
+        hint: 'Try answering each request with just "looks good". In which ones would that be enough to end the conversation?',
         explanation:
           'The question narrows the subject (how that task was split into steps) and invites criticism ("what would you have done differently"). Questions that are too open get "looks fine", and "it turned out good, right?" asks for approval, not information.',
       }),
@@ -807,6 +823,7 @@ const feedback = module(
           '"x??"',
         ],
         correct: 0,
+        hint: 'The author will read this without hearing your tone. After each comment, would they know what to change and why?',
         explanation:
           'The first says it is a suggestion, proposes an alternative and explains why with a concrete effect on reading. The others judge the code or the person without saying what to change, and "x??" forces the author to guess.',
       }),
@@ -821,6 +838,7 @@ const feedback = module(
           'Reply "my code, my rules"',
         ],
         correct: [0, 2],
+        hint: "You may disagree, but the reviewer can't read your mind. Does each response tell them where things stand and keep the talk on the code?",
         explanation:
           'A suggestion can be declined, but with a reply and a reason: a comment with no reply leaves the reviewer not knowing whether it was read. Checking whether it blocks avoids a misunderstanding. The code belongs to the team, not to whoever wrote it.',
       }),
@@ -1077,6 +1095,7 @@ const feedback = module(
           '"Finally someone documented this."',
         ],
         correct: 2,
+        hint: 'A compliment can be pleasant and still teach nothing. After each one, would Mei know what exactly worked in the guide?',
         explanation:
           "The third says what was done, when it was used and the concrete effect (15 minutes, no help), and even points out the most valuable part. The first two are pleasant but don't say what to repeat, and the last sounds like criticism of the team.",
       }),
@@ -1090,6 +1109,7 @@ const feedback = module(
           '"Ok." And never bring it up again',
         ],
         correct: 1,
+        hint: 'The comment came out vague. After each response, would your teammate feel like telling you more, and about something specific?',
         explanation:
           'The feedback came out vague, but it may hold useful information: thanking and asking for the specific point turns an impression into a fact. Mentioning the rehearsals and the complexity of the topic is justifying yourself, and "ok" closes the conversation without learning anything.',
       }),
@@ -1108,6 +1128,7 @@ const feedback = module(
           ['"Why is the rounding done before the sum?"', 'Question'],
           ['"This error message is great, it says what to do."', 'Praise'],
         ],
+        hint: 'Imagine you are the author. After which comment do you only need to reply, after which may you say no, and after which must you change the code?',
         explanation:
           'Making the type clear tells the author what is mandatory (a risk with card data), what is a preference, what is a genuine question and what should be repeated. Without that, every comment looks like a demand.',
       }),
@@ -1121,6 +1142,7 @@ const feedback = module(
           '"question: what happens if the age comes in negative? From what I tested, the record is saved like that. Worth rejecting it here?"',
         ],
         correct: 3,
+        hint: 'Read each one as if you were the author: is it about what the code does or about you? And would you know what the reviewer noticed?',
         explanation:
           'The last one asks before asserting, talks about how the code behaves, shows the observed effect and proposes a path. "As usual" and "didn\'t you think" attack the person, and "Validation!!!" doesn\'t say where, what or why.',
       }),
@@ -1136,6 +1158,7 @@ const feedback = module(
           'Opening with "you have a habit of..."',
         ],
         correct: [0, 1, 3],
+        hint: 'For each choice, ask whether it helps him listen or makes him defend himself, and whether it stays with what happened today.',
         explanation:
           'Close to the event, in private, with observable behavior and impact, and making room for his view. Criticism in the channel exposes the person, and "you have a habit" generalizes from one meeting.',
       }),
@@ -1149,6 +1172,7 @@ const feedback = module(
           "I'll fix everything quietly to get it over with",
         ],
         correct: 0,
+        hint: 'The fact is 14 comments about lines of code. What does each reading add to that fact, and does it leave room to discuss the code?',
         explanation:
           'Many comments usually signal a careful review, not contempt: they are about those lines, not about your worth. Replying to each one and prioritizing the blocking ones keeps the conversation on the code. Fixing things quietly wastes the chance to discuss the points where you have a reason to disagree.',
       }),
@@ -1206,6 +1230,7 @@ const conflict = module(
           '"So what wears you down most is the requirements changing midway, is that it? How many times has it changed?"',
         ],
         correct: 3,
+        hint: 'A paraphrase shows what you understood and lets the other person correct you. Test each response against those two things.',
         explanation:
           'The last one gives back what was understood in other words, checks ("is that it?") and opens the door to more information. Repeating the sentence shows no understanding, and the first two jump to advice before understanding the problem.',
       }),
@@ -1219,6 +1244,7 @@ const conflict = module(
           '"Any questions?"',
         ],
         correct: 2,
+        hint: 'Imagine the person understood nothing and is embarrassed to say so. Which questions would let that go unnoticed?',
         explanation:
           'Yes-or-no questions get a "yes" out of politeness or embarrassment, especially from someone who has just arrived. Asking the person to describe the first step shows what they actually understood and where it is worth explaining again.',
       }),
@@ -1269,6 +1295,7 @@ const conflict = module(
           '"What criteria do we use to decide?"',
         ],
         correct: 1,
+        hint: 'Disagreeing firmly is not the sign. Look at what each sentence is about: is it still about the choice the team has to make?',
         explanation:
           'The second stops talking about the tool and starts talking about the person, assigning them an intention. The others disagree strongly but stay on the problem: cost, time and criteria.',
       }),
@@ -1282,6 +1309,7 @@ const conflict = module(
           'Propose to the teammate that you take both options together to the tech lead for a decision',
         ],
         correct: 3,
+        hint: 'Talking between the two of you has not worked, and the delivery is stuck. Which step unblocks it without turning the teammate into an opponent?',
         explanation:
           'You already tried directly and the deadlock is holding up the delivery: it is time to escalate. Going together, with both options, keeps the subject on the task. Complaining behind their back turns it into relationship conflict, and deciding alone or waiting only postpones the problem.',
       }),
@@ -1475,6 +1503,7 @@ const deadlinesAndClients = module(
           "\"I haven't seen the documentation yet. I'll look today and by 4 pm I'll give you a range, with what could make it change.\"",
         ],
         correct: 3,
+        hint: 'Your manager needs something to plan with, and you still have no basis for a number. What can you honestly commit to now?',
         explanation:
           'A loose number becomes a commitment with no basis, and "impossible" or "it depends" don\'t help anyone plan. The last answer says what is missing to estimate, when the estimate will come and that it will come with a range and assumptions.',
       }),
@@ -1488,6 +1517,7 @@ const deadlinesAndClients = module(
           '"I can, but it will go out untested."',
         ],
         correct: 0,
+        hint: 'The delivery is full, so something has to give. In each answer, who finds out what gives, and who decides it?',
         explanation:
           'The first shows two possible trades (scope or deadline) and hands the priority decision back to whoever asked. "I\'ll manage" hides the cost, the flat "no" offers no way out, and cutting tests decides alone that quality is the side that gives.',
       }),
@@ -1695,6 +1725,7 @@ const deadlinesAndClients = module(
           '"Technical problems happen. We are working to improve."',
         ],
         correct: 2,
+        hint: 'Read it as the director, who does not work with servers. After each message, what would she still have to ask you?',
         explanation:
           'The third answers, in order, what happened in her world (enrollment), that it is back, what was done and when the next piece of information comes. The first is jargon with no impact, the second hides the size of the problem and the fourth says nothing.',
       }),
@@ -1708,6 +1739,7 @@ const deadlinesAndClients = module(
           'What the team is doing',
           'When they will get the next update',
         ],
+        hint: "Think of the questions in the reader's head as the news arrives. Which ones only make sense after another has been answered?",
         explanation:
           'The order follows the questions of the person receiving the news: first "what happened?" and "does it affect me?", then "are you handling it?" and finally "when will I know more?". Starting with the technical cause delays the answer that matters most to them.',
       }),
@@ -1815,6 +1847,7 @@ const deadlinesAndClients = module(
           '"We can schedule a training session for your team."',
         ],
         correct: 1,
+        hint: "Suppose the client's trouble is on a screen you never thought of. After which response would you find that out?",
         explanation:
           '"Complicated" can mean dozens of things. An open question about a concrete case reveals the real problem before anyone spends days on the wrong solution. Redoing the menu and scheduling training are solutions to a problem nobody has understood yet.',
       }),
@@ -1828,6 +1861,7 @@ const deadlinesAndClients = module(
           'Say so on Friday, when the delay is confirmed',
         ],
         correct: 0,
+        hint: 'The estimate rested on a condition with a date. Has that date passed, and who is still planning with the old numbers?',
         explanation:
           'That is what the assumption is for: when it falls, the estimate changes the same day and whoever plans needs to know. Having flagged the dependency does not replace saying that it failed, and waiting until Friday takes two days of reaction time away from the team.',
       }),
@@ -1853,6 +1887,7 @@ const deadlinesAndClients = module(
             'Goal, full error, what you already tried',
           ],
         ],
+        hint: "For each situation, picture the other person's next question or reaction. Which technique answers it before they have to say it?",
         explanation:
           "Each situation calls for a different tool: negotiating by making the cost visible, listening before answering, translating into the reader's world, and asking for help with the information that makes helping possible.",
       }),
@@ -1866,6 +1901,7 @@ const deadlinesAndClients = module(
           '"My PR has been waiting for your review since Monday, and the delivery is tomorrow."',
         ],
         correct: 3,
+        hint: "For each sentence, ask how you would prove it. Would you need to know what goes on in the other person's head?",
         explanation:
           "Only the last one describes something you can both verify (since when, which deadline). The others guess what is going on in the teammate's head, and he will answer by defending himself against the accusation instead of reviewing the PR.",
       }),
@@ -1881,6 +1917,7 @@ const deadlinesAndClients = module(
           'A detailed explanation of the database failure',
         ],
         correct: [0, 2, 3],
+        hint: 'For each item, ask whether the owner would use it to look after her customers or to decide something.',
         explanation:
           'She needs the impact, the action and the next contact to look after her customers. The technical detail changes no decision she will make, and pointing at a teammate in front of an outsider only exposes that person: the team is the one that answers.',
       }),
@@ -1894,6 +1931,7 @@ const deadlinesAndClients = module(
           '"The deadlines are the ones that are always unrealistic."',
         ],
         correct: 2,
+        hint: 'Test each reply: if she had three deliveries in mind and you only remember one, would you leave the conversation knowing what to change?',
         explanation:
           'Thanking and asking for examples shows where her perception and yours diverge; the payments case can come in later, calmly. Pushing back on the spot closes the conversation, sticking a label on yourself ("I\'m terrible") changes nothing, and blaming the deadlines hands the problem back.',
       }),
@@ -1907,6 +1945,7 @@ const deadlinesAndClients = module(
           'Ask the team in the channel to vote on who is right',
         ],
         correct: 1,
+        hint: 'Days of messages have not settled it, and the tone is getting worse. Does each step help understand the other side or only try to win?',
         explanation:
           'Text has already shown it won\'t settle this, and the tone signals it is turning into relationship conflict. A short conversation, looking for the interest behind the other person\'s position, usually unblocks it, and recording the decision keeps the subject from reopening. Voting on "who is right" turns the question into a public contest.',
       }),

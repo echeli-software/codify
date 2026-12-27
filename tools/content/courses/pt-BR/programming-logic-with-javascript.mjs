@@ -67,6 +67,7 @@ const primeirosPassos = module(
           'A peça do computador que executa os cálculos',
         ],
         correct: 1,
+        hint: 'O que uma receita de café e a solução de um problema de matemática têm em comum, antes de alguém abrir o computador?',
         explanation:
           'Algoritmo é a ideia da solução: os passos, na ordem certa. O programa é esse algoritmo escrito em uma linguagem como o JavaScript.',
       }),
@@ -80,6 +81,7 @@ const primeirosPassos = module(
           'Esperar até não vir nenhum carro',
           'Atravessar',
         ],
+        hint: 'Para cada passo, pergunte o que você já precisa ter feito ou verificado para ele ser seguro. Dá para esperar por algo que você ainda não olhou?',
         explanation:
           'A ordem faz parte do algoritmo: os mesmos passos em outra sequência dão outro resultado, e aqui um resultado perigoso.',
       }),
@@ -131,13 +133,15 @@ const primeirosPassos = module(
           ['19.9', 'number'],
           ['false', 'boolean'],
         ],
+        hint: 'Observe como cada valor está escrito: tem aspas, algarismos ou só uma palavra solta? As aspas pesam mais do que o conteúdo.',
         explanation:
           'Aspas indicam texto (string), números se escrevem sem aspas e com ponto decimal, e true/false são os dois únicos valores booleanos.',
       }),
       quiz({
-        question: 'O que `console.log("10" + "5")` mostra?',
+        question: 'Qual é o resultado de `"10" + "5"`?',
         options: ['15', '"105"', '105 como número', 'Um erro'],
         correct: 1,
+        hint: 'Repare nas aspas em volta de cada valor. O que o + faz quando recebe textos?',
         explanation:
           'Os dois valores estão entre aspas, então são strings. Com strings, o `+` junta os textos em vez de somar: "10" seguido de "5" vira "105".',
       }),
@@ -185,6 +189,7 @@ const primeirosPassos = module(
         question: 'Depois de executar o código acima, quanto vale `total`?',
         options: ['8', '10', '12', 'O código dá erro'],
         correct: 2,
+        hint: 'Siga uma linha por vez: cada uma parte do valor que a anterior guardou. E total foi criada com let ou com const?',
         explanation:
           'Cada linha usa o valor atual de `total` e guarda o resultado de volta: 8 vira 10, e 10 vira 12. Funciona porque `total` foi criada com `let`.',
       }),
@@ -198,6 +203,7 @@ const primeirosPassos = module(
           'let c = "123.456.789-00";',
         ],
         correct: 0,
+        hint: 'Duas coisas decidem: o valor vai ser trocado em algum momento? E o nome respeita as regras e diz o que guarda?',
         explanation:
           'O valor não muda, então `const` é a escolha certa. `1cpf` é inválido porque nomes não começam com número, e `c` não explica o que guarda.',
       }),
@@ -241,6 +247,7 @@ const primeirosPassos = module(
         question: 'Quanto vale `17 % 5`?',
         options: ['3.4', '3', '2', '12'],
         correct: 2,
+        hint: 'Divida 17 em grupos inteiros de 5. O operador % não se interessa por quantos grupos deu.',
         explanation:
           '17 dividido por 5 dá 3 e sobram 2 (3 × 5 = 15, e 17 − 15 = 2). O `%` devolve essa sobra.',
       }),
@@ -248,6 +255,7 @@ const primeirosPassos = module(
         question: 'Quanto vale `2 + 3 * 4`?',
         options: ['14', '20', '24', '9'],
         correct: 0,
+        hint: 'Não há parênteses aqui, então a conta não segue simplesmente da esquerda para a direita. Qual operador é resolvido primeiro?',
         explanation:
           'A multiplicação vem primeiro: 3 × 4 = 12, depois 2 + 12 = 14. Para somar antes, seria preciso escrever `(2 + 3) * 4`.',
       }),
@@ -297,6 +305,7 @@ const primeirosPassos = module(
         question: 'O que o código acima mostra?',
         options: ['12', '13', '15', 'undefined'],
         correct: 1,
+        hint: 'Resolva de dentro para fora: o que triplo(4) devolve, e o que acontece com esse valor antes de aparecer na tela?',
         explanation:
           '`triplo(4)` devolve 12. Como a função usa `return`, esse valor pode entrar em outra conta: 12 + 1 = 13.',
       }),
@@ -310,6 +319,7 @@ const primeirosPassos = module(
           ['2, 5', 'Argumentos'],
           ['a + b', 'Valor devolvido'],
         ],
+        hint: 'Repare onde cada trecho aparece: na declaração ou na chamada. Os nomes que esperam os dados e os dados em si são chamados de formas diferentes.',
         explanation:
           'Parâmetros são os nomes na declaração; argumentos são os valores reais passados na chamada. O `return` entrega o resultado da expressão `a + b`.',
       }),
@@ -417,6 +427,7 @@ const primeirosPassos = module(
         question: 'Qual destes valores é uma string?',
         options: ['true', '3.5', '"3.5"', 'total'],
         correct: 2,
+        hint: 'Uma palavra solta pode ser nome de variável ou um valor especial. O que precisa estar em volta de um valor para o JavaScript tratá-lo como texto?',
         explanation:
           'Só `"3.5"` está entre aspas. `true` é boolean, `3.5` é number e `total` (sem aspas) é o nome de uma variável.',
       }),
@@ -425,6 +436,7 @@ const primeirosPassos = module(
         question: 'No código acima, quanto vale `x` no final?',
         options: ['7', '10', '2', '5'],
         correct: 0,
+        hint: 'Cada linha troca o valor de x. Anote quanto ele vale depois da multiplicação e comece a subtração a partir daí.',
         explanation: '5 × 2 = 10, e depois 10 − 3 = 7.',
       }),
       quiz({
@@ -437,6 +449,7 @@ const primeirosPassos = module(
           'É boa prática começar por `const`',
         ],
         correct: [0, 1, 3],
+        hint: 'Teste cada afirmação: o que acontece ao usar = de novo na variável, a palavra limita o tipo do valor, e o que o código comunica a quem lê?',
         explanation:
           '`const` trava a atribuição e `let` permite trocar. As duas guardam qualquer tipo de valor. Começar por `const` deixa claro o que muda no código.',
       }),
@@ -445,6 +458,7 @@ const primeirosPassos = module(
           'Um relógio marca 135 minutos. Qual expressão calcula os minutos que sobram depois de formar horas inteiras?',
         options: ['135 / 60', '135 - 60', '135 * 60', '135 % 60'],
         correct: 3,
+        hint: 'Faça a conta de cada expressão. O resultado precisa ser menor que uma hora, e precisa estar em minutos, não em horas.',
         explanation:
           '`%` devolve o resto da divisão: 135 minutos são 2 horas (120 minutos) e sobram 15. `135 % 60` vale 15.',
       }),
@@ -456,6 +470,7 @@ const primeirosPassos = module(
         question: 'O que o código acima mostra?',
         options: ['7', '34', '12', 'undefined'],
         correct: 2,
+        hint: 'Os argumentos entram pela posição. Que operação a função faz com eles, e ela devolve o resultado?',
         explanation:
           'Os argumentos entram na ordem: `largura` recebe 3 e `altura` recebe 4. A função devolve 3 × 4 = 12.',
       }),
@@ -524,6 +539,7 @@ console.log(7 === "7"); // false (number e string são tipos diferentes)`,
         question: 'No código acima, quanto vale `podeDirigir`?',
         options: ['18', '"true"', 'false', 'true'],
         correct: 3,
+        hint: 'A comparação usa >=, e não >. O que ela responde quando os dois lados são iguais, e de que tipo é essa resposta?',
         explanation:
           'A comparação `18 >= 18` pergunta "é maior ou igual?". Como é igual, a resposta é o boolean `true` (sem aspas: não é um texto), e é esse valor que fica guardado na variável.',
       }),
@@ -532,6 +548,7 @@ console.log(7 === "7"); // false (number e string são tipos diferentes)`,
         question: 'Quais comparações resultam em `true`?',
         options: ['`10 !== 5`', '`"10" === 10`', '`4 <= 4`', '`3 > 3`'],
         correct: [0, 2],
+        hint: 'Em cada uma, veja se os tipos são iguais. Depois, quando os dois lados são o mesmo número, pergunte se o operador aceita a igualdade.',
         explanation:
           '10 é diferente de 5, e 4 é menor ou igual a 4. Já `"10" === 10` compara um texto com um número (tipos diferentes dão `false`) e 3 não é maior que ele mesmo.',
       }),
@@ -612,6 +629,7 @@ console.log(tamanho(5));`,
         question: 'O que o código acima mostra?',
         options: ['grande', 'médio', 'pequeno', 'undefined'],
         correct: 2,
+        hint: 'Coloque 5 no lugar de peso em cada teste, de cima para baixo. O > aceita um número igual ao limite?',
         explanation:
           '`5 > 10` é falso e `5 > 5` também (5 não é maior que ele mesmo). Como nenhuma condição foi verdadeira, roda o bloco do `else`.',
       }),
@@ -637,6 +655,7 @@ console.log(tamanho(5));`,
           'Uma função não pode ter mais de um `return`',
         ],
         correct: 1,
+        hint: 'Siga o código com idade valendo 30, começando de cima. Quais testes o JavaScript chega de fato a avaliar?',
         explanation:
           '30 é maior ou igual a 0, então o primeiro teste já passa e os outros nem são avaliados. O conserto é inverter a ordem: testar primeiro `>= 18`, depois `>= 12`, e deixar "criança" por último.',
       }),
@@ -821,6 +840,7 @@ console.log(emHorarioDePico(20)); // false`,
           '`valor > 100 || !assinante`',
         ],
         correct: 0,
+        hint: 'Teste cada condição com dois clientes: um assinante que gasta R$ 20 e um não assinante que gasta R$ 150. O que a regra diz sobre cada um?',
         explanation:
           'A regra diz "ou": basta uma das duas coisas ser verdadeira, e é isso que o `||` faz. Com `&&` o cliente precisaria cumprir as duas ao mesmo tempo, e as opções com `!` invertem uma das condições.',
       }),
@@ -834,6 +854,7 @@ const vaiSeMolhar = chovendo && !temGuardaChuva;`,
         question: 'No código acima, quanto vale `vaiSeMolhar`?',
         options: ['false', 'undefined', 'true', '"chovendo"'],
         correct: 2,
+        hint: 'Resolva primeiro o !: em que !temGuardaChuva se transforma? Depois junte com chovendo, lembrando o que o && exige.',
         explanation:
           '`!temGuardaChuva` inverte `false` e vira `true`. Sobra `true && true`, que é `true`: está chovendo e não há guarda-chuva.',
       }),
@@ -974,6 +995,7 @@ console.log(\`\${produto}: R$ \${preco * 2}\`);`,
           'Café: R$ 182',
         ],
         correct: 0,
+        hint: 'Veja o que está dentro de cada ${ } e o que está fora. O que o JavaScript faz com uma expressão antes de colocá-la no texto?',
         explanation:
           'Cada `${ }` é trocado pelo resultado da expressão que está dentro: `produto` vira "Café" e a conta `preco * 2` é feita antes de entrar no texto, dando 36.',
       }),
@@ -987,6 +1009,7 @@ console.log(\`\${produto}: R$ \${preco * 2}\`);`,
           '`"pix".toUpperCase()` vale "Pix"',
         ],
         correct: [0, 2],
+        hint: 'Numere as letras do jeito que o JavaScript faz, e pergunte se cada método age sobre uma letra ou sobre a palavra inteira.',
         explanation:
           'São 3 caracteres e o trecho "ix" está dentro da palavra. O índice começa em zero, então `[1]` é "i" (o "p" está em `[0]`), e `toUpperCase()` passa todas as letras para maiúsculas: "PIX".',
       }),
@@ -1140,6 +1163,7 @@ while (n > 0) {
         question: 'No código acima, quanto vale `voltas` no final?',
         options: ['2', '3', '4', 'O laço nunca termina'],
         correct: 1,
+        hint: 'Monte uma tabela com n e voltas, testando n > 0 antes de cada iteração. O que a condição diz quando n fica abaixo de zero?',
         explanation:
           '`n` vale 10, depois 6, 2 e -2. Com 6 e com 2 a condição `n > 0` ainda é verdadeira; com -2 ela fica falsa. Foram 3 iterações.',
       }),
@@ -1160,6 +1184,7 @@ while (i < 5) {
           '`i` nunca muda, então a condição é sempre verdadeira e o laço não termina',
         ],
         correct: 3,
+        hint: 'Faça o teste de mesa das duas primeiras iterações, anotando o valor de i e o resultado da condição em cada uma.',
         explanation:
           'Nada dentro do bloco altera `i`, que fica em 0 para sempre, e `0 < 5` é sempre `true`: um laço infinito. Falta uma linha como `i = i + 1` dentro do bloco.',
       }),
@@ -1245,6 +1270,7 @@ for (let i = 1; i <= 3; i++) {
         question: 'No código acima, quanto vale `soma` no final?',
         options: ['6', '8', '18', '12'],
         correct: 3,
+        hint: 'Anote i e soma a cada iteração. O que é somado não é o próprio i, e o <= decide se o limite participa.',
         explanation:
           '`i` vale 1, 2 e 3. A cada iteração o acumulador recebe o dobro de `i`: 2, depois 4, depois 6. No total, 2 + 4 + 6 = 12.',
       }),
@@ -1253,6 +1279,7 @@ for (let i = 1; i <= 3; i++) {
           'Quantas vezes o bloco de `for (let i = 0; i < 5; i++)` é executado?',
         options: ['5', '4', '6', 'Nenhuma'],
         correct: 0,
+        hint: 'Liste os valores que i assume, começando pelo que está em let i = 0. Com <, o próprio limite entra?',
         explanation:
           '`i` passa pelos valores 0, 1, 2, 3 e 4: cinco iterações. Quando `i` chega a 5, a condição `i < 5` é falsa e o laço termina. Começar em 0 e usar `<` é o jeito mais comum de repetir N vezes.',
       }),
@@ -1396,6 +1423,7 @@ for (let i = 0; i < 3; i++) {
           'a = 3, b = 6',
         ],
         correct: 1,
+        hint: 'A ordem das duas linhas dentro do laço importa: quando b é calculado, a já aumentou? Monte uma tabela com uma linha por iteração.',
         explanation:
           'São três iterações. Na primeira, `b` vira 1 e `a` vira 2. Na segunda, `b` vira 3 e `a` vira 3. Na terceira, `b` vira 6 e `a` vira 4. Em cada linha, `b` usa o valor de `a` de antes do aumento.',
       }),
@@ -1412,6 +1440,7 @@ for (let mes = 1; mes <= 3; mes++) {
         question: 'Qual é a segunda linha que o código acima mostra?',
         options: ['mês 2: 70', 'mês 1: 70', 'mês 2: 10', 'mês 2: 40'],
         correct: 3,
+        hint: 'Em cada iteração, o que roda primeiro: a subtração ou o console.log? Anote o saldo no momento em que cada linha aparece.',
         explanation:
           'O `console.log` vem depois da subtração. Na primeira iteração o saldo cai para 70 e aparece "mês 1: 70"; na segunda cai para 40 e aparece "mês 2: 40".',
       }),
@@ -1637,6 +1666,7 @@ console.log(idade >= 16 || !temIngresso);`,
         question: 'O que o código acima mostra?',
         options: ['false', 'true', '15', 'undefined'],
         correct: 0,
+        hint: 'Resolva cada lado em separado: a comparação com idade e o ! aplicado a temIngresso. Depois pergunte o que o || precisa dos dois lados.',
         explanation:
           '`15 >= 16` é falso, e `!temIngresso` inverte `true` para `false`. Com `||`, pelo menos um lado precisa ser verdadeiro; como os dois são falsos, o resultado é `false`.',
       }),
@@ -1657,6 +1687,7 @@ console.log(desconto(100));`,
         question: 'O que o código acima mostra?',
         options: ['0', '20', '100', '10'],
         correct: 3,
+        hint: 'Coloque o valor da chamada em cada teste, na ordem. O que o > responde quando os dois lados são iguais?',
         explanation:
           '100 não é maior que 100, então o primeiro teste falha. O segundo, `100 > 50`, é verdadeiro e a função devolve 10. Para 100 entrar na primeira faixa, a condição teria de ser `>=`.',
       }),
@@ -1672,6 +1703,7 @@ for (let i = 0; i < 3; i++) {
         question: 'No código acima, quanto vale `texto` no final?',
         options: ['"ab"', '"abab"', '"aab"', '"aba"'],
         correct: 3,
+        hint: 'Monte uma tabela com i e i % 2 em cada iteração. O resto escolhe qual letra de "ab" entra no texto.',
         explanation:
           '`i % 2` vale 0, 1 e 0 nas três iterações. `"ab"[0]` é "a" e `"ab"[1]` é "b", então o texto recebe "a", depois "b", depois "a".',
       }),
@@ -1685,6 +1717,7 @@ for (let i = 0; i < 3; i++) {
           ['Exigir duas condições ao mesmo tempo', '&&'],
         ],
         distractors: ['||'],
+        hint: 'Dois pares se parecem. Em um, pergunte se o número de repetições é conhecido; no outro, se os dois lados são necessários ou se basta um.',
         explanation:
           'O `for` serve quando o número de repetições é conhecido e o `while` quando só se conhece a condição de parada. O `if` decide se um bloco roda ou não, e o `&&` só dá `true` quando os dois lados são verdadeiros (o `||` se contenta com um).',
       }),
@@ -1702,6 +1735,7 @@ while (i < 10) {
         question: 'No código acima, quanto vale `total` no final?',
         options: ['7', '10', '15', '31'],
         correct: 2,
+        hint: 'Aqui i não sobe de um em um. Anote i e total a cada iteração, e pare quando a condição falhar.',
         explanation:
           '`i` dobra a cada iteração: 1, 2, 4, 8. Todos são menores que 10 e entram na soma: 1 + 2 + 4 + 8 = 15. O próximo valor, 16, torna a condição falsa.',
       }),
@@ -1715,6 +1749,7 @@ while (i < 10) {
           '`"7" === 7`',
         ],
         correct: [0, 2],
+        hint: 'Resolva primeiro o lado esquerdo de cada uma. Depois lembre que o === também compara o tipo, e que length conta todos os caracteres.',
         explanation:
           '`toLowerCase()` transforma "Pix" em "pix", e "bus" é um trecho de "onibus". Já "boleto" tem 6 caracteres, e `"7" === 7` compara um texto com um número: tipos diferentes dão `false`.',
       }),
@@ -1728,6 +1763,7 @@ while (i < 10) {
           'Executa o bloco entre chaves',
           'Roda `i++`',
         ],
+        hint: 'Separe o que acontece uma única vez do que se repete. E o bloco usa o valor de i de antes ou de depois do aumento?',
         explanation:
           'O início roda uma única vez. Depois o ciclo é sempre o mesmo: testa a condição, executa o bloco, aplica o passo e volta para a condição.',
       }),
@@ -1817,6 +1853,7 @@ console.log(fila[fila.length - 1]);`,
         question: 'O que o código acima mostra?',
         options: ['Duda', 'Bia', 'Caio', 'undefined'],
         correct: 2,
+        hint: 'Escreva como fica a lista depois de cada linha. Que posição o push usa, e qual delas fila[0] altera?',
         explanation:
           'Depois do `push` a fila tem 3 elementos, então `fila.length - 1` vale 2, o índice do último: "Caio". A troca em `fila[0]` só mexe no primeiro.',
       }),
@@ -1831,6 +1868,7 @@ console.log(fila[fila.length - 1]);`,
           'Depois de um `push`, `length` vale 6',
         ],
         correct: [0, 2, 3],
+        hint: 'Desenhe cinco caixas e numere-as do jeito que o JavaScript faz. Quantas caixas existem e o número de cada uma são coisas diferentes.',
         explanation:
           'Os índices vão de 0 a 4: o último é sempre `length - 1`, e não `length`. O `push` acrescenta um elemento no final, e a lista passa a ter 6.',
       }),
@@ -1965,6 +2003,7 @@ for (const n of numeros) {
         question: 'No código acima, quanto vale `resultado` no final?',
         options: ['21', '2', '7', '14'],
         correct: 3,
+        hint: 'Para cada número da lista, calcule n % 2 e veja se ele passa pelo if. Só então atualize resultado.',
         explanation:
           'O `if` só deixa passar os números pares: 4 e 10. O 7 é ignorado porque `7 % 2` vale 1. A soma dos que passaram é 14.',
       }),
@@ -1978,6 +2017,7 @@ for (const n of numeros) {
           'Nenhum: listas não guardam a posição dos elementos',
         ],
         correct: 1,
+        hint: 'Cada linha da saída tem duas informações: o nome e a posição. O que cada laço entrega a você diretamente?',
         explanation:
           'O `for...of` entrega só o elemento, sem dizer em que posição ele está. Quando a posição entra no resultado, o `for` com índice já tem esse número no contador `i`.',
       }),
@@ -2127,6 +2167,7 @@ conta.limite = 500;`,
           'O objeto tem 3 propriedades',
         ],
         correct: [0, 1, 3],
+        hint: 'Anote as chaves e os valores do objeto depois da última linha. E o que o JavaScript devolve quando você lê uma chave que nunca foi criada?',
         explanation:
           'O saldo foi alterado para 70 e a atribuição em `conta.limite` criou uma terceira propriedade. Ler uma chave que não existe, como `conta.cpf`, não dá erro: devolve `undefined`.',
       }),
@@ -2145,6 +2186,7 @@ const pedido = "caldo";`,
           '`precos[pedido]`',
         ],
         correct: 3,
+        hint: 'A chave que interessa é o conteúdo de pedido, não a palavra em si. Em cada opção, que chave o JavaScript procura, e em qual objeto?',
         explanation:
           'Colchetes sem aspas usam o valor da variável: `precos[pedido]` procura a chave "caldo" e devolve 6. Tanto `precos.pedido` quanto `precos["pedido"]` procuram uma chave chamada literalmente "pedido", que não existe.',
       }),
@@ -2322,6 +2364,7 @@ const resultado = numeros.filter((n) => n > 2).map((n) => n * 10);`,
           '[false, false, true, true]',
         ],
         correct: 0,
+        hint: 'Vá em duas etapas, da esquerda para a direita: quais números passam por n > 2, e o que o map faz com a lista que recebe?',
         explanation:
           'Primeiro o `filter` fica só com os números maiores que 2: `[3, 4]`. Depois o `map` multiplica cada um deles por 10.',
       }),
@@ -2333,6 +2376,7 @@ const resultado = numeros.filter((n) => n > 2).map((n) => n * 10);`,
           ['Ficar só com os pedidos acima de R$ 100', 'filter'],
           ['Somar todos os valores de uma lista', 'for...of com acumulador'],
         ],
+        hint: 'Quantos itens tem o resultado em cada caso, comparado com a lista do começo? Depois lembre o que cada ferramenta devolve.',
         explanation:
           'O `map` troca cada elemento por outro (o aluno pelo seu nome) e o `filter` seleciona alguns. Os dois devolvem listas; para reduzir a lista a um único valor, como uma soma, o caminho é um laço com acumulador.',
       }),
@@ -2505,7 +2549,7 @@ console.log(boletim({ nome: "Ana", notas: [8, 10] }));
       ),
       quiz({
         question:
-          'Uma função `processarPedido` soma os itens, aplica o cupom de desconto, calcula o frete e monta a mensagem de confirmação, tudo em 60 linhas. Qual é a melhor melhoria?',
+          'Uma função `processarPedido` soma os itens, aplica o cupom de desconto, calcula o frete e monta a mensagem de confirmação, tudo em 60 linhas. Qual é a melhor mudança?',
         options: [
           'Trocar todos os `let` por `const`',
           'Mudar o nome para `processarPedidoCompleto`',
@@ -2513,6 +2557,7 @@ console.log(boletim({ nome: "Ana", notas: [8, 10] }));
           'Criar funções como `somarItens`, `aplicarCupom` e `calcularFrete`, e fazer `processarPedido` chamá-las',
         ],
         correct: 3,
+        hint: 'Descreva em uma frase o que processarPedido faz e conte quantas vezes você diz "e". Qual mudança mexe nesse número?',
         explanation:
           'A função faz quatro tarefas, e cada uma pode ser testada e entendida em separado se virar uma função com nome próprio. Mudar nomes ou encurtar linhas não reduz a quantidade de coisas que ela faz.',
       }),
@@ -2526,6 +2571,7 @@ console.log(boletim({ nome: "Ana", notas: [8, 10] }));
           'Escrever e testar as outras funções pequenas',
           'Escrever a função principal, que chama as demais',
         ],
+        hint: 'Pergunte do que cada etapa depende: dá para testar uma parte que você ainda não identificou, ou coordenar peças que não existem?',
         explanation:
           'Primeiro vem o plano, porque é ele que revela quais são as partes. Depois as funções pequenas, testadas uma a uma, e por último a função que só coordena peças que já funcionam.',
       }),
@@ -2606,6 +2652,7 @@ console.log(alunos[1].nome);
             'Erro de lógica',
           ],
         ],
+        hint: 'O código chega a começar, para no meio ou vai até o fim? Se para no meio, o nome é desconhecido ou a operação não é permitida?',
         explanation:
           'Um nome que não existe dá ReferenceError; tentar trocar o valor de uma `const` é algo que ela não permite (TypeError); o parêntese sem fechar impede o código de rodar (SyntaxError). Quando nada é avisado e o resultado sai errado, o erro é de lógica.',
       }),
@@ -2623,6 +2670,7 @@ console.log(alunos[1].nome);
           'Falta fechar uma chave na função `cartTotal`',
         ],
         correct: 1,
+        hint: 'Separe as partes: a palavra depois de reading, a palavra depois de of e os números depois do nome do arquivo. O que cada uma informa?',
         explanation:
           'A mensagem diz que não foi possível ler a propriedade `preco` de `undefined`, e o lugar aponta a linha 12 de `loja.js`. O que investigar é o valor que vem antes do ponto: por que ele está `undefined`? Um caso comum é um índice que passou do fim da lista.',
       }),
@@ -2907,6 +2955,7 @@ const total = aplicarCupom(50, "promo10") + aplicarCupom(30, "PROMO10");`,
         question: 'No código acima, quanto vale `total`?',
         options: ['60', '80', '70', '90'],
         correct: 2,
+        hint: 'Resolva cada chamada em separado, comparando os cupons caractere por caractere. O === ignora a diferença entre maiúsculas e minúsculas?',
         explanation:
           'O `===` diferencia maiúsculas de minúsculas: "promo10" não é igual a "PROMO10", então a primeira chamada devolve 50, sem desconto. A segunda devolve 20. No total, 50 + 20 = 70.',
       }),
@@ -2921,6 +2970,7 @@ const total = aplicarCupom(50, "promo10") + aplicarCupom(30, "PROMO10");`,
           '`lista.push(12)` causa erro, porque a lista é `const`',
         ],
         correct: [1, 2],
+        hint: 'Avalie cada expressão com esta lista. Dois detalhes pesam: qual é o índice do último elemento e o que exatamente o const impede.',
         explanation:
           'O `map` divide cada elemento por 3 e o `filter` fica com 6 e 9, dois elementos. Já `lista[lista.length]` é `lista[3]`, que não existe (o último está em `length - 1`), e o `const` não impede o `push`: ele só impede trocar a lista inteira com `=`.',
       }),
@@ -2934,6 +2984,7 @@ const total = aplicarCupom(50, "promo10") + aplicarCupom(30, "PROMO10");`,
           ['`[7, 8].length`', '2'],
         ],
         distractors: ['8'],
+        hint: 'Veja se há aspas antes de usar o +, e lembre o que o || precisa. O length olha para quantos elementos existem ou para o que eles guardam?',
         explanation:
           'Com uma string, o `+` junta em vez de somar: "71". O resto de 7 por 2 é 1. No `||` basta um lado verdadeiro, e `7 === 7` é. E a lista tem dois elementos.',
       }),
@@ -2956,6 +3007,7 @@ for (const pedido of pedidos) {
         question: 'No código acima, quanto vale `total` no final?',
         options: ['75', '40', '10', '50'],
         correct: 3,
+        hint: 'Confira o cliente de cada pedido antes de somar qualquer coisa, e anote total depois de cada iteração.',
         explanation:
           'O laço passa pelos três pedidos, mas o `if` só deixa somar os da Ana: 40 + 10 = 50. O pedido da Bia é ignorado.',
       }),
@@ -2975,6 +3027,7 @@ for (const pedido of pedidos) {
           '`return lista.length - 1;`',
         ],
         correct: 0,
+        hint: 'Escreva os índices de uma lista com três elementos. Depois veja o que cada linha devolve: um elemento ou só um número sobre a lista?',
         explanation:
           'Os índices começam em zero, então uma lista de 3 elementos vai de 0 a 2 e o índice 3 (`length`) não existe. O último elemento está sempre em `length - 1`. As outras opções devolvem o tamanho, o primeiro elemento ou um índice, não o elemento.',
       }),
@@ -2988,6 +3041,7 @@ for (const pedido of pedidos) {
           'TypeError; conferir se `media` é mesmo uma função',
         ],
         correct: 0,
+        hint: 'Olhe a pista da pergunta: o JavaScript reclamou de alguma coisa ou o programa chegou ao fim? O que isso diz sobre o problema?',
         explanation:
           'Se o programa rodou até o fim e não avisou nada, não é um erro de execução: o código fez o que estava escrito, e o que estava escrito é que está errado. Seguir as variáveis à mão mostra em que linha o valor se afasta do esperado (aqui, provavelmente falta a divisão).',
       }),
@@ -3001,6 +3055,7 @@ for (const pedido of pedidos) {
           'Entender por que aquela linha causa o erro',
           'Corrigir e rodar os testes de novo',
         ],
+        hint: 'Cada passo usa algo descoberto em um anterior. O que você precisa saber antes de mexer no código?',
         explanation:
           'A mensagem diz o que aconteceu e onde, então ela vem antes de qualquer mudança no código. Corrigir sem entender a causa costuma trocar um erro por outro, e rodar os testes no final confirma que o conserto funcionou.',
       }),

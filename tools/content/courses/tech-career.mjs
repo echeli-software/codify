@@ -106,6 +106,7 @@ const mapOfTheField = module(
           ],
         ],
         distractors: ['Design'],
+        hint: "For each activity, imagine it was done badly. Who would notice first: the team shipping the system, the shop's accounts or the person using the screen?",
         explanation:
           'Front-end looks after what the user sees; back-end, the rules and the data; QA looks for failures before the user does; DevOps keeps the system running and automates releases.',
       }),
@@ -119,6 +120,7 @@ const mapOfTheField = module(
           'Wait until she is absolutely sure before starting, since the choice is final',
         ],
         correct: 2,
+        hint: 'What does Bruna know about each area from her own experience? Think about which step would teach her the most at the lowest cost.',
         explanation:
           "Taste and market both go into the decision, and a small test shows more than someone else's opinion. The choice is a starting point: it is not final, and studying everything at once only slows you down.",
       }),
@@ -190,6 +192,7 @@ const mapOfTheField = module(
           'How fast they type code',
         ],
         correct: 0,
+        hint: 'Picture two people hired on the same day, ten years ago, who use the same tools. What could still put them at different levels?',
         explanation:
           'Level is scope and autonomy. Time and technologies help you get there, but someone with many years doing only small, guided tasks is still working as a junior.',
       }),
@@ -204,6 +207,7 @@ const mapOfTheField = module(
           'Hiding that you did not understand part of the code so you do not look weak',
         ],
         correct: [0, 2],
+        hint: 'For each attitude, ask: is it the right size for someone who has just arrived, and does it let the team see where you are?',
         explanation:
           'A junior is expected to deliver small things with quality and ask good questions. Rewriting the system is a decision of a much larger scope, and hiding doubts only delays the learning the team wants to see.',
       }),
@@ -258,6 +262,7 @@ const mapOfTheField = module(
           'Publish a profile page with HTML and CSS and solve five loop exercises',
         ],
         correct: 3,
+        hint: 'Imagine it is Sunday night. For which goal could you answer done or not done, with no room for debate?',
         explanation:
           'Only the last one lets you check at the end of the week whether it was done: the page is live and the five exercises are solved, or not. "Improve" and "study a lot" have no finish line.',
       }),
@@ -271,6 +276,7 @@ const mapOfTheField = module(
           'Starting to study a framework to be more productive',
         ],
         correct: 1,
+        hint: 'Compare what Leandro has practiced in the four courses with the moment when he freezes. Which skill has he not trained yet?',
         explanation:
           'The problem is not a lack of content: it is a lack of practice making decisions alone. Another course or another tool repeats the cycle; a project of his own, even a small one, breaks it.',
       }),
@@ -301,6 +307,7 @@ const mapOfTheField = module(
           ['Deciding which feature the team will build first', 'Product'],
         ],
         distractors: ['Front-end'],
+        hint: 'For each activity, ask what the person hands over at the end: a decision, a list of risks, an app or a report. Which area lives from that?',
         explanation:
           'Data answers business questions with numbers; mobile builds phone apps; security looks for holes; product decides which problem to solve and in what order.',
       }),
@@ -314,6 +321,7 @@ const mapOfTheField = module(
           'That your core is on track; compare with other ads to see which of the missing ones keep showing up',
         ],
         correct: 3,
+        hint: 'How much can a single ad tell you? Think about the difference between what is essential in an area and what one company would like to have.',
         explanation:
           'One ad alone mixes the essential with the desirable. What repeats across several ads is the core; what shows up in just one can wait. And a junior is expected to be able to learn, not to master everything.',
       }),
@@ -327,6 +335,7 @@ const mapOfTheField = module(
           'Sleeping less during the week to study three hours a night',
         ],
         correct: 1,
+        hint: 'Compare each plan with the time Camila really has and with a tiring week. Which one would still be standing in week ten?',
         explanation:
           'The plan that fits real life is the one that survives. Short, frequent blocks keep the content fresh, and the Sunday goal shows whether the week worked. Depending on motivation or on lost sleep usually ends in idle weeks.',
       }),
@@ -340,6 +349,7 @@ const mapOfTheField = module(
           'JavaScript in the browser',
           'A front-end framework',
         ],
+        hint: 'For each stage, ask which of the others it relies on. For example, can you change a page through code before you know how a page is built?',
         explanation:
           'Each stage rests on the previous one: the framework is built on JavaScript, which manipulates the HTML and CSS, and everything depends on logic. Reversing the order leads to memorizing recipes without understanding.',
       }),
@@ -353,6 +363,7 @@ const mapOfTheField = module(
           'Any level, because level depends only on time at the company',
         ],
         correct: 2,
+        hint: 'What does the request already define, and what does it leave for the person to find out? The level follows from that.',
         explanation:
           'Nobody said where the problem is or what the solution is: the person has to investigate, decide and propose. That degree of openness and autonomy is what marks the higher levels.',
       }),
@@ -414,6 +425,7 @@ const yourShowcase = module(
           'Fifteen course exercises in separate repositories',
         ],
         correct: 1,
+        hint: 'An evaluator wants to know whether you finish things and which choices were yours. Put those two questions to each project.',
         explanation:
           'It proves what the evaluator is looking for: you finished, published and made decisions for a real user. The clone only shows you followed steps; the ambitious one is half done; course exercises are not projects.',
       }),
@@ -427,6 +439,7 @@ const yourShowcase = module(
           'Reduce the scope: polish the two that are ready, maybe finish one more, publish and list the rest as next steps',
         ],
         correct: 3,
+        hint: 'Picture a recruiter clicking through the project two weeks from now. What would they find in each case, and what impression would it leave?',
         explanation:
           'A small, finished project is worth more than a big, broken one. Cutting the scope leaves what exists truly working, and the "next steps" show you know where the project is going.',
       }),
@@ -480,6 +493,7 @@ const yourShowcase = module(
           '"A modern, robust and scalable application made with the best technologies."',
         ],
         correct: 2,
+        hint: 'After reading only that opening, could the person explain the project to someone else? Would the same sentence fit any other project?',
         explanation:
           'It says what the project is, what a person can do with it and where to see it working. The others talk about where the project came from, jump straight to installation or use adjectives that fit any project.',
       }),
@@ -494,6 +508,7 @@ const yourShowcase = module(
           'An image or a link to see it working',
         ],
         correct: [0, 1, 3],
+        hint: 'Picture a visitor who has never heard of the project. For each item, ask whether it answers one of their first questions.',
         explanation:
           'The top answers the questions of any reader: what it is, who it is for and how to see it. The file structure interests few people and already shows in the repository itself.',
       }),
@@ -622,6 +637,7 @@ const yourShowcase = module(
           '"Created an online booking form that replaced the notebook and ended double bookings on weekends."',
         ],
         correct: 3,
+        hint: 'Look for evidence in each item. Could anyone else with the same job copy the sentence without changing a word?',
         explanation:
           'It has an action verb, what was done and the result, and it also shows someone who solves a problem with a tool. The others only give the job title, are vague or list adjectives anyone can write.',
       }),
@@ -635,6 +651,7 @@ const yourShowcase = module(
           'Nothing: shrink the font until it fits on one page',
         ],
         correct: 0,
+        hint: 'Read each part as the person hiring for this job. Which lines help prove you can do the work, and which would they not miss?',
         explanation:
           'For a beginner, the projects are the strongest proof and they stay. Old jobs shrink to one or two lines with what is transferable, and a long list of courses weighs less than one finished project. A tiny font only makes it harder to read.',
       }),
@@ -776,6 +793,7 @@ const yourShowcase = module(
           '"Changing careers | Looking for a new position"',
         ],
         correct: 2,
+        hint: 'Recruiters find profiles by typing words into a search. Which words would they type, and what would they learn about you from each headline?',
         explanation:
           'It has the area, the level and the tools, which are the words used in the search, and it also says what you are looking for. The others do not say what you can do.',
       }),
@@ -789,6 +807,7 @@ const yourShowcase = module(
           'A long text telling your whole story and asking for weekly mentoring',
         ],
         correct: 1,
+        hint: 'Put yourself in their place: how much work is it to answer, and how would you know the message was written for you?',
         explanation:
           'Being specific shows the message was not copied to a hundred people, and a small question is easy to answer. Asking someone who does not know you for a referral or mentoring takes a trust that does not exist yet, and a lone "hi" forces the person to guess.',
       }),
@@ -819,6 +838,7 @@ const yourShowcase = module(
           'Both equally, because what counts is the time spent studying',
         ],
         correct: 0,
+        hint: 'The question is about delivering, not about studying. What does each set of repositories prove about that?',
         explanation:
           'Evaluators want evidence of delivery. Two finished projects, explained and live, answer that; a long list of guided exercises only shows the lessons were watched.',
       }),
@@ -832,6 +852,7 @@ const yourShowcase = module(
           'What the project is, who it is for and where to see it working',
         ],
         correct: 3,
+        hint: 'Imagine someone who opens the repository by chance. What would they need to find out before deciding whether to install anything?',
         explanation:
           'Nobody installs something without knowing what it is. The top of the README first answers "what is this and why should I care"; installation is for those who already decided to continue.',
       }),
@@ -844,6 +865,7 @@ const yourShowcase = module(
           '"Did several reports and other administrative activities."',
         ],
         correct: 1,
+        hint: 'After each item, ask: and what difference did it make? See which sentence already has the reply.',
         explanation:
           'An action verb, what was done and a result with a number. It also shows someone who automates repetitive work, which interests any technology team.',
       }),
@@ -857,6 +879,7 @@ const yourShowcase = module(
           'The projects section',
         ],
         correct: [0, 2],
+        hint: 'For each item, ask whether it helps someone evaluate your work or only says who you are on paper.',
         explanation:
           'A photo, marital status, ID numbers and a full address do not help evaluate your work and take up space. The GitHub link and the projects are precisely your proof.',
       }),
@@ -870,6 +893,7 @@ const yourShowcase = module(
           'Sending a private message to every member asking for a referral',
         ],
         correct: 2,
+        hint: 'Think of someone you remember from a group. What had that person done there before needing anything from the others?',
         explanation:
           'People remember those who help. Contributing makes you known for what you can do; asking without having taken part, or never showing up, does not create the relationship referrals grow from.',
       }),
@@ -883,6 +907,7 @@ const yourShowcase = module(
           'Pinning your two or three best projects, with clear names and descriptions',
         ],
         correct: 3,
+        hint: 'The problem is the first impression. After each option, what would the recruiter see when opening the profile again?',
         explanation:
           'Pinned repositories are the showcase of the profile: you choose what the person sees first. Hiding the profile removes the evidence, and more repositories with no criteria only add noise.',
       }),
@@ -949,6 +974,7 @@ const hiringProcess = module(
           'Wait a few months until you learn the two that are missing',
         ],
         correct: 2,
+        hint: 'Notice which items you already meet and how the other two are marked. Then imagine each choice reaching the technical interview.',
         explanation:
           "You meet the core, and the list describes an ideal. Evaluating is the company's role. Lying about the other two shows in the technical interview, and waiting only guarantees this position will have been filled.",
       }),
@@ -962,6 +988,7 @@ const hiringProcess = module(
           'Nothing: just keep sending the same résumé',
         ],
         correct: 0,
+        hint: 'Find the exact point where the process stops. Up to that moment, what had the companies seen of Otto?',
         explanation:
           'The funnel shows where he stops: at screening, before talking to anyone. At that stage only the résumé and the fit with the job were evaluated. Interview and negotiation come later and have not been tested yet.',
       }),
@@ -1017,6 +1044,7 @@ const hiringProcess = module(
           'Action: what you did',
           'Result: what changed and what you learned',
         ],
+        hint: 'Think of someone who knows nothing about the story. What do they need to hear so that each part makes sense when it arrives?',
         explanation:
           'The context and your responsibility prepare the listener; the action shows how you work; the result closes the story and proves the action made a difference.',
       }),
@@ -1030,6 +1058,7 @@ const hiringProcess = module(
           '"I published my project without testing it on a phone and the menu was unusable. A friend told me, I fixed it the same day and now I test on three screen sizes before publishing."',
         ],
         correct: 3,
+        hint: 'The question looks at how you deal with your own failures. In each answer, check whose mistake it is and what changed afterwards.',
         explanation:
           'It owns a real mistake, shows the action taken and the habit that stayed: that is what the question wants to find out. Denying mistakes, dressing a quality up as a flaw or blaming a classmate shows little willingness to learn from what goes wrong.',
       }),
@@ -1185,6 +1214,7 @@ const hiringProcess = module(
           'Say you have never seen this problem and ask for another one',
         ],
         correct: 1,
+        hint: 'At this point, what could make you lose the most time later? Remember that the interviewer is also evaluating how you reason.',
         explanation:
           'Confirming your understanding avoids solving the wrong problem and already shows how you work. Typing without understanding causes rework, and silence hides precisely the reasoning being evaluated.',
       }),
@@ -1198,6 +1228,7 @@ const hiringProcess = module(
           'Deliver without comment, hoping they do not notice',
         ],
         correct: 0,
+        hint: 'What was required is done. If a coworker were in this situation with a task of yours, what would you like them to do?',
         explanation:
           'The required part is done, and the README turns what is missing into a show of clarity and planning. Being late without warning or hiding the gap gives the impression you would do the same at work.',
       }),
@@ -1395,6 +1426,7 @@ const hiringProcess = module(
           'List what each includes (paid leave, benefits, taxes you handle yourself, stability), do the math for the year and take your questions to an accountant',
         ],
         correct: 3,
+        hint: 'The monthly amount is equal, but is it everything? Think about what happens in each case when you rest, get sick or pay taxes.',
         explanation:
           'The same monthly number hides different packages: under one contract some items come with the job; under the other, what is not in the contract comes out of your pocket. Only the full calculation, with the rules of your case, shows which is better for you.',
       }),
@@ -1408,6 +1440,7 @@ const hiringProcess = module(
           'Say you have a better offer, even without one, to put pressure on them',
         ],
         correct: 2,
+        hint: 'You liked it, but there is something you have not seen. Which reply deals with that and keeps the good mood of the call?',
         explanation:
           'Showing enthusiasm, asking for the details in writing and agreeing on a short deadline is normal and expected. Accepting without seeing the package can bring surprises; an ultimatum or a bluff breaks trust before you even start.',
       }),
@@ -1596,6 +1629,7 @@ const hiringProcess = module(
           'Interview with the manager',
           'Offer',
         ],
+        hint: 'Companies spend little on many candidates and a lot on few. For each stage, ask how many people reach it and whose time it takes.',
         explanation:
           'The funnel goes from what is cheapest for the company (reading résumés) to what is most expensive (the time of whoever leads the team). Knowing which stage you are in helps you prepare for the next.',
       }),
@@ -1609,6 +1643,7 @@ const hiringProcess = module(
           '"I tested on three devices, fixed the keyboard that covered the button and asked two classmates to try signing up."',
           '"At the fair, 80 people signed up by phone with no errors, and today I test on a real device before any delivery."',
         ],
+        hint: 'Label each piece with a letter of STAR. Being in charge of something is not the same as having already done it.',
         explanation:
           'Situation (the fair), task (the form was yours), action (what you did, step by step) and result (the number and the habit that stayed). In that order, the listener understands the context before judging what you did.',
       }),
@@ -1622,6 +1657,7 @@ const hiringProcess = module(
           'Change the subject and talk about a technology you are good at',
         ],
         correct: 0,
+        hint: 'The interviewer wants to see how you think. Which answer would still hold up if the next question asked for details?',
         explanation:
           'It is honest about the limit and shows how you would attack the unknown, which is what a junior does every day. Bluffing collapses at the next question; a bare "I do not know" ends the conversation without showing any reasoning.',
       }),
@@ -1635,6 +1671,7 @@ const hiringProcess = module(
           'Replying that the company will regret it',
         ],
         correct: 2,
+        hint: 'What can this process still give you, now and a year from now? See what each reply does to that possibility.',
         explanation:
           'Feedback, when it comes, is valuable information for the next interviews, and a polite reply keeps the door open for other openings at the same company. The other options close that door or throw the experience away.',
       }),
@@ -1649,6 +1686,7 @@ const hiringProcess = module(
           'The work model: on-site, hybrid or remote',
         ],
         correct: [0, 1, 3],
+        hint: 'For each item, ask whether it changes what you receive, what you spend or what your days will be like.',
         explanation:
           'Benefits, contract and work model change how much you actually receive and spend and what your day-to-day will be like. Two offers with the same salary can be very different once these items go into the calculation.',
       }),
@@ -1662,6 +1700,7 @@ const hiringProcess = module(
           'Saying only your name and your area, so you do not take up time',
         ],
         correct: 1,
+        hint: 'The interviewer already has your résumé in hand. What would help them connect your story to the position and choose the next question?',
         explanation:
           'Past, present and future, tied to the job, give the interviewer a thread to pull in the next questions. Reciting the résumé repeats what they already read, and an answer that is too short wastes the most predictable question of the process.',
       }),
@@ -1738,6 +1777,7 @@ const first90Days = module(
           "Proposing a reorganization of the project's folders",
         ],
         correct: 2,
+        hint: 'What do you still not know about how this team works? Compare how much each option would teach you about it this week.',
         explanation:
           'A small delivery teaches the whole process of the team (code, review, release) at low risk. Waiting or studying something out of context postpones that learning, and suggesting changes before understanding why things are the way they are usually goes down badly.',
       }),
@@ -1751,6 +1791,7 @@ const first90Days = module(
           'Because it is a formality required by HR',
         ],
         correct: 1,
+        hint: 'Think about how you would know, at the end of the month, whether you did well. Where would that criterion come from if you did not ask?',
         explanation:
           'People who are starting tend to imagine expectations larger than, or different from, the real ones. Hearing the answer gives you a concrete target and a criterion to judge for yourself how you are doing.',
       }),
@@ -1807,6 +1848,7 @@ const first90Days = module(
           '"I do not understand how this part works yet; tomorrow I start with it."',
         ],
         correct: 3,
+        hint: 'Separate a verdict about yourself from a description of the problem. After each thought, would you know what to do in the morning?',
         explanation:
           'It describes a gap in knowledge, which is solved by studying, and already points to the next step. The others turn a hard day into a verdict on your ability, which discourages you and teaches nothing.',
       }),
@@ -1820,6 +1862,7 @@ const first90Days = module(
           'The feeling goes away forever after the first promotion',
         ],
         correct: 0,
+        hint: 'Is a feeling a measure of ability? Recall who the lesson says goes through this, and what happens when it is kept secret.',
         explanation:
           "The feeling shows up in many competent people, experienced ones included, and it measures nobody's ability. Talking helps because it shows other people feel the same; keeping it secret makes it grow.",
       }),
@@ -1883,6 +1926,7 @@ const first90Days = module(
           '"Worked a lot on the project."',
         ],
         correct: 1,
+        hint: 'Imagine rereading the note eight months later, just before a review. What could you tell your manager from it?',
         explanation:
           'It says what was done and what effect it had, with enough detail to be used months later in a review or on a résumé. The others let you neither remember nor demonstrate anything.',
       }),
@@ -1896,6 +1940,7 @@ const first90Days = module(
           'Something you recently got stuck on at work and will need again',
         ],
         correct: 3,
+        hint: 'With two hours a week, what you study only sticks if you use it. Which topic would you put into practice soonest?',
         explanation:
           'Study tied to a real problem gets applied soon, which makes the content stick and improves your deliveries. Following trends or changing topics every week spreads thin a time that is already short.',
       }),
@@ -2065,6 +2110,7 @@ const first90Days = module(
           'Changing areas after choosing is forbidden',
         ],
         correct: 2,
+        hint: 'Think about what a junior job asks for in one area. Following this plan, when would your friend reach that point?',
         explanation:
           'Each area has its core of knowledge, and junior jobs ask for that core. Choosing a starting point concentrates the effort; changing areas later is still possible.',
       }),
@@ -2091,6 +2137,7 @@ const first90Days = module(
           ],
         ],
         distractors: ['One more video course'],
+        hint: 'In each problem, find what information is missing and who needs it: you, a visitor or an interviewer. Keep what you sent apart from what you delivered.',
         explanation:
           'Each tool attacks a different lack of information: the spreadsheet organizes the funnel, the record keeps your deliveries, the README explains the project and STAR gives your answers structure and evidence.',
       }),
@@ -2104,6 +2151,7 @@ const first90Days = module(
           'Ask to end the interview early',
         ],
         correct: 0,
+        hint: 'You already have something that works. What could still show the interviewer how you work, without putting that at risk?',
         explanation:
           'Testing shows care for your own work, and talking about improvements shows you see beyond the first version, without risking what already works. Rewriting in five minutes can leave you with no solution on the screen.',
       }),
@@ -2117,6 +2165,7 @@ const first90Days = module(
           'Asking someone on the team today, saying what you understood and what is still open',
         ],
         correct: 3,
+        hint: 'The decision affects your task: what does each day of doubt cost? And what does a team expect from someone in their second month?',
         explanation:
           'Asking is part of the job in the first months, and a doubt cleared up early avoids days in the wrong direction. Not understanding a decision shows that context is missing, which is expected in the second month, and says nothing about your ability.',
       }),
@@ -2130,6 +2179,7 @@ const first90Days = module(
           'Choosing what to study from the difficulties of the work',
         ],
         correct: [0, 2, 3],
+        hint: 'For each habit, ask: does it give you direction while there is still time to adjust the course?',
         explanation:
           'A record, aligned expectations and study tied to the work give your growth a direction. Waiting for the annual review leaves you a whole year without knowing what to adjust.',
       }),
@@ -2143,6 +2193,7 @@ const first90Days = module(
           'Ending the conversation, because the question is invasive',
         ],
         correct: 1,
+        hint: 'The first number spoken tends to become the reference. What would you need to know before saying one you can defend?',
         explanation:
           'Without data, any number is a guess that becomes the reference of the negotiation. Politely asking for the range gives you information and time to research. "Any amount" hands the whole decision to the other side.',
       }),
@@ -2156,6 +2207,7 @@ const first90Days = module(
           'None: a résumé with no project is enough for a junior job',
         ],
         correct: 2,
+        hint: 'What should this single project prove to someone who has never seen you work? Check whether each choice would prove it on the day you apply.',
         explanation:
           'Small, real, finished and explained is what proves you take something from start to finish. The clone shows no decisions of yours, the large system tends to stay half done and, with no project, someone without experience in the field has no evidence to show.',
       }),

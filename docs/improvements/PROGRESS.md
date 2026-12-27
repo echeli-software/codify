@@ -15,6 +15,7 @@ with the worktree's `.env`; the apps from `nx serve <app> --port …` with
 | 3    | Done  | "feat(student): less clutter on Today"                          |
 | 2    | Done  | "feat(student): Today uses the width on desktop"                |
 | 5    | Done  | "feat: a finished quiz opens with its answers and explanations" |
+| 4    | Done  | "feat: hints for wrong quiz answers"                            |
 
 ## 1. Reward and completion card
 
@@ -69,3 +70,24 @@ Choices:
 
 Checked against the real database by hand, not by an automated test: the badge
 SQL. Only unit tested: a queued pass that syncs while the page is open.
+
+## 4. Hints for wrong quiz answers
+
+550 hints: 275 questions, English and pt-BR, all launch courses.
+
+Choices:
+
+- The hint stays through the retry on the same visit. After a reload it comes
+  back with the next wrong answer; nothing new is stored for it.
+- The content check only warns about a missing or revealing hint, as the brief
+  says, now for pt-BR too.
+- Fixed on the way: the admin editor saved an empty paragraph after a lesson
+  ending in a quiz, code block or callout, and then its translation could not
+  be saved. Two launch questions were reworded (`"10" + "5"`, and "melhor
+  mudança" in pt-BR).
+
+Noted, not changed: a few "put in order" questions have a second defensible
+order (AI for Developers 31, Tech Career 10).
+
+Run `node tools/scripts/seed-launch-courses.mjs` on any database that already
+has the courses: hints live in the lesson content.

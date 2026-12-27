@@ -1,7 +1,7 @@
 /**
  * Translation structure lock (docs/11 §3 "the doc structure is locked"):
  * a translated lesson body may change text — inline content, alt text,
- * captions, titles, quiz questions / option text / explanations, code —
+ * captions, titles, quiz questions / option text / explanations / hints, code —
  * but never the block skeleton or the attributes that carry behaviour
  * (quiz ids, kinds, option ids and answer keys; ref ids; image sources;
  * embed URLs; heading levels; callout kinds; code languages; table shape).

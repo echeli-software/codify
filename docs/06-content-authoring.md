@@ -186,7 +186,7 @@ Standard Tiptap table extension; rows / cells; no merged cells initially.
 - `order`: drag-to-order; correct sequence by option order in the array.
 - Server validates: at least one option marked `correct: true` for `single`/`multi`.
 
-**As built** (`QuizAttrs` in `libs/lesson-schema`): attrs `{ id, question, kind, options[{id,text}], targets?, correctOptionIds, explanation }`, kinds `single | multiple | match | order`. Every answer is a list of string tokens compared as a set, so grading (`gradeQuiz`) and the offline answer hashes (`hashQuizAnswer` and the student app's copy) work the same for every kind:
+**As built** (`QuizAttrs` in `libs/lesson-schema`): attrs `{ id, question, kind, options[{id,text}], targets?, correctOptionIds, explanation, hint? }`, kinds `single | multiple | match | order`. Every answer is a list of string tokens compared as a set, so grading (`gradeQuiz`) and the offline answer hashes (`hashQuizAnswer` and the student app's copy) work the same for every kind:
 
 | kind                  | key (`correctOptionIds`)                                                    | answer tokens                    |
 | --------------------- | --------------------------------------------------------------------------- | -------------------------------- |
@@ -194,7 +194,7 @@ Standard Tiptap table extension; rows / cells; no merged cells initially.
 | `match`               | `"<optionId>:<targetId>"` per option (`targets` may hold extra distractors) | same pair tokens                 |
 | `order`               | all option ids in the correct order                                         | `"<index>:<optionId>"` (0-based) |
 
-Pairing an item twice or two items in one slot invalidates the whole answer. `stripQuizAnswers` (student delivery and offline bundles) removes key + explanation (they come back with a passed attempt, right after it or later from `GET /lessons/:id/quiz/attempts/passed`) and shuffles `order` options and `match` targets (stable per quiz id, never the solved order). The renderer uses one `<select>` per match item and move up / move down buttons for order (keyboard and screen-reader friendly, moves announced, no drag); it reports a match answer only once every item is paired, and an order answer on the first move or "This order is my answer". The editor stores order options in the correct order and derives the key.
+Pairing an item twice or two items in one slot invalidates the whole answer. `stripQuizAnswers` (student delivery and offline bundles) removes key + explanation (they come back with a passed attempt, right after it or later from `GET /lessons/:id/quiz/attempts/passed`) and shuffles `order` options and `match` targets (stable per quiz id, never the solved order). The optional `hint` (plain text, up to 300 characters) is the exception: it is sent with the lesson, so it works offline, and the author is told so. It is shown under "Not quite" after a wrong answer and stays while the learner retries; never before a first try, after a right answer, once the answer is revealed, or in skill reviews. A translation without a hint shows none. The launch-course check warns about a missing hint and about one that contains a right option. The renderer uses one `<select>` per match item and move up / move down buttons for order (keyboard and screen-reader friendly, moves announced, no drag); it reports a match answer only once every item is paired, and an order answer on the first move or "This order is my answer". The editor stores order options in the correct order and derives the key.
 
 #### ExerciseRef (custom)
 
@@ -352,7 +352,7 @@ Translatable surfaces in a lesson:
 
 Missing-translation fallback: render in `course.sourceLocale` with a one-time toast: "This lesson hasn't been translated to [language] yet."
 
-**Structure lock (as built).** A translated body must keep the source's block skeleton: same block types in the same order and nesting, and the same behavioural attrs (`LOCKED_BLOCK_ATTRS`: quiz id / kind / key / option + target ids, ref ids, image src / assetId / width / align, embed provider / url / ratio, heading level, callout kind, code language / line options, table cell spans). Text may change everywhere (inline content, alt, captions, titles, quiz question / option / target text, explanations, code). Enforced in three places:
+**Structure lock (as built).** A translated body must keep the source's block skeleton: same block types in the same order and nesting, and the same behavioural attrs (`LOCKED_BLOCK_ATTRS`: quiz id / kind / key / option + target ids, ref ids, image src / assetId / width / align, embed provider / url / ratio, heading level, callout kind, code language / line options, table cell spans). Text may change everywhere (inline content, alt, captions, titles, quiz question / option / target text, explanations, hints, code). Enforced in three places:
 
 - `PUT /admin/translations` and the import validate `contentJson` values with `lessonDocSchema` + `lessonStructureIssues` and reject with 400 `INVALID_TRANSLATIONS` (`problems[]`, e.g. `items[0].value content.3.type: Expected a "quiz" block like the source…`); the stored value is the whitelisted, re-serialised doc.
 - `GET /lessons/:id` (students) serves a translated body only when it is current, valid and structure-identical; otherwise the source (+ `X-Translation-Fallback`).
@@ -396,7 +396,7 @@ Missing-translation fallback: render in `course.sourceLocale` with a one-time to
 - `Lesson.contentJson` is JSONB. Indexed minimally; we read the whole doc when rendering.
 - Deep-search across content (e.g. "find all lessons referencing Stripe") uses Postgres `jsonb_path_query` initially; move to Meilisearch if it gets heavy.
 
-  **As built:** the admin palette (`GET /admin/search`) also matches lessons whose source body or any translated body (`ContentTranslation` JSON, guarded by `IS JSON OBJECT`) has a user-visible string — text nodes, quiz question / options / explanation, image alt / caption, embed / video titles, extracted with `jsonb_path_query` so keys, ids and URLs never match — containing `q` (ILIKE, wildcards escaped). Teacher-scoped like title search; body-only hits follow title hits with `match: 'content'` and a ~80-char snippet in `subtitle`.
+  **As built:** the admin palette (`GET /admin/search`) also matches lessons whose source body or any translated body (`ContentTranslation` JSON, guarded by `IS JSON OBJECT`) has a user-visible string — text nodes, quiz question / options / explanation / hint, image alt / caption, embed / video titles, extracted with `jsonb_path_query` so keys, ids and URLs never match — containing `q` (ILIKE, wildcards escaped). Teacher-scoped like title search; body-only hits follow title hits with `match: 'content'` and a ~80-char snippet in `subtitle`.
 
 - Doc size budget: 100KB per lesson typical, 500KB hard limit. Long content should be split into multiple lessons (also better for engagement / streaks).
 

@@ -590,6 +590,8 @@
           "match": "Matching",
           "order": "Ordering"
         },
+        "hint": "Hint (shown after a wrong answer, optional)",
+        "hintHelp": "Learners receive this text with the lesson, before they answer. Point at the idea, never at the answer.",
         "matchLegend": "Pairs — each item and its correct answer",
         "matchItem": "Item {n}",
         "matchItemPlaceholder": "Item",

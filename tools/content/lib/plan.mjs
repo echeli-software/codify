@@ -150,6 +150,10 @@ export function renderPlan(catalog) {
   );
   line();
   line(
+    'It warns, without failing, about a quiz without a hint for a wrong answer and a hint that contains the right answer.',
+  );
+  line();
+  line(
     'Concepts that are taught but never used again are listed as warnings. The seed then repeats the authoritative checks through the API: lesson schema, scenario graph, rubric rules, every reference solution on the code runner, and the two sample answers through the grader.',
   );
   line();

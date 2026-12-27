@@ -174,6 +174,8 @@ saved at onboarding (localStorage) and sends that up once.
   toast covers it. A
   learner with no pet yet gets "Meet your first pet" (to the starter nest on
   Today) before "Next lesson".
+- _As built (hints):_ a wrong answer shows the author's `hint` under "Not
+  quite", also offline, and keeps it in sight during the retry (docs/06).
 - _As built (finished quiz):_ a completed quiz opens as a study page: the
   latest passed attempt with the learner's answers, the right ones and every
   explanation (`GET /lessons/:id/quiz/attempts/passed`, 204 when there is

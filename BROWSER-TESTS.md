@@ -102,6 +102,11 @@ animation (XP + coins fly up) and mark the lesson done.
 
 ### 3a-2. A finished quiz
 
+- [x] Answer a question wrong → its hint is under "Not quite", also with the
+      network off; fail and **Try again** → the hint stays until you get it
+      right. A right answer shows none. (After a reload it is
+      back with the next wrong answer.)
+- [x] Admin: write a hint in a quiz block, save, reload, and translate it.
 - [x] Pass a quiz with one wrong answer, leave and reload → your answers, the
       right ones and every explanation are there, in the lesson's language.
 - [x] **Practice again** → blank questions; fail it → "only practice", still
