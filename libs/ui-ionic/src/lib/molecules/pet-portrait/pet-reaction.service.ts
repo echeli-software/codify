@@ -48,6 +48,7 @@ export class PetReactionService {
   private readonly state = signal<PetReaction>('none');
   private timer: ReturnType<typeof setTimeout> | null = null;
 
+  private replayMs = PET_CHEER_REPLAY_MS;
   private readonly cheerAt = signal<number | null>(null);
   private readonly cheerKind = signal<PetCheerKind>('lesson');
 
@@ -56,7 +57,17 @@ export class PetReactionService {
   readonly lastCheerAt: Signal<number | null> = this.cheerAt.asReadonly();
   readonly lastCheerKind: Signal<PetCheerKind> = this.cheerKind.asReadonly();
 
-  cheer(kind: PetCheerKind = 'lesson'): void {
+  private readonly holding = signal(false);
+  /** Portraits wait: a bigger cheer may replace the latest one. */
+  readonly held: Signal<boolean> = this.holding.asReadonly();
+
+  hold(on: boolean): void {
+    this.holding.set(on);
+  }
+
+  /** `replay: false`: only for portraits on screen now, once. */
+  cheer(kind: PetCheerKind = 'lesson', opts: { replay?: boolean } = {}): void {
+    this.replayMs = opts.replay === false ? 0 : PET_CHEER_REPLAY_MS;
     this.cheerAt.set(Date.now());
     this.cheerKind.set(kind);
     this.play(kind === 'levelUp' ? 'trick' : 'hop');
@@ -65,7 +76,7 @@ export class PetReactionService {
   /** Whether the latest cheer is recent enough to replay at `now`. */
   isCheerRecent(now = Date.now()): boolean {
     const at = this.cheerAt();
-    return at !== null && now - at <= PET_CHEER_REPLAY_MS;
+    return at !== null && now - at <= Math.max(this.replayMs, PET_HOP_MS);
   }
 
   private play(r: Exclude<PetReaction, 'none'>): void {

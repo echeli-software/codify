@@ -16,6 +16,7 @@ with the worktree's `.env`; the apps from `nx serve <app> --port …` with
 | 2    | Done  | "feat(student): Today uses the width on desktop"                |
 | 5    | Done  | "feat: a finished quiz opens with its answers and explanations" |
 | 4    | Done  | "feat: hints for wrong quiz answers"                            |
+| 7    | Done  | "feat(student): finishing all daily quests is a moment"         |
 
 ## 1. Reward and completion card
 
@@ -91,3 +92,22 @@ order (AI for Developers 31, Tech Career 10).
 
 Run `node tools/scripts/seed-launch-courses.mjs` on any database that already
 has the courses: hints live in the lesson content.
+
+## 7. Every daily quest done
+
+Free version only: no coins, no new sound (the last quest already plays
+`quest`). The pet's trick, 24 pieces of confetti and one line.
+
+Choices:
+
+- Plays once per set of quests, remembered on the device per learner. On a
+  second device it can play once more.
+- Only when the server says so, never from the offline estimate. The finished
+  card itself does show offline.
+- It replaces the lesson hop instead of following it.
+- If Today is scrolled down, it scrolls up so the pet can be seen.
+- Today now reloads when it is reopened on a new day or by another learner, and
+  after offline lessons sync while it is open.
+
+Only unit tested: the new day, the second learner, syncing while Today is open,
+waiting for the date-of-birth prompt.

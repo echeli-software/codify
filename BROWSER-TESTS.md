@@ -64,6 +64,13 @@ Open http://localhost:4201 → you'll hit the dev login.
       column, then the recommendations.
       _(Measured at 390, 768, 1024, 1280 and 1536, light and dark, in both
       languages, for a new learner and one with reviews due.)_
+- [x] Finish the **last daily quest**, go back to Today → the pet plays its trick
+      with a small confetti burst and says one line, the quest list becomes a
+      finished card. It waits for a badge or the starter nest to close, plays
+      once (tab hop and reload do not repeat it) and stays still under reduced
+      motion.
+      _(Quests set one lesson short in the dev database; 390 en-US, 1280 pt-BR
+      and reduced motion. A new day with Today left open: unit test only.)_
 - [x] **Today** hero is your **pet portrait** (pet in its habitat and frame),
       never a human avatar; tapping it opens Pets. Finish a lesson → the pet
       hops once (nothing under OS "reduce motion"). With no pet it shows your

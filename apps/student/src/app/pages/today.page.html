@@ -54,6 +54,13 @@
           }
           <cdf-level-badge [level]="xpSvc.level()" size="sm" />
         </div>
+        <div role="status">
+          @if (swept()) {
+          <p class="hero__line cdf-fade-in" data-testid="quest-sweep">
+            {{ 'student.today.questSweep' | translate }}
+          </p>
+          }
+        </div>
         @if (firstPet() === 'lesson') {
         <p class="hero__first" data-testid="first-pet-hint">
           {{ 'student.today.firstPetLesson' | translate }}
@@ -181,14 +188,19 @@
           <h2 id="today-quests">
             {{ 'student.today.questsTitle' | translate }}
           </h2>
-          @if (quests(); as qs) { @if (qs.length > 0) {
+          @if (quests(); as qs) { @if (questsDone()) {
+          <cdf-app-card padding="normal" data-testid="quests-done">
+            <p class="quests-done">
+              <cdf-icon name="check-circle" size="md" />
+              <span>
+                <strong>{{ 'student.today.questsDone' | translate }}</strong>
+                {{ 'student.today.questsDoneNext' | translate }}
+              </span>
+            </p>
+          </cdf-app-card>
+          } @else if (qs.length > 0) {
           <cdf-daily-quest-list [quests]="qs" data-testid="daily-quests" />
-          @if (questsDone()) {
-          <p class="quests-done" data-testid="quests-done">
-            <cdf-icon name="check-circle" size="sm" />
-            {{ 'student.today.questsDone' | translate }}
-          </p>
-          } } @else {
+          } @else {
           <p class="muted">
             {{ (questsFailed() ? 'student.today.questsError' :
             'student.today.questsEmpty') | translate }}

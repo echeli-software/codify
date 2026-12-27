@@ -213,6 +213,14 @@ A badge config also includes:
 
 - Each user is assigned **3 quests per day** at midnight local. Drawn from active `QuestTemplate`s using a weighted picker that ensures mix (one easy, one medium, one harder).
 - Quests are displayed on Today and via push notification.
+- _As built (all done):_ the first time Today is on screen with every quest of
+  the day done, confirmed by the server, the pet plays its trick with a small
+  confetti burst and a line. It waits for overlays, the date-of-birth
+  prompt and the starter nest, scrolls the pet into view,
+  replaces the lesson cheer instead of following it, and has no sound of its
+  own (the last quest played `quest`). It plays once per set of assignments,
+  remembered per user on the device. No bonus. For the rest of the day the
+  section shows a finished card instead of three full bars.
 - Reroll (deferred to Phase 7+ follow-up): paid users will be able to reroll one quest per day. Schema fields (`QuestAssignment.rerolledAt`, `originalTemplateId`) added when shipped.
 - Completed quest: standalone XP/coin reward; also counts toward badges/league XP and satisfies the day's streak (see §6).
 

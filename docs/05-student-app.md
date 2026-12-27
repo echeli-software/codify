@@ -174,6 +174,9 @@ saved at onboarding (localStorage) and sends that up once.
   toast covers it. A
   learner with no pet yet gets "Meet your first pet" (to the starter nest on
   Today) before "Next lesson".
+- _As built (Today, quests done):_ see docs/07 §8. Today also reloads when it
+  is entered or reopened on a new day, or by another learner, so old quests do
+  not stay on screen, and asks for the quests again once offline lessons sync.
 - _As built (hints):_ a wrong answer shows the author's `hint` under "Not
   quite", also offline, and keeps it in sight during the retry (docs/06).
 - _As built (finished quiz):_ a completed quiz opens as a study page: the

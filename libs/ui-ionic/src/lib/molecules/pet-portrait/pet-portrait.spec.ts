@@ -400,6 +400,36 @@ describe('PetPortrait reactions', () => {
     expect(reactionOf(other)).toBe('none');
   });
 
+  it('a hold keeps the cheer back; a bigger one replaces it', async () => {
+    const service = TestBed.inject(PetReactionService);
+    const f = mountF();
+    const settle = async () => {
+      f.detectChanges();
+      await Promise.resolve();
+      f.detectChanges();
+    };
+    service.hold(true);
+    service.cheer('lesson');
+    await settle();
+    expect(reactionOf(f)).toBe('none');
+    jest.advanceTimersByTime(2000);
+    service.hold(false);
+    await settle();
+    expect(reactionOf(f)).toBe('hop');
+    jest.advanceTimersByTime(2000);
+
+    service.hold(true);
+    service.cheer('lesson');
+    await settle();
+    service.cheer('levelUp');
+    service.hold(false);
+    await settle();
+    expect(reactionOf(f)).toBe('spin');
+    jest.advanceTimersByTime(5000);
+    await settle();
+    expect(reactionOf(f)).toBe('none');
+  });
+
   it('level-up plays the equipped trick, spin by default', async () => {
     const dance = mountF({ trick: 'dance' });
     const plain = mountF();

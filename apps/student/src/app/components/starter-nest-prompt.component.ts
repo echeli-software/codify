@@ -125,6 +125,11 @@ export class StarterNestPromptComponent {
   private readonly overlays = inject(OverlayHostService);
   /** A nest is ready; it opens once no celebration is on screen. */
   private readonly ready = signal(false);
+  private readonly checks = signal(0);
+  /** Open, or about to be: other celebrations on Today wait. */
+  readonly busy = computed(
+    () => this.checks() > 0 || this.ready() || this.open(),
+  );
 
   constructor() {
     effect(() => {
@@ -164,6 +169,7 @@ export class StarterNestPromptComponent {
       /* storage unavailable */
     }
     if (starterDone(this.activePet.lastOverview())) return;
+    this.checks.update((n) => n + 1);
     try {
       const o = await this.activePet.overview();
       if (!o) return;
@@ -176,6 +182,8 @@ export class StarterNestPromptComponent {
       this.ready.set(true);
     } catch {
       // Not critical: the starter nest is offered again next time.
+    } finally {
+      this.checks.update((n) => n - 1);
     }
   }
 

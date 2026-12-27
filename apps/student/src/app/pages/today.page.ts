@@ -2,8 +2,12 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  DestroyRef,
+  effect,
+  ElementRef,
   inject,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
@@ -29,6 +33,7 @@ import {
   Icon,
   LevelBadge,
   PetPortrait,
+  PetReactionService,
   SpotIllustration,
   StreakChip,
   StreakWidget,
@@ -43,9 +48,12 @@ import { nextStreakInvite } from '@codify/domain';
 import {
   CoinService,
   CoinTarget,
+  MotionAndSoundService,
+  OverlayHostService,
   RewardOrchestrator,
   StreakService,
   XpService,
+  confettiBurst,
 } from '@codify/gamification-engine';
 import {
   CategoriesClient,
@@ -73,6 +81,7 @@ import {
   type LocalGoalRecord,
   type OnboardingGoal,
 } from '../components/onboarding-flow.component.js';
+import { lastSweep, saveSweep, sweepId } from './today/quest-sweep.js';
 import { AgeGateService } from '../components/birth-date/birth-date.js';
 import { FriendsActivityComponent } from '../components/friends-activity.component.js';
 import {
@@ -115,6 +124,9 @@ interface ContinueCard {
   lessonTitle: string | null;
   pct: number;
 }
+
+/** Confetti for a finished quest day: smaller than a level-up. */
+const SWEEP_CONFETTI = 24;
 
 /** Map a server QuestView to the ui-ionic DailyQuest shape. */
 export function toDailyQuest(q: QuestView): DailyQuest {
@@ -266,6 +278,11 @@ export function needsOnboarding(opts: {
   styleUrl: './today.page.scss',
 })
 export class TodayPage {
+  private readonly host =
+    inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+  private readonly petReactions = inject(PetReactionService);
+  private readonly overlays = inject(OverlayHostService);
+  private readonly motion = inject(MotionAndSoundService);
   private readonly auth = inject(AuthService);
   private readonly i18n = inject(I18nService);
   private readonly router = inject(Router);
@@ -310,8 +327,45 @@ export class TodayPage {
   protected readonly questsFailed = signal(false);
   protected readonly questsDone = computed(() => {
     const q = this.quests();
-    return !!q?.length && q.every((x) => x.completed);
+    return this.questsFresh() && !!q?.length && q.every((x) => x.completed);
   });
+  /** The device day the quests on screen are from (cached ones: saved then). */
+  private readonly questsDay = signal<string | null>(null);
+  private readonly questsLoading = signal(true);
+  private readonly onScreen = signal(false);
+  /** Today, kept current while the page stays open past midnight. */
+  private readonly day = signal(deviceDay());
+  /** Whose quests are on screen: Today can outlive a sign-out. */
+  private readonly questsFor = signal<string | undefined>(undefined);
+  /** This learner's quests, and from today. */
+  private readonly questsFresh = computed(
+    () =>
+      this.questsDay() === this.day() &&
+      this.questsFor() === this.auth.user()?.id,
+  );
+  private readonly sweeps = signal<Readonly<Record<string, string>>>({});
+  private readonly lastSweep = computed(() => {
+    const user = this.auth.user()?.id;
+    return (user && this.sweeps()[user]) || lastSweep(user);
+  });
+  /**
+   * Today's quests all done, confirmed by the server (not the offline
+   * estimate), and not celebrated yet.
+   */
+  private readonly sweepDue = computed(() => {
+    const q = this.serverQuests();
+    return (
+      !!q?.length &&
+      q.every((x) => x.completed) &&
+      this.questsFresh() &&
+      sweepId(q) !== this.lastSweep()
+    );
+  });
+  /** The pet's line, from the celebration on. */
+  protected readonly swept = computed(
+    () =>
+      this.questsDone() && sweepId(this.quests() ?? []) === this.lastSweep(),
+  );
   private readonly summary = signal<GamificationSummary | null>(null);
   /** Spaced-repetition reviews due now; needs the network to answer them. */
   protected readonly reviewsDue = computed(() =>
@@ -415,6 +469,89 @@ export class TodayPage {
     this.goal.set(this.readGoal());
     void this.loadAll();
     if (this.growth.hasPending()) void this.claimGrowth();
+
+    // A lesson cheer waits until we know whether the bigger one is coming:
+    // only one of the two plays.
+    effect(() => {
+      const hold = this.onScreen() && (this.questsLoading() || this.sweepDue());
+      untracked(() => this.petReactions.hold(hold));
+    });
+    effect(() => {
+      if (!this.onScreen() || this.questsLoading() || !this.sweepDue()) return;
+      // After level-ups, badges and the starter nest, never under them.
+      if (this.overlays.current() || this.onboarding()) return;
+      if (this.nestPrompt()?.busy() || this.ageGate.birthDate() === null)
+        return;
+      untracked(() => this.celebrateSweep());
+    });
+    // Lessons finished offline reached the server while Today is open: the
+    // estimate is gone, so ask for the real quests.
+    let queued = 0;
+    effect(() => {
+      const { lessons } = this.sync.pendingEstimate();
+      const synced = queued > 0 && lessons === 0;
+      queued = lessons;
+      if (synced && untracked(this.onScreen))
+        untracked(() => void this.loadSummary());
+    });
+    // Reopened on Today after a night in the background.
+    const onVisible = () => {
+      if (!document.hidden && this.onScreen()) this.reloadIfStale();
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    inject(DestroyRef).onDestroy(() => {
+      document.removeEventListener('visibilitychange', onVisible);
+      this.petReactions.hold(false);
+    });
+  }
+
+  private scrolling = false;
+
+  /** Every quest of the day is done. No sound: the last quest had its own. */
+  private celebrateSweep(): void {
+    if (this.scrolling) return;
+    const reduced = this.motion.reducedMotion();
+    const portrait = this.host.querySelector('.hero__portrait');
+    const content =
+      this.host.querySelector<HTMLIonContentElement>('ion-content');
+    // Back from a lesson opened further down: bring the pet into view first.
+    // The lesson cheer stays held meanwhile.
+    if (
+      portrait &&
+      content?.scrollToTop &&
+      portrait.getBoundingClientRect().top < content.getBoundingClientRect().top
+    ) {
+      this.scrolling = true;
+      void content
+        .scrollToTop(reduced ? 0 : 300)
+        .catch(() => undefined)
+        .then(() => {
+          this.scrolling = false;
+          if (this.onScreen() && this.sweepDue()) this.playSweep(reduced);
+        });
+      return;
+    }
+    this.playSweep(reduced);
+  }
+
+  private playSweep(reduced: boolean): void {
+    const user = this.auth.user()?.id;
+    if (!user) return;
+    const id = sweepId(this.serverQuests() ?? []);
+    saveSweep(user, id);
+    this.sweeps.update((s) => ({ ...s, [user]: id }));
+    if (reduced) return;
+    this.petReactions.cheer('levelUp', { replay: false });
+    const r = this.host
+      .querySelector('.hero__portrait')
+      ?.getBoundingClientRect();
+    if (!r) return;
+    void confettiBurst({
+      x: r.left + r.width / 2,
+      y: r.top + r.height / 2,
+      count: SWEEP_CONFETTI,
+      durationMs: 1000,
+    });
   }
 
   private entered = false;
@@ -428,11 +565,12 @@ export class TodayPage {
    * constructor's `loadAll()`.
    */
   ionViewWillEnter(): void {
+    this.onScreen.set(true);
     const writes = this.mutations.count;
     // Only when the learner changed something since the last load: a plain
     // tab hop would otherwise spend eight requests of the per-minute API
     // allowance on data that cannot have moved (pull to refresh still works).
-    if (this.entered && writes !== this.writesAtLoad) {
+    if (this.entered && !this.reloadIfStale() && writes !== this.writesAtLoad) {
       void this.activePet.refresh();
       // The page stays mounted under a lesson: without this the continue
       // card still pointed at the lesson just finished, quests did not
@@ -443,6 +581,19 @@ export class TodayPage {
     }
     this.writesAtLoad = writes;
     this.entered = true;
+  }
+
+  /** Left open overnight, or another learner signed in: load it all again. */
+  private reloadIfStale(): boolean {
+    this.day.set(deviceDay());
+    if (this.questsDay() === null || this.questsFresh()) return false;
+    void this.loadAll();
+    this.nestPrompt()?.recheck();
+    return true;
+  }
+
+  ionViewWillLeave(): void {
+    this.onScreen.set(false);
   }
 
   /** The hero's "meet your first pet": the nest, also after "Not now". */
@@ -509,7 +660,12 @@ export class TodayPage {
   }
 
   /** Last-response cache for offline (docs/16 §3), per user. */
-  private cached<T>(name: string, fetch: () => Promise<T>): Promise<T> {
+  private cached<T>(
+    name: string,
+    fetch: () => Promise<T>,
+    /** When the value was saved, or null for a fresh one. */
+    savedAt?: (at: number | null) => void,
+  ): Promise<T> {
     return withResponseCache(
       this.auth.user()?.id,
       `today:${name}`,
@@ -517,6 +673,7 @@ export class TodayPage {
       fetch,
     ).then((r) => {
       const at = r.fromCache;
+      savedAt?.(at);
       if (at !== null)
         this.fromCache.update((v) => (v === null ? at : Math.min(v, at)));
       return r.value;
@@ -544,15 +701,20 @@ export class TodayPage {
 
   /** Canonical XP / coins / streak + today's quests. */
   private async loadSummary(): Promise<number | null> {
+    this.questsLoading.set(true);
+    let questsAt: number | null = null;
+    const user = this.auth.user()?.id;
     try {
       const [summary, quests] = await Promise.all([
         this.cached('summary', () => this.gamification.summary()),
-        this.cached('quests', () => this.gamification.questsToday()).catch(
-          () => {
-            this.questsFailed.set(true);
-            return [] as QuestView[];
-          },
-        ),
+        this.cached(
+          'quests',
+          () => this.gamification.questsToday(),
+          (at) => (questsAt = at),
+        ).catch(() => {
+          this.questsFailed.set(true);
+          return [] as QuestView[];
+        }),
       ]);
       this.orchestrator.reconcile({
         totalXp: summary.totalXp,
@@ -561,6 +723,10 @@ export class TodayPage {
         freezesAvailable: summary.streak.freezesAvailable,
       });
       this.summary.set(summary);
+      this.questsDay.set(
+        deviceDay(questsAt === null ? undefined : new Date(questsAt)),
+      );
+      this.questsFor.set(user);
       this.serverQuests.set(quests.map(toDailyQuest));
       return summary.totalXp;
     } catch (err) {
@@ -568,6 +734,7 @@ export class TodayPage {
       return null;
     } finally {
       this.loadingSummary.set(false);
+      this.questsLoading.set(false);
     }
   }
 
