@@ -16,6 +16,8 @@ Open app → see streak status, daily quests, "continue" → complete one lesson
 
 League rank visible from Today → finish strong on Sunday → promote/demote → freeze earned for streak insurance → next week starts.
 
+_As built (weekly recap):_ on Mondays, someone who studied last week finds "Your week in review" on Today, until they open or close it (remembered per user on the device). It opens `/recap`: lessons finished, XP, days studied, the best day, what their pets earned, and one lesson to start the new week. Only good news: no comparison with other weeks, no word about missed days, and no sharing. The inbox entry and the email open the same page. Turning the recap email off does not hide the card or the page.
+
 ### Monthly loop
 
 Limited drop event (~once per month) → driven by push + banner → casual return for users who lapsed mid-month.
@@ -150,15 +152,20 @@ starts, only to users who turned PROMO push on (docs/07 §15).
   | PUT    | `/api/me/notification-preferences`   | same fields, all optional; `kinds` entries partial; `null` resets cap / reminder | same as GET; 400 `NOTIFICATION_KIND_LOCKED` / `NOTIFICATION_KIND_DUPLICATE`                                                                                                  |
 
   Quiet hours stay on `PATCH /api/me` (`quietHoursStart` / `quietHoursEnd`). Action types:
-  `open_today`, `open_daily_quest`, `nudge_back` (`ref` = friend id), `open_league`, `open_shop`,
+  `open_today`, `open_recap`, `open_daily_quest`, `nudge_back` (`ref` = friend id), `open_league`, `open_shop`,
   `open_subscription`, `open_notification_settings`.
 
 - **Jobs** (`apps/api/src/app/engagement/`, behind `JOBS_ENABLED`, all idempotent): daily-quest reminder every
   15 min (users active in the last 7 days with no lesson today, at `User.reminderMinute`, else 30 min after the
   typical session start — median of the first `app_opened` / `session_start` per local day over 28 days, once
   ≥ 7 days exist — else 20:00; never inside quiet hours; once per local day); weekly recap hourly, sent Monday
-  09:00–12:00 user-local to users with XP or lessons last week (inbox + email, respects `emailEnabled`); the
+  09:00–12:00 user-local to users who studied last week (inbox + email, respects `emailEnabled`); the
   reactivation sweep hourly for lapsed users where it is 09:00–12:00 local (§13; the admin trigger ignores the window). ADMIN triggers: `POST /api/admin/engagement/{daily-quest-reminders|weekly-recap|reactivation}/run`.
+- **Recap numbers**: the email and `GET /api/me/weekly-recap` share one function (`weekly-recap.stats.ts`), over the
+  last full Monday-to-Sunday week in the learner's zone, also right when the clocks change in it. A day counts as studied
+  by the streak week's rule (study XP sources). XP is everything earned; the best day and the pets leave staff grants
+  out. Pet XP is `floor(xp × pets.xpShare)` per reward since the oldest pet still growing was adopted, and is left out once every pet is an
+  adult. A week with nothing studied gets no email and answers 204.
 - **SYSTEM** (inbox + push + email; bypasses quiet hours and every cap; cannot be turned off): sent when an
   account is **suspended** (`AccountService.suspend`, on the transition only, before the device tokens are
   dropped; the staff-only reason is never included; deep link `/account/suspended`) and for a **terms update**:

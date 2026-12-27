@@ -5,6 +5,8 @@ import {
   effectiveStreak,
   localDateKey,
   localDayStart,
+  localMidnight,
+  mondayOf,
   settleStreak,
   nextStreakInvite,
   streakWeek,
@@ -199,6 +201,33 @@ describe('effectiveStreak', () => {
       effectiveStreak(s(), localDateKey(at, 'America/Sao_Paulo')).currentDays,
     ).toBe(5);
     expect(effectiveStreak(s(), localDateKey(at, 'UTC')).currentDays).toBe(0);
+  });
+});
+
+describe('mondayOf', () => {
+  it('is the Monday on or before the day, across a year end', () => {
+    expect(mondayOf('2026-12-28')).toBe('2026-12-28');
+    expect(mondayOf('2027-01-03')).toBe('2026-12-28');
+    expect(mondayOf('2027-01-04')).toBe('2027-01-04');
+  });
+});
+
+describe('localMidnight', () => {
+  it.each([
+    ['2026-10-12', 'America/Sao_Paulo', '2026-10-12T03:00:00.000Z'],
+    ['2026-10-12', 'Pacific/Kiritimati', '2026-10-11T10:00:00.000Z'],
+    ['2026-10-12', 'Pacific/Pago_Pago', '2026-10-12T11:00:00.000Z'],
+    ['2026-10-12', 'Asia/Kolkata', '2026-10-11T18:30:00.000Z'],
+    // New York springs forward on Sunday 8 March, and falls back on 1 November.
+    ['2026-03-08', 'America/New_York', '2026-03-08T05:00:00.000Z'],
+    ['2026-03-09', 'America/New_York', '2026-03-09T04:00:00.000Z'],
+    ['2026-11-01', 'America/New_York', '2026-11-01T04:00:00.000Z'],
+    ['2026-11-02', 'America/New_York', '2026-11-02T05:00:00.000Z'],
+    // Midnight itself was skipped: the day began at 01:00.
+    ['2018-11-04', 'America/Sao_Paulo', '2018-11-04T03:00:00.000Z'],
+    ['2026-10-12', 'Not/AZone', '2026-10-12T00:00:00.000Z'],
+  ])('%s in %s', (key, tz, iso) => {
+    expect(localMidnight(key, tz).toISOString()).toBe(iso);
   });
 });
 

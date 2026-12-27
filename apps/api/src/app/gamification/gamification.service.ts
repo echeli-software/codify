@@ -12,6 +12,8 @@ import {
   resolveMultiplier,
   splitCoinsByCap,
   streakWeek,
+  mondayOf,
+  addDays,
   type MultiplierRule,
   type StreakState,
   type StreakWeekDay,
@@ -94,7 +96,7 @@ export const PET_EXCLUDED_XP_SOURCES: ReadonlySet<string> = new Set([
 ]);
 
 /** XP sources that only a study action pays: they mark a day as studied. */
-const STUDY_XP_SOURCES: XpSource[] = [
+export const STUDY_XP_SOURCES: XpSource[] = [
   'LESSON_COMPLETE',
   'EXERCISE_PASS',
   'AI_PROMPT_PASS',
@@ -167,7 +169,12 @@ export class GamificationService {
     totalXp: number;
     level: number;
     coins: number;
-    streak: StreakInfo & { activeToday: boolean; week: StreakWeekDay[] };
+    streak: StreakInfo & {
+      activeToday: boolean;
+      week: StreakWeekDay[];
+      /** Monday to Sunday before this week: there is a recap to show. */
+      studiedLastWeek: boolean;
+    };
     surpriseBoost: SurpriseBoostInfo | null;
     weeklyBonusPool: { weekStart: string; coins: number };
     reviewsDue: number;
@@ -189,7 +196,7 @@ export class GamificationService {
         where: {
           userId,
           source: { in: STUDY_XP_SOURCES },
-          createdAt: { gte: new Date(now.getTime() - 8 * 86_400_000) },
+          createdAt: { gte: new Date(now.getTime() - 15 * 86_400_000) },
         },
         select: { createdAt: true },
       }),
@@ -199,16 +206,19 @@ export class GamificationService {
     const today = localDateKey(now, tz);
     const state = streak ? toStreakState(streak) : null;
     const eff = effectiveStreak(state, today);
-    const week = streakWeek(
-      state,
-      new Set(studied.map((e) => localDateKey(e.createdAt, tz))),
-      today,
+    const studiedKeys = new Set(
+      studied.map((e) => localDateKey(e.createdAt, tz)),
+    );
+    const week = streakWeek(state, studiedKeys, today);
+    const monday = mondayOf(today);
+    const studiedLastWeek = [...studiedKeys].some(
+      (key) => key < monday && key >= addDays(monday, -7),
     );
     return {
       totalXp: user.totalXp,
       level: levelFromXp(user.totalXp),
       coins: user.coins,
-      streak: { ...eff, week },
+      streak: { ...eff, week, studiedLastWeek },
       surpriseBoost: boost,
       weeklyBonusPool: {
         weekStart: weekStart.toISOString(),

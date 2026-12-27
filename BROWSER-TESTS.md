@@ -80,6 +80,14 @@ Open http://localhost:4201 → you'll hit the dev login.
       motion.
       _(Quests set one lesson short in the dev database; 390 en-US, 1280 pt-BR
       and reduced motion. A new day with Today left open: unit test only.)_
+- [x] On a **Monday**, having studied last week → "Your week in review" on Today.
+      Open it → `/recap` with last week's numbers and a next lesson; back on
+      Today the card is gone, also after closing it with ×. The inbox entry
+      ("Open my week") opens the same page. Nothing studied → no card, and
+      `/recap` shows a calm empty state. Offline → the last copy.
+      _(Learner in Pacific/Kiritimati, where it was Monday, with rewards moved
+      back three days in the dev database; 390 and 1280, both languages, light
+      and dark. Email: the dev stub's row, no real delivery.)_
 - [x] **Today** hero is your **pet portrait** (pet in its habitat and frame),
       never a human avatar; tapping it opens Pets. Finish a lesson → the pet
       plays its species' cheer once (nothing under OS "reduce motion"). With no pet it shows your

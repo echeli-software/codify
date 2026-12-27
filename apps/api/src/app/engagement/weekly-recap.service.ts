@@ -1,12 +1,18 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { effectiveStreak, localDateKey } from '@codify/domain';
+import { addDays, effectiveStreak, localDateKey } from '@codify/domain';
 import { toStreakState } from '../gamification/gamification.service.js';
 import { weeklyRecapCopy, weeklyRecapLines } from '../email/copy.js';
 import { NotificationService } from '../notifications/notification.service.js';
-import { localWeekStart } from '../notifications/push.service.js';
 import { localClock } from '../notifications/quiet-hours.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { GamificationConfigService } from '../gamification/gamification-config.service.js';
 import { claimOnce } from './claims.js';
+import {
+  lastRecapWeek,
+  weeklyRecapStats,
+  type PetGrowthConfig,
+  type WeeklyRecapStats,
+} from './weekly-recap.stats.js';
 
 const SCOPE = 'weekly_recap';
 const BATCH = 500;
@@ -16,6 +22,13 @@ const SEND_FROM_MIN = 9 * 60;
 const SEND_UNTIL_MIN = 12 * 60;
 /** Only people active recently get a recap (lapsed users: §13). */
 const ACTIVE_DAYS = 14;
+
+/** GET /me/weekly-recap: the last full week in the learner's time zone. */
+export interface WeeklyRecapView extends WeeklyRecapStats {
+  /** Monday and Sunday, YYYY-MM-DD. */
+  start: string;
+  end: string;
+}
 
 export interface WeeklyRecapResult {
   zones: number;
@@ -48,7 +61,34 @@ export class WeeklyRecapService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly notifications: NotificationService,
+    private readonly config: GamificationConfigService,
   ) {}
+
+  /** The page's copy of the recap; null when nothing was studied. */
+  async forUser(
+    userId: string,
+    now = new Date(),
+  ): Promise<WeeklyRecapView | null> {
+    const { timezone } = await this.prisma.user.findUniqueOrThrow({
+      where: { id: userId },
+      select: { timezone: true },
+    });
+    const week = lastRecapWeek(now, timezone);
+    const recaps = await weeklyRecapStats(
+      this.prisma,
+      [userId],
+      timezone,
+      week,
+      await this.petGrowth(),
+    );
+    const recap = recaps.get(userId);
+    return recap ? { start: week.start, end: week.end, ...recap } : null;
+  }
+
+  private async petGrowth(): Promise<PetGrowthConfig> {
+    const c = await this.config.getMany(['pets.xpShare', 'pets.stageXp']);
+    return { xpShare: c['pets.xpShare'], adultXp: c['pets.stageXp'].adult };
+  }
 
   async run(opts: WeeklyRecapOptions = {}): Promise<WeeklyRecapResult> {
     const now = opts.now ?? new Date();
@@ -71,12 +111,12 @@ export class WeeklyRecapService {
       .map((z) => z.timezone)
       .filter((tz) => manual || isRecapTime(now, tz));
     out.zones = due.length;
+    if (due.length === 0) return out;
+    const pets = await this.petGrowth();
 
     for (const tz of due) {
-      const clock = localClock(now, tz);
-      const thisWeek = localWeekStart(now, clock);
-      const lastWeek = new Date(thisWeek.getTime() - 7 * DAY_MS);
-      const weekKey = localClock(thisWeek, tz).date;
+      const week = lastRecapWeek(now, tz);
+      const weekKey = addDays(week.end, 1);
       let cursor: string | undefined;
       for (;;) {
         const users = await this.prisma.user.findMany({
@@ -111,40 +151,29 @@ export class WeeklyRecapService {
           ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
         });
         if (users.length === 0) break;
-        const ids = users.map((u) => u.id);
-        const range = { gte: lastWeek, lt: thisWeek };
-        const [xp, lessons] = await Promise.all([
-          this.prisma.xpEvent.groupBy({
-            by: ['userId'],
-            where: { userId: { in: ids }, createdAt: range },
-            _sum: { amount: true },
-          }),
-          this.prisma.progress.groupBy({
-            by: ['userId'],
-            where: { userId: { in: ids }, completedAt: range },
-            _count: { _all: true },
-          }),
-        ]);
-        const xpBy = new Map(xp.map((r) => [r.userId, r._sum.amount ?? 0]));
-        const lessonsBy = new Map(
-          lessons.map((r) => [r.userId, r._count._all]),
+        const recaps = await weeklyRecapStats(
+          this.prisma,
+          users.map((u) => u.id),
+          tz,
+          week,
+          pets,
         );
 
         for (const u of users) {
           out.candidates += 1;
+          const recap = recaps.get(u.id);
+          if (!recap) {
+            out.noActivity += 1;
+            continue;
+          }
           const stats = {
-            xp: xpBy.get(u.id) ?? 0,
-            lessons: lessonsBy.get(u.id) ?? 0,
+            ...recap,
             // Settled for today (a lapsed streak reads 0, not the stale row).
             streakDays: effectiveStreak(
               u.streak ? toStreakState(u.streak) : null,
               localDateKey(now, u.timezone),
             ).currentDays,
           };
-          if (stats.xp <= 0 && stats.lessons <= 0) {
-            out.noActivity += 1;
-            continue;
-          }
           if (
             !(await claimOnce(this.prisma, SCOPE, `${u.id}:${weekKey}`, u.id))
           ) {
@@ -156,7 +185,7 @@ export class WeeklyRecapService {
             ({ locale }) => ({
               kind: 'WEEKLY_RECAP',
               ...weeklyRecapCopy(locale, stats),
-              deepLink: '/today',
+              deepLink: '/recap',
               emailLines: weeklyRecapLines(locale, stats),
               data: { type: 'weekly_recap', week: weekKey },
             }),

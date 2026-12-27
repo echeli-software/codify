@@ -18,6 +18,7 @@ with the worktree's `.env`; the apps from `nx serve <app> --port …` with
 | 4    | Done  | "feat: hints for wrong quiz answers"                                        |
 | 7    | Done  | "feat(student): finishing all daily quests is a moment"                     |
 | 9    | Done  | "feat(student): each species has its own cheer, and growing up has a scene" |
+| 10   | Done  | "feat: the weekly recap has a page in the app"                              |
 
 ## 1. Reward and completion card
 
@@ -132,3 +133,27 @@ Choices:
   stage: Young".
 
 Only checked by its start time, not by ear: the `grow` cue.
+
+## 10. Weekly recap in the app
+
+Choices:
+
+- The card uses a new `streak.studiedLastWeek` in the summary, not
+  `streak.week`: on a Monday that strip no longer holds last Monday, so someone
+  who studied only then would have got the email but no card.
+- A prize or a gift alone is not a week studied: no email, no recap.
+- "Your pets earned" counts from the oldest pet still growing, so it can be low
+  but never too high. Hidden at zero.
+- The best day leaves staff grants out; the XP total keeps them, like the email.
+- The email button now says "See my week". The inbox button says "Open my week".
+- The page asks again only for another learner or day, after a failed or offline
+  load, or when a lesson was done since.
+- A learner who turned the recap email off gets no inbox entry either (as
+  before), but still gets the card and the page.
+
+Known, not changed: a lesson done offline on Sunday and synced on Monday counts
+in the new week.
+
+Only unit tested: a second learner on the same device, the next Monday with the
+app left open, weeks with a clock change. The email was checked as the dev
+stub's record, not in a mail client.

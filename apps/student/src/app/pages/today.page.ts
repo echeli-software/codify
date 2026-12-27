@@ -62,13 +62,11 @@ import {
   GamificationClient,
   LeaguesClient,
   MeClient,
-  ProgressClient,
   type Category,
   type CourseListItem,
   type CurrentLeague,
   type GamificationSummary,
   type MeResponse,
-  type MyEnrollment,
   type QuestView,
 } from '@codify/api-client';
 import { AppToastService } from '../platform/app-toast.service.js';
@@ -81,6 +79,13 @@ import {
   type LocalGoalRecord,
   type OnboardingGoal,
 } from '../components/onboarding-flow.component.js';
+import {
+  ContinueLessonService,
+  pickContinue,
+  type CachedFetch,
+  type ContinueCard,
+} from './today/continue-lesson.js';
+import { recapSeen, saveRecapSeen, showRecapCard } from './today/recap-seen.js';
 import { lastSweep, saveSweep, sweepId } from './today/quest-sweep.js';
 import { AgeGateService } from '../components/birth-date/birth-date.js';
 import { FriendsActivityComponent } from '../components/friends-activity.component.js';
@@ -118,13 +123,6 @@ const KIND_MAP: Record<QuestView['kind'], DailyQuest['kind']> = {
 
 const ONBOARDING_KEY = 'codify.onboarding.';
 
-interface ContinueCard {
-  enrollment: MyEnrollment;
-  lessonId: string | null;
-  lessonTitle: string | null;
-  pct: number;
-}
-
 /** Confetti for a finished quest day: smaller than a level-up. */
 const SWEEP_CONFETTI = 24;
 
@@ -140,23 +138,6 @@ export function toDailyQuest(q: QuestView): DailyQuest {
     kind: KIND_MAP[q.kind],
     completed: q.completed,
   };
-}
-
-/** The enrollment to resume: started but unfinished first, then newest. */
-export function pickContinue(
-  items: readonly MyEnrollment[],
-): MyEnrollment | null {
-  const open = items.filter(
-    (e) =>
-      e.progress.totalLessons === 0 ||
-      e.progress.completedLessons < e.progress.totalLessons,
-  );
-  if (open.length === 0) return null;
-  return [...open].sort((a, b) => {
-    const sa = a.progress.completedLessons > 0 ? 1 : 0;
-    const sb = b.progress.completedLessons > 0 ? 1 : 0;
-    return sb - sa || b.createdAt.localeCompare(a.createdAt);
-  })[0];
 }
 
 /**
@@ -292,7 +273,7 @@ export class TodayPage {
   private readonly enrollments = inject(EnrollmentsClient);
   private readonly courses = inject(CoursesClient);
   private readonly categoriesClient = inject(CategoriesClient);
-  private readonly progress = inject(ProgressClient);
+  private readonly continueLesson = inject(ContinueLessonService);
   private readonly leagues = inject(LeaguesClient);
   private readonly meClient = inject(MeClient);
   protected readonly activePet = inject(ActivePetService);
@@ -382,6 +363,15 @@ export class TodayPage {
       ? [...week.slice(0, -1), { ...last, completed: true }]
       : week;
   });
+  private readonly recapSeen = signal(recapSeen(this.auth.user()?.id));
+  /** Mondays: last week's recap, until it is opened or closed. */
+  protected readonly recapCard = computed(() =>
+    showRecapCard(
+      this.week()?.at(-1)?.date,
+      !!this.summary()?.streak.studiedLastWeek,
+      this.recapSeen(),
+    ),
+  );
   protected readonly nextInvite = computed(() =>
     nextStreakInvite(
       this.streakSvc.currentDays(),
@@ -566,6 +556,7 @@ export class TodayPage {
    */
   ionViewWillEnter(): void {
     this.onScreen.set(true);
+    this.recapSeen.set(recapSeen(this.auth.user()?.id));
     const writes = this.mutations.count;
     // Only when the learner changed something since the last load: a plain
     // tab hop would otherwise spend eight requests of the per-minute API
@@ -594,6 +585,14 @@ export class TodayPage {
 
   ionViewWillLeave(): void {
     this.onScreen.set(false);
+  }
+
+  /** Gone until next Monday; opening the recap does the same, once it loads. */
+  protected closeRecap(): void {
+    const monday = this.week()?.at(-1)?.date;
+    if (!monday) return;
+    saveRecapSeen(this.auth.user()?.id, monday);
+    this.recapSeen.set(monday);
   }
 
   /** The hero's "meet your first pet": the nest, also after "Not now". */
@@ -680,6 +679,9 @@ export class TodayPage {
     });
   }
 
+  private readonly cachedFetch: CachedFetch = (name, fetch) =>
+    this.cached(name, fetch);
+
   private async loadAll(): Promise<void> {
     this.fromCache.set(null);
     void this.activePet.refresh();
@@ -761,47 +763,15 @@ export class TodayPage {
       this.catalog.set(catalog.items);
       this.categories.set(categories);
       const pick = pickContinue(mine);
-      this.continueCard.set(pick ? await this.resolveNextLesson(pick) : null);
+      this.continueCard.set(
+        pick ? await this.continueLesson.resolve(pick, this.cachedFetch) : null,
+      );
       return mine.length;
     } catch (err) {
       this.toast.error(err);
       return null;
     } finally {
       this.loadingLearning.set(false);
-    }
-  }
-
-  /** First lesson of the course the learner hasn't completed yet. */
-  private async resolveNextLesson(e: MyEnrollment): Promise<ContinueCard> {
-    const pct = e.progress.totalLessons
-      ? Math.round(
-          (e.progress.completedLessons / e.progress.totalLessons) * 100,
-        )
-      : 0;
-    try {
-      const [detail, prog] = await Promise.all([
-        this.cached(`course:${e.courseId}`, () =>
-          this.courses.detail(e.course.slug),
-        ),
-        this.cached(`progress:${e.courseId}`, () =>
-          this.progress.forCourse(e.courseId),
-        ),
-      ]);
-      // Queued offline completions count as done for "continue".
-      for (const id of this.sync.pendingLessonIds())
-        prog.items.push({ lessonId: id } as (typeof prog.items)[number]);
-      const done = new Set(prog.items.map((i) => i.lessonId));
-      const next =
-        detail.modules.flatMap((m) => m.lessons).find((l) => !done.has(l.id)) ??
-        null;
-      return {
-        enrollment: e,
-        lessonId: next?.id ?? null,
-        lessonTitle: next?.title ?? null,
-        pct,
-      };
-    } catch {
-      return { enrollment: e, lessonId: null, lessonTitle: null, pct };
     }
   }
 

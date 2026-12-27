@@ -960,7 +960,8 @@
         "open_shop": "Open shop",
         "open_subscription": "See plans",
         "open_notification_settings": "Open settings",
-        "open_pets": "Open pets"
+        "open_pets": "Open pets",
+        "open_recap": "Open my week"
       },
       "kinds": {
         "STREAK_REMINDER": "Streak reminders",
@@ -1492,6 +1493,23 @@
       "cancel": "Cancel",
       "sent": "Thanks. Our team will take a look.",
       "offline": "Reporting needs a connection."
+    },
+    "recap": {
+      "title": "Your week",
+      "cardTitle": "Your week in review",
+      "cardBody": "See what last week added up to.",
+      "cardClose": "Hide this card",
+      "headline": "Look what you did!",
+      "lessons": "{count, plural, one {lesson finished} other {lessons finished}}",
+      "xp": "XP earned",
+      "days": "{count, plural, one {day of study} other {days of study}}",
+      "bestDay": "Your best day, {xp} XP",
+      "pets": "Your pets earned {xp} XP from your studies.",
+      "nextTitle": "Start the new week",
+      "nextLesson": "Next lesson",
+      "pickCourse": "Pick a course",
+      "emptyTitle": "A fresh week",
+      "emptyBody": "Finish a lesson this week and your numbers will be here next Monday."
     }
   }
 }

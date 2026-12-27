@@ -24,6 +24,8 @@ export interface GamificationSummary {
     activeToday?: boolean;
     /** The last seven local days, oldest first, ending today. */
     week?: { date: string; completed: boolean; frozen: boolean }[];
+    /** Studied in the Monday-to-Sunday week before this one. */
+    studiedLastWeek?: boolean;
   };
   /** Running surprise XP boost, if any (docs/10 §6). */
   surpriseBoost?: SurpriseBoost | null;
@@ -31,6 +33,19 @@ export interface GamificationSummary {
   weeklyBonusPool?: { weekStart: string; coins: number };
   /** Spaced-repetition reviews due now (docs/10 §7). */
   reviewsDue?: number;
+}
+
+/** GET /me/weekly-recap: the last full week in the learner's time zone. */
+export interface WeeklyRecap {
+  /** Monday and Sunday, YYYY-MM-DD. */
+  start: string;
+  end: string;
+  xp: number;
+  lessons: number;
+  daysStudied: number;
+  bestDay: { date: string; xp: number } | null;
+  /** XP the learner's pets grew by. */
+  petXp: number;
 }
 
 export interface QuestView {
@@ -254,6 +269,13 @@ export class GamificationClient {
   summary(): Promise<GamificationSummary> {
     return firstValueFrom(
       this.http.get<GamificationSummary>(`${this.base}/gamification/summary`),
+    );
+  }
+
+  /** Null (204) when nothing was studied last week. */
+  weeklyRecap(): Promise<WeeklyRecap | null> {
+    return firstValueFrom(
+      this.http.get<WeeklyRecap | null>(`${this.base}/me/weekly-recap`),
     );
   }
 

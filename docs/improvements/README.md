@@ -19,7 +19,7 @@ improvement 4".
 | 7   | [All daily quests done](07-all-quests-done.md)             | S    | Today, pet             | Done   |
 | 8   | [Shop savings goal](08-shop-savings-goal.md)               | M    | API, shop, Today       | Ready  |
 | 9   | [Pet personality and growth scene](09-pet-personality.md)  | L    | pet art, overlays      | Done   |
-| 10  | [Weekly recap in the app](10-weekly-recap.md)              | M    | API, Today, new page   | Ready  |
+| 10  | [Weekly recap in the app](10-weekly-recap.md)              | M    | API, Today, new page   | Done   |
 
 Statuses: `Ready`, `Needs …`, `In progress (branch)`, `Done (commit)`.
 

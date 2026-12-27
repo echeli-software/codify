@@ -280,6 +280,15 @@ There is no Avatar tab and no avatar editor: `/avatar` is gone and falls to the 
 - Read / unread, group by day.
 - Per-notification quick action (e.g. "Open daily quest", "Send back nudge").
 
+### Weekly recap (`/recap`)
+
+- _As built:_ last week's numbers (`GET /me/weekly-recap`, docs/10 §1) and the
+  lesson to go on with, the same one as on Today. A week with nothing studied
+  (204) shows a calm empty state and still offers a start. The last answer is
+  cached per user for offline. Not in the menu: it is reached from the Monday
+  card on Today (decided from `streak.studiedLastWeek` in the summary, no request of its own), the inbox
+  and the email.
+
 ## 4. Lesson rendering & gating
 
 `LessonPlayer` resolves access via `libs/domain/access.canUserAccessLesson`. If denied:

@@ -960,7 +960,8 @@
         "open_shop": "Abrir loja",
         "open_subscription": "Ver planos",
         "open_notification_settings": "Abrir preferências",
-        "open_pets": "Abrir pets"
+        "open_pets": "Abrir pets",
+        "open_recap": "Ver minha semana"
       },
       "kinds": {
         "STREAK_REMINDER": "Lembretes de sequência",
@@ -1492,6 +1493,23 @@
       "cancel": "Cancelar",
       "sent": "Obrigado. Nossa equipe vai dar uma olhada.",
       "offline": "Denunciar precisa de conexão."
+    },
+    "recap": {
+      "title": "Sua semana",
+      "cardTitle": "Seu resumo da semana",
+      "cardBody": "Veja no que deu a semana passada.",
+      "cardClose": "Esconder este cartão",
+      "headline": "Olha só o que você fez!",
+      "lessons": "{count, plural, one {lição concluída} other {lições concluídas}}",
+      "xp": "XP ganho",
+      "days": "{count, plural, one {dia de estudo} other {dias de estudo}}",
+      "bestDay": "Seu melhor dia, {xp} XP",
+      "pets": "Seus pets ganharam {xp} XP com os seus estudos.",
+      "nextTitle": "Comece a nova semana",
+      "nextLesson": "Próxima lição",
+      "pickCourse": "Escolher um curso",
+      "emptyTitle": "Uma semana novinha",
+      "emptyBody": "Conclua uma lição nesta semana e seus números aparecem aqui na próxima segunda."
     }
   }
 }

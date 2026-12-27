@@ -314,14 +314,14 @@ export function emailChrome(
   const ctaPt: Partial<Record<NotificationKind, string>> = {
     BILLING: 'Ver assinatura',
     PROMO: 'Ver oferta',
-    WEEKLY_RECAP: 'Continuar aprendendo',
+    WEEKLY_RECAP: 'Ver minha semana',
     WELCOME: 'Começar agora',
     REACTIVATION: 'Voltar ao Codify',
   };
   const ctaEn: Partial<Record<NotificationKind, string>> = {
     BILLING: 'View subscription',
     PROMO: 'See the offer',
-    WEEKLY_RECAP: 'Keep learning',
+    WEEKLY_RECAP: 'See my week',
     WELCOME: 'Get started',
     REACTIVATION: 'Back to Codify',
   };

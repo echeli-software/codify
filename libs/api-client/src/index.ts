@@ -76,6 +76,7 @@ export {
 export {
   GamificationClient,
   type GamificationSummary,
+  type WeeklyRecap,
   type QuestView,
   type QuestKind,
   type QuestTemplate,

@@ -79,6 +79,25 @@
       </div>
     </header>
 
+    @if (recapCard()) {
+    <div class="league-widget" data-testid="recap-card">
+      <cdf-icon name="star" size="md" />
+      <a class="league-widget__copy recap__link" routerLink="/recap">
+        <strong>{{ 'student.recap.cardTitle' | translate }}</strong>
+        <span class="muted">{{ 'student.recap.cardBody' | translate }}</span>
+      </a>
+      <button
+        type="button"
+        class="recap__close"
+        [attr.aria-label]="'student.recap.cardClose' | translate"
+        (click)="closeRecap()"
+        data-testid="recap-card-close"
+      >
+        <cdf-icon name="close" size="sm" />
+      </button>
+    </div>
+    }
+
     <div class="today__cols">
       <!-- Wide screens: two groups and the recommendations form two
          columns. On phones the wrappers disappear and this is the order. -->
