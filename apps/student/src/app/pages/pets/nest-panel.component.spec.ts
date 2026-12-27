@@ -218,7 +218,7 @@ describe('NestPanel', () => {
   afterEach(() => localStorage.clear());
 
   it('open nest shows 3 cards and the odds table', async () => {
-    const { el, pets, click } = await mount();
+    const { el, pets, sound, click } = await mount();
     expect(text(el.querySelector('[data-testid="nest-invites"]'))).toBe(
       '🎟️ 2 invites max 3',
     );
@@ -230,6 +230,7 @@ describe('NestPanel', () => {
     expect(odds()).not.toBeNull();
 
     await click('[data-testid="nest-open-btn"]');
+    expect(sound.playCue).toHaveBeenCalledWith('chest');
     expect(pets.openNest).toHaveBeenCalledWith({ useTreat: false });
     expect(text(el.querySelector('[data-testid="nest-invites"]'))).toBe(
       '🎟️ 1 invite max 3',
@@ -323,12 +324,13 @@ describe('NestPanel', () => {
   });
 
   it('reroll button disappears after use', async () => {
-    const { el, pets, click } = await mount(
+    const { el, pets, sound, click } = await mount(
       overview({ openNest: nest(FIRST) }),
     );
     expect(el.querySelector('[data-testid="nest-reroll"]')).not.toBeNull();
     await click('[data-testid="nest-reroll"]');
     expect(pets.reroll).toHaveBeenCalledTimes(1);
+    expect(sound.playCue).toHaveBeenCalledWith('sheetOpen');
     expect(
       all(el, '[data-testid="nest-candidate"]').map((c) => c.dataset['key']),
     ).toEqual(SECOND);
@@ -363,6 +365,11 @@ describe('NestPanel', () => {
       true,
     );
     expect(sound.playCue).toHaveBeenCalledWith('success');
+    // Then the new pet says hello in its species' voice.
+    expect(sound.playCue).toHaveBeenLastCalledWith(
+      expect.stringMatching(/^pet-/),
+      expect.objectContaining({ delayMs: 700 }),
+    );
     expect(orchestrator.grant).not.toHaveBeenCalled();
     // No active pet before: the new one becomes active everywhere.
     expect(activePet.set).toHaveBeenCalledWith(

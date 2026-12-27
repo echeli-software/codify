@@ -39,6 +39,7 @@ import {
   type FriendInvite,
   type FriendRequest,
 } from '@codify/api-client';
+import { SoundService } from '@codify/gamification-engine';
 import { I18nService, LocalePipe, TranslatePipe } from '@codify/i18n';
 import { FriendsActivityComponent } from '../components/friends-activity.component.js';
 import { AppToastService } from '../platform/app-toast.service.js';
@@ -538,6 +539,7 @@ export class FriendsPage {
   private readonly client = inject(LeaguesClient);
   private readonly me = inject(MeClient);
   private readonly toast = inject(AppToastService);
+  private readonly sound = inject(SoundService);
   private readonly i18n = inject(I18nService);
   private readonly telemetry = inject(TelemetryService);
   protected readonly reportSheet = inject(ReportSheet);
@@ -686,6 +688,7 @@ export class FriendsPage {
     try {
       await this.client.sendFriendRequest(email);
       this.telemetry.track('friend_request_sent');
+      this.sound.playCue('toggle');
       // The API never reveals whether the address has an account.
       this.toast.show({
         message: 'student.friends.requestSent',
@@ -713,6 +716,7 @@ export class FriendsPage {
       this.requests.update((rs) => rs.filter((x) => x.id !== r.id));
       if (accept) {
         this.telemetry.track('friend_request_accepted');
+        this.sound.playCue('success');
         this.toast.show({
           message: 'student.friends.accepted',
           kind: 'success',
@@ -733,6 +737,7 @@ export class FriendsPage {
         pushed: res.pushed ?? false,
       });
       this.markNudged(f.userId);
+      this.sound.playCue('toggle');
       this.toast.show({
         message:
           res.pushed === false

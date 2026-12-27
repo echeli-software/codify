@@ -14,6 +14,7 @@ import {
   type PetsOverview,
 } from '@codify/api-client';
 import { PET_CATALOG, petEntry } from '@codify/domain';
+import { SoundService } from '@codify/gamification-engine';
 import { I18nService, provideI18n } from '@codify/i18n';
 import { NetworkStatusService } from '../../offline/network-status.service';
 import { IdentityCacheService } from '../../offline/identity-cache.service';
@@ -254,6 +255,7 @@ async function mount(
     set: jest.fn().mockResolvedValue(undefined),
   };
   const toast = { show: jest.fn(), error: jest.fn() };
+  const sound = { playCue: jest.fn() };
   await TestBed.configureTestingModule({
     imports: [PetsPage],
     providers: [
@@ -266,6 +268,7 @@ async function mount(
       { provide: NetworkStatusService, useValue: { online } },
       { provide: ActivePetService, useValue: activePet },
       { provide: AppToastService, useValue: toast },
+      { provide: SoundService, useValue: sound },
       { provide: OfflineSyncService, useValue: offlineSync },
       { provide: IdentityClient, useValue: identityClient },
       { provide: IdentityCacheService, useValue: identityCache },
@@ -292,6 +295,7 @@ async function mount(
     identityCache,
     telemetry,
     toast,
+    sound,
     tab,
     capi,
     gato,
@@ -580,6 +584,26 @@ describe('PetsPage', () => {
         cleared: true,
       });
     });
+  });
+
+  it('a pet speaks when chosen, named or dressed; other picks click', async () => {
+    const { fixture, sound } = await mount();
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const page = fixture.componentInstance as any;
+    await page.setActive('gato.base');
+    expect(sound.playCue).toHaveBeenLastCalledWith(
+      'pet-gato',
+      expect.objectContaining({ rate: expect.any(Number) }),
+    );
+    await page.wearAccessory('gato.base', 'acc-1');
+    expect(sound.playCue).toHaveBeenLastCalledWith(
+      'pet-gato',
+      expect.anything(),
+    );
+    await page.wearAccessory('gato.base', null);
+    expect(sound.playCue).toHaveBeenLastCalledWith('toggle');
+    await page.setColor('c07');
+    expect(sound.playCue).toHaveBeenCalledTimes(4);
   });
 
   it('rename trims and is disabled offline', async () => {

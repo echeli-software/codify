@@ -235,6 +235,7 @@
       "reportsSelf": "Você não pode denunciar a si mesmo."
     },
     "push": {
+      "channel": "Lembretes e novidades",
       "open": "Abrir"
     }
   }

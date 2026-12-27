@@ -171,6 +171,22 @@ describe('ActivePetService', () => {
     expect(svc.lastOverview()).toBeNull();
   });
 
+  it('keeps a response when the stored identity loads during the request', async () => {
+    const svc = setup(null);
+    const loaded = identity();
+    identity.set(null); // a reload: the bundle is still being read
+    let answer: (o: PetsOverview) => void = () => undefined;
+    overview.mockReturnValue(
+      new Promise<PetsOverview>((resolve) => (answer = resolve)),
+    );
+    const refreshed = svc.refresh();
+    identity.set(loaded);
+    const o = { active: null, mood: 'happy' } as unknown as PetsOverview;
+    answer(o);
+    expect(await refreshed).toBe(o);
+    expect(svc.lastOverview()).toBe(o);
+  });
+
   it('ignores a response that lands after the user changed', async () => {
     const svc = setup(null);
     let resolve!: (o: unknown) => void;

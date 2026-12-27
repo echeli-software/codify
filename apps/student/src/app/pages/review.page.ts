@@ -19,6 +19,7 @@ import {
   type ReviewCard,
   type ReviewResult,
 } from '@codify/api-client';
+import { SoundService } from '@codify/gamification-engine';
 import type { LessonDoc, QuizAnswers } from '@codify/lesson-schema';
 import { LessonBlockRenderer } from '@codify/ui-bootstrap';
 import {
@@ -88,7 +89,11 @@ import {
           @if (loading()) {
             <cdf-app-skeleton shape="rect" [height]="280" />
           } @else if (errorKey(); as e) {
-            <cdf-error-state scene="error" [description]="e | translate" (retry)="load()" />
+            <cdf-error-state
+              scene="error"
+              [description]="e | translate"
+              (retry)="load()"
+            />
           } @else if (card(); as c) {
             <p class="rv__progress" data-testid="review-progress">
               {{
@@ -313,6 +318,7 @@ import {
 export class ReviewPage {
   private readonly client = inject(MasteryClient);
   private readonly toast = inject(AppToastService);
+  private readonly sound = inject(SoundService);
   private readonly telemetry = inject(TelemetryService);
 
   protected readonly boxes = REVIEW_BOXES;
@@ -383,6 +389,7 @@ export class ReviewPage {
       this.dueLeft.set(r.dueCount);
       this.reviewed.update((n) => n + 1);
       if (r.passed) this.passedCount.update((n) => n + 1);
+      this.sound.playCue(r.passed ? 'correct' : 'wrong');
       this.telemetry.track('review_completed', {
         lessonId: c.lessonId,
         passed: r.passed,
@@ -399,7 +406,9 @@ export class ReviewPage {
   protected next(): void {
     this.index.update((i) => i + 1);
     this.reset();
-    if (this.index() >= this.total()) void this.refreshSummary();
+    if (this.index() < this.total()) return;
+    this.sound.playCue('success');
+    void this.refreshSummary();
   }
 
   /** At the end: what is still due, and when the next card comes up. */

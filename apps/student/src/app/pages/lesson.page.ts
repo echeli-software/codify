@@ -1567,6 +1567,7 @@ export class LessonPage implements ConfirmsExit {
   private petGrew(pet: PetGrowth | null | undefined): void {
     if (!pet?.grewFrom) return;
     this.petReactions.cheer('levelUp');
+    this.sound.playCue('grow');
     void this.activePet.refresh();
   }
 

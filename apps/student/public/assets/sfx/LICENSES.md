@@ -1,14 +1,10 @@
-# Sound kit licenses
+# Sound kit
 
-The sound effects in this folder are derived (trimmed, loudness-normalised, mono MP3) from these packs by Kenney:
+The sounds in this folder are original cues, mixed from recordings of real instruments. The recordings are by Versilian Studios:
 
-- Interface Sounds
-- Digital Audio
-- Impact Sounds
+- Versilian Community Sample Library (VCSL), https://github.com/sgossner/VCSL
+- VSCO 2: Community Edition, https://github.com/sgossner/VSCO-2-CE
 
-Source: https://kenney.nl/assets (each pack ships a `License.txt`).
-License: Creative Commons CC0 1.0 Universal (public domain dedication), https://creativecommons.org/publicdomain/zero/1.0/
+License of both: Creative Commons CC0 1.0 Universal (public domain dedication), https://creativecommons.org/publicdomain/zero/1.0/
 
-Credit: Kenney (kenney.nl)
-
-Regenerate with `node tools/scripts/build-sfx.mjs <packsRoot>`; the cue-to-file mapping is in `tools/scripts/sfx-map.json`.
+The score is in `tools/scripts/sfx/cues.mjs` and the list of recordings in `tools/scripts/sfx/instruments.mjs`. Regenerate with `node tools/scripts/build-sfx.mjs` (needs ffmpeg). Do not edit the mp3 files by hand; the build replaces them.

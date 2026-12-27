@@ -103,7 +103,8 @@ interface QueuedItem {
  * (enforced by the `codify/rewards-through-orchestrator` lint rule).
  *
  * Timeline (per docs/07-gamification §11):
- *   T+0     haptic (strongest of the cluster) + one SFX
+ *   T+0     haptic (strongest of the cluster) + one SFX (what was earned;
+ *           each overlay brings its own cue when it opens)
  *   T+0     coin trail (sourceEl → coin counter)
  *   T+200ms XP sparkles (sourceEl → XP counter); streak flame burst when a
  *           streak day was saved
@@ -261,7 +262,8 @@ export class RewardOrchestrator {
 
     try {
       void this.haptics.impact(pickIntensity(c.kinds)).catch(() => undefined);
-      void this.sound.play(strongestKind(c.kinds)).catch(() => undefined);
+      const kind = openingKind(c, reduced);
+      if (kind) void this.sound.play(kind).catch(() => undefined);
 
       if (!reduced) {
         if (c.streakChange?.extended)
@@ -349,6 +351,8 @@ export class RewardOrchestrator {
   ): Promise<void> {
     const { levelUp, badges } = c;
     const play = async () => {
+      const cue = (kind: RewardKind) =>
+        void this.sound.play(kind).catch(() => undefined);
       const burst = (count: number, offset: number) => {
         const cx = typeof window !== 'undefined' ? window.innerWidth / 2 : 200;
         const cy = typeof window !== 'undefined' ? window.innerHeight / 3 : 200;
@@ -361,19 +365,23 @@ export class RewardOrchestrator {
       };
       if (levelUp) {
         burst(60, 1);
+        cue('levelUp');
         await this.overlays.showLevelUp(levelUp);
       }
       if (c.streakMilestone) {
         burst(50, 2);
+        cue('streakMilestone');
         await this.overlays.showStreakMilestone(c.streakMilestone);
       }
       let i = 3;
       for (const badge of badges) {
         burst(40, i++);
+        cue('badgeUnlock');
         await this.overlays.showBadgeUnlock(badge);
       }
       if (c.leaguePromotion) {
         burst(60, i++);
+        cue('leaguePromotion');
         await this.overlays.showLeaguePromotion(c.leaguePromotion, {
           xp: c.xp,
           coins: c.coins,
@@ -631,6 +639,21 @@ function pickIntensity(kinds: RewardKind[]): HapticIntensity {
   for (const k of kinds)
     if (order[HAPTIC_FOR[k]] > order[best]) best = HAPTIC_FOR[k];
   return best;
+}
+
+/**
+ * The kind whose cue opens the run: the strongest one, leaving out those
+ * whose overlay will play its own cue. Null when only overlays are left.
+ */
+function openingKind(c: CollapsedPayload, reduced: boolean): RewardKind | null {
+  if (reduced) return strongestKind(c.kinds);
+  const later = new Set<RewardKind>();
+  if (c.levelUp) later.add('levelUp');
+  if (c.streakMilestone) later.add('streakMilestone');
+  if (c.badges.length) later.add('badgeUnlock');
+  if (c.leaguePromotion) later.add('leaguePromotion');
+  const now = c.kinds.filter((k) => !later.has(k));
+  return now.length ? strongestKind(now) : null;
 }
 
 function strongestKind(kinds: RewardKind[]): RewardKind {

@@ -15,7 +15,7 @@ import {
   type CriterionResult,
   type StudentAiPrompt,
 } from '@codify/api-client';
-import { RewardOrchestrator } from '@codify/gamification-engine';
+import { RewardOrchestrator, SoundService } from '@codify/gamification-engine';
 import { I18nService, TranslatePipe } from '@codify/i18n';
 import {
   AiPromptPlayground,
@@ -82,6 +82,7 @@ export class LessonAiPromptComponent {
 
   private readonly client = inject(AiPromptsClient);
   private readonly orchestrator = inject(RewardOrchestrator);
+  private readonly sound = inject(SoundService);
   private readonly i18n = inject(I18nService);
   private readonly telemetry = inject(TelemetryService);
 
@@ -174,13 +175,13 @@ export class LessonAiPromptComponent {
               ev.sourceEl,
             ),
           );
-        }
+        } else this.sound.playCue('success');
         this.completed.emit({
           pet: res.reward?.petGrowth,
           xp: res.reward?.xp ?? 0,
           coins: res.reward?.coins ?? 0,
         });
-      }
+      } else this.sound.playCue('wrong');
     } catch (err) {
       if (err instanceof ProblemDetailsError && err.status === 402)
         this.paywall.emit(err);

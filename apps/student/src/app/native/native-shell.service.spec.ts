@@ -98,6 +98,7 @@ describe('NativeShellService', () => {
     expect(arg.notifications[0]).toEqual(
       expect.objectContaining({
         id: LOCAL_REMINDER_ID,
+        sound: 'codify_notification.wav',
         title: COPY.title,
         schedule: expect.objectContaining({
           on: { hour: 19, minute: 30 },

@@ -854,6 +854,7 @@ export class ShopPage {
     }
     try {
       const me = await this.identityClient.equip(it.slot, it.id);
+      this.sound.playCue('toggle');
       this.me.set(me);
       await this.identityCache.applyLook(me);
       this.telemetry.track('item_equip', { itemId: it.id });

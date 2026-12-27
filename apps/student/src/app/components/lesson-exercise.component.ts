@@ -29,7 +29,7 @@ import {
   verdictFromResults,
   scoreFromResults,
 } from '@codify/domain';
-import { RewardOrchestrator } from '@codify/gamification-engine';
+import { RewardOrchestrator, SoundService } from '@codify/gamification-engine';
 import { I18nService, TranslatePipe } from '@codify/i18n';
 import {
   ExerciseRunner,
@@ -163,6 +163,7 @@ export class LessonExerciseComponent {
 
   private readonly client = inject(ExercisesClient);
   private readonly orchestrator = inject(RewardOrchestrator);
+  private readonly sound = inject(SoundService);
   private readonly i18n = inject(I18nService);
   private readonly telemetry = inject(TelemetryService);
   private readonly downloads = inject(DownloadService);
@@ -459,13 +460,13 @@ export class LessonExerciseComponent {
             sourceEl,
           ),
         );
-      }
+      } else this.sound.playCue('success');
       this.completed.emit({
         pet: view.reward?.petGrowth,
         xp: view.reward?.xp ?? 0,
         coins: view.reward?.coins ?? 0,
       });
-    }
+    } else if (view.status !== 'WORKER_LOST') this.sound.playCue('wrong');
   }
 }
 

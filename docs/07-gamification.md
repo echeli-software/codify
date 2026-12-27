@@ -299,8 +299,10 @@ VISUAL (timeline)
     banner persists into next route
 
 SOUND (debounced)
-  one short SFX per orchestration call, even if multiple events
-  reward kind picks the SFX
+  one opening SFX per orchestration call, picked by what was earned
+  each overlay (level-up, streak, badge, league) plays its own cue when it
+  opens; a new celebration fades out the previous one
+  reduced motion (no overlays): only the strongest cue plays
 
 QUEUE
   Multiple rewards within 800ms collapse into one celebration

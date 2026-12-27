@@ -22,6 +22,15 @@ export const INVALID_TOKEN_CODES = new Set([
 
 const APP_NAME = 'codify-push';
 
+/**
+ * The Codify push sound, bundled in the native apps (docs/17 §Push sound).
+ * Android 8+ takes it from the channel, which the app creates; keep both
+ * names in step with apps/student/src/app/native/push-sound.ts. An app
+ * without the file or the channel uses the phone's default sound.
+ */
+const PUSH_SOUND = 'codify_notification';
+const PUSH_CHANNEL_ID = 'codify_updates';
+
 /** Minimal messaging surface we use (lets tests inject a fake). */
 export interface FcmMessaging {
   sendEach(messages: Message[]): Promise<{
@@ -66,10 +75,13 @@ export function toFcmMessage(m: PushMessage): Message {
     token: m.token,
     notification: { title: m.title, body: m.body },
     data: m.data,
-    android: { priority: 'high', notification: { sound: 'default' } },
+    android: {
+      priority: 'high',
+      notification: { sound: PUSH_SOUND, channelId: PUSH_CHANNEL_ID },
+    },
     apns: {
       headers: { 'apns-priority': '10' },
-      payload: { aps: { sound: 'default' } },
+      payload: { aps: { sound: `${PUSH_SOUND}.wav` } },
     },
     webpush: { notification: { title: m.title, body: m.body } },
   };

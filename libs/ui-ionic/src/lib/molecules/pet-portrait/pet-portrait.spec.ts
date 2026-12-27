@@ -6,6 +6,7 @@ import { PetComponent, headCropViewBox, type PetArt } from '@codify/avatar-art';
 import { HABITAT_SWATCH, IDENTITY_COLORS } from '@codify/domain';
 import {
   PET_CHEER_REPLAY_MS,
+  PET_VOICE,
   PetReactionService,
 } from './pet-reaction.service.js';
 import { SPRITE_URL_RESOLVER } from '../../atoms/item-sprite/sprite-url-resolver.js';
@@ -421,6 +422,29 @@ describe('PetPortrait reactions', () => {
     (notOwn.nativeElement as HTMLElement).click();
     notOwn.detectChanges();
     expect(reactionOf(notOwn)).toBe('none');
+  });
+
+  it('tapping an own card lets the pet speak, also under reduced motion', () => {
+    const speak = jest.fn();
+    TestBed.overrideProvider(PET_VOICE, { useValue: { speak } });
+    const card = mountF({}, { own: true, variant: 'card' });
+    (card.nativeElement as HTMLElement).click();
+    expect(speak).toHaveBeenCalledWith(ART, 'adult');
+    document.documentElement.classList.add('cdf-reduced-motion');
+    (card.nativeElement as HTMLElement).click();
+    expect(speak).toHaveBeenCalledTimes(2);
+  });
+
+  it('badges, other learners and pet-less portraits stay silent', () => {
+    const speak = jest.fn();
+    TestBed.overrideProvider(PET_VOICE, { useValue: { speak } });
+    for (const f of [
+      mountF({}, { own: true, variant: 'badge' }),
+      mountF({}, { own: false, variant: 'card' }),
+      mountF({ pet: null }, { own: true, variant: 'card' }),
+    ])
+      (f.nativeElement as HTMLElement).click();
+    expect(speak).not.toHaveBeenCalled();
   });
 
   it('replays a cheer within the replay window of mount, not after', async () => {

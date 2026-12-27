@@ -225,7 +225,7 @@ There is no Avatar tab and no avatar editor: `/avatar` is gone and falls to the 
 ### Profile
 
 - The user's own `card` portrait with the pet's nickname and a "Change look" link to `/pets`; the **public profile** preview shows what others see: the portrait, the moderated nickname and the species name, never rarity, mood, stage or a Códex count. A "Report" action is in the overflow menu of other people's profiles.
-- Credits (Kenney, fonts) in "Art & licenses" (pt-BR "Arte e licenças"); the old Adventurer and DiceBear lines are gone.
+- Credits (Versilian Studios, Kenney, fonts) in "Art & licenses" (pt-BR "Arte e licenças"); the old Adventurer and DiceBear lines are gone.
 - As built (docs/14 "Minors"): a minor's profile (`GET /users/:id/profile`) is visible only to them and their friends. Anyone else gets the same 404 as for an unknown user, and the app shows "not found".
 - Stats: total XP, level, longest streak, courses completed, badges, items owned.
 - Achievements / badges grid.

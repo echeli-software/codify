@@ -132,9 +132,11 @@ export class ActivePetService {
     const userId = this.identity.identity()?.userId ?? null;
     try {
       const o = await this.pets.overview();
-      // Signed out or switched user meanwhile: not this bundle's pet.
-      if ((this.identity.identity()?.userId ?? null) !== userId) return null;
-      this.last = { userId, at: Date.now(), value: o };
+      // Signed out or switched user meanwhile: not this bundle's pet. Not so
+      // when there was no bundle yet: on a reload it loads during the request.
+      const now = this.identity.identity()?.userId ?? null;
+      if (userId !== null && now !== userId) return null;
+      this.last = { userId: now, at: Date.now(), value: o };
       await this.set(o.active, o.mood);
       return o;
     } catch {

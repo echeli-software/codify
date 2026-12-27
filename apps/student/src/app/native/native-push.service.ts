@@ -6,7 +6,10 @@ import {
   type DevicePlatform,
 } from '@codify/api-client';
 import { safeRedirect } from '@codify/auth';
+import { SoundService } from '@codify/gamification-engine';
+import { I18nService } from '@codify/i18n';
 import type {
+  CreateChannelOptions,
   FirebaseMessagingPlugin,
   Notification as PushNotification,
 } from '@capacitor-firebase/messaging';
@@ -14,6 +17,7 @@ import { NotificationsStore } from '../pages/notifications/notifications.store.j
 import { AppToastService } from '../platform/app-toast.service.js';
 import { isNativeRuntime, runtimePlatform } from '../platform/runtime.js';
 import { TelemetryService } from '../telemetry/telemetry.service.js';
+import { PUSH_CHANNEL_ID, PUSH_SOUND_FILE } from './push-sound.js';
 
 /** Payload keys that may carry the in-app route, in priority order. */
 const DEEP_LINK_KEYS = ['deepLink', 'url', 'route', 'link'] as const;
@@ -88,6 +92,8 @@ export class NativePushService {
   private readonly router = inject(Router);
   private readonly toast = inject(AppToastService);
   private readonly telemetry = inject(TelemetryService);
+  private readonly sound = inject(SoundService);
+  private readonly i18n = inject(I18nService);
   // Resolved on first tap only, so the push service stays cheap at boot.
   private readonly injector = inject(Injector);
 
@@ -132,6 +138,7 @@ export class NativePushService {
         });
         return false;
       }
+      await this.createChannel(messaging);
       const { token } = await messaging.getToken();
       if (!token) return false;
       if (token === this._token) return true;
@@ -223,6 +230,26 @@ export class NativePushService {
     return this.pluginP;
   }
 
+  /**
+   * Android plays a push with its channel's sound, so the channel must exist
+   * before the first one arrives. Creating it again only updates its name.
+   * Without it, pushes still arrive with the default sound.
+   */
+  private async createChannel(
+    messaging: FirebaseMessagingPlugin,
+  ): Promise<void> {
+    if (runtimePlatform() !== 'android') return;
+    // The plugin documents `vibration` but its Android code reads `vibrate`.
+    const channel: CreateChannelOptions & { vibrate: boolean } = {
+      id: PUSH_CHANNEL_ID,
+      name: this.i18n.t('studentPlatform.push.channel'),
+      sound: PUSH_SOUND_FILE,
+      vibration: true,
+      vibrate: true,
+    };
+    await messaging.createChannel(channel).catch(() => undefined);
+  }
+
   private async addListeners(): Promise<void> {
     const messaging = await this.plugin();
     if (!messaging) return;
@@ -249,7 +276,7 @@ export class NativePushService {
   /**
    * A message arrived while the app is open. iOS presents the banner itself
    * (capacitor.config `presentationOptions`); Android doesn't, so show it
-   * in-app with an "Open" action when it carries a deep link.
+   * in-app, with its sound, and with an "Open" action when it carries a deep link.
    */
   private onForeground(notification: PushNotification | undefined): void {
     this.telemetry.track('push_received_foreground', {
@@ -261,6 +288,7 @@ export class NativePushService {
       .join(' — ');
     if (!text) return;
     const route = pushDeepLink(notification);
+    this.sound.playCue('notify');
     this.toast.show({
       message: text,
       kind: 'info',

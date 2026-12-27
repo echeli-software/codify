@@ -44,6 +44,8 @@ const config: CapacitorConfig = {
     // Backup daily reminder when remote push is off (docs/05 §7).
     LocalNotifications: {
       iconColor: '#5b8def',
+      // Android's channel sound; iOS takes it per notification (docs/17).
+      sound: 'codify_notification.wav',
     },
   },
 };

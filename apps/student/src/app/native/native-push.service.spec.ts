@@ -1,6 +1,8 @@
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { DevicesClient, ProblemDetailsError } from '@codify/api-client';
+import { SoundService } from '@codify/gamification-engine';
+import { provideI18n } from '@codify/i18n';
 import { AppToastService } from '../platform/app-toast.service';
 import { TelemetryService } from '../telemetry/telemetry.service';
 import { NotificationsStore } from '../pages/notifications/notifications.store';
@@ -22,6 +24,7 @@ interface FakePlugin {
   getToken: jest.Mock;
   deleteToken: jest.Mock;
   addListener: jest.Mock;
+  createChannel: jest.Mock;
   emit(name: string, event: Record<string, unknown>): void;
 }
 
@@ -33,6 +36,7 @@ const plugin: FakePlugin = {
   requestPermissions: jest.fn(async () => ({ receive: 'granted' })),
   getToken: jest.fn(async () => ({ token: plugin.token })),
   deleteToken: jest.fn(async () => undefined),
+  createChannel: jest.fn(async () => undefined),
   addListener: jest.fn(async (name: string, fn: Listener) => {
     plugin.listeners.set(name, fn);
     return { remove: jest.fn() };
@@ -57,6 +61,7 @@ describe('NativePushService', () => {
   let track: jest.Mock;
   let show: jest.Mock;
   let markReadFromPush: jest.Mock;
+  let playCue: jest.Mock;
 
   function setup(platform: 'ios' | 'android' | null = 'ios') {
     if (platform)
@@ -68,10 +73,13 @@ describe('NativePushService', () => {
     unregister = jest.fn().mockResolvedValue(undefined);
     track = jest.fn();
     show = jest.fn();
+    playCue = jest.fn();
     markReadFromPush = jest.fn().mockResolvedValue(undefined);
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
+        provideI18n(),
+        { provide: SoundService, useValue: { playCue } },
         { provide: DevicesClient, useValue: { register, unregister } },
         { provide: TelemetryService, useValue: { track, flush: jest.fn() } },
         { provide: AppToastService, useValue: { show } },
@@ -116,6 +124,32 @@ describe('NativePushService', () => {
     await svc.register();
     expect(plugin.requestPermissions).toHaveBeenCalledTimes(1);
     expect(register).toHaveBeenCalledTimes(1);
+  });
+
+  it('Android: creates the channel with the Codify sound before the token', async () => {
+    const { svc } = setup('android');
+    await svc.register();
+    expect(plugin.createChannel).toHaveBeenCalledWith(
+      expect.objectContaining({
+        id: 'codify_updates',
+        name: 'Reminders and news',
+        sound: 'codify_notification.wav',
+        vibrate: true,
+      }),
+    );
+    expect(plugin.createChannel.mock.invocationCallOrder[0]).toBeLessThan(
+      plugin.getToken.mock.invocationCallOrder[0] ?? 0,
+    );
+    // A failing channel never blocks push.
+    plugin.createChannel.mockRejectedValueOnce(new Error('x'));
+    plugin.token = 'fcm-token-3';
+    await expect(svc.register()).resolves.toBe(true);
+  });
+
+  it('iOS: no channel', async () => {
+    const { svc } = setup('ios');
+    await svc.register();
+    expect(plugin.createChannel).not.toHaveBeenCalled();
   });
 
   it('does not prompt again or register when permission was denied', async () => {
@@ -221,6 +255,7 @@ describe('NativePushService', () => {
       },
     });
     expect(show).toHaveBeenCalledTimes(1);
+    expect(playCue).toHaveBeenCalledWith('notify');
     const opts = show.mock.calls[0][0];
     expect(opts.message).toBe('Streak — Keep it going');
     expect(opts.action.label).toBe('studentPlatform.push.open');
@@ -235,6 +270,7 @@ describe('NativePushService', () => {
       notification: { title: 'Hi', body: 'There' },
     });
     expect(show).not.toHaveBeenCalled();
+    expect(playCue).not.toHaveBeenCalled();
   });
 
   it('unregister() unbinds the device and deletes the FCM token', async () => {

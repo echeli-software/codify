@@ -79,8 +79,14 @@ describe('FcmPushProvider', () => {
       token: 't',
       notification: { title: 'Hi', body: 'There' },
       data: { type: 'x' },
-      android: { priority: 'high' },
-      apns: { payload: { aps: { sound: 'default' } } },
+      android: {
+        priority: 'high',
+        notification: {
+          sound: 'codify_notification',
+          channelId: 'codify_updates',
+        },
+      },
+      apns: { payload: { aps: { sound: 'codify_notification.wav' } } },
       webpush: { notification: { title: 'Hi' } },
     });
   });

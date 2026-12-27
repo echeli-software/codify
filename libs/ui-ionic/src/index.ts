@@ -88,6 +88,8 @@ export {
   PET_HOP_MS,
   PET_TRICK_MS,
   PET_CHEER_REPLAY_MS,
+  PET_VOICE,
+  type PetVoice,
   type PetReaction,
   type PetCheerKind,
 } from './lib/molecules/pet-portrait/pet-reaction.service.js';
