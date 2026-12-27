@@ -338,7 +338,8 @@ enforced). Student page: `/skills` (linked from Profile).
 **As built (spaced-repetition checks).** Every completed lesson whose
 content has a quiz block gets a `ReviewCard` (Leitner box 1–5) in box 1,
 due one day after the completion. Cards are created lazily and idempotently
-(`@@unique(userId, lessonId)`) whenever mastery or the review queue is read,
+(`@@unique(userId, lessonId)`) whenever mastery, the review queue or the
+gamification summary (`reviewsDue`, the card on Today) is read,
 so completions from any path — and those made before reviews existed — get
 one. Exercises, AI prompts and scenarios are not reviewed. `GET
 /me/reviews?limit=` (STUDENT, 1–20, default 10) → `{ dueCount, nextDueAt,

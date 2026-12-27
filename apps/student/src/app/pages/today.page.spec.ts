@@ -55,7 +55,12 @@ const LEAGUE = {
 const DAY = /new week starts (Sunday|Monday|Tuesday)/;
 
 async function mount(
-  opts: { pet?: unknown; bundle?: unknown } = {},
+  opts: {
+    pet?: unknown;
+    bundle?: unknown;
+    summary?: unknown;
+    quests?: unknown[];
+  } = {},
 ): Promise<ReturnType<typeof TestBed.createComponent<TodayPage>>> {
   const fail = jest.fn().mockRejectedValue(new Error('x'));
   await TestBed.configureTestingModule({
@@ -72,7 +77,10 @@ async function mount(
       },
       {
         provide: GamificationClient,
-        useValue: { summary: fail, questsToday: fail },
+        useValue: {
+          summary: opts.summary ? jest.fn(async () => opts.summary) : fail,
+          questsToday: opts.quests ? jest.fn(async () => opts.quests) : fail,
+        },
       },
       { provide: EnrollmentsClient, useValue: { mine: fail } },
       { provide: CoursesClient, useValue: { list: fail } },
@@ -103,7 +111,7 @@ async function mount(
       {
         provide: OfflineSyncService,
         useValue: {
-          pendingEstimate: signal(null),
+          pendingEstimate: signal({ lessons: 0, xp: 0, coins: 0 }),
           pendingLessonIds: () => [],
         },
       },
@@ -241,5 +249,76 @@ describe('TodayPage hero', () => {
     expect(portrait?.getAttribute('data-variant')).toBe('scene');
     // The level stays beside the portrait (F39), not as a ring.
     expect(hero.querySelector('cdf-level-badge')).not.toBeNull();
+  });
+});
+
+describe('TodayPage return hooks', () => {
+  beforeEach(() => {
+    jest.useFakeTimers();
+    localStorage.clear();
+  });
+  afterEach(() => jest.useRealTimers());
+
+  const summary = (over: Record<string, unknown> = {}) => ({
+    totalXp: 40,
+    level: 1,
+    coins: 0,
+    reviewsDue: 0,
+    streak: { currentDays: 1, longestDays: 1, freezesAvailable: 0, week: [] },
+    ...over,
+  });
+  const bundle = { userId: 'u1', displayName: 'Ana', fetchedAt: 1 };
+  const q = (completed: boolean) => ({
+    id: completed ? 'a' : 'b',
+    title: 'Quest',
+    kind: 'LESSON_COUNT',
+    progress: completed ? 1 : 0,
+    target: 1,
+    xpReward: 5,
+    coinReward: 5,
+    completed,
+  });
+  const find = (f: { nativeElement: HTMLElement }, id: string) =>
+    f.nativeElement.querySelector(`[data-testid=${id}]`);
+
+  it('shows the week and the due reviews from the summary', async () => {
+    const week = Array.from({ length: 7 }, (_, i) => ({
+      date: `2026-12-${21 + i}`,
+      completed: i === 6,
+      frozen: false,
+    }));
+    const f = await mount({
+      summary: summary({
+        reviewsDue: 3,
+        streak: {
+          currentDays: 1,
+          longestDays: 1,
+          freezesAvailable: 0,
+          week,
+        },
+      }),
+      quests: [q(true), q(false)],
+    });
+    expect(find(f, 'streak-week')).not.toBeNull();
+    const card = find(f, 'review-card');
+    expect(card?.textContent).toContain('3 lessons to review');
+    expect(card?.getAttribute('href')).toBe('/skills/review');
+    expect(find(f, 'quests-done')).toBeNull();
+  });
+
+  it('has a closing line once every quest is done, and no empty review card', async () => {
+    const f = await mount({ summary: summary(), quests: [q(true)] });
+    expect(find(f, 'quests-done')).not.toBeNull();
+    expect(find(f, 'review-card')).toBeNull();
+  });
+
+  it('before the first pet the hero is the mascot: a lesson first, then the nest', async () => {
+    const fresh = await mount({ summary: summary({ totalXp: 0 }), bundle });
+    expect(find(fresh, 'hero-mascot')).not.toBeNull();
+    expect(find(fresh, 'first-pet-hint')).not.toBeNull();
+    TestBed.resetTestingModule();
+    const started = await mount({ summary: summary(), bundle });
+    expect(find(started, 'first-pet-nest')).not.toBeNull();
+    expect(find(started, 'first-pet-hint')).toBeNull();
   });
 });

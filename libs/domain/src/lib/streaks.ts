@@ -237,3 +237,63 @@ export function localDayStart(at: Date, tz: string | null | undefined): Date {
     at.getTime() - at.getUTCMilliseconds() - ((h * 60 + m) * 60 + sec) * 1000,
   );
 }
+
+/** One day of the learner's week strip. */
+export interface StreakWeekDay {
+  /** User-local day, YYYY-MM-DD. */
+  date: string;
+  /** The learner studied that day. */
+  completed: boolean;
+  /** Missed, but inside the running streak: a freeze covered it. */
+  frozen: boolean;
+}
+
+/**
+ * The last `length` local days, oldest first and ending today. The streak
+ * row stores no per-day history, so a covered day is worked out: walking
+ * back from the last covered day, the days without activity met before
+ * `currentDays` active days were counted are the ones a freeze saved.
+ * `activeKeys` may hold only the shown window: the walk stops at its edge.
+ */
+export function streakWeek(
+  streak: StreakState | null,
+  activeKeys: ReadonlySet<string>,
+  todayKey: string,
+  length = 7,
+): StreakWeekDay[] {
+  const firstKey = addDays(todayKey, 1 - length);
+  const frozen = new Set<string>();
+  const s = streak ? settleStreak(streak, todayKey) : null;
+  if (s && s.currentDays > 0) {
+    let left = s.currentDays;
+    for (
+      let key = s.lastActivityKey;
+      left > 0 && dayDiff(key, firstKey) >= 0;
+      key = addDays(key, -1)
+    ) {
+      if (activeKeys.has(key)) left -= 1;
+      else frozen.add(key);
+    }
+  }
+  return Array.from({ length }, (_, i) => {
+    const date = addDays(firstKey, i);
+    return {
+      date,
+      completed: activeKeys.has(date),
+      frozen: frozen.has(date),
+    };
+  });
+}
+
+/** A streak earns an adoption invite every this many days (docs/10 §1). */
+export const STREAK_INVITE_EVERY = 7;
+
+/**
+ * The streak length that earns the next adoption invite. Each length pays
+ * once per learner, so lengths already reached in an earlier streak are
+ * skipped.
+ */
+export function nextStreakInvite(currentDays: number, longestDays = 0): number {
+  const reached = Math.max(currentDays, longestDays, 0);
+  return (Math.floor(reached / STREAK_INVITE_EVERY) + 1) * STREAK_INVITE_EVERY;
+}

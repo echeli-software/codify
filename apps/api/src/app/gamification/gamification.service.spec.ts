@@ -369,6 +369,11 @@ describe('GamificationService streak settlement on grant (FIX-7)', () => {
     });
     Object.assign(db, {
       coinBonusPool: { findUnique: async () => ({ coins: 30 }) },
+      $queryRaw: async () => [],
+      reviewCard: { count: async () => 3 },
+    });
+    Object.assign(db.xpEvent, {
+      findMany: async () => [{ createdAt: dayKeyAgo(2) }],
     });
     streaks.set('u1', {
       userId: 'u1',
@@ -380,6 +385,18 @@ describe('GamificationService streak settlement on grant (FIX-7)', () => {
     const s = await svc.getSummary('u1');
     expect(s.streak).toMatchObject({ currentDays: 0, longestDays: 12 });
     expect(s.weeklyBonusPool.coins).toBe(30);
+    expect(s.reviewsDue).toBe(3);
+    // Studied two days ago, then missed a day with no freeze.
+    expect(s.streak.week.map((d) => d.completed)).toEqual([
+      false,
+      false,
+      false,
+      false,
+      true,
+      false,
+      false,
+    ]);
+    expect(s.streak.week.some((d) => d.frozen)).toBe(false);
   });
 });
 

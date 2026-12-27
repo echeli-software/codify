@@ -2,13 +2,12 @@ import {
   Component,
   ChangeDetectionStrategy,
   computed,
+  inject,
   input,
-  output,
 } from '@angular/core';
-import { TranslatePipe } from '@codify/i18n';
+import { I18nService, TranslatePipe } from '@codify/i18n';
 import { Icon } from '../../atoms/icon/icon.js';
 import { StreakChip } from '../../molecules/streak-chip/streak-chip.js';
-import { AppButton } from '../../atoms/app-button/app-button.js';
 
 let streakWidgetSeq = 0;
 
@@ -22,28 +21,29 @@ export interface StreakDay {
 }
 
 /**
- * Streak hub: 7-day calendar dot strip + current streak prominence +
- * available freezes + CTA to use a freeze. Used on the Today page hero
- * and inside the Profile page.
+ * The learner's week: a dot per day with its weekday, and what the streak
+ * earns next. Used on Today. Freezes apply by themselves (docs/10 §1), so
+ * there is nothing to press.
  *
- * The component is presentational: pass the last 7 days (oldest first)
- * and listen on `useFreeze` for the action click.
+ * Presentational: pass the last days, oldest first and ending today.
  */
 @Component({
   selector: 'cdf-streak-widget',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Icon, StreakChip, AppButton, TranslatePipe],
+  imports: [Icon, StreakChip, TranslatePipe],
   template: `
     <section class="cdf-streak-widget" [attr.aria-labelledby]="headingId">
       <header class="cdf-streak-widget__header">
         <h2 [id]="headingId" class="cdf-streak-widget__title">
           {{ 'ui.streak.title' | translate }}
         </h2>
-        <cdf-streak-chip
-          [days]="currentDays()"
-          [freezes]="freezes()"
-          [showLabel]="false"
-        />
+        @if (showCount()) {
+          <cdf-streak-chip
+            [days]="currentDays()"
+            [freezes]="freezes()"
+            [showLabel]="false"
+          />
+        }
       </header>
 
       <ol
@@ -52,18 +52,17 @@ export interface StreakDay {
           'ui.streak.lastDays' | translate: { count: week().length }
         "
       >
-        @for (day of week(); track day.date) {
+        @for (day of days(); track day.date) {
           <li
             class="cdf-streak-widget__day"
             [class.cdf-streak-widget__day--done]="day.completed"
             [class.cdf-streak-widget__day--frozen]="day.frozen"
+            [class.cdf-streak-widget__day--today]="day.today"
             [attr.aria-label]="
-              'ui.streak.dayState.' + dayState(day)
-                | translate: { date: day.date }
+              'ui.streak.dayState.' + day.state | translate: { date: day.long }
             "
             [title]="
-              'ui.streak.dayState.' + dayState(day)
-                | translate: { date: day.date }
+              'ui.streak.dayState.' + day.state | translate: { date: day.long }
             "
           >
             <span class="cdf-streak-widget__dot">
@@ -73,9 +72,7 @@ export interface StreakDay {
                 ❄
               }
             </span>
-            <span class="cdf-streak-widget__day-label">{{
-              shortLabel(day.date)
-            }}</span>
+            <span class="cdf-streak-widget__day-label">{{ day.short }}</span>
           </li>
         }
       </ol>
@@ -84,15 +81,6 @@ export interface StreakDay {
         <p class="cdf-streak-widget__msg">
           {{ message().key | translate: message().params }}
         </p>
-        @if ((freezes() ?? 0) > 0 && currentDays() > 0) {
-          <cdf-app-button
-            kind="secondary"
-            size="sm"
-            (buttonClick)="emitUseFreeze()"
-          >
-            {{ 'ui.streak.useFreeze' | translate }}
-          </cdf-app-button>
-        }
       </footer>
     </section>
   `,
@@ -102,37 +90,50 @@ export class StreakWidget {
   readonly currentDays = input.required<number>();
   readonly freezes = input<number | null>(0);
   readonly week = input.required<StreakDay[]>();
-  readonly useFreezeClicked = output<void>();
+  /** Hide when the page already shows the streak chip. */
+  readonly showCount = input(true);
+  /** The streak length that earns the next adoption invite, when known. */
+  readonly nextInviteAt = input<number | null>(null);
 
+  private readonly i18n = inject(I18nService);
   protected readonly headingId = `cdf-streak-heading-${++streakWidgetSeq}`;
 
-  /** Motivational line → `ui.streak.message.*` key + params. */
-  protected readonly message = computed(() => {
-    const d = this.currentDays();
-    if (d === 0) return { key: 'ui.streak.message.start', params: {} };
-    if (d === 1) return { key: 'ui.streak.message.first', params: {} };
-    if (d < 7)
+  protected readonly days = computed(() => {
+    const locale = this.i18n.currentLocale();
+    // The keys are the learner's local days: format them as they are.
+    const name = (iso: string, weekday: 'short' | 'long') =>
+      new Intl.DateTimeFormat(locale, { weekday, timeZone: 'UTC' })
+        .format(new Date(`${iso}T00:00:00Z`))
+        .replace('.', '');
+    const week = this.week();
+    return week.map((d, i) => {
+      const today = i === week.length - 1;
       return {
-        key: 'ui.streak.message.week',
-        params: { days: d, left: 7 - d },
+        ...d,
+        today,
+        short: name(d.date, 'short'),
+        long: name(d.date, 'long'),
+        state: d.completed
+          ? 'completed'
+          : d.frozen
+            ? 'frozen'
+            : today
+              ? 'today'
+              : 'missed',
       };
-    if (d < 30) return { key: 'ui.streak.message.month', params: { days: d } };
-    if (d < 100)
-      return { key: 'ui.streak.message.century', params: { days: d } };
-    return { key: 'ui.streak.message.legendary', params: { days: d } };
+    });
   });
 
-  protected dayState(day: StreakDay): 'completed' | 'frozen' | 'missed' {
-    return day.completed ? 'completed' : day.frozen ? 'frozen' : 'missed';
-  }
-
-  protected shortLabel(iso: string): string {
-    // ISO is `YYYY-MM-DD` — trust the format and skip Date parsing for SSR/tz safety.
-    const parts = iso.split('-');
-    return parts[2] ?? '';
-  }
-
-  protected emitUseFreeze(): void {
-    this.useFreezeClicked.emit();
-  }
+  /** What to do or expect next → `ui.streak.message.*` key + params. */
+  protected readonly message = computed(() => {
+    const d = this.currentDays();
+    const next = this.nextInviteAt();
+    if (d === 0) return { key: 'ui.streak.message.start', params: {} };
+    if (next !== null && next > d)
+      return {
+        key: 'ui.streak.message.invite',
+        params: { days: next, left: next - d },
+      };
+    return { key: 'ui.streak.message.going', params: { days: d } };
+  });
 }

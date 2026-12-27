@@ -19,6 +19,7 @@ import { GamificationService } from '../gamification/gamification.service.js';
 import { QuestsService } from '../gamification/quests.service.js';
 import { BadgesService } from '../gamification/badges.service.js';
 import { ContentLocalizer } from '../translations/content-localizer.service.js';
+import { petGrowth, petXpSnapshot } from '../pets/pet-growth.js';
 import { PetGrantsService } from '../pets/pet-grants.service.js';
 import { PetEventsService } from '../pets/pet-events.service.js';
 import type { CompletedQuest } from '../gamification/quests.service.js';
@@ -45,7 +46,13 @@ export interface RecordCompletionParams {
   /** Offline-queue client time, so streak credit lands on the right local day. */
   clientTimestamp?: string | null;
   /** Graded quiz pass: drives the perfect-score and per-question bonuses. */
-  quiz?: { scorePct: number; correctCount: number; totalCount: number };
+  quiz?: {
+    scorePct: number;
+    correctCount: number;
+    totalCount: number;
+    /** Only a first attempt can earn the perfect-score bonus. */
+    firstAttempt: boolean;
+  };
   /**
    * Scenario play-through that reached an ending: on a replay of an
    * already-completed lesson, a *new* ending pays SCENARIO_BRANCH.
@@ -318,6 +325,7 @@ export class ProgressService {
             create: { userId, courseId, source: 'SELF' },
           });
         }
+        const petsBefore = await petXpSnapshot(tx, userId);
         // Server-authoritative reward: XP/coins (with multipliers), streak,
         // level-up, streak milestone — all in this transaction. One key per
         // (user, lesson) across every flow.
@@ -367,7 +375,13 @@ export class ProgressService {
             );
           }
           const perfect = cfg['earning.quizPerfectBonus'];
-          if (q.scorePct >= 100 && (perfect.xp > 0 || perfect.coins > 0)) {
+          // First attempt only: "Try again" keeps the right answers, so a
+          // later 100 % must not pay more than passing with one mistake.
+          if (
+            q.firstAttempt &&
+            q.scorePct >= 100 &&
+            (perfect.xp > 0 || perfect.coins > 0)
+          ) {
             mergeBonus(
               granted,
               'QUIZ_PERFECT',
@@ -425,6 +439,9 @@ export class ProgressService {
         // Every pet grant of this completion (streak, level, course).
         const petGrants = this.petGrants.grantedIn(tx, userId);
         if (petGrants) granted.petGrants = petGrants;
+
+        // After every grant above: quest and badge XP feed the pet too.
+        granted.petGrowth = await this.petGrowth(tx, userId, petsBefore);
 
         granted.questsCompleted = questsCompleted;
         // docs/10 §6: a rare surprise boost for the rest of the session.
@@ -569,6 +586,7 @@ export class ProgressService {
             userId,
           },
         });
+        const petsBefore = await petXpSnapshot(tx, userId);
         const granted = await this.gamification.grantReward(
           {
             userId,
@@ -609,6 +627,7 @@ export class ProgressService {
           coins: finalUser.coins,
           level: levelFromXp(finalUser.totalXp),
         };
+        granted.petGrowth = await this.petGrowth(tx, userId, petsBefore);
         granted.questsCompleted = questsCompleted;
         return { granted, questsCompleted, badgesUnlocked };
       });
@@ -628,6 +647,20 @@ export class ProgressService {
       if (isUniqueViolation(err)) return this.replay(userId, existing);
       throw err;
     }
+  }
+
+  /** How far the learner's pet grew since `before`, for the celebration. */
+  private async petGrowth(
+    tx: Prisma.TransactionClient,
+    userId: string,
+    before: Awaited<ReturnType<typeof petXpSnapshot>>,
+  ) {
+    if (before.length === 0) return null;
+    const [after, stageXp] = await Promise.all([
+      petXpSnapshot(tx, userId),
+      this.config.get('pets.stageXp', tx),
+    ]);
+    return petGrowth(before, after, stageXp);
   }
 
   /** The already-completed response: original Progress + current totals. */

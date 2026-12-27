@@ -52,6 +52,36 @@ describe('LessonCompletionCard', () => {
     expect(svg.getAttribute('viewBox')).toBe('0 0 80 80');
   });
 
+  const pet = {
+    key: 'gato',
+    nickname: 'Bolt',
+    names: { 'en-US': 'Cat', 'pt-BR': 'Gato' },
+    art: {},
+    stage: 'baby',
+    xp: 125,
+    gained: 10,
+    stageStartXp: 0,
+    nextStageXp: 500,
+    grewFrom: null,
+  };
+
+  it('shows how far the pet grew, and a new stage', () => {
+    const line = (p: unknown) =>
+      render({ xp: 20, coins: 5, pet: p }).querySelector<HTMLElement>(
+        '[data-testid=pet-growth]',
+      );
+    const grew = line(pet);
+    expect(grew?.textContent).toContain('Bolt grew +10 XP · 375 to Young');
+    expect(
+      grew?.querySelector<HTMLElement>('.lcc__bar span')?.style.width,
+    ).toBe('25%');
+    expect(
+      line({ ...pet, stage: 'teen', xp: 505, grewFrom: 'baby' })?.textContent,
+    ).toContain('Bolt grew up! New stage: Young');
+    // Offline or before the first pet: no line.
+    expect(line(null)).toBeNull();
+  });
+
   it('has no ring for reading lessons', () => {
     const el = render({ xp: 10, coins: 0 });
     expect(el.querySelector('[data-testid=score-ring]')).toBeNull();

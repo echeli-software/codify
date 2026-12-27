@@ -1,4 +1,5 @@
 import type { CoinSource, XpSource } from '@prisma/client';
+import type { PetGrowthView } from '../pets/pet-growth.js';
 import type { CompletedQuest } from './quests.service.js';
 
 /** One line in the reward breakdown shown on the client toast. */
@@ -100,6 +101,8 @@ export interface RewardResult {
    * (after the wallet cap). Absent when none.
    */
   petGrants?: { invites: number; treats: number } | null;
+  /** The pet this event's XP went to, and how far it grew. */
+  petGrowth?: PetGrowthView | null;
 }
 
 export interface GrantRewardParams {

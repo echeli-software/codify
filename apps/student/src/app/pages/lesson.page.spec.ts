@@ -516,6 +516,9 @@ describe('LessonPage state machine', () => {
       });
       expect(page.answers()).toEqual({ q2: ['a'], q1: ['b'] });
       const el: HTMLElement = fixture.nativeElement;
+      expect(
+        el.querySelector('[data-testid=study-buddy]')?.textContent,
+      ).toContain('Welcome back! 2 questions to go.');
       const q1 = el.querySelector('#quiz-q1') as HTMLElement;
       expect(q1.classList).toContain('cdf-quiz--checked-correct');
       // Restored checks do not replay the pop / shake.
@@ -591,8 +594,9 @@ describe('LessonPage state machine', () => {
       expect(playCue).not.toHaveBeenCalledWith('combo');
       expect(el.querySelector('[data-testid=quiz-combo]')).toBeNull();
 
-      // Fresh lesson state: three right in a row.
-      page.retryQuiz();
+      // A fresh lesson: three right in a row.
+      page.checks.set({});
+      page.answers.set({});
       await answerAndCheck(fixture, page, 'q1', 'b');
       await answerAndCheck(fixture, page, 'q2', 'b');
       expect(page.combo()).toBeNull();
@@ -602,6 +606,46 @@ describe('LessonPage state machine', () => {
       expect(
         el.querySelector('[data-testid=quiz-combo]')?.textContent,
       ).toContain('3 in a row!');
+    });
+
+    it('retry keeps the right answers and reopens only the missed ones', async () => {
+      lessons.detail.mockResolvedValue(checkedLesson());
+      const { fixture, page } = await create();
+      const el: HTMLElement = fixture.nativeElement;
+      const buddy = () =>
+        el.querySelector('[data-testid=study-buddy]')?.textContent?.trim();
+      expect(buddy()).toBe("4 questions. Let's go!");
+      for (const id of ['q1', 'q2', 'q3'])
+        await answerAndCheck(fixture, page, id, 'b');
+      await answerAndCheck(fixture, page, 'q4', 'a');
+      expect(buddy()).toBe('3 of 4 right. Tap Finish.');
+      const failed = attempt(false);
+      sync.submitQuiz.mockResolvedValue({
+        status: 'graded',
+        result: {
+          ...failed,
+          perQuestion: IDS.map((id) => ({ id, correct: id !== 'q4' })),
+        },
+      });
+      await page.submitQuiz();
+      await flush(fixture);
+      expect(buddy()).toBe('3 of 4 right. Just 1 left to fix!');
+      // Leaving now and coming back finds the same thing as "Try again".
+      const kept = {
+        q1: { answer: ['b'], correct: true },
+        q2: { answer: ['b'], correct: true },
+        q3: { answer: ['b'], correct: true },
+      };
+      expect(JSON.parse(localStorage.getItem(CHECKS_KEY)!)).toEqual(kept);
+
+      page.retryQuiz();
+      await flush(fixture);
+      expect(page.checks()).toEqual(kept);
+      expect(page.answers()).toEqual({ q1: ['b'], q2: ['b'], q3: ['b'] });
+      expect(buddy()).toBe('Only 1 question to go.');
+      await answerAndCheck(fixture, page, 'q4', 'b');
+      expect(page.canSubmitQuiz()).toBe(true);
+      expect(buddy()).toBe('All right! Tap Finish.');
     });
 
     it('retry clears checks and storage; pass clears storage', async () => {

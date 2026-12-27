@@ -311,7 +311,12 @@
       "seeCatalog": "See catalog",
       "noRecommendations": "You're enrolled in everything we have — new courses are on the way.",
       "estimated": "Pending: about +{coins} coins and +{xp} XP — estimated; final coins are applied when synced.",
-      "changeLook": "Change your pet's look"
+      "changeLook": "Change your pet's look",
+      "questsDone": "All of today's quests done. Nice work!",
+      "reviewTitle": "{count, plural, one {# lesson to review} other {# lessons to review}}",
+      "reviewBody": "A few quick questions to keep it fresh.",
+      "firstPetLesson": "Finish your first lesson to meet your first pet.",
+      "firstPetNest": "Meet your first pet"
     },
     "onboarding": {
       "label": "Get started with Codify",
@@ -365,11 +370,10 @@
         "submit": "Check answers",
         "answerAll": "Answer every question to check.",
         "passed": "You scored {score}% — passed!",
-        "failed": "You scored {score}%. Review the feedback and try again.",
+        "failed": "You scored {score}%. Your right answers are kept: try the others again.",
         "retry": "Try again",
         "queued": "Answers saved offline — they'll be graded when you're back online.",
         "finish": "Finish",
-        "checkAll": "Check every question to finish.",
         "combo": "{count} in a row!"
       },
       "paywall": {
@@ -416,6 +420,22 @@
         "body": "Your answers aren’t saved yet. If you leave now, you’ll have to answer again.",
         "stay": "Keep going",
         "leave": "Leave"
+      },
+      "firstPet": "Meet your first pet",
+      "petGrowth": "{name} grew +{gained} XP · {left} to {stage}",
+      "petGrew": "{name} grew up! New stage: {stage}",
+      "buddy": {
+        "start": "{total, plural, one {One question. Let's go!} other {# questions. Let's go!}}",
+        "right0": "Yes! Got it.",
+        "right1": "Nice one!",
+        "right2": "You know this!",
+        "wrong0": "Not that one. You can retry it later.",
+        "wrong1": "Tricky! We'll come back to it.",
+        "allRight": "All right! Tap Finish.",
+        "allChecked": "{right} of {total} right. Tap Finish.",
+        "failed": "{right} of {total} right. {left, plural, one {Just # left to fix!} other {Let's fix the other #.}}",
+        "retry": "{left, plural, one {Only # question to go.} other {Only the # you missed.}}",
+        "resume": "Welcome back! {left, plural, one {# question to go.} other {# questions to go.}}"
       }
     },
     "exercise": {
@@ -1448,7 +1468,8 @@
     "starterNest": {
       "title": "Choose your first pet!",
       "body": "Your first nest is a gift. Pick a baby pet to study with you.",
-      "later": "Not now"
+      "later": "Not now",
+      "adoptedTitle": "Welcome home!"
     },
     "report": {
       "action": "Report",

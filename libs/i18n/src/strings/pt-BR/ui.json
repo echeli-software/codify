@@ -361,20 +361,17 @@
       "dayState": {
         "completed": "{date}: concluído",
         "frozen": "{date}: salvo por uma proteção",
-        "missed": "{date}: perdido"
+        "missed": "{date}: sem lição",
+        "today": "{date}, hoje: nenhuma lição ainda"
       },
       "dayUnit": "{count, plural, one {dia} other {dias}}",
       "lastDays": "Últimos {count} dias",
       "message": {
-        "century": "{days} dias. A ofensiva de 100 está chegando.",
-        "first": "Dia 1 — continue amanhã!",
-        "legendary": "{days} dias — ofensiva lendária.",
-        "month": "{days} dias! Mire nos 30 dias.",
         "start": "Comece uma ofensiva hoje — conclua uma aula.",
-        "week": "{days} dias seguidos. Faltam {left} para sua primeira conquista semanal."
+        "invite": "{left, plural, one {Mais # dia para um convite de adoção.} other {Mais # dias para um convite de adoção.}}",
+        "going": "{days} dias seguidos. Continue assim!"
       },
-      "title": "Sua ofensiva",
-      "useFreeze": "Usar uma proteção"
+      "title": "Sua ofensiva"
     },
     "tier": {
       "BRONZE": "Bronze",

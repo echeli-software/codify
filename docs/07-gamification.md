@@ -23,7 +23,7 @@ The single most important system in the product. Server is authoritative for all
 | ------------------------------ | ------ | ------ | ------------------------------------- |
 | Reading lesson complete        | 10     | 5      | Once per `(user, lesson)`; idempotent |
 | Quiz lesson complete           | 15     | 8      | Plus per-question bonus               |
-| Quiz: perfect score            | +10    | +5     | Bonus on top                          |
+| Quiz: perfect score            | +10    | +5     | Bonus on top; first attempt only      |
 | Exercise pass (first time)     | 25     | 12     | Subsequent attempts: 0 (no farming)   |
 | Exercise pass (retake)         | 5      | 2      | Cap once per day                      |
 | AI prompt pass                 | 20     | 10     | Same first-time vs retake rule        |
@@ -376,7 +376,8 @@ key (admin: Gamification → Defaults; League zone sizes on the Leagues page).
   per-type default (`lessonBaseReward` in `@codify/domain`). An author who
   wants exactly 10 XP on a non-reading lesson uses 9 or 11.
 - **Quiz bonuses**: a passing quiz pays its base as `LESSON_COMPLETE`; a
-  100 % score adds `earning.quizPerfectBonus` (10 / 5) as its own
+  100 % score on the **first attempt** at the lesson adds
+  `earning.quizPerfectBonus` (10 / 5) as its own
   `QUIZ_PERFECT` ledger rows; `earning.quizPerQuestionBonus` (default 0 =
   off; the docs give no amount) pays per correct answer. Both are
   multiplied like the completion and appear as breakdown lines.
@@ -441,7 +442,10 @@ minCohortForDemotion }` (default 30 / 7 / 5 / 5). LEAGUE_RESULT is sent by
   every 15 min (campaigns / course promos that started in the last 24 h →
   users who turned PROMO push on), LEAGUE_RESULT hourly :03.
 - **Summary** `GET /api/gamification/summary` also returns
-  `streak.activeToday`, `surpriseBoost` and `weeklyBonusPool`.
+  `streak.activeToday`, `surpriseBoost`, `weeklyBonusPool`, `reviewsDue`
+  (docs/10 §7) and `streak.week`: the last seven local days as
+  `{ date, completed, frozen }`. A day counts by when its XP was recorded, so
+  an offline lesson synced a day later shows on the day it synced.
 - **Client** (§11): the first reward plays immediately; only follow-ups
   inside 800 ms collapse. Streak milestone and league promotion get a
   celebration card (league: also a banner kept into the next route,
@@ -476,6 +480,8 @@ Collecting is driven by **study**, never by money. Mechanics and API: docs/08 §
 1. If the active pet is below adult (`pets.stageXp.adult`, 2000), it gets the share.
 2. If the active pet is adult, the **mentored** pet gets it: the one the user chose with "Mentor this one" in `/pets` (`User.mentoredPetId`, `PUT /pets/mentored`; any owned non-adult pet, the active one included), else automatically the non-adult pet with the most XP (ties: earliest adopted). The choice is optional, free and changeable, and it is cleared when that pet turns adult or is no longer owned, after which the automatic pick applies.
 3. If every owned pet is adult, the share is not applied and nothing is banked.
+
+A lesson completion returns what it did as `RewardResult.petGrowth` (which pet, XP gained, XP to the next stage, and `grewFrom` when it reached a new one), measured across every grant in the transaction.
 
 So a learner keeps their favourite as the face while the collection still grows. `/pets` says "Growing with {nickname}" on the pet that receives the XP: no timers and no "XP wasted" copy.
 

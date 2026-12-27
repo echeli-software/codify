@@ -1,4 +1,5 @@
 import { Prisma, type LessonType } from '@prisma/client';
+import { PET_CATALOG } from '@codify/domain';
 import type { ApiUser } from '../auth/auth.types.js';
 import type { AccessService } from '../billing/access.service.js';
 import type { PrismaService } from '../prisma/prisma.service.js';
@@ -232,6 +233,8 @@ function recordSetup(opts: {
       findUniqueOrThrow: jest.fn(async () => ({ totalXp: 100, coins: 50 })),
     },
     enrollment: { upsert: jest.fn(async () => ({})) },
+    petInstance: { findMany: jest.fn(async (): Promise<unknown[]> => []) },
+    gamificationConfig: { findUnique: jest.fn(async () => null) },
     idempotencyRecord: {
       create: jest.fn(async ({ data }: { data: { key: string } }) => {
         if (opts.idempotencyDupe) {
@@ -381,7 +384,12 @@ describe('recordCompletion — earning rules', () => {
       ...params,
       refType: 'quiz',
       refId: 'att1',
-      quiz: { scorePct: 100, correctCount: 4, totalCount: 4 },
+      quiz: {
+        scorePct: 100,
+        correctCount: 4,
+        totalCount: 4,
+        firstAttempt: true,
+      },
     });
     expect(grants.map((g) => g.xpSource)).toEqual([
       'LESSON_COMPLETE',
@@ -401,11 +409,33 @@ describe('recordCompletion — earning rules', () => {
     expect(out.progress.xpAwarded).toBe(25);
   });
 
+  it('100 % after an earlier attempt pays the base, not the perfect bonus', async () => {
+    const { service, grants } = recordSetup({ type: 'QUIZ' });
+    const out = await service.recordCompletion({
+      ...params,
+      refType: 'quiz',
+      refId: 'att2',
+      quiz: {
+        scorePct: 100,
+        correctCount: 4,
+        totalCount: 4,
+        firstAttempt: false,
+      },
+    });
+    expect(grants.map((g) => g.xpSource)).toEqual(['LESSON_COMPLETE']);
+    expect(out.reward).toMatchObject({ xp: 15, coins: 8 });
+  });
+
   it('a non-perfect pass gets no perfect bonus; per-question bonus when configured', async () => {
     const plain = recordSetup({ type: 'QUIZ' });
     await plain.service.recordCompletion({
       ...params,
-      quiz: { scorePct: 75, correctCount: 3, totalCount: 4 },
+      quiz: {
+        scorePct: 75,
+        correctCount: 3,
+        totalCount: 4,
+        firstAttempt: true,
+      },
     });
     expect(plain.grants).toHaveLength(1);
     const perQ = recordSetup({
@@ -414,7 +444,12 @@ describe('recordCompletion — earning rules', () => {
     });
     const out = await perQ.service.recordCompletion({
       ...params,
-      quiz: { scorePct: 75, correctCount: 3, totalCount: 4 },
+      quiz: {
+        scorePct: 75,
+        correctCount: 3,
+        totalCount: 4,
+        firstAttempt: true,
+      },
     });
     expect(perQ.grants[1]).toMatchObject({
       baseXp: 6,
@@ -563,6 +598,39 @@ describe('recordCompletion — course completion pet grant', () => {
     const out = await service.recordCompletion(params);
     expect(out.alreadyCompleted).toBe(true);
     expect(petGrants.lessonCompleted).not.toHaveBeenCalled();
+  });
+});
+
+describe('recordCompletion — pet growth', () => {
+  const row = (xp: number) => ({
+    id: 'p1',
+    entryKey: PET_CATALOG[0]!.key,
+    nickname: 'Bolt',
+    adoptedAt: new Date('2026-12-01'),
+    source: 'STARTER',
+    xp,
+    accessoryItemId: null,
+  });
+
+  it('the reward says which pet grew, by everything the completion paid', async () => {
+    const { service, tx } = recordSetup({});
+    tx.petInstance.findMany
+      .mockResolvedValueOnce([row(490)])
+      .mockResolvedValueOnce([row(510)]);
+    const out = await service.recordCompletion(params);
+    expect(out.reward?.petGrowth).toMatchObject({
+      nickname: 'Bolt',
+      gained: 20,
+      xp: 510,
+      stage: 'teen',
+      grewFrom: 'baby',
+    });
+  });
+
+  it('is null before the first adoption', async () => {
+    const { service } = recordSetup({});
+    const out = await service.recordCompletion(params);
+    expect(out.reward?.petGrowth).toBeNull();
   });
 });
 

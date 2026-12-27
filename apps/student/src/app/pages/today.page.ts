@@ -29,7 +29,9 @@ import {
   Icon,
   LevelBadge,
   PetPortrait,
+  SpotIllustration,
   StreakChip,
+  StreakWidget,
   XpBar,
   type OnboardingSlide,
   type PortraitIdentity,
@@ -37,6 +39,7 @@ import {
 } from '@codify/ui-ionic';
 import { ContentTranslatePipe, I18nService, TranslatePipe } from '@codify/i18n';
 import { AuthService } from '@codify/auth';
+import { nextStreakInvite } from '@codify/domain';
 import {
   CoinService,
   CoinTarget,
@@ -55,6 +58,7 @@ import {
   type Category,
   type CourseListItem,
   type CurrentLeague,
+  type GamificationSummary,
   type MeResponse,
   type MyEnrollment,
   type QuestView,
@@ -71,7 +75,10 @@ import {
 } from '../components/onboarding-flow.component.js';
 import { AgeGateService } from '../components/birth-date/birth-date.js';
 import { FriendsActivityComponent } from '../components/friends-activity.component.js';
-import { StarterNestPromptComponent } from '../components/starter-nest-prompt.component.js';
+import {
+  StarterNestPromptComponent,
+  clearStarterNestLater,
+} from '../components/starter-nest-prompt.component.js';
 import { NetworkStatusService } from '../offline/network-status.service.js';
 import {
   OfflineSyncService,
@@ -87,7 +94,7 @@ import { resetWeekday } from './shared/reset-day.js';
 import { FeatureFlagsService } from '../platform/feature-flags.service.js';
 import { MutationTracker } from '../platform/mutation-tracker.js';
 import { PromoBanner } from '../components/promotions/promo-banner.component.js';
-import { ActivePetService } from '../pets/active-pet.service.js';
+import { ActivePetService, deviceDay } from '../pets/active-pet.service.js';
 import { ownPortrait } from '../pets/portrait-identity.js';
 import { IdentityCacheService } from '../offline/identity-cache.service.js';
 import type { CachedIdentity } from '../offline/identity-store.js';
@@ -243,7 +250,9 @@ export function needsOnboarding(opts: {
     Icon,
     LevelBadge,
     PetPortrait,
+    SpotIllustration,
     StreakChip,
+    StreakWidget,
     XpBar,
     OnboardingFlowComponent,
     StarterNestPromptComponent,
@@ -299,6 +308,39 @@ export class TodayPage {
     return q ? optimisticQuests(q, this.sync.pendingEstimate()) : null;
   });
   protected readonly questsFailed = signal(false);
+  protected readonly questsDone = computed(() => {
+    const q = this.quests();
+    return !!q?.length && q.every((x) => x.completed);
+  });
+  private readonly summary = signal<GamificationSummary | null>(null);
+  /** Spaced-repetition reviews due now; needs the network to answer them. */
+  protected readonly reviewsDue = computed(() =>
+    this.network.online() ? (this.summary()?.reviewsDue ?? 0) : 0,
+  );
+  /** The week strip. A cached week from another day is not this week. */
+  protected readonly week = computed(() => {
+    const week = this.summary()?.streak.week;
+    const last = week?.at(-1);
+    if (!week || !last) return null;
+    if (this.fromCache() !== null && last.date !== deviceDay()) return null;
+    // A lesson queued offline already counts for today.
+    return this.sync.pendingEstimate().lessons
+      ? [...week.slice(0, -1), { ...last, completed: true }]
+      : week;
+  });
+  protected readonly nextInvite = computed(() =>
+    nextStreakInvite(
+      this.streakSvc.currentDays(),
+      this.summary()?.streak.longestDays,
+    ),
+  );
+  /** No pet yet: 'lesson' until the first lesson, then 'nest' (it waits). */
+  protected readonly firstPet = computed<'lesson' | 'nest' | null>(() => {
+    const s = this.summary();
+    if (!s || this.identity.identity() === null || this.activePet.pet())
+      return null;
+    return s.totalXp > 0 ? 'nest' : 'lesson';
+  });
   protected readonly continueCard = signal<ContinueCard | null>(null);
   protected readonly enrollmentCount = signal(0);
   protected readonly catalog = signal<CourseListItem[]>([]);
@@ -401,6 +443,12 @@ export class TodayPage {
     }
     this.writesAtLoad = writes;
     this.entered = true;
+  }
+
+  /** The hero's "meet your first pet": the nest, also after "Not now". */
+  protected openFirstNest(): void {
+    clearStarterNestLater(this.auth.user()?.id);
+    this.nestPrompt()?.recheck();
   }
 
   protected async onRefresh(ev: RefresherCustomEvent): Promise<void> {
@@ -512,6 +560,7 @@ export class TodayPage {
         streakDays: summary.streak.currentDays,
         freezesAvailable: summary.streak.freezesAvailable,
       });
+      this.summary.set(summary);
       this.serverQuests.set(quests.map(toDailyQuest));
       return summary.totalXp;
     } catch (err) {

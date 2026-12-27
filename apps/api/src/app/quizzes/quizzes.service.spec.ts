@@ -47,6 +47,8 @@ function setup(
     status?: 'PUBLISHED' | 'DRAFT';
     granted?: boolean;
     recentMsAgo?: number | null;
+    /** The learner's earliest stored attempt (default: the one submitted). */
+    firstAttemptId?: string;
     /** Idempotency records already stored, key → attempt id. */
     seenKeys?: Record<string, string>;
     /** Stored attempts by id, for replays. */
@@ -81,10 +83,13 @@ function setup(
       })),
     },
     quizAttempt: {
-      findFirst: jest.fn(async () =>
-        opts.recentMsAgo == null
-          ? null
-          : { createdAt: new Date(Date.now() - opts.recentMsAgo) },
+      // An array `orderBy` is the earliest-attempt lookup, else the cooldown.
+      findFirst: jest.fn(async ({ orderBy }: { orderBy: unknown }) =>
+        Array.isArray(orderBy)
+          ? { id: opts.firstAttemptId ?? 'att-1' }
+          : opts.recentMsAgo == null
+            ? null
+            : { createdAt: new Date(Date.now() - opts.recentMsAgo) },
       ),
       create: jest.fn(async () => ({ id: 'att-1' })),
       findMany: jest.fn(async () => []),
@@ -157,10 +162,25 @@ describe('QuizzesService.submit', () => {
         refType: 'quiz',
         refId: 'att-1',
         questEvent: 'quiz_pass',
-        quiz: { scorePct: 100, correctCount: 2, totalCount: 2 },
+        quiz: {
+          scorePct: 100,
+          correctCount: 2,
+          totalCount: 2,
+          firstAttempt: true,
+        },
       }),
     );
     expect(res.completion?.alreadyCompleted).toBe(false);
+  });
+
+  it('a perfect attempt after an earlier one is not a first attempt', async () => {
+    const { svc, progress } = setup({ firstAttemptId: 'att-0' });
+    await svc.submit(actor, 'l1', { answers: { q1: ['a'], q2: ['b', 'c'] } });
+    expect(progress.recordCompletion).toHaveBeenCalledWith(
+      expect.objectContaining({
+        quiz: expect.objectContaining({ scorePct: 100, firstAttempt: false }),
+      }),
+    );
   });
 
   it('a failed attempt hides the answer key and does not complete the lesson', async () => {
@@ -307,6 +327,7 @@ describe('QuizzesService.submit with an Idempotency-Key', () => {
 
   it('a replay of a passing attempt re-runs the idempotent completion with the original ref', async () => {
     const { svc, progress } = setup({
+      firstAttemptId: 'att-orig',
       seenKeys: { [recordKey]: 'att-orig' },
       attempts: {
         'att-orig': {
@@ -318,7 +339,11 @@ describe('QuizzesService.submit with an Idempotency-Key', () => {
     const res = await svc.submit(actor, 'l1', { answers: {} }, 'evt-12345678');
     expect(res.passed).toBe(true);
     expect(progress.recordCompletion).toHaveBeenCalledWith(
-      expect.objectContaining({ refType: 'quiz', refId: 'att-orig' }),
+      expect.objectContaining({
+        refType: 'quiz',
+        refId: 'att-orig',
+        quiz: expect.objectContaining({ firstAttempt: true }),
+      }),
     );
   });
 
@@ -370,6 +395,18 @@ describe('QuizzesService.submit with an Idempotency-Key', () => {
 });
 
 describe('QuizzesService explanations in the request locale', () => {
+  it('a failed attempt explains only the questions answered right', async () => {
+    const { svc } = localized();
+    const res = await svc.submit(actor, 'l1', {
+      answers: { q1: ['a'], q2: ['a'] },
+    });
+    expect(res.passed).toBe(false);
+    expect(res.perQuestion).toEqual([
+      { id: 'q1', correct: true, explanation: 'porque q1' },
+      { id: 'q2', correct: false },
+    ]);
+  });
+
   const translatedDoc = () => {
     const doc = docWith(quiz('q1', ['a']), quiz('q2', ['b', 'c']));
     (doc.content[0] as { attrs: { explanation: string } }).attrs.explanation =

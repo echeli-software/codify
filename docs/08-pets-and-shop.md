@@ -166,7 +166,7 @@ identity surface. There is no human avatar. The old PET slot, emoji pets,
   (`starterNestUsed`), only after the first completed lesson, COMMON 75 /
   UNCOMMON 25, no RARE+, and it does **not** count toward pity. Today shows
   the `starter-nest-prompt` sheet and **auto-opens the starter nest** when it
-  shows (visiting Today sets `starterNestUsed`; the open nest also stays in
+  shows, once no celebration overlay is on screen (visiting Today sets `starterNestUsed`; the open nest also stays in
   the Ninho tab; the prompt returns next session if not adopted).
 - **Idempotency.** Via state checks, like shop purchases: a second open is 409
   `pets.nest_open`, one reroll per nest, adopt resolves the nest; replays get
