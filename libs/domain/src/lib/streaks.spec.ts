@@ -6,6 +6,8 @@ import {
   localDateKey,
   localDayStart,
   settleStreak,
+  nextStreakInvite,
+  streakWeek,
   type StreakState,
 } from './streaks.js';
 
@@ -15,6 +17,15 @@ const s = (over: Partial<StreakState> = {}): StreakState => ({
   freezesAvailable: 0,
   lastActivityKey: '2026-11-05',
   ...over,
+});
+
+describe('nextStreakInvite', () => {
+  it('is the next multiple of 7 no earlier streak already reached', () => {
+    expect(nextStreakInvite(0)).toBe(7);
+    expect(nextStreakInvite(5)).toBe(7);
+    expect(nextStreakInvite(7, 7)).toBe(14);
+    expect(nextStreakInvite(2, 16)).toBe(21);
+  });
 });
 
 describe('date keys', () => {
@@ -204,5 +215,67 @@ describe('localDayStart', () => {
     expect(localDayStart(at, 'Asia/Kolkata').toISOString()).toBe(
       '2026-11-05T18:30:00.000Z',
     );
+  });
+});
+
+describe('streakWeek', () => {
+  const states = (w: ReturnType<typeof streakWeek>) =>
+    w.map((d) => (d.completed ? 'x' : d.frozen ? 'f' : '-')).join('');
+
+  it('is seven days, oldest first, ending today', () => {
+    const w = streakWeek(null, new Set(), '2026-11-07');
+    expect(w.map((d) => d.date)).toEqual([
+      '2026-11-01',
+      '2026-11-02',
+      '2026-11-03',
+      '2026-11-04',
+      '2026-11-05',
+      '2026-11-06',
+      '2026-11-07',
+    ]);
+    expect(states(w)).toBe('-------');
+  });
+
+  it('marks the day a freeze saved, and today as still open', () => {
+    // Active on the 3rd, 4th and 6th; the 5th was covered by a freeze.
+    const active = new Set(['2026-11-03', '2026-11-04', '2026-11-06']);
+    const w = streakWeek(
+      s({ currentDays: 3, lastActivityKey: '2026-11-06' }),
+      active,
+      '2026-11-07',
+    );
+    expect(states(w)).toBe('--xxfx-');
+  });
+
+  it('counts a freeze the settlement will spend for yesterday', () => {
+    const w = streakWeek(
+      s({
+        currentDays: 1,
+        freezesAvailable: 1,
+        lastActivityKey: '2026-11-05',
+      }),
+      new Set(['2026-11-05']),
+      '2026-11-07',
+    );
+    expect(states(w)).toBe('----xf-');
+  });
+
+  it('a lost streak has no frozen days, only the days studied', () => {
+    const w = streakWeek(
+      s({ lastActivityKey: '2026-11-04' }),
+      new Set(['2026-11-04']),
+      '2026-11-07',
+    );
+    expect(states(w)).toBe('---x---');
+  });
+
+  it('a long streak fills the week without walking past it', () => {
+    const active = new Set([1, 2, 3, 4, 5, 6, 7].map((d) => `2026-11-0${d}`));
+    const w = streakWeek(
+      s({ currentDays: 400, lastActivityKey: '2026-11-07' }),
+      active,
+      '2026-11-07',
+    );
+    expect(states(w)).toBe('xxxxxxx');
   });
 });

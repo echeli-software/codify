@@ -1,3 +1,4 @@
+import type { Prisma } from '@prisma/client';
 import type { PrismaService } from '../prisma/prisma.service.js';
 import { newCard } from './reviews.logic.js';
 
@@ -40,4 +41,27 @@ export async function ensureReviewCards(
     skipDuplicates: true,
   });
   return created.count;
+}
+
+/** Cards of lessons a student can still see (live lesson, published course). */
+export const LIVE_LESSON = {
+  lesson: {
+    deletedAt: null,
+    module: {
+      deletedAt: null,
+      course: { status: 'PUBLISHED', deletedAt: null },
+    },
+  },
+} satisfies Prisma.ReviewCardWhereInput;
+
+/** How many reviews are due now (the Today card), creating missing cards. */
+export async function countDueReviews(
+  prisma: Pick<PrismaService, '$queryRaw' | 'reviewCard'>,
+  userId: string,
+  now = new Date(),
+): Promise<number> {
+  await ensureReviewCards(prisma, userId);
+  return prisma.reviewCard.count({
+    where: { userId, dueAt: { lte: now }, ...LIVE_LESSON },
+  });
 }

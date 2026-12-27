@@ -176,6 +176,7 @@ export class LessonAiPromptComponent {
           );
         }
         this.completed.emit({
+          pet: res.reward?.petGrowth,
           xp: res.reward?.xp ?? 0,
           coins: res.reward?.coins ?? 0,
         });

@@ -19,6 +19,7 @@ import {
   uuidV4,
   type ExerciseLanguage,
   type ExerciseTestResult,
+  type PetGrowth,
   type StudentExercise,
   type SubmissionView,
 } from '@codify/api-client';
@@ -48,6 +49,8 @@ export interface RunnerCompletion {
   coins: number;
   /** Saved offline — the reward is an estimate until it syncs. */
   queued?: boolean;
+  /** The pet that grew with the reward. */
+  pet?: PetGrowth | null;
 }
 
 /** How long to keep polling a queued (PENDING / RUNNING) submission. */
@@ -458,6 +461,7 @@ export class LessonExerciseComponent {
         );
       }
       this.completed.emit({
+        pet: view.reward?.petGrowth,
         xp: view.reward?.xp ?? 0,
         coins: view.reward?.coins ?? 0,
       });

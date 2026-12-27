@@ -26,6 +26,16 @@ h2 {
     }
   }
 
+  &__mascot {
+    width: 128px;
+  }
+
+  &__first {
+    display: block;
+    margin: var(--cdf-space-2) 0 0;
+    font-size: var(--cdf-font-size-sm);
+  }
+
   &__copy h1 {
     margin: 0 0 var(--cdf-space-1);
     font-size: var(--cdf-font-size-xl);
@@ -158,6 +168,16 @@ h2 {
       outline-offset: 3px;
     }
   }
+}
+
+.quests-done {
+  display: flex;
+  align-items: center;
+  gap: var(--cdf-space-2);
+  margin: var(--cdf-space-2) 0 0;
+  color: var(--cdf-color-success-text);
+  font-weight: 600;
+  font-size: var(--cdf-font-size-sm);
 }
 
 .muted {

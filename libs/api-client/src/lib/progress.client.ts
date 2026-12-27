@@ -1,8 +1,10 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
+import type { PetArtDef } from '@codify/domain';
 import { API_CLIENT_CONFIG } from './api-config.js';
 import { withIdempotency } from './idempotency.js';
+import type { PetNames, PetStage } from './pets.client.js';
 
 export interface ProgressItem {
   lessonId: string;
@@ -78,6 +80,25 @@ export interface RewardResult {
   questsCompleted?: CompletedQuest[];
   /** Pets 2.0: adoption invites / treats granted with this reward. */
   petGrants?: { invites: number; treats: number } | null;
+  /** The pet this reward's XP went to, and how far it grew. */
+  petGrowth?: PetGrowth | null;
+}
+
+/** What a reward did for the learner's growing pet (docs/07 §16). */
+export interface PetGrowth {
+  key: string;
+  nickname: string | null;
+  names: PetNames;
+  art: PetArtDef;
+  stage: PetStage;
+  xp: number;
+  gained: number;
+  /** Total XP at which the current stage began. */
+  stageStartXp: number;
+  /** Total XP of the next stage; null for an adult. */
+  nextStageXp: number | null;
+  /** The previous stage, when this reward made it grow into a new one. */
+  grewFrom: PetStage | null;
 }
 
 export interface CompletedQuest {

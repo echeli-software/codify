@@ -11,6 +11,7 @@ import {
 import { PET_CATALOG, petEntry } from '@codify/domain';
 import {
   MotionAndSoundService,
+  OverlayHostService,
   RewardOrchestrator,
   SoundService,
 } from '@codify/gamification-engine';
@@ -63,7 +64,11 @@ function overview(over: Partial<PetsOverview> = {}): PetsOverview {
 
 async function mount(
   o: PetsOverview,
-  opts: { dismissed?: boolean; last?: PetsOverview } = {},
+  opts: {
+    celebrating?: boolean;
+    dismissed?: boolean;
+    last?: PetsOverview;
+  } = {},
 ) {
   sessionStorage.clear();
   if (opts.dismissed)
@@ -124,6 +129,10 @@ async function mount(
       { provide: RewardOrchestrator, useValue: { grant: jest.fn() } },
     ],
   }).compileComponents();
+  if (opts.celebrating)
+    void TestBed.inject(OverlayHostService).showStreakMilestone({
+      days: 7,
+    } as never);
   const fixture = TestBed.createComponent(StarterNestPromptComponent);
   fixture.detectChanges();
   await settle(fixture);
@@ -210,8 +219,19 @@ describe('StarterNestPromptComponent', () => {
     expect(
       document.body.querySelector('[data-testid="starter-nest-later"]'),
     ).toBeNull();
+    expect(
+      text(document.body.querySelector('.cdf-sheet__title, h2')),
+    ).toContain('Welcome home!');
     await click(fixture, '[data-testid="nest-done"]');
     expect(sheet()).toBeNull();
+  });
+
+  it('waits for a celebration to close before opening', async () => {
+    const { fixture } = await mount(overview(), { celebrating: true });
+    expect(sheet()).toBeNull();
+    TestBed.inject(OverlayHostService).dismiss();
+    await settle(fixture);
+    expect(sheet()).not.toBeNull();
   });
 
   it('an already-open starter nest is shown again; "Not now" hides it for the session', async () => {

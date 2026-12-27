@@ -196,8 +196,10 @@ export class QuizzesService {
     clientTimestamp: string | null,
   ): Promise<QuizAttemptResponse> {
     // Grading runs on the source body; the explanations a passed attempt
-    // reveals should read in the learner's language, like the lesson did.
-    const translated = grade.passed
+    // reveals should read in the learner's language, like the lesson did. A
+    // failed attempt explains only what was answered right: the missed
+    // questions stay open, so their explanation would give the answer away.
+    const translated = grade.perQuestion.some((q) => grade.passed || q.correct)
       ? await this.localizedExplanations(lessonId)
       : null;
     const response: QuizAttemptResponse = {
@@ -215,13 +217,19 @@ export class QuizzesService {
               correctOptionIds: q.correctOptionIds,
               explanation: translated?.get(q.id) ?? q.explanation,
             }
-          : { id: q.id, correct: q.correct },
+          : {
+              id: q.id,
+              correct: q.correct,
+              ...(q.correct
+                ? { explanation: translated?.get(q.id) ?? q.explanation }
+                : {}),
+            },
       ),
     };
 
     if (grade.passed) {
       // The completion pays the QUIZ base as LESSON_COMPLETE; a perfect
-      // score (+10/+5) and the per-question bonus are their own ledger rows
+      // first attempt (+10/+5) and the per-question bonus are their own ledger rows
       // (QUIZ_PERFECT / quiz_questions), see ProgressService.
       response.completion = await this.progress.recordCompletion({
         userId: actor.userId,
@@ -236,10 +244,28 @@ export class QuizzesService {
           scorePct: grade.scorePct,
           correctCount: grade.correctCount,
           totalCount: grade.totalCount,
+          firstAttempt: await this.isFirstAttempt(actor, lessonId, attemptId),
         },
       });
     }
     return response;
+  }
+
+  /**
+   * Whether this is the learner's earliest attempt at the lesson. Asked of
+   * the stored rows, so a replayed first attempt still counts as the first.
+   */
+  private async isFirstAttempt(
+    actor: ApiUser,
+    lessonId: string,
+    attemptId: string,
+  ): Promise<boolean> {
+    const first = await this.prisma.quizAttempt.findFirst({
+      where: { userId: actor.userId, lessonId },
+      orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+      select: { id: true },
+    });
+    return first?.id === attemptId;
   }
 
   async listMine(

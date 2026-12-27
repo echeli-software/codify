@@ -6,7 +6,6 @@ import {
   NotFoundException,
   Optional,
 } from '@nestjs/common';
-import type { Prisma } from '@prisma/client';
 import {
   LESSON_DOC_VERSION,
   extractQuizzes,
@@ -22,7 +21,7 @@ import { checkTranslatedBody } from '../lessons/lesson-content.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { ContentLocalizer } from '../translations/content-localizer.service.js';
 import { MasteryService } from './mastery.service.js';
-import { ensureReviewCards } from './review-cards.js';
+import { LIVE_LESSON, ensureReviewCards } from './review-cards.js';
 import {
   REVIEW_QUEUE_DEFAULT,
   REVIEW_QUEUE_MAX,
@@ -31,17 +30,6 @@ import {
   type ReviewResult,
 } from './reviews.dto.js';
 import { REVIEW_PASS_PCT, isDue, nextReview } from './reviews.logic.js';
-
-/** Cards of lessons a student can still see (live lesson, published course). */
-const LIVE_LESSON = {
-  lesson: {
-    deletedAt: null,
-    module: {
-      deletedAt: null,
-      course: { status: 'PUBLISHED', deletedAt: null },
-    },
-  },
-} satisfies Prisma.ReviewCardWhereInput;
 
 /** Only the quiz blocks of a doc, as a doc the lesson renderer can show. */
 export function quizOnlyDoc(doc: LessonDoc): LessonDoc {

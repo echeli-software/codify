@@ -67,6 +67,16 @@
   border-color: var(--cdf-color-info, #0288d1);
 }
 
+.cdf-streak-widget__day--today .cdf-streak-widget__dot {
+  outline: 2px solid var(--cdf-color-primary);
+  outline-offset: 2px;
+}
+
+.cdf-streak-widget__day--today .cdf-streak-widget__day-label {
+  color: var(--cdf-color-text);
+  font-weight: var(--cdf-font-weight-semibold);
+}
+
 .cdf-streak-widget__day-label {
   font-size: var(--cdf-font-size-xs);
   color: var(--cdf-color-text-muted);

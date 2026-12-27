@@ -311,7 +311,12 @@
       "seeCatalog": "Ver catálogo",
       "noRecommendations": "Você já está inscrito em todos os cursos — novos cursos estão a caminho.",
       "estimated": "Pendente: cerca de +{coins} moedas e +{xp} XP — estimativa; as moedas finais entram ao sincronizar.",
-      "changeLook": "Mudar o visual do seu pet"
+      "changeLook": "Mudar o visual do seu pet",
+      "questsDone": "Todas as missões de hoje concluídas. Mandou bem!",
+      "reviewTitle": "{count, plural, one {# lição para revisar} other {# lições para revisar}}",
+      "reviewBody": "Umas perguntas rápidas para não esquecer.",
+      "firstPetLesson": "Conclua sua primeira lição para conhecer seu primeiro pet.",
+      "firstPetNest": "Conheça seu primeiro pet"
     },
     "onboarding": {
       "label": "Comece no Codify",
@@ -365,11 +370,10 @@
         "submit": "Verificar respostas",
         "answerAll": "Responda todas as perguntas para verificar.",
         "passed": "Você acertou {score}% — aprovado!",
-        "failed": "Você acertou {score}%. Veja o feedback e tente de novo.",
+        "failed": "Você acertou {score}%. Suas respostas certas ficam: tente as outras de novo.",
         "retry": "Tentar de novo",
         "queued": "Respostas salvas offline — serão corrigidas quando você voltar a ficar online.",
         "finish": "Concluir",
-        "checkAll": "Confira todas as perguntas para concluir.",
         "combo": "{count} seguidas!"
       },
       "paywall": {
@@ -416,6 +420,22 @@
         "body": "Suas respostas ainda não foram salvas. Se sair agora, vai precisar responder de novo.",
         "stay": "Continuar",
         "leave": "Sair"
+      },
+      "firstPet": "Conheça seu primeiro pet",
+      "petGrowth": "{name} cresceu +{gained} XP · faltam {left} para {stage}",
+      "petGrew": "{name} cresceu! Nova fase: {stage}",
+      "buddy": {
+        "start": "{total, plural, one {Uma pergunta. Vamos lá!} other {# perguntas. Vamos lá!}}",
+        "right0": "Isso! Acertou.",
+        "right1": "Muito bem!",
+        "right2": "Você sabe essa!",
+        "wrong0": "Não é essa. Dá para tentar de novo depois.",
+        "wrong1": "Difícil! A gente volta nela.",
+        "allRight": "Tudo certo! Toque em Concluir.",
+        "allChecked": "{right} de {total} certas. Toque em Concluir.",
+        "failed": "{right} de {total} certas. {left, plural, one {Só falta # para corrigir!} other {Vamos corrigir as outras #.}}",
+        "retry": "{left, plural, one {Só falta # pergunta.} other {Só as # que você errou.}}",
+        "resume": "Que bom te ver! {left, plural, one {Falta # pergunta.} other {Faltam # perguntas.}}"
       }
     },
     "exercise": {
@@ -1448,7 +1468,8 @@
     "starterNest": {
       "title": "Escolha seu primeiro pet!",
       "body": "Seu primeiro ninho é presente. Escolha um filhote para estudar com você.",
-      "later": "Agora não"
+      "later": "Agora não",
+      "adoptedTitle": "Bem-vindo ao lar!"
     },
     "report": {
       "action": "Denunciar",

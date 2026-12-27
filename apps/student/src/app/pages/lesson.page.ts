@@ -27,6 +27,7 @@ import {
   type CompleteLessonResponse,
   type CourseDetail,
   type Lesson,
+  type PetGrowth,
   type Plan,
   type QuizAttemptResult,
 } from '@codify/api-client';
@@ -58,6 +59,7 @@ import {
   MONACO_LOADER,
   OfflineState,
   PaywallSheet,
+  PetReactionService,
   XpBadge,
   type PaywallContent,
 } from '@codify/ui-ionic';
@@ -66,6 +68,9 @@ import {
   type QuizSubmitOutcome,
 } from '../offline/offline-sync.service.js';
 import { DownloadService } from '../offline/download.service.js';
+import { IdentityCacheService } from '../offline/identity-cache.service.js';
+import { ActivePetService } from '../pets/active-pet.service.js';
+import { clearStarterNestLater } from '../components/starter-nest-prompt.component.js';
 import { NetworkStatusService } from '../offline/network-status.service.js';
 import {
   AppToastService,
@@ -107,6 +112,7 @@ import {
   type OutlineModule,
   type TextSizeId,
 } from './lesson/lesson-nav.js';
+import { StudyBuddy } from './lesson/study-buddy.component.js';
 import { LessonCompletionCard } from './lesson/lesson-completion-card.component.js';
 import type { ConfirmsExit } from './lesson/lesson-exit.guard.js';
 import {
@@ -119,8 +125,10 @@ import {
   COMBO_CHIP_MS,
   COMBO_CONFETTI,
   COMBO_MIN,
+  buddyLine,
   lockedAnswers,
   restoreChecks,
+  rightChecks,
   scrollRatio,
 } from './lesson/lesson-quiz-flow.js';
 import { LessonProgress } from './lesson/lesson-progress.component.js';
@@ -131,6 +139,8 @@ interface Completion {
   xp: number;
   coins: number;
   queued: boolean;
+  /** The pet that grew with this completion (only right after it). */
+  pet?: PetGrowth | null;
 }
 
 interface Neighbour {
@@ -186,6 +196,7 @@ interface Neighbour {
     LessonRefSlot,
     LessonExerciseComponent,
     LessonCompletionCard,
+    StudyBuddy,
     LessonAiPromptComponent,
     LessonScenarioComponent,
     LessonOutline,
@@ -591,15 +602,25 @@ interface Neighbour {
                 [coins]="c.coins"
                 [queued]="c.queued"
                 [scorePct]="isQuiz() ? (quizResult()?.scorePct ?? null) : null"
+                [pet]="c.pet ?? null"
               />
               @if (c.queued) {
                 <small class="lp__hint" data-testid="lesson-estimated">{{
                   'student.lesson.willSyncEstimated' | translate
                 }}</small>
               }
-              @if (next(); as n) {
+              @if (firstPetWaiting()) {
                 <cdf-app-button
                   kind="primary"
+                  (buttonClick)="meetFirstPet()"
+                  data-testid="first-pet"
+                >
+                  {{ 'student.lesson.firstPet' | translate }}
+                </cdf-app-button>
+              }
+              @if (next(); as n) {
+                <cdf-app-button
+                  [kind]="firstPetWaiting() ? 'ghost' : 'primary'"
                   [routerLink]="['/lessons', n.id]"
                   data-testid="next-lesson"
                 >
@@ -612,6 +633,9 @@ interface Neighbour {
                 </cdf-app-button>
               }
             } @else if (isQuiz()) {
+              @if (instantChecks() && !quizQueued()) {
+                <cdf-study-buddy [line]="buddy()" />
+              }
               @if (quizResult() && !quizResult()!.passed) {
                 <cdf-app-button
                   kind="primary"
@@ -635,12 +659,9 @@ interface Neighbour {
                     ) | translate
                   }}
                 </cdf-app-button>
-                @if (!canSubmitQuiz()) {
+                @if (!canSubmitQuiz() && !instantChecks()) {
                   <small class="lp__hint">{{
-                    (instantChecks()
-                      ? 'student.lesson.quiz.checkAll'
-                      : 'student.lesson.quiz.answerAll'
-                    ) | translate
+                    'student.lesson.quiz.answerAll' | translate
                   }}</small>
                 }
               }
@@ -961,6 +982,37 @@ export class LessonPage implements ConfirmsExit {
   protected readonly quizQueued = signal(false);
   protected readonly submittingQuiz = signal(false);
   protected readonly attempts = signal(0);
+  /** After "Try again", until the first new check (the buddy's line). */
+  private readonly retrying = signal(false);
+  private readonly lastChecked = signal<string | null>(null);
+  protected readonly buddy = computed(() => {
+    const r = this.quizResult();
+    return buddyLine({
+      total: quizIds(this.doc()).length,
+      checks: this.checks(),
+      last: this.lastChecked(),
+      failed:
+        r && !r.passed
+          ? { right: r.perQuestion.filter((q) => q.correct).length }
+          : null,
+      retrying: this.retrying(),
+    });
+  });
+  private readonly petReactions = inject(PetReactionService);
+  private readonly activePet = inject(ActivePetService);
+  private readonly identity = inject(IdentityCacheService);
+  /**
+   * A learner with no pet yet has a free starter nest waiting on Today:
+   * the completion card leads there instead of past it.
+   */
+  protected readonly firstPetWaiting = computed(
+    () =>
+      this.completion()?.queued === false &&
+      this.network.online() &&
+      this.auth.role() === 'STUDENT' &&
+      this.identity.identity() !== null &&
+      this.activePet.pet() === null,
+  );
   /** Instant per-question checks (locked answers), persisted per lesson. */
   protected readonly checks = signal<QuizChecks>({});
   /** Quiz ids in the order they were checked (for the combo streak). */
@@ -1111,6 +1163,7 @@ export class LessonPage implements ConfirmsExit {
           xp: r.response.progress.xpAwarded,
           coins: r.response.progress.coinsAwarded,
           queued: false,
+          pet: r.response.reward?.petGrowth,
         }),
       );
     });
@@ -1456,13 +1509,19 @@ export class LessonPage implements ConfirmsExit {
     const lessonId = this.lesson()?.id;
     if (result.passed && lessonId)
       this.checkStore.clear(this.userId(), lessonId);
+    // Failed: leaving now and coming back finds only the missed questions
+    // open, the same as "Try again".
+    if (!result.passed && lessonId && this.instantChecks())
+      this.saveRight(lessonId, rightChecks(this.checks()));
     if (!result.passed || !result.completion) return;
     const c = result.completion;
     this.completion.set({
       xp: c.progress.xpAwarded,
       coins: c.progress.coinsAwarded,
       queued: false,
+      pet: c.reward?.petGrowth,
     });
+    this.petGrew(c.reward?.petGrowth);
     if (c.reward && !c.alreadyCompleted) {
       void this.orchestrator.grant(
         rewardPayload('quizPass', c.reward, c.badgesUnlocked, sourceEl),
@@ -1471,12 +1530,50 @@ export class LessonPage implements ConfirmsExit {
     this.trackComplete(c.alreadyCompleted);
   }
 
+  /** Another go at the missed questions; the right answers stay. */
   protected retryQuiz(): void {
-    this.quizResult.set(null);
-    this.answers.set({});
-    this.resetChecks();
     const l = this.lesson();
-    if (l) this.checkStore.clear(this.userId(), l.id);
+    const right = rightChecks(this.checks());
+    const kept = new Set(
+      this.instantChecks()
+        ? Object.keys(right)
+        : (this.quizResult()?.perQuestion ?? [])
+            .filter((q) => q.correct)
+            .map((q) => q.id),
+    );
+    this.quizResult.set(null);
+    this.answers.update((a) =>
+      Object.fromEntries(Object.entries(a).filter(([id]) => kept.has(id))),
+    );
+    this.resetChecks();
+    this.checks.set(right);
+    this.retrying.set(true);
+    if (l) this.saveRight(l.id, right);
+    const first = quizIds(this.doc()).find((id) => !kept.has(id));
+    const block = first ? document.getElementById(`quiz-${first}`) : null;
+    block?.scrollIntoView?.({
+      block: 'start',
+      behavior: this.motion.reducedMotion() ? 'auto' : 'smooth',
+    });
+  }
+
+  private saveRight(lessonId: string, right: QuizChecks): void {
+    if (Object.keys(right).length === 0)
+      this.checkStore.clear(this.userId(), lessonId);
+    else this.checkStore.save(this.userId(), lessonId, right);
+  }
+
+  /** A pet that reached a new stage: show it grown everywhere. */
+  private petGrew(pet: PetGrowth | null | undefined): void {
+    if (!pet?.grewFrom) return;
+    this.petReactions.cheer('levelUp');
+    void this.activePet.refresh();
+  }
+
+  /** To the starter nest on Today, also after an earlier "Not now". */
+  protected meetFirstPet(): void {
+    clearStarterNestLater(this.userId());
+    void this.router.navigateByUrl('/today');
   }
 
   /** Instant check of one question against the lesson's answer hashes. */
@@ -1502,6 +1599,9 @@ export class LessonPage implements ConfirmsExit {
     this.checkOrder = [...this.checkOrder, quizId];
     this.checkStore.save(this.userId(), l.id, checks);
     this.progressPulse.update((n) => n + 1);
+    this.retrying.set(false);
+    this.lastChecked.set(quizId);
+    if (correct) this.petReactions.cheer();
     this.sound.playCue(correct ? 'correct' : 'wrong');
     void this.haptics.impact(correct ? 'light' : 'medium');
     const streak = comboCount(this.checkOrder, checks);
@@ -1547,6 +1647,8 @@ export class LessonPage implements ConfirmsExit {
     this.checks.set({});
     this.checkOrder = [];
     this.checking.clear();
+    this.retrying.set(false);
+    this.lastChecked.set(null);
     clearTimeout(this.comboTimer);
     this.combo.set(null);
   }
@@ -1640,7 +1742,9 @@ export class LessonPage implements ConfirmsExit {
       xp: res.progress.xpAwarded,
       coins: res.progress.coinsAwarded,
       queued: false,
+      pet: res.reward?.petGrowth,
     });
+    this.petGrew(res.reward?.petGrowth);
     if (res.reward) {
       void this.orchestrator.grant(
         rewardPayload(
@@ -1660,7 +1764,13 @@ export class LessonPage implements ConfirmsExit {
   /** The runner already played the reward; reflect the completed state. */
   protected onRunnerCompleted(r: RunnerCompletion): void {
     if (this.completion()?.queued === false) return;
-    this.completion.set({ xp: r.xp, coins: r.coins, queued: !!r.queued });
+    this.completion.set({
+      xp: r.xp,
+      coins: r.coins,
+      queued: !!r.queued,
+      pet: r.pet,
+    });
+    this.petGrew(r.pet);
     if (!r.queued) this.trackComplete(false);
   }
 

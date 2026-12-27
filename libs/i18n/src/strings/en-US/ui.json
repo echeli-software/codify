@@ -361,20 +361,17 @@
       "dayState": {
         "completed": "{date}: completed",
         "frozen": "{date}: saved by a freeze",
-        "missed": "{date}: missed"
+        "missed": "{date}: no lesson",
+        "today": "{date}, today: no lesson yet"
       },
       "dayUnit": "{count, plural, one {day} other {days}}",
       "lastDays": "Last {count} days",
       "message": {
-        "century": "{days} days. Century streak in sight.",
-        "first": "Day 1 — keep going tomorrow!",
-        "legendary": "{days} days — legendary streak.",
-        "month": "{days} days! Aim for the 30-day mark.",
         "start": "Start a streak today — finish one lesson.",
-        "week": "{days} days strong. {left} to your first weekly badge."
+        "invite": "{left, plural, one {# more day to an adoption invite.} other {# more days to an adoption invite.}}",
+        "going": "{days} days in a row. Keep it up!"
       },
-      "title": "Your streak",
-      "useFreeze": "Use a freeze"
+      "title": "Your streak"
     },
     "tier": {
       "BRONZE": "Bronze",

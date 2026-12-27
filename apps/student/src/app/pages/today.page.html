@@ -22,7 +22,13 @@
         routerLink="/pets"
         [attr.aria-label]="'student.today.changeLook' | translate"
       >
-        @if (portrait(); as id) {
+        @if (firstPet()) {
+        <cdf-spot-illustration
+          class="hero__mascot"
+          scene="welcome1"
+          data-testid="hero-mascot"
+        />
+        } @else if (portrait(); as id) {
         <cdf-pet-portrait
           variant="scene"
           [size]="128"
@@ -45,6 +51,21 @@
           />
           <cdf-level-badge [level]="xpSvc.level()" size="sm" />
         </div>
+        @if (firstPet() === 'lesson') {
+        <p class="hero__first" data-testid="first-pet-hint">
+          {{ 'student.today.firstPetLesson' | translate }}
+        </p>
+        } @else if (firstPet() === 'nest') {
+        <cdf-app-button
+          class="hero__first"
+          kind="primary"
+          size="sm"
+          (buttonClick)="openFirstNest()"
+          data-testid="first-pet-nest"
+        >
+          {{ 'student.today.firstPetNest' | translate }}
+        </cdf-app-button>
+        }
       </div>
     </header>
 
@@ -114,6 +135,32 @@
       }
     </section>
 
+    @if (reviewsDue(); as due) {
+    <a
+      class="league-widget"
+      routerLink="/skills/review"
+      data-testid="review-card"
+    >
+      <cdf-icon name="refresh" size="md" />
+      <span class="league-widget__copy">
+        <strong
+          >{{ 'student.today.reviewTitle' | translate: { count: due } }}</strong
+        >
+        <span class="muted">{{ 'student.today.reviewBody' | translate }}</span>
+      </span>
+      <cdf-icon name="chevron-forward" size="sm" />
+    </a>
+    } @if (week(); as w) {
+    <cdf-streak-widget
+      data-testid="streak-week"
+      [currentDays]="streakSvc.currentDays()"
+      [freezes]="streakSvc.freezesAvailable()"
+      [week]="w"
+      [showCount]="false"
+      [nextInviteAt]="nextInvite()"
+    />
+    }
+
     <cdf-app-card padding="normal" class="stats">
       @if (loadingSummary()) {
       <cdf-app-skeleton shape="text" />
@@ -146,7 +193,12 @@
       <h2 id="today-quests">{{ 'student.today.questsTitle' | translate }}</h2>
       @if (quests(); as qs) { @if (qs.length > 0) {
       <cdf-daily-quest-list [quests]="qs" data-testid="daily-quests" />
-      } @else {
+      @if (questsDone()) {
+      <p class="quests-done" data-testid="quests-done">
+        <cdf-icon name="check-circle" size="sm" />
+        {{ 'student.today.questsDone' | translate }}
+      </p>
+      } } @else {
       <p class="muted">
         {{ (questsFailed() ? 'student.today.questsError' :
         'student.today.questsEmpty') | translate }}

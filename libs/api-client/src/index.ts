@@ -60,6 +60,7 @@ export {
 export {
   ProgressClient,
   type ProgressItem,
+  type PetGrowth,
   type UserTotals,
   type CompleteLessonResponse,
   type CourseProgressResponse,

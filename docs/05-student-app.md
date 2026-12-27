@@ -81,11 +81,13 @@ Total: ≤ 60 seconds to first reward (excluding lesson read time). Skip allowed
 
 - Greeting with user's display name, current streak chip (with freezes), level + XP bar.
 - "Continue learning" card — last lesson resume button. _As built:_ it sits directly under the greeting, above the XP card, as the one filled (violet) block on the page.
-- Daily quests (3 cards with progress bars).
+- "Reviews due" card, only when `reviewsDue > 0` and online, linking to `/skills/review`.
+- The streak week (`cdf-streak-widget`): the last seven days with weekday and state, and how many more days earn the next adoption invite. A lesson queued offline already counts for today; a cached week from another day is hidden.
+- Daily quests (3 cards with progress bars), with a closing line when all are done.
 - "Recommended next" — 1–3 lessons based on track + drop-off prediction.
 - League rank widget (current tier, current rank, the plain reset day, no countdown).
 - Coin balance + "Open shop" link.
-- The user's pet portrait in its habitat scene (`scene` size, with mood and reactions; initials on the identity colour before there is a pet), linking to `/pets`. It hops after a lesson and plays the equipped trick on a level-up. The free starter nest sheet shows after the first lesson (docs/08 §10). There is no human avatar.
+- The user's pet portrait in its habitat scene (`scene` size, with mood and reactions; before there is a pet, the mascot with one line: finish a lesson to meet your first pet, or a button to the waiting nest), linking to `/pets`. It hops after a lesson and plays the equipped trick on a level-up. The free starter nest sheet shows after the first lesson (docs/08 §10). There is no human avatar.
 - Friends activity feed (opt-in; small).
 
 ### Learn → Catalog
@@ -142,10 +144,14 @@ saved at onboarding (localStorage) and sends that up once.
   (`quizAnswerHashes`, see docs/16) and the question locks with feedback:
   correct (cue + light haptic) or wrong (shake + cue + medium haptic).
   Wrong feedback never reveals the right option or the explanation; those
-  arrive only after a passed submit. Locked answers persist per user and
+  arrive only after a passed submit. A failed submit explains the questions
+  answered right, and says nothing more about the missed ones. Locked answers persist per user and
   lesson in local storage (`codify.quizChecks.<userId>.<lessonId>`; another
   account on the device never sees them), so a reload does not
-  allow re-checking; they clear on a passed submit or on Retry. A progress
+  allow re-checking; they clear on a passed submit. **Try again**
+  keeps the right answers and reopens only the missed questions; after a
+  failed submit only the right ones stay stored, so leaving and coming back
+  finds the same. A progress
   bar (`cdf-lesson-progress`, repeated with a percent label at the top of
   the ≥ 1024 px side rail) tracks checked questions, a combo chip with a
   12-particle burst appears from 3 correct in a row, and **Finish** submits
@@ -153,7 +159,16 @@ saved at onboarding (localStorage) and sends that up once.
   API) the page falls back to the plain Submit gate. Completing a lesson
   shows `LessonCompletionCard` in the footer: a compact row (~88 px tall on
   phones) with the `allDone` pet scene, score ring, status and rewards.
-  Non-quiz lessons use "Mark complete" with the `success` cue.
+  When the reward grew a pet (`RewardResult.petGrowth`) the card also says by
+  how much, or that it reached a new stage; offline there is no such line. A
+  learner with no pet yet gets "Meet your first pet" (to the starter nest on
+  Today) before "Next lesson".
+- _As built (study buddy):_ `cdf-study-buddy` sits beside the quiz button: the
+  learner's pet (the Capybara before the first adoption) hops on a right
+  answer and says one line on each check, how many were right after a failed
+  submit, and what is left. It is `aria-hidden`: the question's own feedback
+  is what screen readers announce.
+- _Completing:_ non-quiz lessons use "Mark complete" with the `success` cue.
 - _Exercise editor:_ Monaco (lazy chunk, JS / TS / Python / HTML / CSS
   grammars) on devices with a fine pointer; on touch-only devices the native
   textarea stays — Monaco lists mobile browsers as unsupported and its
@@ -163,7 +178,7 @@ saved at onboarding (localStorage) and sends that up once.
 
 Each lesson type has a dedicated runner:
 
-- **Quiz**: question, options (radio/checkbox/match), instant per-question Check (as built: see the Lesson player notes above — wrong feedback never reveals the right option; explanations arrive after a passed submit). Score stored as `Progress.scorePct`.
+- **Quiz**: question, options (radio/checkbox/match), instant per-question Check (as built: see the Lesson player notes above — wrong feedback never reveals the right option; explanations arrive on submit, for the questions answered right). Score stored as `Progress.scorePct`.
 - **Exercise** (`ExerciseRunner`): Monaco editor (themed), visible tests panel, "Run" (visible only) and "Submit" (all tests). Verdict UI animates in. Hidden tests reveal after pass.
 - **AI prompt** (`AiPromptPlayground`): user composes a prompt, submits. Server runs against a graded rubric (deterministic checks first; LLM-judged later). Rubric items light up green as criteria are met.
 - **Scenario** (`ScenarioRunner`): branching dialogue with choices; outcome scored on a rubric; can replay with different choices.

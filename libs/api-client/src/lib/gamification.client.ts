@@ -20,11 +20,17 @@ export interface GamificationSummary {
    * The effective streak (docs/07 §6): a lost streak reads 0 right away;
    * `activeToday` = today already counted.
    */
-  streak: StreakInfo & { activeToday?: boolean };
+  streak: StreakInfo & {
+    activeToday?: boolean;
+    /** The last seven local days, oldest first, ending today. */
+    week?: { date: string; completed: boolean; frozen: boolean }[];
+  };
   /** Running surprise XP boost, if any (docs/10 §6). */
   surpriseBoost?: SurpriseBoost | null;
   /** Coins held back by the daily caps this week (paid when it closes). */
   weeklyBonusPool?: { weekStart: string; coins: number };
+  /** Spaced-repetition reviews due now (docs/10 §7). */
+  reviewsDue?: number;
 }
 
 export interface QuestView {

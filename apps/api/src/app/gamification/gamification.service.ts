@@ -1,5 +1,5 @@
 import { BadRequestException, Injectable, Logger } from '@nestjs/common';
-import { Prisma, type CoinSource } from '@prisma/client';
+import { Prisma, type CoinSource, type XpSource } from '@prisma/client';
 import { lockUserRow } from './user-lock.js';
 import {
   advanceStreak as advanceStreakRule,
@@ -11,13 +11,17 @@ import {
   pickGrowthTarget,
   resolveMultiplier,
   splitCoinsByCap,
+  streakWeek,
   type MultiplierRule,
   type StreakState,
+  type StreakWeekDay,
+  STREAK_INVITE_EVERY,
 } from '@codify/domain';
 import { levelFromXp, xpForLevel } from '@codify/ui-core';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { AccessService } from '../billing/access.service.js';
 import { LeagueAccumulatorService } from '../leagues/league-accumulator.service.js';
+import { countDueReviews } from '../mastery/review-cards.js';
 import { PetGrantsService } from '../pets/pet-grants.service.js';
 import {
   GamificationConfigService,
@@ -54,7 +58,7 @@ export const STREAK_MILESTONE_ITEMS: Record<number, string> = {
  * Pets 2.0 streak grants (spec §7.3): an adoption invite on every multiple
  * of 7 days, a treat on these long milestones.
  */
-export const PET_INVITE_STREAK_EVERY = 7;
+export const PET_INVITE_STREAK_EVERY = STREAK_INVITE_EVERY;
 export const PET_TREAT_STREAK_DAYS: ReadonlySet<number> = new Set([
   30, 100, 365,
 ]);
@@ -88,6 +92,17 @@ export const LEAGUE_EXCLUDED_XP_SOURCES: ReadonlySet<string> = new Set([
 export const PET_EXCLUDED_XP_SOURCES: ReadonlySet<string> = new Set([
   'ADMIN_GRANT',
 ]);
+
+/** XP sources that only a study action pays: they mark a day as studied. */
+const STUDY_XP_SOURCES: XpSource[] = [
+  'LESSON_COMPLETE',
+  'EXERCISE_PASS',
+  'AI_PROMPT_PASS',
+  'SCENARIO_COMPLETE',
+  'CAPSTONE_PASS',
+  'RETAKE',
+  'SCENARIO_BRANCH',
+];
 
 /** Streak row → the pure-rule state (lastActivityDate is a local day at UTC midnight). */
 export function toStreakState(s: {
@@ -152,12 +167,13 @@ export class GamificationService {
     totalXp: number;
     level: number;
     coins: number;
-    streak: StreakInfo & { activeToday: boolean };
+    streak: StreakInfo & { activeToday: boolean; week: StreakWeekDay[] };
     surpriseBoost: SurpriseBoostInfo | null;
     weeklyBonusPool: { weekStart: string; coins: number };
+    reviewsDue: number;
   }> {
     const weekStart = currentWeekStart(now);
-    const [user, streak, boost, pool] = await Promise.all([
+    const [user, streak, boost, pool, studied, reviewsDue] = await Promise.all([
       this.prisma.user.findUniqueOrThrow({
         where: { id: userId },
         select: { totalXp: true, coins: true, timezone: true },
@@ -168,19 +184,37 @@ export class GamificationService {
         where: { userId_weekStart: { userId, weekStart } },
         select: { coins: true },
       }),
+      // Seven local days can start up to eight days ago in UTC.
+      this.prisma.xpEvent.findMany({
+        where: {
+          userId,
+          source: { in: STUDY_XP_SOURCES },
+          createdAt: { gte: new Date(now.getTime() - 8 * 86_400_000) },
+        },
+        select: { createdAt: true },
+      }),
+      countDueReviews(this.prisma, userId, now),
     ]);
-    const today = localDateKey(now, user.timezone || DEFAULT_TZ);
-    const eff = effectiveStreak(streak ? toStreakState(streak) : null, today);
+    const tz = user.timezone || DEFAULT_TZ;
+    const today = localDateKey(now, tz);
+    const state = streak ? toStreakState(streak) : null;
+    const eff = effectiveStreak(state, today);
+    const week = streakWeek(
+      state,
+      new Set(studied.map((e) => localDateKey(e.createdAt, tz))),
+      today,
+    );
     return {
       totalXp: user.totalXp,
       level: levelFromXp(user.totalXp),
       coins: user.coins,
-      streak: eff,
+      streak: { ...eff, week },
       surpriseBoost: boost,
       weeklyBonusPool: {
         weekStart: weekStart.toISOString(),
         coins: pool?.coins ?? 0,
       },
+      reviewsDue,
     };
   }
 

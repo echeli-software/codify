@@ -2,10 +2,12 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  effect,
   inject,
   signal,
 } from '@angular/core';
 import { AuthService } from '@codify/auth';
+import { OverlayHostService } from '@codify/gamification-engine';
 import {
   PetsClient,
   type AdoptPetResponse,
@@ -23,6 +25,15 @@ import { ActivePetService } from '../pets/active-pet.service.js';
 
 const DISMISS_KEY = 'codify.starterNest.later.';
 
+/** Forget "Not now": the learner asked for the starter nest themselves. */
+export function clearStarterNestLater(userId: string | undefined): void {
+  try {
+    if (userId) sessionStorage.removeItem(DISMISS_KEY + userId);
+  } catch {
+    /* storage unavailable */
+  }
+}
+
 /**
  * The free starter nest on Today (spec §7.3), once the first lesson is
  * done: a bottom sheet with the three starter candidates, revealed, the
@@ -39,7 +50,12 @@ const DISMISS_KEY = 'codify.starterNest.later.';
       <cdf-bottom-sheet
         [open]="open()"
         (openChange)="onOpenChange($event)"
-        [title]="'student.starterNest.title' | translate"
+        [title]="
+          (adopted()
+            ? 'student.starterNest.adoptedTitle'
+            : 'student.starterNest.title'
+          ) | translate
+        "
       >
         <div class="sn" data-testid="starter-nest">
           @if (!adopted()) {
@@ -106,8 +122,16 @@ export class StarterNestPromptComponent {
   protected readonly nest = signal<NestView | null>(null);
   protected readonly open = signal(false);
   protected readonly adopted = signal(false);
+  private readonly overlays = inject(OverlayHostService);
+  /** A nest is ready; it opens once no celebration is on screen. */
+  private readonly ready = signal(false);
 
   constructor() {
+    effect(() => {
+      if (!this.ready() || this.overlays.current()) return;
+      this.ready.set(false);
+      this.open.set(true);
+    });
     void this.check();
   }
 
@@ -149,7 +173,7 @@ export class StarterNestPromptComponent {
         nest = await this.pets.openStarterNest();
       if (!nest || nest.candidates.length === 0) return;
       this.nest.set(nest);
-      this.open.set(true);
+      this.ready.set(true);
     } catch {
       // Not critical: the starter nest is offered again next time.
     }

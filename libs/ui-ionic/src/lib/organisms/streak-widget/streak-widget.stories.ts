@@ -21,6 +21,7 @@ const meta: Meta<StreakWidget> = {
         [currentDays]="currentDays"
         [freezes]="freezes"
         [week]="week"
+        [nextInviteAt]="nextInviteAt ?? null"
       />
     `,
   }),
@@ -28,8 +29,12 @@ const meta: Meta<StreakWidget> = {
 export default meta;
 type Story = StoryObj<StreakWidget>;
 
-export const Active: Story = { args: { currentDays: 12, freezes: 2, week: WEEK } };
-export const NoFreezes: Story = { args: { currentDays: 4, freezes: 0, week: WEEK } };
+export const Active: Story = {
+  args: { currentDays: 12, freezes: 2, week: WEEK, nextInviteAt: 14 },
+};
+export const NoFreezes: Story = {
+  args: { currentDays: 4, freezes: 0, week: WEEK },
+};
 export const ColdStart: Story = {
   args: {
     currentDays: 0,
