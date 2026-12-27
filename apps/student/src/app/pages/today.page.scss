@@ -4,6 +4,45 @@
   display: flex;
   flex-direction: column;
   gap: var(--cdf-space-4);
+
+  &__cols,
+  &__next,
+  &__side {
+    display: contents;
+  }
+
+  // Two columns under the hero: what to do next, and how it is going. The
+  // side column is one run of the phone order, so nothing moves for keyboard
+  // and screen-reader users, and a missing block leaves no hole.
+  @media (min-width: 1024px) {
+    max-width: 1120px;
+
+    &__cols {
+      display: grid;
+      grid-template-columns: minmax(0, 2fr) minmax(300px, 1fr);
+      grid-template-rows: auto 1fr;
+      gap: var(--cdf-space-4);
+      align-items: start;
+    }
+
+    &__next,
+    &__side {
+      display: flex;
+      flex-direction: column;
+      gap: var(--cdf-space-4);
+      min-width: 0;
+    }
+
+    &__side {
+      grid-column: 2;
+      grid-row: 1 / span 2;
+    }
+
+    &__recs {
+      grid-column: 1;
+      grid-row: 2;
+    }
+  }
 }
 
 h2 {
@@ -227,6 +266,11 @@ h2 {
 
   @media (min-width: 768px) {
     grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  // One column of two: as many cards as it really holds.
+  @media (min-width: 1024px) {
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
   }
 
   &__link {

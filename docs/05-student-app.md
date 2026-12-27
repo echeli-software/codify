@@ -32,6 +32,13 @@ We **do not** build a separate web layout. Same components, responsive directive
 ### Specific responsive treatments
 
 - **Bottom tabs → side rail**: `<ion-tab-bar slot="bottom">` shown `< md`; sidebar nav shown `≥ md`. Implemented with a single `AppShell` organism that swaps internally.
+- **Today**: two columns under the hero at `≥ lg`, max width 1120 px. Left
+  (about 2/3): continue learning, reviews due, recommendations. Right (about
+  1/3, at least 300 px): streak week, daily quests, XP and coins, league,
+  friends' activity. The hero, promo banner and cached-data chip span both.
+  The DOM order is the phone order, so tab order does not change; the right
+  column is one run of it. A skeleton holds the streak week's place while
+  loading.
 - **Lesson player**: side rail with module outline appears `≥ lg`; on smaller screens, outline lives behind a hamburger button.
 - **Bottom sheets → side panels**: `BottomSheet` molecule renders as `<ion-modal>` on mobile, as a side `Drawer` (right-edge) on `≥ md`.
 - **Pets / Look**: the portrait preview on the left, the frame, habitat, trick and colour pickers on the right at `≥ md`; stacked on mobile.

@@ -58,6 +58,12 @@ Open http://localhost:4201 → you'll hit the dev login.
       and all cards share the same left and right edges. Same with no pet,
       with a promo banner and offline.
       _(Edges measured with a script; offline simulated by blocking the API.)_
+- [x] **Today** at 1280 x 800: continue learning, the streak week and all three
+      quests are visible without scrolling; from 1024 px there are two columns,
+      below it the phone order. Tab moves down the left card, then the right
+      column, then the recommendations.
+      _(Measured at 390, 768, 1024, 1280 and 1536, light and dark, in both
+      languages, for a new learner and one with reviews due.)_
 - [x] **Today** hero is your **pet portrait** (pet in its habitat and frame),
       never a human avatar; tapping it opens Pets. Finish a lesson → the pet
       hops once (nothing under OS "reduce motion"). With no pet it shows your

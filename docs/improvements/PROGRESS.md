@@ -13,6 +13,7 @@ with the worktree's `.env`; the apps from `nx serve <app> --port …` with
 | ---- | ----- | ---------------------------------------------------- |
 | 1    | Done  | "feat(student): reward lives in the completion card" |
 | 3    | Done  | "feat(student): less clutter on Today"               |
+| 2    | Done  | "feat(student): Today uses the width on desktop"     |
 
 ## 1. Reward and completion card
 
@@ -37,3 +38,17 @@ Choices:
   cached-data chip and friends' activity now hide when empty.
 
 Not verified: a real screen reader; offline was simulated by blocking the API.
+
+## 2. Today on desktop
+
+Choices:
+
+- The side column is at least 300 px: seven streak days do not fit in a third
+  of the 1024 px layout.
+- A skeleton holds the streak week's place while loading, on phones too.
+- A learner's reviews card arrives with the summary and moves the
+  recommendations down once (layout shift 0.015); no placeholder, because most
+  learners have no reviews due.
+
+Not verified: the friends' activity block in the side column (the test learner
+had a friend without shared activity).
