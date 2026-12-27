@@ -9,11 +9,12 @@ student :4301, admin :4302. The API runs from `node apps/api/dist/main.js`
 with the worktree's `.env`; the apps from `nx serve <app> --port …` with
 `--define.CODIFY_API_URL`.
 
-| Item | State | Commit                                               |
-| ---- | ----- | ---------------------------------------------------- |
-| 1    | Done  | "feat(student): reward lives in the completion card" |
-| 3    | Done  | "feat(student): less clutter on Today"               |
-| 2    | Done  | "feat(student): Today uses the width on desktop"     |
+| Item | State | Commit                                                          |
+| ---- | ----- | --------------------------------------------------------------- |
+| 1    | Done  | "feat(student): reward lives in the completion card"            |
+| 3    | Done  | "feat(student): less clutter on Today"                          |
+| 2    | Done  | "feat(student): Today uses the width on desktop"                |
+| 5    | Done  | "feat: a finished quiz opens with its answers and explanations" |
 
 ## 1. Reward and completion card
 
@@ -52,3 +53,19 @@ Choices:
 
 Not verified: the friends' activity block in the side column (the test learner
 had a friend without shared activity).
+
+## 5. Come back to a finished quiz
+
+Choices:
+
+- "Practice again" is a clean run with its own footer; it needs the network, is
+  never queued and stores nothing. "Back to my answers" or leaving ends it.
+- The copy shown is the latest passed attempt, so a passed practice replaces
+  it. The score is the one stored; the feedback follows today's questions, and
+  one added since says "Not answered".
+- Badges: a quiz counts with its first passed attempt, in every badge rule.
+- Opening a quiz now waits for the course progress (4 seconds at most, then it
+  uses the cached copy), so finished questions never flash up blank.
+
+Checked against the real database by hand, not by an automated test: the badge
+SQL. Only unit tested: a queued pass that syncs while the page is open.

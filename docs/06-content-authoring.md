@@ -194,7 +194,7 @@ Standard Tiptap table extension; rows / cells; no merged cells initially.
 | `match`               | `"<optionId>:<targetId>"` per option (`targets` may hold extra distractors) | same pair tokens                 |
 | `order`               | all option ids in the correct order                                         | `"<index>:<optionId>"` (0-based) |
 
-Pairing an item twice or two items in one slot invalidates the whole answer. `stripQuizAnswers` (student delivery and offline bundles) removes key + explanation and shuffles `order` options and `match` targets (stable per quiz id, never the solved order). The renderer uses one `<select>` per match item and move up / move down buttons for order (keyboard and screen-reader friendly, moves announced, no drag); it reports a match answer only once every item is paired, and an order answer on the first move or "This order is my answer". The editor stores order options in the correct order and derives the key.
+Pairing an item twice or two items in one slot invalidates the whole answer. `stripQuizAnswers` (student delivery and offline bundles) removes key + explanation (they come back with a passed attempt, right after it or later from `GET /lessons/:id/quiz/attempts/passed`) and shuffles `order` options and `match` targets (stable per quiz id, never the solved order). The renderer uses one `<select>` per match item and move up / move down buttons for order (keyboard and screen-reader friendly, moves announced, no drag); it reports a match answer only once every item is paired, and an order answer on the first move or "This order is my answer". The editor stores order options in the correct order and derives the key.
 
 #### ExerciseRef (custom)
 

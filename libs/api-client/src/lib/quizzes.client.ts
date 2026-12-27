@@ -25,6 +25,11 @@ export interface QuizAttemptResult {
   completion?: CompleteLessonResponse & { alreadyCompleted: boolean };
 }
 
+/** The latest passed attempt, with the answers given (study page). */
+export type PassedQuizAttempt = Omit<QuizAttemptResult, 'completion'> & {
+  answers: Record<string, string[]>;
+};
+
 export interface QuizAttemptSummary {
   attemptId: string;
   scorePct: number;
@@ -56,6 +61,15 @@ export class QuizzesClient {
             : {}),
         },
         { context: withIdempotency(undefined, opts.idempotencyKey ?? null) },
+      ),
+    );
+  }
+
+  /** Null (204) when the learner never passed this quiz. */
+  passed(lessonId: string): Promise<PassedQuizAttempt | null> {
+    return firstValueFrom(
+      this.http.get<PassedQuizAttempt | null>(
+        `${this.config.baseUrl}/lessons/${encodeURIComponent(lessonId)}/quiz/attempts/passed`,
       ),
     );
   }

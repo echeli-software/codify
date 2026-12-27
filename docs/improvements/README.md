@@ -14,7 +14,7 @@ improvement 4".
 | 2   | [Today on desktop](02-today-desktop-layout.md)             | S    | Today                  | Done                 |
 | 3   | [Today on phones](03-today-phone-declutter.md)             | S    | Today                  | Done                 |
 | 4   | [Quiz hints](04-quiz-hints.md)                             | L    | schema, admin, lessons | Ready                |
-| 5   | [Reopening a finished quiz](05-finished-quiz-review.md)    | M    | API, lesson page       | Ready                |
+| 5   | [Reopening a finished quiz](05-finished-quiz-review.md)    | M    | API, lesson page       | Done                 |
 | 6   | [Rewards for reviews](06-review-rewards.md)                | M    | API economy, reviews   | Ready                |
 | 7   | [All daily quests done](07-all-quests-done.md)             | S    | Today, pet             | Ready (free version) |
 | 8   | [Shop savings goal](08-shop-savings-goal.md)               | M    | API, shop, Today       | Ready                |

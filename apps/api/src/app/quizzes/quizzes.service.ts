@@ -15,6 +15,7 @@ import {
   migrateLessonDoc,
   sanitizeQuizAnswers,
   type LessonDoc,
+  type QuizQuestionResult,
 } from '@codify/lesson-schema';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { ContentLocalizer } from '../translations/content-localizer.service.js';
@@ -26,13 +27,28 @@ import {
 } from '../progress/progress.service.js';
 import type { ApiUser } from '../auth/auth.types.js';
 import type {
+  PassedQuizAttemptResponse,
   QuizAttemptResponse,
   QuizAttemptSummary,
+  QuizQuestionFeedback,
   SubmitQuizAttemptDto,
 } from './quizzes.dto.js';
 
 /** One graded attempt per lesson per student every few seconds. */
 export const QUIZ_ATTEMPT_COOLDOWN_MS = 3000;
+
+/** Feedback of a passed quiz: nothing left to give away. */
+function openFeedback(
+  q: QuizQuestionResult,
+  translated: ReadonlyMap<string, string> | null,
+): QuizQuestionFeedback {
+  return {
+    id: q.id,
+    correct: q.correct,
+    correctOptionIds: q.correctOptionIds,
+    explanation: translated?.get(q.id) ?? q.explanation,
+  };
+}
 
 /**
  * Server-authoritative quiz grading (docs/06 §quiz, docs/16 §8). The stored
@@ -211,12 +227,7 @@ export class QuizzesService {
       passThresholdPct: DEFAULT_QUIZ_PASS_PCT,
       perQuestion: grade.perQuestion.map((q) =>
         grade.passed
-          ? {
-              id: q.id,
-              correct: q.correct,
-              correctOptionIds: q.correctOptionIds,
-              explanation: translated?.get(q.id) ?? q.explanation,
-            }
+          ? openFeedback(q, translated)
           : {
               id: q.id,
               correct: q.correct,
@@ -266,6 +277,44 @@ export class QuizzesService {
       select: { id: true },
     });
     return first?.id === attemptId;
+  }
+
+  /**
+   * The latest passed attempt, explained. Only a pass may be read back with
+   * the answer key: a failed one would give it away. The stored answers are
+   * graded against today's lesson, because an author may have edited it: a
+   * question added since is unanswered, a removed one is left out. The score
+   * stays the one the learner got.
+   */
+  async latestPassed(
+    actor: ApiUser,
+    lessonId: string,
+  ): Promise<PassedQuizAttemptResponse | null> {
+    const attempt = await this.prisma.quizAttempt.findFirst({
+      where: { userId: actor.userId, lessonId, passed: true },
+      orderBy: { createdAt: 'desc' },
+      select: { id: true, answersJson: true, scorePct: true },
+    });
+    if (!attempt) return null;
+    const doc = await this.loadGradableDoc(actor, lessonId);
+    const answers = sanitizeQuizAnswers(
+      doc,
+      attempt.answersJson as Record<string, unknown>,
+    );
+    const grade = gradeQuiz(doc, answers, {
+      passThresholdPct: DEFAULT_QUIZ_PASS_PCT,
+    });
+    const translated = await this.localizedExplanations(lessonId);
+    return {
+      attemptId: attempt.id,
+      scorePct: attempt.scorePct,
+      passed: true,
+      correctCount: grade.correctCount,
+      totalCount: grade.totalCount,
+      passThresholdPct: DEFAULT_QUIZ_PASS_PCT,
+      perQuestion: grade.perQuestion.map((q) => openFeedback(q, translated)),
+      answers,
+    };
   }
 
   async listMine(

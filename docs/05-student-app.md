@@ -174,6 +174,15 @@ saved at onboarding (localStorage) and sends that up once.
   toast covers it. A
   learner with no pet yet gets "Meet your first pet" (to the starter nest on
   Today) before "Next lesson".
+- _As built (finished quiz):_ a completed quiz opens as a study page: the
+  latest passed attempt with the learner's answers, the right ones and every
+  explanation (`GET /lessons/:id/quiz/attempts/passed`, 204 when there is
+  none). The page waits for the course progress before drawing a quiz, so the
+  questions never flash up blank. The copy is cached per user for offline.
+  **Practice again** starts a clean run with its own footer; it needs the
+  network, is never queued, stores no checks, pays nothing and cannot undo the
+  completion. A failed run says so, and "Back to my answers" (or leaving)
+  brings the study page back.
 - _As built (study buddy):_ `cdf-study-buddy` sits beside the quiz button: the
   learner's pet (the Capybara before the first adoption) hops on a right
   answer and says one line on each check, how many were right after a failed

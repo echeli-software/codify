@@ -33,6 +33,18 @@ export interface QuizAttemptResponse {
   completion?: CompleteLessonResponse & { alreadyCompleted: boolean };
 }
 
+/**
+ * GET /api/lessons/:id/quiz/attempts/passed: the latest passed attempt as a
+ * study page. The score is the one it was given; the feedback is today's.
+ */
+export interface PassedQuizAttemptResponse extends Omit<
+  QuizAttemptResponse,
+  'completion'
+> {
+  /** The stored answers that still fit today's questions. */
+  answers: Record<string, string[]>;
+}
+
 export interface QuizAttemptSummary {
   attemptId: string;
   scorePct: number;

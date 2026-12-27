@@ -436,7 +436,8 @@ retake: true`.
   `streak-100-blaze-hat` with the avatar HAT slot by the pets-only identity.)
 - **Badges** `where` filters: `scorePct` (numeric predicate; ai_prompt_pass,
   quiz_pass, exercise_pass) and `afterStreakLost: true` (any lesson event;
-  counted at most once). Unknown filters / misuse are listed as validation
+  counted at most once). A quiz counts with its first passed attempt, the one
+  that completed it; practice after that does not count. Unknown filters / misuse are listed as validation
   errors.
 - **Leagues**: zone sizes `league.zones` `{ cohortSize, promote, demote,
 minCohortForDemotion }` (default 30 / 7 / 5 / 5). LEAGUE_RESULT is sent by

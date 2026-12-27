@@ -356,7 +356,9 @@ export class BadgesService {
    * Counts for every filtered event clause in `rules` (computed only when a
    * candidate badge uses one):
    *   - `scorePct` — distinct items passed with a matching score, from
-   *     AiSubmission / QuizAttempt / scored Submission rows;
+   *     AiSubmission / QuizAttempt / scored Submission rows. A quiz counts
+   *     with the attempt that completed it (its first pass): practice after
+   *     that pays nothing, so it must not unlock a badge that does;
    *   - `afterStreakLost` — 1 when this event restarted a lost streak, or
    *     the stored streak shows a loss followed by activity (longest >
    *     current ≥ 1); otherwise 0. It answers "happened at least once", so
@@ -414,8 +416,11 @@ export class BadgesService {
           WHERE "userId" = ${userId} AND passed ${pred}`;
       } else if (event === 'quiz_pass') {
         rows = await tx.$queryRaw<{ count: bigint }[]>`
-          SELECT COUNT(DISTINCT "lessonId") AS count FROM "QuizAttempt"
-          WHERE "userId" = ${userId} AND passed ${pred}`;
+          SELECT COUNT(*) AS count FROM (
+            SELECT DISTINCT ON ("lessonId") "scorePct" FROM "QuizAttempt"
+            WHERE "userId" = ${userId} AND passed
+            ORDER BY "lessonId", "createdAt", id
+          ) AS first_pass WHERE true ${pred}`;
       } else if (event === 'exercise_pass') {
         rows = await tx.$queryRaw<{ count: bigint }[]>`
           SELECT COUNT(DISTINCT "exerciseId") AS count FROM "Submission"

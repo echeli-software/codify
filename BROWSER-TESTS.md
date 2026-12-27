@@ -100,6 +100,15 @@ animation (XP + coins fly up) and mark the lesson done.
 - [x] Open **“Welcome (reading)”** → formatted text renders.
 - [x] Tap **Mark as complete** → reward animation; lesson shows Completed.
 
+### 3a-2. A finished quiz
+
+- [x] Pass a quiz with one wrong answer, leave and reload → your answers, the
+      right ones and every explanation are there, in the lesson's language.
+- [x] **Practice again** → blank questions; fail it → "only practice", still
+      completed after a reload, with the last passed attempt. XP and coins do
+      not move.
+      _(Checked with a script, comparing the XP and coin ledger.)_
+
 ### 3b. Exercise (auto-graded code)
 
 - [x] Open **“Sum two numbers (exercise)”** → a code editor with starter code.

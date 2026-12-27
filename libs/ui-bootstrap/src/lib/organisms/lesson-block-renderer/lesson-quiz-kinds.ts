@@ -141,7 +141,8 @@ export class LessonQuizMatch {
 
   protected isWrong(optionId: string): boolean {
     const r = this.result();
-    if (!r || r.correct) return false;
+    // Never answered (added after the learner passed): nothing was wrong.
+    if (!r || r.correct || Object.keys(this.picks()).length === 0) return false;
     const right = this.correctFor(optionId);
     if (right === null) return false;
     const picked = this.quiz().targets?.find(
@@ -168,7 +169,10 @@ export class LessonQuizMatch {
           class="cdf-quiz__order-item"
           [class.cdf-quiz__option--answer]="correctIndex(item.id) === i"
           [class.cdf-quiz__option--wrong]="
-            !!result() && !result()!.correct && correctIndex(item.id) !== i
+            answered() &&
+            !!result() &&
+            !result()!.correct &&
+            correctIndex(item.id) !== i
           "
         >
           <span class="cdf-quiz__order-pos" aria-hidden="true">{{
@@ -243,10 +247,11 @@ export class LessonQuizOrder {
 
   constructor() {
     effect(() => {
-      const tokens = this.ctx.answers()[this.quiz().id] ?? [];
-      untracked(() => {
-        if (tokens.length > 0) this.order.set(orderFromTokens(tokens));
-      });
+      const tokens = this.ctx.answers()[this.quiz().id];
+      // No entry: untouched, or a retry that keeps the learner's arrangement.
+      // An empty one asks for a fresh start (practice).
+      if (!tokens) return;
+      this.order.set(tokens.length > 0 ? orderFromTokens(tokens) : null);
     });
   }
 

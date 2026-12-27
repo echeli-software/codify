@@ -41,7 +41,7 @@ let nextId = 0;
     <fieldset
       class="cdf-quiz"
       [class.cdf-quiz--correct]="r?.correct === true"
-      [class.cdf-quiz--incorrect]="r?.correct === false"
+      [class.cdf-quiz--incorrect]="r?.correct === false && !unanswered()"
       [class.cdf-quiz--checked]="!!check()"
       [class.cdf-quiz--checked-correct]="check()?.correct === true"
       [class.cdf-quiz--checked-wrong]="check()?.correct === false"
@@ -131,8 +131,12 @@ let nextId = 0;
       @if (r) {
         <div class="cdf-quiz__feedback" role="status" [id]="uid + '-feedback'">
           <strong>{{
-            (r.correct ? 'ui.lesson.quiz.correct' : 'ui.lesson.quiz.notQuite')
-              | translate
+            (r.correct
+              ? 'ui.lesson.quiz.correct'
+              : unanswered()
+                ? 'ui.lesson.quiz.notAnswered'
+                : 'ui.lesson.quiz.notQuite'
+            ) | translate
           }}</strong>
           @if (r.explanation) {
             <p>{{ r.explanation }}</p>
@@ -156,6 +160,10 @@ export class LessonQuiz {
     () =>
       this.ctx.result()?.perQuestion.find((p) => p.id === this.quiz().id) ??
       null,
+  );
+  /** Graded without an answer: added to the lesson after the learner passed. */
+  protected readonly unanswered = computed(
+    () => this.result() !== null && this.selected().length === 0,
   );
   protected readonly locked = computed(
     () =>

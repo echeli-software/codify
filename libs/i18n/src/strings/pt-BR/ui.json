@@ -184,6 +184,7 @@
         "moved": "“{item}” agora está na posição {position} de {total}",
         "orderConfirm": "Esta ordem é minha resposta",
         "correct": "Correto!",
+        "notAnswered": "Sem resposta",
         "notQuite": "Quase lá.",
         "correctAnswer": "Resposta certa",
         "yourAnswer": "Sua resposta",

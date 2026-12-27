@@ -265,6 +265,7 @@ export type {
 export {
   QuizzesClient,
   type QuizAttemptResult,
+  type PassedQuizAttempt,
   type QuizAttemptSummary,
   type QuizQuestionFeedback,
 } from './lib/quizzes.client.js';

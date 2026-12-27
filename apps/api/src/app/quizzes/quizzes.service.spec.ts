@@ -483,3 +483,74 @@ describe('QuizzesService explanations in the request locale', () => {
     expect(findFirst).not.toHaveBeenCalled();
   });
 });
+
+describe('QuizzesService.latestPassed', () => {
+  const stored = (answersJson: unknown, scorePct = 100) => ({
+    id: 'att-9',
+    answersJson,
+    scorePct,
+  });
+
+  it('only reads a passed attempt of the caller, newest first', async () => {
+    const { svc, prisma } = setup();
+    prisma.quizAttempt.findFirst.mockResolvedValueOnce(null as never);
+    await expect(svc.latestPassed(actor, 'l1')).resolves.toBeNull();
+    expect(prisma.quizAttempt.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { userId: 'u1', lessonId: 'l1', passed: true },
+        orderBy: { createdAt: 'desc' },
+      }),
+    );
+  });
+
+  it('returns the answers, the right ones and every explanation', async () => {
+    const { svc, prisma, progress } = setup();
+    prisma.quizAttempt.findFirst.mockResolvedValueOnce(
+      stored({ q1: ['a'], q2: ['b'] }, 75) as never,
+    );
+    const res = await svc.latestPassed(actor, 'l1');
+    expect(res).toMatchObject({
+      attemptId: 'att-9',
+      scorePct: 75,
+      passed: true,
+      answers: { q1: ['a'], q2: ['b'] },
+      perQuestion: [
+        { id: 'q1', correct: true, explanation: 'because q1' },
+        {
+          id: 'q2',
+          correct: false,
+          correctOptionIds: ['b', 'c'],
+          explanation: 'because q2',
+        },
+      ],
+    });
+    // Reading it back completes and pays nothing.
+    expect(progress.recordCompletion).not.toHaveBeenCalled();
+  });
+
+  it('survives an edited lesson: new question open, removed parts dropped', async () => {
+    const { svc, prisma } = setup({
+      contentJson: docWith(quiz('q1', ['a']), quiz('q9', ['b'])),
+    });
+    prisma.quizAttempt.findFirst.mockResolvedValueOnce(
+      stored({ q1: ['a', 'gone'], q2: ['b', 'c'] }) as never,
+    );
+    const res = await svc.latestPassed(actor, 'l1');
+    expect(res?.answers).toEqual({ q1: ['a'] });
+    expect(res?.scorePct).toBe(100);
+    expect(res?.perQuestion.map((q) => [q.id, q.correct])).toEqual([
+      ['q1', true],
+      ['q9', false],
+    ]);
+  });
+
+  it('needs the same access as the lesson', async () => {
+    const { svc, prisma } = setup({ granted: false });
+    prisma.quizAttempt.findFirst.mockResolvedValueOnce(
+      stored({ q1: ['a'] }) as never,
+    );
+    await expect(svc.latestPassed(actor, 'l1')).rejects.toMatchObject({
+      status: 402,
+    });
+  });
+});

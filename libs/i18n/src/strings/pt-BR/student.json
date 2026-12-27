@@ -373,6 +373,9 @@
         "failed": "Você acertou {score}%. Suas respostas certas ficam: tente as outras de novo.",
         "retry": "Tentar de novo",
         "queued": "Respostas salvas offline — serão corrigidas quando você voltar a ficar online.",
+        "practice": "Praticar de novo",
+        "practiceStop": "Voltar às minhas respostas",
+        "practiceFailed": "Você fez {score}%. É só prática: a lição continua concluída.",
         "finish": "Concluir",
         "combo": "{count} seguidas!"
       },

@@ -184,6 +184,7 @@
         "moved": "“{item}” is now {position} of {total}",
         "orderConfirm": "This order is my answer",
         "correct": "Correct!",
+        "notAnswered": "Not answered",
         "notQuite": "Not quite.",
         "correctAnswer": "Correct answer",
         "yourAnswer": "Your answer",

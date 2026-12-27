@@ -373,6 +373,9 @@
         "failed": "You scored {score}%. Your right answers are kept: try the others again.",
         "retry": "Try again",
         "queued": "Answers saved offline — they'll be graded when you're back online.",
+        "practice": "Practice again",
+        "practiceStop": "Back to my answers",
+        "practiceFailed": "You scored {score}%. This is only practice: the lesson stays completed.",
         "finish": "Finish",
         "combo": "{count} in a row!"
       },

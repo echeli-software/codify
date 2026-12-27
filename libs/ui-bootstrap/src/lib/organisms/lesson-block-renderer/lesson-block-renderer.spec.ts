@@ -515,6 +515,36 @@ describe('LessonBlockRenderer', () => {
       ).toBe(`Move “${before[0]}” down`);
     });
 
+    it('order: a retry keeps the arrangement, an empty answer starts over', async () => {
+      const { fixture, host, el } = await mount();
+      const items = () =>
+        Array.from(el.querySelectorAll('#quiz-q4 .cdf-quiz__order-item')).map(
+          (li) => li.querySelector('.cdf-quiz__text')?.textContent?.trim(),
+        );
+      const set = async (answers: QuizAnswers) => {
+        host.answers = answers;
+        fixture.changeDetectorRef.markForCheck();
+        await settle(fixture);
+        return items();
+      };
+      const delivered = items();
+      const solved = await set({ q4: orderAnswerTokens(['c', 'a', 'b']) });
+      expect(solved).not.toEqual(delivered);
+      expect(await set({})).toEqual(solved);
+      expect(await set({ q4: [] })).toEqual(delivered);
+    });
+
+    it('a question never answered is neutral, not wrong', async () => {
+      const { fixture, host, el } = await mount();
+      host.result.set(gradeQuiz(kitchenSinkLessonDoc(), {}));
+      await settle(fixture);
+      for (const id of ['q3', 'q4']) {
+        const q = el.querySelector(`#quiz-${id}`)!;
+        expect(q.textContent).toContain('Not answered');
+        expect(q.querySelector('.cdf-quiz__option--wrong')).toBeNull();
+      }
+    });
+
     it('shows the revealed correct order and pairs after grading', async () => {
       const { fixture, host, el } = await mount();
       host.result.set(
