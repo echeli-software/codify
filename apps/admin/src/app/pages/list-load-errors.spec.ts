@@ -91,6 +91,8 @@ describe('UsersPage load error', () => {
     ]);
     expect(el.querySelector('[data-testid="load-error"]')).not.toBeNull();
     expect(t.error).not.toHaveBeenCalled();
+    // Past the search box's debounce: mounting it must not search.
+    await new Promise((r) => setTimeout(r, 300));
     await retry();
     expect(users.list).toHaveBeenCalledTimes(2);
     expect(el.querySelector('[data-testid="load-error"]')).toBeNull();

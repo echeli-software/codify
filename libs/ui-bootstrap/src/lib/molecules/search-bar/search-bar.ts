@@ -1,7 +1,9 @@
 import {
   Component,
   ChangeDetectionStrategy,
+  DestroyRef,
   effect,
+  inject,
   input,
   output,
   signal,
@@ -13,7 +15,8 @@ import { IconButton } from '../../atoms/icon-button/icon-button.js';
 
 /**
  * Search input with leading magnifier icon, trailing clear button, and
- * built-in debouncing. Emits `query` after `debounceMs` of inactivity.
+ * built-in debouncing. Emits `query` after `debounceMs` of inactivity, and
+ * only when it changed: mounting an empty box searches nothing.
  *
  *   <cdf-search-bar (query)="onSearch($event)" placeholder="Search courses…" />
  *
@@ -59,12 +62,20 @@ export class SearchBar {
   readonly query = output<string>();
 
   private timer: ReturnType<typeof setTimeout> | null = null;
+  private emitted = '';
 
   constructor() {
     effect(() => {
       const v = this.value();
       if (this.timer) clearTimeout(this.timer);
-      this.timer = setTimeout(() => this.query.emit(v), this.debounceMs());
+      if (v === this.emitted) return;
+      this.timer = setTimeout(() => {
+        this.emitted = v;
+        this.query.emit(v);
+      }, this.debounceMs());
+    });
+    inject(DestroyRef).onDestroy(() => {
+      if (this.timer) clearTimeout(this.timer);
     });
   }
 
