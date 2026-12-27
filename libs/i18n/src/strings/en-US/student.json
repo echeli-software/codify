@@ -1510,6 +1510,17 @@
       "pickCourse": "Pick a course",
       "emptyTitle": "A fresh week",
       "emptyBody": "Finish a lesson this week and your numbers will be here next Monday."
+    },
+    "savings": {
+      "savingFor": "Saving for {name}",
+      "progress": "{have} of {cost} coins",
+      "ready": "You can get it now",
+      "start": "Save for this",
+      "stop": "Stop saving for this",
+      "onToday": "See it grow on Today.",
+      "pickNew": "Pick something new to save for",
+      "dismiss": "Hide this suggestion",
+      "withinReach": "Within reach"
     }
   }
 }

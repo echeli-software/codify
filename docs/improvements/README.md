@@ -17,7 +17,7 @@ improvement 4".
 | 5   | [Reopening a finished quiz](05-finished-quiz-review.md)    | M    | API, lesson page       | Done   |
 | 6   | [Rewards for reviews](06-review-rewards.md)                | M    | API economy, reviews   | Ready  |
 | 7   | [All daily quests done](07-all-quests-done.md)             | S    | Today, pet             | Done   |
-| 8   | [Shop savings goal](08-shop-savings-goal.md)               | M    | API, shop, Today       | Ready  |
+| 8   | [Shop savings goal](08-shop-savings-goal.md)               | M    | API, shop, Today       | Done   |
 | 9   | [Pet personality and growth scene](09-pet-personality.md)  | L    | pet art, overlays      | Done   |
 | 10  | [Weekly recap in the app](10-weekly-recap.md)              | M    | API, Today, new page   | Done   |
 

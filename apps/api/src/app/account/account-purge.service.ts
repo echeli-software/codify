@@ -169,6 +169,7 @@ export class AccountPurgeService {
           clerkId: `purged:${userId}`,
           displayName: PURGED_DISPLAY_NAME,
           identityColor: null,
+          savingsGoalItemId: null,
           mentoredPetId: null,
           referralCode: null,
           quietHoursStart: null,

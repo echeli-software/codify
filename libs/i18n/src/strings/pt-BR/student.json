@@ -1510,6 +1510,17 @@
       "pickCourse": "Escolher um curso",
       "emptyTitle": "Uma semana novinha",
       "emptyBody": "Conclua uma lição nesta semana e seus números aparecem aqui na próxima segunda."
+    },
+    "savings": {
+      "savingFor": "Juntando para {name}",
+      "progress": "{have} de {cost} moedas",
+      "ready": "Já dá para comprar",
+      "start": "Juntar para este",
+      "stop": "Parar de juntar",
+      "onToday": "Acompanhe na tela Hoje.",
+      "pickNew": "Escolha algo novo para juntar moedas",
+      "dismiss": "Esconder esta sugestão",
+      "withinReach": "Ao seu alcance"
     }
   }
 }

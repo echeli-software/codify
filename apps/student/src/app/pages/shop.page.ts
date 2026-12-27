@@ -1,5 +1,6 @@
 import {
   ChangeDetectionStrategy,
+  ChangeDetectorRef,
   Component,
   DestroyRef,
   computed,
@@ -18,6 +19,7 @@ import {
   AppButton,
   AppSkeleton,
   BottomSheet,
+  CoinBadge,
   CoinCounter,
   EmptyState,
   ErrorState,
@@ -56,10 +58,16 @@ import {
   AppToastService,
   errorMessageKey,
 } from '../platform/app-toast.service.js';
+import { CapabilityService } from '../platform/capability.service.js';
 import { OfflineGate } from '../platform/offline-gate.component.js';
 import { TelemetryService } from '../telemetry/telemetry.service.js';
 import { ActivePetService } from '../pets/active-pet.service.js';
-import { toUiItem } from './shared/shop-items.js';
+import { saleEndNote, toUiItem, withinReach } from './shared/shop-items.js';
+import { SavingsProgress } from './shared/savings-progress.component.js';
+import {
+  MutationTracker,
+  staleOnReentry,
+} from '../platform/mutation-tracker.js';
 import { ownPortrait } from '../pets/portrait-identity.js';
 import { IdentityCacheService } from '../offline/identity-cache.service.js';
 import type { CachedIdentity } from '../offline/identity-store.js';
@@ -98,6 +106,8 @@ const REASON_KEYS: Record<string, string> = {
  * link to my look (/pets), and Buy / Buy & wear (`{ equip: true }`, atomic
  * server-side). Pet accessories show a pet wearing them and are put on a
  * pet in Meus pets.
+ * "Within reach" comes first (three cheapest a learner could get with coins),
+ * and one item can be saved for (docs/08 §7).
  * Every API error is surfaced; online-only.
  */
 @Component({
@@ -113,7 +123,9 @@ const REASON_KEYS: Record<string, string> = {
     AppSkeleton,
     BottomSheet,
     ItemSprite,
+    CoinBadge,
     CoinCounter,
+    SavingsProgress,
     EmptyState,
     ErrorState,
     Icon,
@@ -263,6 +275,33 @@ const REASON_KEYS: Record<string, string> = {
             />
           } @else {
             <div class="cdf-fade-in" cdfStagger>
+              @if (reach().length > 0) {
+                <section
+                  class="sh__reach"
+                  aria-labelledby="sh-reach"
+                  data-testid="within-reach"
+                >
+                  <h2 id="sh-reach">
+                    {{ 'student.savings.withinReach' | translate }}
+                  </h2>
+                  <ul>
+                    @for (i of reach(); track i.id) {
+                      <li>
+                        <button type="button" (click)="show(i)">
+                          <cdf-item-sprite
+                            [token]="i.spriteAssetId"
+                            [url]="i.spriteUrl"
+                            [rarity]="i.rarity"
+                            [size]="48"
+                          />
+                          <span>{{ i.name }}</span>
+                          <cdf-coin-badge [value]="i.costCoins" size="sm" />
+                        </button>
+                      </li>
+                    }
+                  </ul>
+                </section>
+              }
               @if (limited().length > 0) {
                 <section
                   class="sh__limited"
@@ -279,7 +318,8 @@ const REASON_KEYS: Record<string, string> = {
                     [balance]="coins()"
                     [level]="level()"
                     [isPremium]="isPremium()"
-                    [height]="260"
+                    [rowHeight]="256"
+                    [height]="272"
                     (buy)="open($event)"
                     (preview)="open($event)"
                   />
@@ -354,15 +394,40 @@ const REASON_KEYS: Record<string, string> = {
               {{ 'ui.item.slot.' + it.slot | translate }} ·
               {{ 'ui.item.cost' | translate: { value: it.costCoins } }}
             </p>
-            @if (!it.canBuy && !it.owned) {
+            @if (!it.canBuy && !it.owned && goalId() !== it.id) {
               <p class="sh__warn" role="note">
                 {{
                   reasonKey(it.reason) | translate: { level: it.requiredLevel }
                 }}
               </p>
             }
+            @if (goalId() === it.id && !it.owned) {
+              <div class="sh__goal" role="status" data-testid="sheet-goal">
+                <cdf-savings-progress [coins]="coins()" [cost]="it.costCoins" />
+                @if (!it.canBuy) {
+                  <p class="sh__muted">
+                    {{ 'student.savings.onToday' | translate }}
+                  </p>
+                }
+              </div>
+            }
           </div>
           <div sheetFooter class="sh__actions">
+            @if (canSave(it)) {
+              <cdf-app-button
+                [kind]="goalId() === it.id ? 'ghost' : 'primary'"
+                [loading]="pinning()"
+                (buttonClick)="toggleGoal(it)"
+                data-testid="save-for"
+              >
+                {{
+                  (goalId() === it.id
+                    ? 'student.savings.stop'
+                    : 'student.savings.start'
+                  ) | translate
+                }}
+              </cdf-app-button>
+            }
             @if (isPetAccessory(it)) {
               @if (it.owned) {
                 <cdf-app-button
@@ -409,15 +474,17 @@ const REASON_KEYS: Record<string, string> = {
                 >
                   {{ 'student.shop.buy' | translate: { cost: it.costCoins } }}
                 </cdf-app-button>
-                <cdf-app-button
-                  kind="primary"
-                  [disabled]="!it.canBuy"
-                  [loading]="buying() === 'equip'"
-                  (buttonClick)="buy(it, true)"
-                  data-testid="buy-equip-btn"
-                >
-                  {{ 'student.shop.buyAndWear' | translate }}
-                </cdf-app-button>
+                @if (it.reason !== 'insufficient_coins') {
+                  <cdf-app-button
+                    kind="primary"
+                    [disabled]="!it.canBuy"
+                    [loading]="buying() === 'equip'"
+                    (buttonClick)="buy(it, true)"
+                    data-testid="buy-equip-btn"
+                  >
+                    {{ 'student.shop.buyAndWear' | translate }}
+                  </cdf-app-button>
+                }
               }
             }
           </div>
@@ -500,6 +567,52 @@ const REASON_KEYS: Record<string, string> = {
       .sh__select select:focus-visible {
         outline: 2px solid var(--cdf-color-primary);
         outline-offset: 2px;
+      }
+      .sh__reach {
+        margin-bottom: var(--cdf-space-3);
+      }
+      .sh__reach h2 {
+        margin: 0 0 var(--cdf-space-2);
+        font-size: var(--cdf-font-size-md);
+      }
+      .sh__reach ul {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: var(--cdf-space-2);
+        max-width: 640px;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+      .sh__reach button {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 4px;
+        width: 100%;
+        height: 100%;
+        padding: var(--cdf-space-2);
+        border: 1px solid var(--cdf-color-border);
+        border-radius: var(--cdf-radius-lg);
+        background: var(--cdf-color-surface);
+        color: inherit;
+        font: inherit;
+        font-size: var(--cdf-font-size-sm);
+        cursor: pointer;
+      }
+      .sh__reach button:focus-visible {
+        outline: 2px solid var(--cdf-color-primary);
+        outline-offset: 2px;
+      }
+      .sh__reach cdf-coin-badge {
+        margin-top: auto;
+      }
+      .sh__goal {
+        width: 100%;
+        max-width: 320px;
+      }
+      .sh__goal p {
+        margin: 4px 0 0;
       }
       .sh__limited {
         border: 1px solid var(--cdf-color-warning);
@@ -588,7 +701,12 @@ export class ShopPage {
       .map(([slug, name]) => ({ slug, name }))
       .sort((a, b) => a.name.localeCompare(b.name)),
   );
-  protected readonly selected = signal<ShopItem | null>(null);
+  private readonly picked = signal<ShopItem | null>(null);
+  /** The open item, as fresh as the grid. */
+  protected readonly selected = computed(() => {
+    const it = this.picked();
+    return it && (this.items().find((i) => i.id === it.id) ?? it);
+  });
   protected readonly sheetOpen = signal(false);
   protected readonly buying = signal<'plain' | 'equip' | null>(null);
   protected readonly limited = computed(() =>
@@ -597,6 +715,26 @@ export class ShopPage {
   protected readonly limitedUi = computed(() =>
     this.limited().map((i) => this.toTile(i)),
   );
+  /** Something realistic first, on the unfiltered shop only. */
+  protected readonly reach = computed(() =>
+    this.filtering() ? [] : withinReach(this.items()),
+  );
+  private readonly filtering = computed(
+    () =>
+      !!this.slot() ||
+      !!this.category() ||
+      !!this.rarity() ||
+      this.affordableOnly() ||
+      this.premiumOnly() ||
+      this.limitedOnly(),
+  );
+  /** The item being saved for (docs/08 §7). */
+  protected readonly goalId = signal<string | null>(null);
+  protected readonly pinning = signal(false);
+  private readonly mutations = inject(MutationTracker);
+  private readonly wrote = staleOnReentry(this.mutations);
+  private readonly caps = inject(CapabilityService);
+  private readonly cdr = inject(ChangeDetectorRef);
   /** What you can buy now comes first; what you already own goes last. */
   protected readonly regularUi = computed(() =>
     this.items()
@@ -649,6 +787,54 @@ export class ShopPage {
     void this.load();
   }
 
+  /**
+   * Kept mounted: coins earned in a lesson since change what is in reach. A
+   * tap on the goal in Today asks again too: another device may have moved it.
+   */
+  ionViewWillEnter(): void {
+    const wrote = this.wrote();
+    if (wrote || (this.linkedId() && !this.loading())) void this.load();
+  }
+
+  /**
+   * Back with an item open: its sheet lives on the body, and Ionic stops
+   * updating a page it hides, so close it now.
+   */
+  ionViewWillLeave(): void {
+    if (!this.sheetOpen()) return;
+    this.sheetOpen.set(false);
+    this.cdr.detectChanges();
+  }
+
+  private linkedId(): string | null {
+    return this.router.parseUrl(this.router.url).queryParamMap.get('item');
+  }
+
+  /** `?item=` (from the goal on Today) opens that item, once, when online. */
+  private openLinked(): void {
+    const id = this.linkedId();
+    if (!id || !this.caps.available('shop')()) return;
+    const it = this.items().find((i) => i.id === id);
+    if (!it && this.filtering()) {
+      // Hidden by filters left from the last visit.
+      this.slot.set(null);
+      this.category.set(null);
+      this.rarity.set(null);
+      this.affordableOnly.set(false);
+      this.premiumOnly.set(false);
+      this.limitedOnly.set(false);
+      void this.loadItems().then((ok) => ok && this.openLinked());
+      return;
+    }
+    void this.router.navigate(['/shop'], { replaceUrl: true });
+    if (it) this.show(it);
+    else
+      this.toast.show({
+        message: 'student.shop.reason.unavailable',
+        kind: 'info',
+      });
+  }
+
   /** A grid tile: the plain date of a limited drop, or how many pets an accessory fits. */
   private toTile(i: ShopItem): UiShopItem {
     return {
@@ -663,29 +849,18 @@ export class ShopPage {
         n: SHOP_ACCESSORY_WEARERS,
         total: PET_CATALOG.length,
       });
-    const until = i.availableUntil ?? (i.isLimitedDrop ? i.dropEndsAt : null);
-    if (!until) return null;
-    // The window end is exclusive and windows are defined in UTC: show the
-    // last inclusive UTC day, the same for every viewer.
-    const date = new Intl.DateTimeFormat(this.i18n.currentLocale(), {
-      day: 'numeric',
-      month: 'short',
-      timeZone: 'UTC',
-    })
-      .format(new Date(new Date(until).getTime() - 1))
-      // pt-BR abbreviates as "dez.": the sentence adds its own full stop.
-      .replace(/\.$/, '');
-    return this.i18n.t(
-      i.returnsYearly
-        ? 'student.shop.returnsYearly'
-        : 'student.shop.availableUntil',
-      { date },
-    );
+    return saleEndNote(this.i18n, {
+      availableUntil:
+        i.availableUntil ?? (i.isLimitedDrop ? i.dropEndsAt : null),
+      returnsYearly: i.returnsYearly,
+    });
   }
 
   private async load(): Promise<void> {
-    this.loading.set(true);
-    const [, me, summary, mine] = await Promise.allSettled([
+    // A quiet refresh keeps the grid (and its scroll) on screen.
+    this.loading.set(this.items().length === 0);
+    const writes = this.mutations.count;
+    const [items, me, summary, mine] = await Promise.allSettled([
       this.loadItems(),
       this.identityClient.get(),
       this.gamification.summary(),
@@ -693,17 +868,22 @@ export class ShopPage {
     ]);
     if (me.status === 'fulfilled') this.me.set(me.value);
     if (summary.status === 'fulfilled') {
-      this.coins.set(summary.value.coins);
       this.level.set(summary.value.level);
+      // Bought or pinned meanwhile: what is on screen is newer.
+      if (writes === this.mutations.count) {
+        this.coins.set(summary.value.coins);
+        this.goalId.set(summary.value.savingsGoal?.itemId ?? null);
+      }
     }
     if (mine.status === 'fulfilled')
       this.isPremium.set(mine.value.activePlanIds.length > 0);
     this.loading.set(false);
     this.telemetry.track('shop_view');
+    if (items.status === 'fulfilled' && items.value) this.openLinked();
   }
 
   /** Filter-driven loads go through a StaleGuard (latest filter wins). */
-  private async loadItems(): Promise<void> {
+  private async loadItems(): Promise<boolean> {
     const res = await this.guard.run(() =>
       this.itemsClient.shop({
         slot: this.slot() ?? undefined,
@@ -713,7 +893,7 @@ export class ShopPage {
         premiumOnly: this.premiumOnly() || undefined,
       }),
     );
-    if (res.stale) return;
+    if (res.stale) return false;
     if (res.ok) {
       this.items.set(res.value);
       this.seenCategories.update((m) => {
@@ -727,6 +907,7 @@ export class ShopPage {
       // Nothing to show: an error state, not "nothing here yet".
       this.loadFailed.set(errorMessageKey(res.error));
     } else this.toast.error(res.error);
+    return res.ok;
   }
 
   protected retry(): void {
@@ -763,9 +944,40 @@ export class ShopPage {
   }
 
   protected open(ui: UiShopItem): void {
-    const it = this.items().find((i) => i.id === ui.id) ?? null;
-    this.selected.set(it);
-    this.sheetOpen.set(!!it);
+    const it = this.items().find((i) => i.id === ui.id);
+    if (it) this.show(it);
+  }
+
+  protected show(it: ShopItem): void {
+    this.picked.set(it);
+    this.sheetOpen.set(true);
+  }
+
+  /** Only coins are missing, or it is the goal already. */
+  protected canSave(it: ShopItem): boolean {
+    return (
+      !it.owned &&
+      (it.reason === 'insufficient_coins' || this.goalId() === it.id)
+    );
+  }
+
+  /** Save for this item instead of the one before, or stop saving. */
+  protected async toggleGoal(it: ShopItem): Promise<void> {
+    if (this.pinning()) return;
+    this.pinning.set(true);
+    try {
+      if (this.goalId() === it.id) {
+        await this.itemsClient.clearGoal(it.id);
+        this.goalId.set(null);
+      } else {
+        await this.itemsClient.setGoal(it.id);
+        this.goalId.set(it.id);
+      }
+    } catch (err) {
+      this.toast.error(err);
+    } finally {
+      this.pinning.set(false);
+    }
   }
 
   protected reasonKey(reason: string): string {
@@ -796,6 +1008,7 @@ export class ShopPage {
       // Coin debit: snap the engine counters to the server's balance.
       this.orchestrator.reconcile({ coins: res.coins });
       this.coins.set(res.coins);
+      if (this.goalId() === it.id) this.goalId.set(null);
       this.telemetry.track('item_purchase', {
         itemId: it.id,
         rarity: it.rarity,

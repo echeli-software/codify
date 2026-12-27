@@ -75,6 +75,7 @@ model User {
   userBadges       UserBadge[]
   userItems        UserItem[]
   equippedItems    EquippedItem[]
+  savingsGoalItemId String?  /// The one shop item being saved for; checked on every read (docs/08 §7)
   activePetId      String?   @unique /// The user's face: the PetInstance drawn as the portrait (docs/08 §1)
   pets             PetInstance[]
   petWallet        PetWallet?

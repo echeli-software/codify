@@ -191,7 +191,7 @@ export class GamificationService {
         where: { userId_weekStart: { userId, weekStart } },
         select: { coins: true },
       }),
-      // Seven local days can start up to eight days ago in UTC.
+      // Back to the Monday of last week, up to 14 local days ago.
       this.prisma.xpEvent.findMany({
         where: {
           userId,

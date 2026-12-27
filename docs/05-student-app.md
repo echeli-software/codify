@@ -99,6 +99,11 @@ Total: ≤ 60 seconds to first reward (excluding lesson read time). Skip allowed
 - The user's pet portrait in its habitat scene (`scene` size, with mood and reactions; before there is a pet, the mascot with one line: finish a lesson to meet your first pet, or a button to the waiting nest), linking to `/pets`. It hops after a lesson and plays the equipped trick on a level-up. The free starter nest sheet shows after the first lesson (docs/08 §10). There is no human avatar.
 - Friends activity feed (opt-in; small).
 
+- _As built (savings goal):_ the XP and coins card shows the shop item being
+  saved for: picture, name, bar, "120 of 250 coins" or "You can get it now",
+  and a plain end date when its sale ends. Tapping it opens the item in the
+  shop (`/shop?item=<id>`). Hidden with the shop flag off.
+
 ### Learn → Catalog
 
 - Search bar (debounced; queries courses + categories).
@@ -221,7 +226,8 @@ There is no Avatar tab and no avatar editor: `/avatar` is gone and falls to the 
 - Tabs / chip filters by item category.
 - Filter by rarity, affordability, premium-only, limited-drop. What the learner can buy now is listed first, owned items last.
 - Item card: thumbnail, name, rarity glow, cost (with affordability check), required level if any.
-- Limited-drop section pinned at top. It shows a plain date ("Available until 31 Oct. Returns next year."), never a countdown.
+- _As built:_ "Within reach" (three cheapest items the learner could get with coins) comes first. The detail sheet has "Save for this" (docs/08 §7).
+- Limited-drop section pinned under it. It shows a plain date ("Available until 31 Oct. Returns next year."), never a countdown.
 - Item detail sheet (bottom on mobile, side on desktop): big preview, full description, "Try on" (preview over the user's own pet portrait without buying; an accessory card says "Fits N of your 200 possible pets" and the sheet warns if the active pet can't wear it), "Buy" CTA with coin balance check.
 - After buy: coin debit animation + unlock toast + offer to equip immediately.
 

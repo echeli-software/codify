@@ -152,6 +152,12 @@ export class PurchaseDto {
   equip?: boolean;
 }
 
+export class SavingsGoalDto {
+  @IsString()
+  @Length(1, 64)
+  itemId!: string;
+}
+
 export class UpdateItemDto {
   @IsOptional() @IsString() @Length(1, 80) name?: string;
   @IsOptional() @IsString() @Length(0, 500) description?: string;

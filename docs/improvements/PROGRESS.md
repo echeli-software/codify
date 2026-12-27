@@ -19,6 +19,7 @@ with the worktree's `.env`; the apps from `nx serve <app> --port …` with
 | 7    | Done  | "feat(student): finishing all daily quests is a moment"                     |
 | 9    | Done  | "feat(student): each species has its own cheer, and growing up has a scene" |
 | 10   | Done  | "feat: the weekly recap has a page in the app"                              |
+| 8    | Done  | "feat: save for a shop item, and show what is within reach first"           |
 
 ## 1. Reward and completion card
 
@@ -157,3 +158,25 @@ in the new week.
 Only unit tested: a second learner on the same device, the next Monday with the
 app left open, weeks with a clock change. The email was checked as the dev
 stub's record, not in a mail client.
+
+## 8. Savings goal in the shop
+
+Adds a migration (`20261228000000_savings_goal`, one nullable column).
+
+Choices:
+
+- "Save for this" shows only when coins are all that is missing. It takes the
+  place of the disabled "Buy & wear now".
+- When the goal can no longer be bought, Today offers "Pick something new to
+  save for" until the learner closes it or picks again.
+- Stopping names the item, so an old screen cannot remove a goal picked since on
+  another device.
+- "Within reach" shows only with no filter on. Its items stay in the full list.
+- No new sound, no toast: the bar appearing in the sheet is the answer.
+- The shop now refreshes when the learner did something elsewhere (four
+  requests, never on a plain tab hop).
+- Fixed on the way: an item sheet stayed open over the next page after Back, and
+  the limited item's button was cut off in Portuguese.
+
+Only unit tested: retired, closed sale, season over and already owned; pinning
+while the shop refreshes.

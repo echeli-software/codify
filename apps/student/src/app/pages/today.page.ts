@@ -60,6 +60,7 @@ import {
   CoursesClient,
   EnrollmentsClient,
   GamificationClient,
+  ItemsClient,
   LeaguesClient,
   MeClient,
   type Category,
@@ -85,6 +86,7 @@ import {
   type CachedFetch,
   type ContinueCard,
 } from './today/continue-lesson.js';
+import { SavingsGoalCard } from './today/savings-goal.component.js';
 import { recapSeen, saveRecapSeen, showRecapCard } from './today/recap-seen.js';
 import { lastSweep, saveSweep, sweepId } from './today/quest-sweep.js';
 import { AgeGateService } from '../components/birth-date/birth-date.js';
@@ -243,6 +245,7 @@ export function needsOnboarding(opts: {
     Icon,
     LevelBadge,
     PetPortrait,
+    SavingsGoalCard,
     SpotIllustration,
     StreakChip,
     StreakWidget,
@@ -273,6 +276,7 @@ export class TodayPage {
   private readonly enrollments = inject(EnrollmentsClient);
   private readonly courses = inject(CoursesClient);
   private readonly categoriesClient = inject(CategoriesClient);
+  private readonly items = inject(ItemsClient);
   private readonly continueLesson = inject(ContinueLessonService);
   private readonly leagues = inject(LeaguesClient);
   private readonly meClient = inject(MeClient);
@@ -347,7 +351,7 @@ export class TodayPage {
     () =>
       this.questsDone() && sweepId(this.quests() ?? []) === this.lastSweep(),
   );
-  private readonly summary = signal<GamificationSummary | null>(null);
+  protected readonly summary = signal<GamificationSummary | null>(null);
   /** Spaced-repetition reviews due now; needs the network to answer them. */
   protected readonly reviewsDue = computed(() =>
     this.network.online() ? (this.summary()?.reviewsDue ?? 0) : 0,
@@ -585,6 +589,18 @@ export class TodayPage {
 
   ionViewWillLeave(): void {
     this.onScreen.set(false);
+  }
+
+  /** The goal can no longer be bought, and the learner wants no other now. */
+  protected async dismissGoal(): Promise<void> {
+    const id = this.summary()?.savingsGoalGoneId;
+    if (!id) return;
+    try {
+      await this.items.clearGoal(id);
+      this.summary.update((s) => s && { ...s, savingsGoalGoneId: null });
+    } catch (err) {
+      this.toast.error(err);
+    }
   }
 
   /** Gone until next Monday; opening the recap does the same, once it loads. */

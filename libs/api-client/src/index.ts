@@ -106,6 +106,7 @@ export {
   type ItemSlot,
   type ItemRarity,
   type ShopItem,
+  type SavingsGoal,
   type ShopQuery,
   type InventoryItem,
   type EquippedRef,

@@ -100,6 +100,11 @@ model User {
   /// (`c01`…`c12`). Null = the per-user hash default (`defaultIdentityColor`).
   identityColor String?
 
+  /// The one shop item being saved for (docs/08 §7). Items are soft-deleted
+  /// and can stop being buyable: check it on every read.
+  savingsGoalItemId String?
+  savingsGoalItem   Item?   @relation(fields: [savingsGoalItemId], references: [id], onDelete: SetNull)
+
   auditedActions         AuditLog[]
   authoredCourses        Course[]                 @relation("CourseAuthor")
   progress               Progress[]
@@ -150,6 +155,7 @@ model User {
   @@index([lastSeenAt])
   @@index([country])
   @@index([referredById])
+  @@index([savingsGoalItemId])
   @@index([deletedAt])
 }
 
@@ -774,6 +780,8 @@ model Item {
   equippedItems EquippedItem[]
   /// Pets wearing this PET_ACCESSORY item.
   petInstances  PetInstance[]
+  /// Learners saving for this item.
+  savedForBy    User[]
 
   @@index([slot, rarity])
   @@index([dropStartsAt, dropEndsAt])

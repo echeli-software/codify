@@ -285,7 +285,11 @@ describe('AccountPurgeService', () => {
     db.t['user'].find((u) => u['id'] === 'live')!['identityColor'] = 'c09';
     await new AccountPurgeService(db.prisma as never).purgeDue(now);
     const gone = db.t['user'].find((u) => u['id'] === 'gone')!;
-    expect(gone).toMatchObject({ identityColor: null, mentoredPetId: null });
+    expect(gone).toMatchObject({
+      identityColor: null,
+      mentoredPetId: null,
+      savingsGoalItemId: null,
+    });
     expect(gone).not.toHaveProperty('avatarConfig');
     expect(db.t['user'].find((u) => u['id'] === 'live')).toMatchObject({
       identityColor: 'c09',

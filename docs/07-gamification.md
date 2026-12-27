@@ -476,6 +476,7 @@ minCohortForDemotion }` (default 30 / 7 / 5 / 5). LEAGUE_RESULT is sent by
   (docs/10 §7) and `streak.week`: the last seven local days as
   `{ date, completed, frozen }`. A day counts by when its XP was recorded, so
   an offline lesson synced a day later shows on the day it synced.
+  `savingsGoal` / `savingsGoalGoneId`: the shop item being saved for (docs/08 §7).
   `streak.studiedLastWeek` says there is a weekly recap (docs/10 §1).
 - **Client** (§11): the first reward plays immediately; only follow-ups
   inside 800 ms collapse. Streak milestone and league promotion get a

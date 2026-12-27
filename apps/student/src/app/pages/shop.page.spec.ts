@@ -21,6 +21,7 @@ import { I18nService, provideI18n } from '@codify/i18n';
 import { NetworkStatusService } from '../offline/network-status.service';
 import { DownloadService } from '../offline/download.service';
 import { OfflineSyncService } from '../offline/offline-sync.service';
+import { MutationTracker } from '../platform/mutation-tracker';
 import { CapabilityService } from '../platform/capability.service';
 import { AppToastService } from '../platform/app-toast.service';
 import { TelemetryService } from '../telemetry/telemetry.service';
@@ -58,16 +59,25 @@ function shopItem(over: Partial<ShopItem> = {}): ShopItem {
 const builtIn = PET_CATALOG.find((e) => e.art.accessory !== 'none');
 const bare = petEntry('capivara.base');
 
+const flush = async () => {
+  for (let i = 0; i < 4; i++) await new Promise((r) => setTimeout(r, 0));
+};
+
 async function mount(
   items: ShopItem[],
   pet: 'none' | 'builtin' | 'bare' = 'bare',
   opts: {
     bundle?: Record<string, unknown> | null;
     meColor?: string | null;
+    coins?: number;
+    goal?: string;
   } = {},
 ) {
   const itemsClient = {
     shop: jest.fn().mockResolvedValue(items),
+    setGoal: jest.fn().mockResolvedValue({}),
+    clearGoal: jest.fn().mockResolvedValue(undefined),
+    purchase: jest.fn().mockResolvedValue({ coins: 0, equipped: false }),
   };
   const me = {
     displayName: 'Ana',
@@ -126,7 +136,11 @@ async function mount(
       {
         provide: GamificationClient,
         useValue: {
-          summary: jest.fn().mockResolvedValue({ coins: 500, level: 5 }),
+          summary: jest.fn().mockResolvedValue({
+            coins: opts.coins ?? 500,
+            level: 5,
+            savingsGoal: opts.goal ? { itemId: opts.goal } : null,
+          }),
         },
       },
       {
@@ -379,5 +393,155 @@ describe('shopRank', () => {
       .sort((a, b) => shopRank(a) - shopRank(b))
       .map((i) => i.id);
     expect(order).toEqual(['buyable', 'locked', 'owned']);
+  });
+});
+
+describe('ShopPage savings goal', () => {
+  const short = { canBuy: false, reason: 'insufficient_coins' };
+  const forest = shopItem({
+    id: 'f',
+    name: 'Forest',
+    costCoins: 250,
+    ...short,
+  });
+  const btn = () =>
+    document.querySelector<HTMLElement>('[data-testid=save-for] ion-button');
+
+  it('puts the three cheapest an owner of enough coins could buy first', async () => {
+    const { el, page, fixture } = await mount([
+      shopItem({
+        id: 'l',
+        name: 'Level',
+        canBuy: false,
+        reason: 'level_locked',
+      }),
+      shopItem({
+        id: 'p',
+        name: 'Prem',
+        canBuy: false,
+        reason: 'premium_required',
+      }),
+      shopItem({
+        id: 'o',
+        name: 'Owned',
+        owned: true,
+        canBuy: false,
+        reason: 'owned',
+      }),
+      shopItem({ id: 'd', name: 'Dear', costCoins: 900, ...short }),
+      shopItem({ id: 'm', name: 'Mid', costCoins: 400, ...short }),
+      forest,
+      shopItem({ id: 'c', name: 'Cheap', costCoins: 50 }),
+    ]);
+    const names = () =>
+      [...el.querySelectorAll('[data-testid=within-reach] li span')]
+        .map((n) => text(n))
+        .filter((t) => /[a-z]/i.test(t));
+    expect(names()).toEqual(['Cheap', 'Forest', 'Mid']);
+    page.limitedOnly.set(true);
+    fixture.detectChanges();
+    expect(names()).toEqual([]);
+  });
+
+  it('saves for an item from its sheet, shows how far, and stops', async () => {
+    const { page, fixture, itemsClient } = await mount([forest], 'bare', {
+      coins: 75,
+    });
+    page.show(forest);
+    fixture.detectChanges();
+    expect(text(btn())).toBe('Save for this');
+    expect(document.querySelector('[data-testid=sheet-goal]')).toBeNull();
+    // Buying and wearing it now is not on offer.
+    expect(document.querySelector('[data-testid=buy-equip-btn]')).toBeNull();
+    await page.toggleGoal(forest);
+    fixture.detectChanges();
+    expect(itemsClient.setGoal).toHaveBeenCalledWith('f');
+    expect(text(document.querySelector('[data-testid=savings-count]'))).toBe(
+      '75 of 250 coins',
+    );
+    expect(text(btn())).toBe('Stop saving for this');
+    await page.toggleGoal(forest);
+    expect(itemsClient.clearGoal).toHaveBeenCalledWith('f');
+    expect(page.goalId()).toBeNull();
+  });
+
+  it('is offered only when coins are all that is missing', async () => {
+    const { page } = await mount([]);
+    for (const reason of ['ok', 'level_locked', 'premium_required'])
+      expect(page.canSave(shopItem({ canBuy: reason === 'ok', reason }))).toBe(
+        false,
+      );
+    expect(page.canSave(forest)).toBe(true);
+  });
+
+  it('a goal in reach can still be dropped, and buying it ends it', async () => {
+    const it = shopItem({ id: 'f', costCoins: 250 });
+    const { page } = await mount([it], 'bare', { goal: 'f' });
+    expect(page.goalId()).toBe('f');
+    expect(page.canSave(it)).toBe(true);
+    await page.buy(it, false);
+    expect(page.goalId()).toBeNull();
+  });
+
+  it('a link from Today opens the item once, past old filters', async () => {
+    const { page, itemsClient } = await mount([shopItem({ id: 'x' })]);
+    const router = TestBed.inject(Router);
+    const nav = jest.spyOn(router, 'navigate').mockResolvedValue(true);
+    jest.spyOn(router, 'url', 'get').mockReturnValue('/shop?item=f');
+    page.slot.set('FRAME');
+    // The filtered load has no Forest; the one without filters does.
+    itemsClient.shop.mockImplementation(async (q: { slot?: string }) =>
+      q.slot ? [] : [forest],
+    );
+    page.ionViewWillEnter();
+    await flush();
+    expect(page.slot()).toBeNull();
+    expect(page.selected()?.id).toBe('f');
+    expect(page.sheetOpen()).toBe(true);
+    expect(nav).toHaveBeenCalledWith(['/shop'], { replaceUrl: true });
+  });
+
+  it('the link asks for fresh coins, and the open sheet follows them', async () => {
+    const { page, fixture, itemsClient } = await mount([forest], 'bare', {
+      goal: 'f',
+      coins: 75,
+    });
+    jest.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    jest
+      .spyOn(TestBed.inject(Router), 'url', 'get')
+      .mockReturnValue('/shop?item=f');
+    page.show(forest); // open on what was loaded before
+    itemsClient.shop.mockResolvedValue([
+      { ...forest, canBuy: true, reason: 'ok' },
+    ]);
+    page.ionViewWillEnter();
+    await flush();
+    fixture.detectChanges();
+    expect(page.selected().canBuy).toBe(true);
+    expect(document.querySelector('[data-testid=buy-equip-btn]')).toBeTruthy();
+  });
+
+  it('does not use up the link while the shop is out of reach', async () => {
+    const { page } = await mount([forest]);
+    const nav = jest
+      .spyOn(TestBed.inject(Router), 'navigate')
+      .mockResolvedValue(true);
+    jest
+      .spyOn(TestBed.inject(Router), 'url', 'get')
+      .mockReturnValue('/shop?item=f');
+    page.caps.available = () => () => false;
+    page.ionViewWillEnter();
+    await flush();
+    expect(page.sheetOpen()).toBe(false);
+    expect(nav).not.toHaveBeenCalled();
+  });
+
+  it('a refresh that started before a pin does not undo it', async () => {
+    const { page } = await mount([forest], 'bare', { coins: 75 });
+    const loading = page.load();
+    await page.toggleGoal(forest);
+    TestBed.inject(MutationTracker).bump(); // the interceptor's part
+    await loading;
+    expect(page.goalId()).toBe('f');
   });
 });

@@ -138,7 +138,11 @@ describe('AccountExportService.build (GET /me/export)', () => {
     const select = calls.find((c) => c.model === 'user')?.args[
       'select'
     ] as Record<string, unknown>;
-    expect(select).toMatchObject({ identityColor: true, mentoredPetId: true });
+    expect(select).toMatchObject({
+      identityColor: true,
+      mentoredPetId: true,
+      savingsGoalItemId: true,
+    });
     expect(select).not.toHaveProperty('avatarConfig');
     expect(out['profile']).toMatchObject({
       identityColor: 'c07',

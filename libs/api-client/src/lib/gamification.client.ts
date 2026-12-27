@@ -1,6 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
+import type { SavingsGoal } from './items.client.js';
 import { API_CLIENT_CONFIG } from './api-config.js';
 import { withIdempotency } from './idempotency.js';
 import type { StreakInfo, SurpriseBoost } from './progress.client.js';
@@ -33,6 +34,10 @@ export interface GamificationSummary {
   weeklyBonusPool?: { weekStart: string; coins: number };
   /** Spaced-repetition reviews due now (docs/10 §7). */
   reviewsDue?: number;
+  /** The shop item being saved for (docs/08 §7). */
+  savingsGoal?: SavingsGoal | null;
+  /** The item picked, when it can no longer be bought. */
+  savingsGoalGoneId?: string | null;
 }
 
 /** GET /me/weekly-recap: the last full week in the learner's time zone. */

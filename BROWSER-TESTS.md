@@ -219,6 +219,17 @@ animation (XP + coins fly up) and mark the lesson done.
       in the admin queue. Offline the Report button is disabled.
 - [x] **Friends** page → search/add a friend, send a nudge (rate-limited).
       Rows show pet badges and a **Report** button, never a nickname.
+- [x] **Shop**, a new learner at 390 px: "Within reach" shows three affordable
+      items without scrolling, above the limited one. Open one → **Save for
+      this** → bar and "75 of 150 coins". Today shows the same goal; finish a
+      lesson → it moves, also on a second device. With enough coins: "You can
+      get it now" → opens the item → buy → the goal is gone.
+      _(Coins set in the dev database; 390 and 1280, both languages, light and
+      dark.)_
+- [x] A goal that can no longer be bought is never shown: Today offers "Pick
+      something new to save for", and × closes that for good.
+      _(Browser: a premium or level-locked item. Retired, closed sale, season
+      over and already owned: unit tests.)_
 
 ---
 

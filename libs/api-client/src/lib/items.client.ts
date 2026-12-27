@@ -46,6 +46,19 @@ export interface ShopItem extends Item {
   reason: string;
 }
 
+/** The one item being saved for (docs/08 §7), in the gamification summary. */
+export interface SavingsGoal {
+  itemId: string;
+  name: string;
+  slot: ItemSlot;
+  spriteAssetId: string;
+  spriteUrl: string | null;
+  costCoins: number;
+  /** End of a limited or seasonal sale (ISO, exclusive); null when open-ended. */
+  availableUntil: string | null;
+  returnsYearly: boolean;
+}
+
 export interface InventoryItem {
   item: Item;
   equipped: boolean;
@@ -141,6 +154,20 @@ export class ItemsClient {
         opts.equip ? { equip: true } : {},
         { context: withIdempotency() },
       ),
+    );
+  }
+
+  /** Save for this item; replaces the goal before it. */
+  setGoal(itemId: string): Promise<SavingsGoal> {
+    return firstValueFrom(
+      this.http.put<SavingsGoal>(`${this.base}/shop/goal`, { itemId }),
+    );
+  }
+
+  /** Stop saving for `itemId`; any other goal stays. */
+  clearGoal(itemId: string): Promise<void> {
+    return firstValueFrom(
+      this.http.delete<void>(`${this.base}/shop/goal/${itemId}`),
     );
   }
 

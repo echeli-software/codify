@@ -248,8 +248,15 @@
             >
             }
           </div>
-          @if (sync.pendingEstimate(); as est) { @if (est.coins > 0 || est.xp >
-          0) {
+          @if (flags.shopEnabled()) {
+          <cdf-savings-goal
+            [goal]="summary()?.savingsGoal ?? null"
+            [gone]="!!summary()?.savingsGoalGoneId"
+            [coins]="coinSvc.displayed()"
+            (dismiss)="dismissGoal()"
+          />
+          } @if (sync.pendingEstimate(); as est) { @if (est.coins > 0 || est.xp
+          > 0) {
           <p class="estimate" data-testid="today-estimated">
             <cdf-icon name="hourglass" size="xs" />
             {{ 'student.today.estimated' | translate: { coins: est.coins, xp:
