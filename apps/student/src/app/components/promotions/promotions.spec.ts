@@ -6,7 +6,7 @@ import {
   promoValue,
 } from './promotions.service';
 import { promoCodeErrorKey } from './promo-code-redeem.component';
-import { bonusLabels, multiplierLabels } from '../../reward-overlays.component';
+import { bonusLabels, multiplierLabels } from '../reward-lines';
 
 const m = (over: Partial<Multiplier>): Multiplier => ({
   id: over.id ?? 'm',

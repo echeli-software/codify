@@ -4,10 +4,13 @@ import {
   computed,
   inject,
   input,
+  linkedSignal,
 } from '@angular/core';
 import type { PetGrowth } from '@codify/api-client';
+import type { RewardToastEvent } from '@codify/gamification-engine';
 import { I18nService, TranslatePipe } from '@codify/i18n';
 import { CoinBadge, Icon, SpotIllustration, XpBadge } from '@codify/ui-ionic';
+import { rewardCardLines } from '../../components/reward-lines.js';
 
 const RING_RADIUS = 36;
 const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
@@ -22,6 +25,9 @@ const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
  * ring 56 px, status + rewards) about 88 px tall on phones; from 768 px the
  * illustration / ring grow (112 / 80 px) and the card stops filling the row,
  * so the next-lesson button sits beside it when the footer has room.
+ *
+ * It is where a lesson reward is drawn: the toast stays away while the card
+ * is on screen, and its extra lines (quests, bonuses, boost, …) are here.
  */
 @Component({
   selector: 'cdf-lesson-completion-card',
@@ -83,6 +89,34 @@ const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
             </span>
           }
         </div>
+      }
+      @if (lines().length > 0) {
+        <ul class="lcc__lines" [class.lcc__lines--all]="expanded()">
+          @for (line of lines(); track $index) {
+            <li
+              [class.lcc__muted]="line.muted"
+              [attr.data-testid]="'card-reward-' + line.kind"
+            >
+              {{ line.text }}
+            </li>
+          }
+        </ul>
+        @if (lines().length > PHONE_LINES) {
+          <button
+            type="button"
+            class="lcc__more"
+            data-testid="card-reward-more"
+            [attr.aria-expanded]="expanded()"
+            (click)="expanded.set(!expanded())"
+          >
+            {{
+              (expanded()
+                ? 'student.lesson.fewerRewards'
+                : 'student.lesson.moreRewards'
+              ) | translate: { count: lines().length - PHONE_LINES }
+            }}
+          </button>
+        }
       }
     </div>
   `,
@@ -205,7 +239,51 @@ const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
           width: 0;
         }
       }
+      .lcc__lines {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        align-self: stretch;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+        font-size: var(--cdf-font-size-sm);
+        font-weight: 600;
+      }
+      .lcc__lines--all {
+        max-height: 40vh;
+        overflow-y: auto;
+      }
+      .lcc__muted {
+        font-weight: 400;
+        color: var(--cdf-color-text-muted);
+      }
+      .lcc__more {
+        min-height: 44px;
+        margin: -8px 0;
+        padding: 0;
+        border: 0;
+        background: none;
+        color: var(--cdf-color-primary);
+        font: inherit;
+        font-size: var(--cdf-font-size-sm);
+        font-weight: 600;
+        cursor: pointer;
+      }
+      .lcc__more:focus-visible {
+        outline: 2px solid var(--cdf-color-primary);
+        outline-offset: 2px;
+      }
+      /* Phones: two extra lines (PHONE_LINES), the rest on request. */
+      @media (max-width: 767px) {
+        .lcc__lines:not(.lcc__lines--all) li:nth-child(n + 3) {
+          display: none;
+        }
+      }
       @media (min-width: 768px) {
+        .lcc__more {
+          display: none;
+        }
         :host {
           flex: 0 1 auto;
           padding: var(--cdf-space-3) var(--cdf-space-4);
@@ -235,7 +313,20 @@ export class LessonCompletionCard {
   /** The pet that grew with this completion. */
   readonly pet = input<PetGrowth | null>(null);
 
+  /** The reward of a fresh completion: its extra lines (docs/07 §11). */
+  readonly reward = input<RewardToastEvent | null>(null);
+
   private readonly i18n = inject(I18nService);
+  protected readonly PHONE_LINES = 2;
+  protected readonly expanded = linkedSignal({
+    source: this.reward,
+    computation: () => false,
+  });
+  protected readonly lines = computed(() => {
+    const r = this.reward();
+    this.i18n.currentLocale();
+    return r ? rewardCardLines(r, (k, p) => this.i18n.t(k, p)) : [];
+  });
   protected readonly growth = computed(() => {
     const p = this.pet();
     if (!p || p.gained <= 0) return null;

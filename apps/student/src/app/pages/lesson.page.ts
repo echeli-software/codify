@@ -44,6 +44,7 @@ import {
   RewardOrchestrator,
   SoundService,
   confettiBurst,
+  type RewardToastEvent,
 } from '@codify/gamification-engine';
 import { AuthService } from '@codify/auth';
 import { I18nService, TranslatePipe } from '@codify/i18n';
@@ -84,6 +85,7 @@ import {
 import { LessonAiPromptComponent } from '../components/lesson-ai-prompt.component.js';
 import { LessonScenarioComponent } from '../components/lesson-scenario.component.js';
 import { rewardPayload } from '../components/reward-grant.js';
+import { RewardAnchorService } from '../components/reward-anchor.service.js';
 import { runnerError } from '../components/runner-errors.js';
 import { paywallRows } from './shared/plan-view.js';
 import {
@@ -158,7 +160,8 @@ interface Neighbour {
  * Distinct states: 402 → paywall with the plans that unlock the lesson;
  * 404 → not found; offline and not downloaded → offline state; anything
  * else → retryable error. Rewards play once through `RewardOrchestrator`
- * with the server's canonical totals (the toast shows the multipliers).
+ * with the server's canonical totals; the completion card draws them, not
+ * the toast (`RewardAnchorService`).
  */
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -603,6 +606,7 @@ interface Neighbour {
                 [queued]="c.queued"
                 [scorePct]="isQuiz() ? (quizResult()?.scorePct ?? null) : null"
                 [pet]="c.pet ?? null"
+                [reward]="cardReward()"
               />
               @if (c.queued) {
                 <small class="lp__hint" data-testid="lesson-estimated">{{
@@ -976,6 +980,9 @@ export class LessonPage implements ConfirmsExit {
   protected readonly plans = signal<Plan[]>([]);
   protected readonly paywallOpen = signal(false);
   protected readonly completion = signal<Completion | null>(null);
+  private readonly rewardAnchor = inject(RewardAnchorService);
+  /** The reward behind a fresh completion, drawn by the card. */
+  protected readonly cardReward = signal<RewardToastEvent | null>(null);
   protected readonly completing = signal(false);
   protected readonly answers = signal<QuizAnswers>({});
   protected readonly quizResult = signal<LessonQuizResult | null>(null);
@@ -1218,6 +1225,7 @@ export class LessonPage implements ConfirmsExit {
       window.addEventListener('beforeunload', onUnload);
 
     inject(DestroyRef).onDestroy(() => {
+      this.ionViewWillLeave();
       this.trackAbandon();
       clearTimeout(this.comboTimer);
       if (this.scrollRaf) cancelAnimationFrame(this.scrollRaf);
@@ -1225,6 +1233,23 @@ export class LessonPage implements ConfirmsExit {
         window.removeEventListener('beforeunload', onUnload);
       this.exitResolver?.(true);
     });
+  }
+
+  private onScreen = true;
+
+  ionViewWillEnter(): void {
+    this.onScreen = true;
+  }
+
+  /** Ionic can keep this page mounted: its card is no longer on screen. */
+  ionViewWillLeave(): void {
+    this.onScreen = false;
+    this.rewardAnchor.release(this.cardReward);
+  }
+
+  /** The card draws this reward, unless the answer came after we left. */
+  private claimReward(): void {
+    if (this.onScreen) this.rewardAnchor.claim(this.cardReward);
   }
 
   /** Quiz answers given but not checked / submitted, nothing completed yet. */
@@ -1274,6 +1299,8 @@ export class LessonPage implements ConfirmsExit {
     this.requiredPlans.set([]);
     this.paywallOpen.set(false);
     this.completion.set(null);
+    this.rewardAnchor.release(this.cardReward);
+    this.cardReward.set(null);
     this.answers.set({});
     this.quizResult.set(null);
     this.quizQueued.set(false);
@@ -1521,6 +1548,7 @@ export class LessonPage implements ConfirmsExit {
       queued: false,
       pet: c.reward?.petGrowth,
     });
+    this.claimReward();
     this.petGrew(c.reward?.petGrowth);
     if (c.reward && !c.alreadyCompleted) {
       void this.orchestrator.grant(
@@ -1745,6 +1773,7 @@ export class LessonPage implements ConfirmsExit {
       queued: false,
       pet: res.reward?.petGrowth,
     });
+    this.claimReward();
     this.petGrew(res.reward?.petGrowth);
     if (res.reward) {
       void this.orchestrator.grant(
@@ -1764,15 +1793,18 @@ export class LessonPage implements ConfirmsExit {
 
   /** The runner already played the reward; reflect the completed state. */
   protected onRunnerCompleted(r: RunnerCompletion): void {
-    if (this.completion()?.queued === false) return;
+    const again = this.completion()?.queued === false;
+    // Another pass that paid nothing leaves the card as it is.
+    if (again && !r.xp && !r.coins) return;
     this.completion.set({
       xp: r.xp,
       coins: r.coins,
       queued: !!r.queued,
       pet: r.pet,
     });
+    this.claimReward();
     this.petGrew(r.pet);
-    if (!r.queued) this.trackComplete(false);
+    if (!r.queued && !again) this.trackComplete(false);
   }
 
   protected onRunnerPaywall(err: unknown): void {

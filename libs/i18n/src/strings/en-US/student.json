@@ -423,6 +423,8 @@
       },
       "firstPet": "Meet your first pet",
       "petGrowth": "{name} grew +{gained} XP · {left} to {stage}",
+      "moreRewards": "+{count} more",
+      "fewerRewards": "Show less",
       "petGrew": "{name} grew up! New stage: {stage}",
       "buddy": {
         "start": "{total, plural, one {One question. Let's go!} other {# questions. Let's go!}}",

@@ -160,7 +160,9 @@ saved at onboarding (localStorage) and sends that up once.
   shows `LessonCompletionCard` in the footer: a compact row (~88 px tall on
   phones) with the `allDone` pet scene, score ring, status and rewards.
   When the reward grew a pet (`RewardResult.petGrowth`) the card also says by
-  how much, or that it reached a new stage; offline there is no such line. A
+  how much, or that it reached a new stage; offline there is no such line.
+  The card also lists what else the reward brought (docs/07 §11), so no
+  toast covers it. A
   learner with no pet yet gets "Meet your first pet" (to the starter nest on
   Today) before "Next lesson".
 - _As built (study buddy):_ `cdf-study-buddy` sits beside the quiz button: the

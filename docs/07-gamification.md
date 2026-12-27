@@ -289,8 +289,7 @@ VISUAL (timeline)
   T+50ms  coin trail starts (sourceEl → coin counter)
   T+200ms XP sparkles (sourceEl → XP bar)
   T+400ms counter increments tween starts (canonical totals from API)
-  T+600ms reward toast slides in
-  T+900ms toast slides out
+  T+600ms reward toast, or its lines in the lesson completion card
   if levelUp:
     T+1100ms level-up overlay
   if badge:
@@ -309,6 +308,23 @@ QUEUE
   with combined visuals and a single SFX/haptic cluster
 ```
 
+### Where the reward is drawn
+
+There is one drawing of a reward on screen, never two:
+
+- **On the lesson page** the completion card (`cdf-lesson-completion-card`)
+  is the reward. It carries the toast's extra lines (quests, invites and
+  treats, a started boost, bonuses, coins held back, multipliers), two of them
+  on phones and the rest behind "+N more". The toast is not drawn, and its live region still reads the
+  reward out once.
+- **Everywhere else** the toast draws it.
+- The lesson page claims a reward through `RewardAnchorService` when its card
+  appears and releases it when the learner leaves. Leaving within 1.5 s brings
+  the toast to the next page, so the message is not lost.
+- Level-up, badge and streak-milestone overlays stay modal and come first.
+  With reduced motion there are none, and the card (or toast) has their lines.
+- A completion made offline shows its estimate only: there is no reward yet.
+
 ### Answer feedback in the timeline
 
 Quiz answer checks run before (and independently of) reward orchestration:
@@ -321,7 +337,7 @@ option.
 
 ### Reduced-motion / reduced-sound
 
-- `prefers-reduced-motion` → skip all GSAP timelines; counters increment by simple ease in 200ms; no overlays (replace with a simple toast).
+- `prefers-reduced-motion` → skip all GSAP timelines; counters increment by simple ease in 200ms; no overlays (the toast or the completion card gets their lines).
 - User-toggled "reduced sound" → SFX off; haptic still on.
 - Both honored everywhere via a `MotionAndSoundService`.
 

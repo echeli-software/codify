@@ -10,7 +10,7 @@ improvement 4".
 
 | #   | Brief                                                      | Size | Touches                | Status               |
 | --- | ---------------------------------------------------------- | ---- | ---------------------- | -------------------- |
-| 1   | [Reward and completion card](01-reward-completion-card.md) | S    | lesson page, overlays  | Ready                |
+| 1   | [Reward and completion card](01-reward-completion-card.md) | S    | lesson page, overlays  | Done                 |
 | 2   | [Today on desktop](02-today-desktop-layout.md)             | S    | Today                  | Ready, after 3       |
 | 3   | [Today on phones](03-today-phone-declutter.md)             | S    | Today                  | Ready                |
 | 4   | [Quiz hints](04-quiz-hints.md)                             | L    | schema, admin, lessons | Ready                |

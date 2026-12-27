@@ -30,6 +30,7 @@ import { OfflineSyncService } from '../offline/offline-sync.service';
 import { DownloadService } from '../offline/download.service';
 import { NetworkStatusService } from '../offline/network-status.service';
 import { TelemetryService } from '../telemetry/telemetry.service';
+import { RewardAnchorService } from '../components/reward-anchor.service';
 import { LessonPage } from './lesson.page';
 
 const LESSON_ID = 'lesson-1';
@@ -380,6 +381,32 @@ describe('LessonPage state machine', () => {
     expect(playCue).not.toHaveBeenCalledWith('grow');
     page.petGrew({ grewFrom: 'baby' });
     expect(playCue).toHaveBeenCalledWith('grow');
+  });
+
+  it('a fresh completion claims the reward for its card until the page leaves', async () => {
+    const anchor = TestBed.inject(RewardAnchorService);
+    lessons.detail.mockResolvedValue({ ...quizLesson, type: 'EXERCISE' });
+    const { page } = await create();
+    expect(anchor.active()).toBeNull();
+    page.onRunnerCompleted({ xp: 20, coins: 5 });
+    expect(anchor.active()).toBe(page.cardReward);
+    page.ionViewWillLeave();
+    expect(anchor.active()).toBeNull();
+    // The answer arrives after the learner left: the toast shows it.
+    page.onRunnerCompleted({ xp: 5, coins: 0 });
+    expect(anchor.active()).toBeNull();
+  });
+
+  it('a paid repeat updates the card; an unpaid one leaves it alone', async () => {
+    lessons.detail.mockResolvedValue({ ...quizLesson, type: 'EXERCISE' });
+    const { page } = await create();
+    page.onRunnerCompleted({ xp: 20, coins: 5 });
+    page.onRunnerCompleted({ xp: 0, coins: 0 });
+    expect(page.completion()).toMatchObject({ xp: 20, coins: 5 });
+    page.onRunnerCompleted({ xp: 4, coins: 1 });
+    expect(page.completion()).toMatchObject({ xp: 4, coins: 1 });
+    const done = track.mock.calls.filter(([e]) => e === 'lesson_complete');
+    expect(done).toHaveLength(1);
   });
 
   it('quiz 402 while submitting → paywall', async () => {

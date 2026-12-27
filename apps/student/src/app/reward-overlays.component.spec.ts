@@ -7,12 +7,17 @@ import {
   MotionAndSoundService,
   OverlayHostService,
   RewardOrchestrator,
+  type RewardToastEvent,
 } from '@codify/gamification-engine';
 import { provideI18n } from '@codify/i18n';
 import { AuthService } from '@codify/auth';
 import { NetworkStatusService } from './offline/network-status.service';
 import { TelemetryService } from './telemetry/telemetry.service';
-import { RewardOverlays } from './reward-overlays.component';
+import {
+  RewardAnchorService,
+  type RewardSlot,
+} from './components/reward-anchor.service';
+import { REWARD_TOAST_MS, RewardOverlays } from './reward-overlays.component';
 
 describe('RewardOverlays surprise boost chip', () => {
   const boost = signal<{ value: number; endsAt: string } | null>(null);
@@ -163,5 +168,128 @@ describe('RewardOverlays boost timers', () => {
     await jest.advanceTimersByTimeAsync(20 * 60_000);
     expect(setSurpriseBoost).not.toHaveBeenCalled();
     expect(jest.getTimerCount()).toBe(0);
+  });
+});
+
+describe('RewardOverlays: toast or completion card', () => {
+  const toast = signal<RewardToastEvent | null>(null);
+  const event = (id: number, kind = 'lessonComplete') =>
+    ({
+      id,
+      kinds: [kind],
+      xp: 20,
+      coins: 5,
+      multiplier: 1,
+      parts: [],
+      xpParts: [],
+      coinParts: [],
+      bonuses: [],
+      coinsPooled: 0,
+      petGrants: null,
+      levelUp: { newLevel: 4 },
+      badges: [{ id: 'b', name: 'First steps', icon: 'star' }],
+      streakMilestone: null,
+      quests: [{ id: 'q', title: 'Finish a lesson', xp: 0, coins: 5 }],
+      leaguePromotion: null,
+      streakChange: null,
+      microCelebration: null,
+      surpriseBoost: null,
+      replacesOverlays: true,
+    }) as unknown as RewardToastEvent;
+
+  async function mount() {
+    jest.useFakeTimers();
+    toast.set(null);
+    await TestBed.configureTestingModule({
+      imports: [RewardOverlays],
+      providers: [
+        provideIonicAngular(),
+        provideRouter([]),
+        provideI18n(),
+        {
+          provide: RewardOrchestrator,
+          useValue: {
+            toast,
+            banner: signal(null),
+            surpriseBoost: signal(null),
+            setSurpriseBoost: jest.fn(),
+          },
+        },
+        { provide: OverlayHostService, useValue: { current: signal(null) } },
+        {
+          provide: MotionAndSoundService,
+          useValue: { reducedMotion: signal(true), play: jest.fn() },
+        },
+        { provide: TelemetryService, useValue: { track: jest.fn() } },
+        { provide: AuthService, useValue: { user: signal(null) } },
+        { provide: NetworkStatusService, useValue: { online: signal(false) } },
+        { provide: GamificationClient, useValue: {} },
+        { provide: LeaguesClient, useValue: {} },
+      ],
+    }).compileComponents();
+    const f = TestBed.createComponent(RewardOverlays);
+    f.detectChanges();
+    const slot: RewardSlot = signal(null);
+    const find = (id: string) =>
+      (f.nativeElement as HTMLElement).querySelector(`[data-testid="${id}"]`);
+    return { f, slot, find, anchor: TestBed.inject(RewardAnchorService) };
+  }
+
+  afterEach(() => {
+    jest.useRealTimers();
+    TestBed.resetTestingModule();
+  });
+
+  it('no card: the toast shows the reward, with the reduced-motion lines', async () => {
+    const { f, find } = await mount();
+    toast.set(event(1));
+    f.detectChanges();
+    expect(find('reward-toast')?.textContent).toContain('Finish a lesson');
+    expect(find('reward-level-up')).not.toBeNull();
+    expect(find('reward-badge')).not.toBeNull();
+    await jest.advanceTimersByTimeAsync(REWARD_TOAST_MS + 10);
+    f.detectChanges();
+    expect(find('reward-toast')).toBeNull();
+  });
+
+  it('with a card: it gets the reward, the toast is only read out', async () => {
+    const { f, slot, find, anchor } = await mount();
+    anchor.claim(slot);
+    toast.set(event(1));
+    f.detectChanges();
+    expect(slot()?.id).toBe(1);
+    expect(find('reward-toast')).toBeNull();
+    const spoken = find('reward-spoken');
+    expect(spoken?.textContent).toContain('Finish a lesson');
+    expect(spoken?.closest('[aria-live="polite"]')).not.toBeNull();
+    expect(spoken?.querySelector('button')).toBeNull();
+  });
+
+  it('leaving at once brings the toast to the next page; later it does not', async () => {
+    const { f, slot, find, anchor } = await mount();
+    anchor.claim(slot);
+    toast.set(event(1));
+    f.detectChanges();
+    await jest.advanceTimersByTimeAsync(400);
+    anchor.release(slot);
+    f.detectChanges();
+    expect(find('reward-toast')).not.toBeNull();
+
+    anchor.claim(slot);
+    toast.set(event(2));
+    f.detectChanges();
+    await jest.advanceTimersByTimeAsync(2000);
+    anchor.release(slot);
+    f.detectChanges();
+    expect(find('reward-toast')).toBeNull();
+  });
+
+  it('a reward that is not a lesson still uses the toast', async () => {
+    const { f, slot, find, anchor } = await mount();
+    anchor.claim(slot);
+    toast.set(event(1, 'promoCode'));
+    f.detectChanges();
+    expect(slot()).toBeNull();
+    expect(find('reward-toast')).not.toBeNull();
   });
 });

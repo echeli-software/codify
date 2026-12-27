@@ -127,6 +127,11 @@ animation (XP + coins fly up) and mark the lesson done.
 
 - [x] During §3, confirm XP/coin counters in the header increase.
 - [x] If you cross a level threshold, a **level-up** celebration plays.
+- [x] Finish a reading, a quiz, an exercise, an AI prompt and a scenario → the
+      completion card alone shows XP, coins, quests and bonuses; no toast
+      covers it. On a phone "+N more" opens the rest. Leave at once → the toast
+      follows you to the next page.
+      _(Checked with a script at 390 and 1280, in both languages.)_
 - [ ] **Sounds** (speaker on): right answers in a row climb the scale, a wrong
       one is a soft slumping pluck and starts over; finishing plays a short phrase
       and the level-up fanfare starts with its overlay, not before.
