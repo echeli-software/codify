@@ -15,7 +15,7 @@ improvement 4".
 | 3   | [Today on phones](03-today-phone-declutter.md)             | S    | Today                  | Ready                |
 | 4   | [Quiz hints](04-quiz-hints.md)                             | L    | schema, admin, lessons | Ready                |
 | 5   | [Reopening a finished quiz](05-finished-quiz-review.md)    | M    | API, lesson page       | Ready                |
-| 6   | [Rewards for reviews](06-review-rewards.md)                | M    | API economy, reviews   | **Needs amounts**    |
+| 6   | [Rewards for reviews](06-review-rewards.md)                | M    | API economy, reviews   | Ready                |
 | 7   | [All daily quests done](07-all-quests-done.md)             | S    | Today, pet             | Ready (free version) |
 | 8   | [Shop savings goal](08-shop-savings-goal.md)               | M    | API, shop, Today       | Ready                |
 | 9   | [Pet personality and growth scene](09-pet-personality.md)  | L    | pet art, overlays      | Ready, after 1       |

@@ -1,10 +1,11 @@
 # 6. Reviews earn XP and keep the streak
 
-## Decide first
+## Decided
 
-This changes the economy. Ask David to confirm or change these:
+This changes the economy. David approved these values on 2026-12-27; build
+them without asking again:
 
-| Question       | Recommendation                                                                       |
+| Question       | Decision                                                                             |
 | -------------- | ------------------------------------------------------------------------------------ |
 | XP per review  | 5 XP, for a **passed** review only (70 % or more)                                    |
 | Daily limit    | 5 paid reviews a day (25 XP)                                                         |
