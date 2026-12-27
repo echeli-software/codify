@@ -1799,11 +1799,13 @@ export class LessonPage implements ConfirmsExit {
     else this.checkStore.save(this.userId(), lessonId, right);
   }
 
-  /** A pet that reached a new stage: show it grown everywhere. */
+  /**
+   * A pet that reached a new stage: show it grown everywhere. Its scene and
+   * cue come with the reward (`RewardOverlays`).
+   */
   private petGrew(pet: PetGrowth | null | undefined): void {
     if (!pet?.grewFrom) return;
     this.petReactions.cheer('levelUp');
-    this.sound.playCue('grow');
     void this.activePet.refresh();
   }
 

@@ -64,6 +64,15 @@ Open http://localhost:4201 → you'll hit the dev login.
       column, then the recommendations.
       _(Measured at 390, 768, 1024, 1280 and 1536, light and dark, in both
       languages, for a new learner and one with reviews due.)_
+- [x] A pet just under a new **stage** (set `PetInstance.xp` to 498 or 1998) and
+      a lesson finished → the growth scene: old stage, flash, new stage, name,
+      button; after the level-up, with one harp cue. A tap or Enter skips ahead.
+      Reopening the lesson does not repeat it. Reduced motion opens on the new
+      stage.
+      _(390 en-US with a level-up, 1280 pt-BR dark to adult, 390 pt-BR reduced
+      motion. The cue was checked by its start time, not by ear.)_
+- [x] Storybook **Pets/Cheers**: every species' cheer at each stage; the hat
+      stays on.
 - [x] Finish the **last daily quest**, go back to Today → the pet plays its trick
       with a small confetti burst and says one line, the quest list becomes a
       finished card. It waits for a badge or the starter nest to close, plays
@@ -73,7 +82,7 @@ Open http://localhost:4201 → you'll hit the dev login.
       and reduced motion. A new day with Today left open: unit test only.)_
 - [x] **Today** hero is your **pet portrait** (pet in its habitat and frame),
       never a human avatar; tapping it opens Pets. Finish a lesson → the pet
-      hops once (nothing under OS "reduce motion"). With no pet it shows your
+      plays its species' cheer once (nothing under OS "reduce motion"). With no pet it shows your
       initials. Same pet badge in the header; `/avatar` lands on Today.
 - [x] **First run** (a brand-new dev user: sign in with `dev-token-student<N>` for an
       unused N): onboarding → first lesson → the starter nest opens on Today →

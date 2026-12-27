@@ -611,6 +611,11 @@
     },
     "codeEditor": {
       "escHint": "Dica: pressione Ctrl+M (⌃⇧M no Mac) para o Tab sair do editor."
+    },
+    "petGrowth": {
+      "eyebrow": "Nova fase",
+      "teen": "{name} já é adolescente!",
+      "adult": "{name} já cresceu por completo!"
     }
   }
 }

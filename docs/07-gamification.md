@@ -300,6 +300,8 @@ VISUAL (timeline)
   T+600ms reward toast, or its lines in the lesson completion card
   if levelUp:
     T+1100ms level-up overlay
+  if pet reached a new stage:
+    T+1100ms (or after level-up) growth scene
   if badge:
     T+1100ms (or after level-up) badge overlay
   if league promo:
@@ -307,9 +309,10 @@ VISUAL (timeline)
 
 SOUND (debounced)
   one opening SFX per orchestration call, picked by what was earned
-  each overlay (level-up, streak, badge, league) plays its own cue when it
+  each overlay (level-up, growth, streak, badge, league) plays its own cue when it
   opens; a new celebration fades out the previous one
-  reduced motion (no overlays): only the strongest cue plays
+  reduced motion (no overlays): only the strongest cue plays, and `grow`
+  after it when a pet grew
 
 QUEUE
   Multiple rewards within 800ms collapse into one celebration
@@ -330,7 +333,7 @@ There is one drawing of a reward on screen, never two:
   appears and releases it when the learner leaves. Leaving within 1.5 s brings
   the toast to the next page, so the message is not lost.
 - Level-up, badge and streak-milestone overlays stay modal and come first.
-  With reduced motion there are none, and the card (or toast) has their lines.
+  With reduced motion there are none (but see the growth scene below), and the card (or toast) has their lines.
 - A completion made offline shows its estimate only: there is no reward yet.
 
 ### Answer feedback in the timeline
@@ -345,7 +348,7 @@ option.
 
 ### Reduced-motion / reduced-sound
 
-- `prefers-reduced-motion` → skip all GSAP timelines; counters increment by simple ease in 200ms; no overlays (the toast or the completion card gets their lines).
+- `prefers-reduced-motion` → skip all GSAP timelines; counters increment by simple ease in 200ms; no overlays (the toast or the completion card gets their lines), except the pet's growth scene, which opens on the new stage with no flash.
 - User-toggled "reduced sound" → SFX off; haptic still on.
 - Both honored everywhere via a `MotionAndSoundService`.
 
@@ -509,6 +512,8 @@ Collecting is driven by **study**, never by money. Mechanics and API: docs/08 §
 3. If every owned pet is adult, the share is not applied and nothing is banked.
 
 A lesson completion returns what it did as `RewardResult.petGrowth` (which pet, XP gained, XP to the next stage, and `grewFrom` when it reached a new one), measured across every grant in the transaction.
+
+When a reward takes a pet into a new stage (`PetGrowth.grewFrom`), the learner sees the **growth scene** (`cdf-pet-growth-overlay`, overlay kind `pet-growth`): the old stage, a flash, the new one, its name and "is a teen now!". It comes after a level-up of the same reward, the button shows after 2 s, and a tap skips ahead. The reward carries it, so it plays once per stage; a lesson finished offline has no growth data and shows none.
 
 So a learner keeps their favourite as the face while the collection still grows. `/pets` says "Growing with {nickname}" on the pet that receives the XP: no timers and no "XP wasted" copy.
 

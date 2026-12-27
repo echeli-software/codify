@@ -6,6 +6,8 @@
  * can be reused on the server side too.
  */
 
+import type { PetArtDef } from '@codify/domain';
+
 export type RewardKind =
   | 'lessonComplete'
   | 'quizPass'
@@ -111,6 +113,17 @@ export interface PetGrants {
   treats: number;
 }
 
+/** A pet that reached a new growth stage with this reward (docs/08 §10). */
+export interface PetGrownRef {
+  key: string;
+  nickname: string | null;
+  names: { 'en-US': string; 'pt-BR': string };
+  art: PetArtDef;
+  from: PetGrowthStage;
+  stage: PetGrowthStage;
+}
+export type PetGrowthStage = 'baby' | 'teen' | 'adult';
+
 export interface RewardPayload {
   kind: RewardKind;
   canonical: RewardCanonical;
@@ -140,6 +153,8 @@ export interface RewardPayload {
   coinsPooled?: number;
   /** Pets 2.0: adoption invites / treats granted with this reward. */
   petGrants?: PetGrants | null;
+  /** The pet grew into a new stage → growth scene. */
+  petGrown?: PetGrownRef | null;
   /**
    * Celebrate only: the server already counted these amounts (e.g. a league
    * reward paid at rollover) — counters do not move.

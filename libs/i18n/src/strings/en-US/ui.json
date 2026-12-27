@@ -611,6 +611,11 @@
     },
     "codeEditor": {
       "escHint": "Tip: press Ctrl+M (⌃⇧M on Mac) to let Tab move focus out of the editor."
+    },
+    "petGrowth": {
+      "eyebrow": "New stage",
+      "teen": "{name} is a teen now!",
+      "adult": "{name} is all grown up now!"
     }
   }
 }

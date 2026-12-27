@@ -266,7 +266,7 @@ monsters bassoon. The Storybook "Demo/SoundBoard" story plays every cue.
 | `reward` (3 takes)        | Lesson, quiz, exercise done                                             | A short phrase to hum                                                               |
 | `success`                 | Done without a reward, end of a review, adoption, enrolling, new friend | Three rising notes                                                                  |
 | `quest`                   | Daily quest done                                                        | Clap, clap, done                                                                    |
-| `grow`                    | The pet reached a new stage                                             | A harp run upwards, 1 s after the lesson phrase                                     |
+| `grow`                    | The pet reached a new stage                                             | A harp run upwards, as the pet changes in its growth scene                          |
 | `streak`                  | Streak milestone                                                        | A cymbal swell into a warm chord                                                    |
 | `badge`, `chest`          | Badge; mystery chest, opening a nest                                    | Chime; rattle, pop and shine                                                        |
 | `levelUp`, `league`       | Level up; league promotion                                              | A run into "ta-daa"; a small parade                                                 |

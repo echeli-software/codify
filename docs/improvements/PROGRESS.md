@@ -9,14 +9,15 @@ student :4301, admin :4302. The API runs from `node apps/api/dist/main.js`
 with the worktree's `.env`; the apps from `nx serve <app> --port …` with
 `--define.CODIFY_API_URL`.
 
-| Item | State | Commit                                                          |
-| ---- | ----- | --------------------------------------------------------------- |
-| 1    | Done  | "feat(student): reward lives in the completion card"            |
-| 3    | Done  | "feat(student): less clutter on Today"                          |
-| 2    | Done  | "feat(student): Today uses the width on desktop"                |
-| 5    | Done  | "feat: a finished quiz opens with its answers and explanations" |
-| 4    | Done  | "feat: hints for wrong quiz answers"                            |
-| 7    | Done  | "feat(student): finishing all daily quests is a moment"         |
+| Item | State | Commit                                                                      |
+| ---- | ----- | --------------------------------------------------------------------------- |
+| 1    | Done  | "feat(student): reward lives in the completion card"                        |
+| 3    | Done  | "feat(student): less clutter on Today"                                      |
+| 2    | Done  | "feat(student): Today uses the width on desktop"                            |
+| 5    | Done  | "feat: a finished quiz opens with its answers and explanations"             |
+| 4    | Done  | "feat: hints for wrong quiz answers"                                        |
+| 7    | Done  | "feat(student): finishing all daily quests is a moment"                     |
+| 9    | Done  | "feat(student): each species has its own cheer, and growing up has a scene" |
 
 ## 1. Reward and completion card
 
@@ -111,3 +112,23 @@ Choices:
 
 Only unit tested: the new day, the second learner, syncing while Today is open,
 waiting for the date-of-birth prompt.
+
+## 9. Pets with personality, and a growth scene
+
+Choices:
+
+- All ten species got their own cheer, not only the starter nest's; monsters
+  keep the hop.
+- The whole pet moves, so a hat or scarf never comes off. Only eyes, wings,
+  tail and antenna move on their own.
+- The scene comes after the level-up and before streak, badge and league. The
+  button shows after 2 s; a tap or Enter skips ahead, Escape closes.
+- Sound: no new cue. `grow` moved from the lesson card to the moment the pet
+  changes in the scene, so it no longer overlaps the level-up.
+- Under reduced motion the scene still shows, already on the new stage.
+- A lesson finished offline shows no scene. A quiz finished offline shows it
+  only if its result arrives while the lesson page is still open.
+- "Teen" is the brief's wording; the completion card keeps its older "New
+  stage: Young".
+
+Only checked by its start time, not by ear: the `grow` cue.

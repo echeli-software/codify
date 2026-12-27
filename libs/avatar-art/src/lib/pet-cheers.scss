@@ -1,0 +1,214 @@
+// Cheers (<cdf-pet reaction="hop">): each species has its own small one, and a
+// species without one (the monsters) hops. Durations mirror CHEER_MS in
+// pet-cheers.ts. The whole pet moves, so a hat or a scarf never comes off;
+// besides that only eyes, wings, tail and antenna move, which nothing sits on.
+$cheers: (
+  capivara: 700ms,
+  sapo: 650ms,
+  morcego: 650ms,
+  coruja: 600ms,
+  pato: 600ms,
+  robo: 600ms,
+  axolote: 700ms,
+  polvo: 650ms,
+  gato: 600ms,
+  dragao: 650ms,
+);
+@each $species, $ms in $cheers {
+  .cdf-pet--cheer-#{$species} {
+    animation: cdf-pet-cheer-#{$species} $ms ease-in-out;
+    transform-origin: 50% 90%;
+  }
+}
+.cdf-pet--cheer-capivara .cdf-pet-art .blink {
+  animation: cdf-pet-cheer-eyes-shut 700ms ease-in-out;
+}
+.cdf-pet--cheer-coruja .cdf-pet-art .blink {
+  animation: cdf-pet-cheer-eyes-shut 600ms ease-in-out;
+}
+.cdf-pet--cheer-robo .cdf-pet-art {
+  .blink {
+    animation: cdf-pet-cheer-eyes-twice 600ms linear;
+  }
+  .antball {
+    animation: cdf-pet-ant 150ms ease-in-out 4;
+  }
+}
+.cdf-pet--cheer-morcego .cdf-pet-art,
+.cdf-pet--cheer-dragao .cdf-pet-art {
+  .wingL {
+    animation: cdf-pet-flap-l 216ms ease-in-out 3;
+  }
+  .wingR {
+    animation: cdf-pet-flap-r 216ms ease-in-out 3;
+  }
+}
+.cdf-pet--cheer-gato .cdf-pet-art .tailw {
+  animation: cdf-pet-tail 200ms ease-in-out 3;
+}
+
+// Barely moves: a slow, content breath with its eyes closed.
+@keyframes cdf-pet-cheer-capivara {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.03, 0.97);
+  }
+}
+// Crouches and leaps.
+@keyframes cdf-pet-cheer-sapo {
+  0%,
+  100% {
+    transform: translateY(0) scale(1);
+  }
+  20% {
+    transform: translateY(0) scale(1.1, 0.82);
+  }
+  50% {
+    transform: translateY(-16%) scale(0.95, 1.08);
+  }
+  80% {
+    transform: translateY(0) scale(1.08, 0.88);
+  }
+}
+// Flutters up and swings a little.
+@keyframes cdf-pet-cheer-morcego {
+  0%,
+  100% {
+    transform: translateY(0) rotate(0);
+  }
+  30% {
+    transform: translateY(-9%) rotate(-5deg);
+  }
+  65% {
+    transform: translateY(-9%) rotate(5deg);
+  }
+}
+// Ruffles its feathers: puffs up and shakes.
+@keyframes cdf-pet-cheer-coruja {
+  0%,
+  100% {
+    transform: scale(1) rotate(0);
+  }
+  20% {
+    transform: scale(1.09, 1.03) rotate(-3deg);
+  }
+  40% {
+    transform: scale(1.09, 1.03) rotate(3deg);
+  }
+  60% {
+    transform: scale(1.09, 1.03) rotate(-3deg);
+  }
+  80% {
+    transform: scale(1.04, 1.01) rotate(2deg);
+  }
+}
+// Waddles on the spot.
+@keyframes cdf-pet-cheer-pato {
+  0%,
+  50%,
+  100% {
+    transform: translate(0, 0) rotate(0);
+  }
+  25% {
+    transform: translate(-3%, -4%) rotate(-9deg);
+  }
+  75% {
+    transform: translate(3%, -4%) rotate(9deg);
+  }
+}
+// Nods in stiff steps while its eyes blink twice.
+@keyframes cdf-pet-cheer-robo {
+  0%,
+  24%,
+  50%,
+  74%,
+  100% {
+    transform: translateY(0);
+  }
+  25%,
+  49%,
+  75%,
+  99% {
+    transform: translateY(-4%);
+  }
+}
+// Drifts from side to side, as if under water.
+@keyframes cdf-pet-cheer-axolote {
+  0%,
+  100% {
+    transform: translate(0, 0) rotate(0);
+  }
+  30% {
+    transform: translate(-4%, -5%) rotate(-5deg);
+  }
+  70% {
+    transform: translate(4%, -5%) rotate(5deg);
+  }
+}
+// Pulses like a jet of water.
+@keyframes cdf-pet-cheer-polvo {
+  0%,
+  100% {
+    transform: translateY(0) scale(1);
+  }
+  25% {
+    transform: translateY(0) scale(1.1, 0.88);
+  }
+  55% {
+    transform: translateY(-9%) scale(0.92, 1.1);
+  }
+}
+// Arches up and pounces, tail whipping.
+@keyframes cdf-pet-cheer-gato {
+  0%,
+  100% {
+    transform: translate(0, 0) scale(1) rotate(0);
+  }
+  30% {
+    transform: translate(-3%, 0) scale(1.06, 0.92) rotate(-3deg);
+  }
+  60% {
+    transform: translate(4%, -8%) scale(0.98, 1.03) rotate(5deg);
+  }
+}
+// Beats its wings and lifts off for a moment.
+@keyframes cdf-pet-cheer-dragao {
+  0%,
+  100% {
+    transform: translateY(0) scale(1);
+  }
+  20% {
+    transform: translateY(0) scale(1.05, 0.94);
+  }
+  60% {
+    transform: translateY(-11%) scale(1);
+  }
+}
+@keyframes cdf-pet-cheer-eyes-shut {
+  0%,
+  100% {
+    transform: scaleY(1);
+  }
+  25%,
+  75% {
+    transform: scaleY(0.08);
+  }
+}
+@keyframes cdf-pet-cheer-eyes-twice {
+  0%,
+  24%,
+  50%,
+  74%,
+  100% {
+    transform: scaleY(1);
+  }
+  25%,
+  49%,
+  75%,
+  99% {
+    transform: scaleY(0.12);
+  }
+}

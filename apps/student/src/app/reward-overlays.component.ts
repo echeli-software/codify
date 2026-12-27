@@ -18,6 +18,7 @@ import {
   MotionAndSoundService,
   OverlayHostService,
   RewardOrchestrator,
+  SoundService,
   type RewardKind,
   type RewardToastEvent,
 } from '@codify/gamification-engine';
@@ -27,6 +28,7 @@ import {
   CoinBadge,
   Icon,
   LevelUpModal,
+  PetGrowthOverlay,
   XpBadge,
 } from '@codify/ui-ionic';
 import { TelemetryService } from './telemetry/telemetry.service.js';
@@ -59,7 +61,7 @@ function celebrationKind(kinds: readonly RewardKind[]): string {
 /**
  * Mounts the orchestrator's UI, once in the AppShell, so any page can
  * `RewardOrchestrator.grant()` and get the celebration:
- *   - level-up / badge modals, streak-milestone and league-promotion
+ *   - level-up / badge modals, the growth scene of a pet, streak-milestone and league-promotion
  *     celebrations (docs/07 §11);
  *   - the reward toast: gains, XP and coin factors separately ("why am I
  *     getting Xx?", docs/07 §3), bonus lines (perfect quiz, streak
@@ -80,6 +82,7 @@ function celebrationKind(kinds: readonly RewardKind[]): string {
   imports: [
     LevelUpModal,
     BadgeUnlockOverlay,
+    PetGrowthOverlay,
     XpBadge,
     CoinBadge,
     Icon,
@@ -100,6 +103,17 @@ function celebrationKind(kinds: readonly RewardKind[]): string {
         [name]="b.badge.name"
         [icon]="b.badge.icon"
         [description]="b.badge.description ?? null"
+        (dismissed)="dismiss()"
+      />
+    }
+    @if (grown(); as g) {
+      <cdf-pet-growth-overlay
+        [art]="g.art"
+        [from]="g.from"
+        [stage]="g.stage"
+        [name]="g.name"
+        [reducedMotion]="motion.reducedMotion()"
+        (grew)="petGrew()"
         (dismissed)="dismiss()"
       />
     }
@@ -420,7 +434,8 @@ function celebrationKind(kinds: readonly RewardKind[]): string {
 export class RewardOverlays {
   private readonly overlays = inject(OverlayHostService);
   private readonly orchestrator = inject(RewardOrchestrator);
-  private readonly motion = inject(MotionAndSoundService);
+  protected readonly motion = inject(MotionAndSoundService);
+  private readonly sound = inject(SoundService);
   private readonly i18n = inject(I18nService);
   private readonly telemetry = inject(TelemetryService);
   private readonly router = inject(Router);
@@ -438,6 +453,14 @@ export class RewardOverlays {
   protected readonly badge = computed(() => {
     const o = this.overlays.current();
     return o?.kind === 'badge-unlock' ? o : null;
+  });
+
+  /** The pet that grew into a new stage (docs/08 §10). */
+  protected readonly grown = computed(() => {
+    const o = this.overlays.current();
+    if (o?.kind !== 'pet-growth') return null;
+    const { nickname, names, ...pet } = o.pet;
+    return { ...pet, name: nickname || names[this.i18n.currentLocale()] };
   });
 
   /** Streak-milestone / league-promotion celebration card. */
@@ -685,6 +708,17 @@ export class RewardOverlays {
 
   protected dismiss(): void {
     this.overlays.dismiss();
+  }
+
+  /**
+   * The one cue of the growth scene, as the pet changes. Under reduced motion
+   * the scene opens on the new stage, so it waits out the lesson's phrase.
+   */
+  protected petGrew(): void {
+    this.sound.playCue(
+      'grow',
+      this.motion.reducedMotion() ? {} : { delayMs: 0 },
+    );
   }
 
   protected dismissBanner(): void {

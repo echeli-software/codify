@@ -1,3 +1,4 @@
+import { PetReactionService } from '@codify/ui-ionic/pet-reactions';
 import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { signal, type WritableSignal } from '@angular/core';
@@ -381,15 +382,17 @@ describe('LessonPage state machine', () => {
     ).toBeTruthy();
   });
 
-  it('a pet reaching a new stage plays its cue; plain growth does not', async () => {
+  it('a pet reaching a new stage cheers and leaves the cue to its scene', async () => {
     const playCue = jest
       .spyOn(TestBed.inject(SoundService), 'playCue')
       .mockImplementation(() => undefined);
     const { page } = await create();
+    const cheer = jest.spyOn(TestBed.inject(PetReactionService), 'cheer');
     page.petGrew({ grewFrom: null });
-    expect(playCue).not.toHaveBeenCalledWith('grow');
+    expect(cheer).not.toHaveBeenCalled();
     page.petGrew({ grewFrom: 'baby' });
-    expect(playCue).toHaveBeenCalledWith('grow');
+    expect(cheer).toHaveBeenCalledWith('levelUp');
+    expect(playCue).not.toHaveBeenCalledWith('grow');
   });
 
   it('a fresh completion claims the reward for its card until the page leaves', async () => {
