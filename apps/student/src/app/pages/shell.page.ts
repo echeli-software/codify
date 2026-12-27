@@ -242,6 +242,10 @@ const DESKTOP_QUERY = '(min-width: 768px)';
         <span
           class="stat stat--streak"
           cdfStreakTarget
+          role="img"
+          [attr.aria-label]="
+            'studentPlatform.shell.streak' | translate: { count: streak() }
+          "
           [attr.title]="
             'studentPlatform.shell.streak' | translate: { count: streak() }
           "

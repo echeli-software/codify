@@ -79,11 +79,13 @@ Total: ≤ 60 seconds to first reward (excluding lesson read time). Skip allowed
 
 ### Today
 
-- Greeting with user's display name, current streak chip (with freezes), level + XP bar.
-- "Continue learning" card — last lesson resume button. _As built:_ it sits directly under the greeting, above the XP card, as the one filled (violet) block on the page.
+- Greeting with user's display name and level. The streak count is in the shell
+  header; the hero shows a streak chip only when the streak week cannot be shown
+  (offline with a cached week from another day).
+- "Continue learning" card — last lesson resume button. _As built:_ it sits directly under the greeting, as the one filled (violet) block on the page.
 - "Reviews due" card, only when `reviewsDue > 0` and online, linking to `/skills/review`.
-- The streak week (`cdf-streak-widget`): the last seven days with weekday and state, and how many more days earn the next adoption invite. A lesson queued offline already counts for today; a cached week from another day is hidden.
-- Daily quests (3 cards with progress bars), with a closing line when all are done.
+- The streak week (`cdf-streak-widget`): the last seven days with weekday and state, and how many more days earn the next adoption invite. A lesson queued offline already counts for today; a cached week from another day is hidden. Banked freezes show in its header.
+- Daily quests (one card, three rows with progress bars), above the XP and coins card, with a closing line when all are done.
 - "Recommended next" — 1–3 lessons based on track + drop-off prediction.
 - League rank widget (current tier, current rank, the plain reset day, no countdown).
 - Coin balance + "Open shop" link.

@@ -365,6 +365,7 @@
         "today": "{date}, hoje: nenhuma lição ainda"
       },
       "dayUnit": "{count, plural, one {dia} other {dias}}",
+      "freezes": "{count, plural, one {# proteção disponível} other {# proteções disponíveis}}",
       "lastDays": "Últimos {count} dias",
       "message": {
         "start": "Comece uma ofensiva hoje — conclua uma aula.",

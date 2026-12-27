@@ -71,6 +71,10 @@ const DISMISSED_KEY = 'cdf.promo.bannerDismissed';
   `,
   styles: [
     `
+      /* Nothing to show: take no room (nor a flex gap) on the page. */
+      :host(:empty) {
+        display: none;
+      }
       .pbn {
         display: flex;
         align-items: center;

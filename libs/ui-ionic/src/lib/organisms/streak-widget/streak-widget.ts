@@ -43,6 +43,16 @@ export interface StreakDay {
             [freezes]="freezes()"
             [showLabel]="false"
           />
+        } @else if (freezes()) {
+          <span
+            class="cdf-streak-widget__freezes"
+            role="img"
+            [attr.aria-label]="
+              'ui.streak.freezes' | translate: { count: freezes() }
+            "
+          >
+            ❄ {{ freezes() }}
+          </span>
         }
       </header>
 
@@ -90,7 +100,7 @@ export class StreakWidget {
   readonly currentDays = input.required<number>();
   readonly freezes = input<number | null>(0);
   readonly week = input.required<StreakDay[]>();
-  /** Hide when the page already shows the streak chip. */
+  /** Off when the page already shows the count: only the freezes stay. */
   readonly showCount = input(true);
   /** The streak length that earns the next adoption invite, when known. */
   readonly nextInviteAt = input<number | null>(null);

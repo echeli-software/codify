@@ -365,6 +365,7 @@
         "today": "{date}, today: no lesson yet"
       },
       "dayUnit": "{count, plural, one {day} other {days}}",
+      "freezes": "{count, plural, one {# freeze available} other {# freezes available}}",
       "lastDays": "Last {count} days",
       "message": {
         "start": "Start a streak today — finish one lesson.",

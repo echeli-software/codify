@@ -300,6 +300,8 @@ describe('TodayPage return hooks', () => {
       quests: [q(true), q(false)],
     });
     expect(find(f, 'streak-week')).not.toBeNull();
+    // Once, as a week: the count itself is in the shell header.
+    expect(find(f, 'hero-streak')).toBeNull();
     const card = find(f, 'review-card');
     expect(card?.textContent).toContain('3 lessons to review');
     expect(card?.getAttribute('href')).toBe('/skills/review');
@@ -309,6 +311,9 @@ describe('TodayPage return hooks', () => {
   it('has a closing line once every quest is done, and no empty review card', async () => {
     const f = await mount({ summary: summary(), quests: [q(true)] });
     expect(find(f, 'quests-done')).not.toBeNull();
+    // No week to show: the hero says the streak instead.
+    expect(find(f, 'streak-week')).toBeNull();
+    expect(find(f, 'hero-streak')).not.toBeNull();
     expect(find(f, 'review-card')).toBeNull();
   });
 

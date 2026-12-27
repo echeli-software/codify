@@ -50,6 +50,16 @@ describe('StreakWidget', () => {
     expect(el.querySelector('cdf-app-button')).toBeNull();
   });
 
+  it('without the count it still shows the freezes, to screen readers too', () => {
+    const chip = (freezes: number) =>
+      render({ currentDays: 5, freezes, showCount: false }).querySelector(
+        '.cdf-streak-widget__freezes',
+      );
+    expect(chip(2)?.textContent?.trim()).toBe('❄ 2');
+    expect(chip(2)?.getAttribute('aria-label')).toBe('2 freezes available');
+    expect(chip(0)).toBeNull();
+  });
+
   it('without a streak it says how to start one', () => {
     expect(message(render({ currentDays: 0, nextInviteAt: 7 }))).toBe(
       'Start a streak today — finish one lesson.',

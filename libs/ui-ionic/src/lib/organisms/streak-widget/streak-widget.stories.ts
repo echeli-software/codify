@@ -22,6 +22,7 @@ const meta: Meta<StreakWidget> = {
         [freezes]="freezes"
         [week]="week"
         [nextInviteAt]="nextInviteAt ?? null"
+        [showCount]="showCount ?? true"
       />
     `,
   }),
@@ -31,6 +32,16 @@ type Story = StoryObj<StreakWidget>;
 
 export const Active: Story = {
   args: { currentDays: 12, freezes: 2, week: WEEK, nextInviteAt: 14 },
+};
+/** Today: the header already has the count. */
+export const WithoutCount: Story = {
+  args: {
+    currentDays: 12,
+    freezes: 2,
+    week: WEEK,
+    nextInviteAt: 14,
+    showCount: false,
+  },
 };
 export const NoFreezes: Story = {
   args: { currentDays: 4, freezes: 0, week: WEEK },

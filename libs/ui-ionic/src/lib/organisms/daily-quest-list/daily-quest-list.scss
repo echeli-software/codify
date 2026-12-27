@@ -2,6 +2,20 @@
   display: block;
 }
 
+// A card like its neighbours: the page sets the edges, not the list.
+.cdf-quests {
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--cdf-color-border);
+  border-radius: var(--cdf-radius-lg);
+  background: var(--cdf-color-surface);
+}
+
+.cdf-quest + .cdf-quest {
+  border-top: 1px solid var(--cdf-color-border);
+}
+
 .cdf-quest {
   --padding-start: var(--cdf-space-3);
   --inner-padding-end: var(--cdf-space-3);

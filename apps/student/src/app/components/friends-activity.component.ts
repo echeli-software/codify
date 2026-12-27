@@ -75,6 +75,10 @@ import { NetworkStatusService } from '../offline/network-status.service.js';
   `,
   styles: [
     `
+      /* Nothing to show: take no room (nor a flex gap) on the page. */
+      :host(:empty) {
+        display: none;
+      }
       .fa__head {
         display: flex;
         align-items: baseline;

@@ -12,6 +12,7 @@ with the worktree's `.env`; the apps from `nx serve <app> --port …` with
 | Item | State | Commit                                               |
 | ---- | ----- | ---------------------------------------------------- |
 | 1    | Done  | "feat(student): reward lives in the completion card" |
+| 3    | Done  | "feat(student): less clutter on Today"               |
 
 ## 1. Reward and completion card
 
@@ -24,3 +25,15 @@ Choices:
   that it counts as read and does not appear again.
 
 Not verified: a real screen reader (only the live region's content).
+
+## 3. Less clutter on Today
+
+Choices:
+
+- XP and coins stay in their own card (items 2 and 8 need it). Moving the
+  quests above it brings the first quest onto the first screen instead.
+- The level badge stays in the hero: an earlier decision (F39) put it there.
+- The gap came from empty component hosts earning a flex gap: promo banner,
+  cached-data chip and friends' activity now hide when empty.
+
+Not verified: a real screen reader; offline was simulated by blocking the API.

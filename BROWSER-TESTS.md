@@ -53,6 +53,11 @@ Open http://localhost:4201 → you'll hit the dev login.
 - [x] Click **Student** → lands on the **Today** screen.
 - [x] Bottom tabs / nav let you reach Catalog, League, Friends, Profile, etc.
 - [x] Today shows your streak, XP/level, and daily quests (may be empty early).
+- [x] **Today** at 390 px: the streak count is only in the header, the week card
+      shows the days (and banked freezes), there is no empty gap above the pet,
+      and all cards share the same left and right edges. Same with no pet,
+      with a promo banner and offline.
+      _(Edges measured with a script; offline simulated by blocking the API.)_
 - [x] **Today** hero is your **pet portrait** (pet in its habitat and frame),
       never a human avatar; tapping it opens Pets. Finish a lesson → the pet
       hops once (nothing under OS "reduce motion"). With no pet it shows your
