@@ -529,6 +529,11 @@ export class GamificationService {
           refType: params.refType ?? null,
           refId: params.refId ?? null,
           idempotencyKey: params.idempotencyKey ?? null,
+          // An offline lesson counts on the day it was done, like its
+          // streak: the week strip and the recap read this date.
+          ...(params.clientTimestamp
+            ? { createdAt: new Date(params.clientTimestamp) }
+            : {}),
         },
       });
     }

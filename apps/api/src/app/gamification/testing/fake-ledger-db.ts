@@ -56,6 +56,7 @@ export interface FakeXpEvent {
   userId: string;
   amount: number;
   idempotencyKey: string | null;
+  createdAt?: Date;
 }
 
 export interface FakeStreak {
