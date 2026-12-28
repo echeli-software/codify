@@ -56,6 +56,14 @@
       },
       "defaultConfiguration": "production"
     },
+    "http://localhost:4201": {
+      "continuous": true,
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "nx run student:serve",
+        "env": { "NX_TUI": "false" }
+      }
+    },
     "serve": {
       "continuous": true,
       "executor": "@angular/build:dev-server",

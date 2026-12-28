@@ -54,10 +54,10 @@ pnpm prisma:migrate        # Apply migrations to local DB
 Then run everything with one command:
 
 ```bash
-pnpm dev                   # Postgres + Redis, API, admin and student; Ctrl+C stops the three apps
+pnpm dev                   # Postgres + Redis, API, admin and student
 ```
 
-When all three apps answer, it prints their addresses:
+It opens a list of the running apps, each named by its address. The list stays on screen: ↑ ↓ picks an app, Enter shows its log beside the list, `q` or Ctrl+C stops everything.
 
 | Service | URL                              |
 | ------- | -------------------------------- |

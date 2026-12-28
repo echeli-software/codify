@@ -56,6 +56,16 @@
         ],
         "executor": "nx:noop"
       },
+      "http://localhost:3000/api/health": {
+        "continuous": true,
+        "executor": "nx:run-commands",
+        "options": {
+          "command": "nx run api:serve",
+          "env": {
+            "NX_TUI": "false"
+          }
+        }
+      },
       "serve": {
         "continuous": true,
         "executor": "@nx/js:node",
