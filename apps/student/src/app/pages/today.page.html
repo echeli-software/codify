@@ -54,7 +54,7 @@
           }
           <cdf-level-badge [level]="xpSvc.level()" size="sm" />
         </div>
-        <div role="status">
+        <div aria-live="polite">
           @if (swept()) {
           <p class="hero__line cdf-fade-in" data-testid="quest-sweep">
             {{ 'student.today.questSweep' | translate }}

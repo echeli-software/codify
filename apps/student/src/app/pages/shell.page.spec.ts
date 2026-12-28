@@ -86,6 +86,16 @@ async function mount(bundle: Record<string, unknown> | null) {
 describe('ShellPage header', () => {
   afterEach(() => TestBed.resetTestingModule());
 
+  it('the header counts are named, not bare numbers', async () => {
+    const el = await mount(null);
+    const label = (c: string) =>
+      el.querySelector(`.stat--${c}[role="img"]`)?.getAttribute('aria-label');
+    expect(label('level')).toBe('Level 3');
+    expect(label('streak')).toBe('1 day streak');
+    expect(label('coins')).toBe('5 coins');
+    expect(label('xp')).toBe('10 XP');
+  });
+
   it('header is a badge portrait; initials offline with no cached pet', async () => {
     let el = await mount({
       userId: 'u1',
