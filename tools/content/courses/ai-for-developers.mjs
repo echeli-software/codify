@@ -1330,13 +1330,13 @@ const usingAiResponsibly = module(
           'The assistant suggested a library you do not know. Put the steps before using it in order.',
         options: [
           'Search for the exact name in the official package registry',
-          'Check who maintains the package and whether it is active',
-          'Verify that the license is accepted in your project',
-          'Install and test',
+          'Check who maintains that package, whether it is active and what its license allows',
+          'Install it and try it in a separate test folder',
+          'Add it to your project',
         ],
         hint: "For each step, ask which others a bad result would make pointless, and when someone else's code starts running on your machine.",
         explanation:
-          "First you confirm the package exists and is what you think it is, then whether it is trustworthy, then whether you may use it. Installing comes last because installation already runs someone else's code on your machine.",
+          "First you confirm the package exists and is what you think it is, then whether it is trustworthy and whether you may use it. Installing waits for those answers because it already runs someone else's code on your machine, and your project comes last, once the library has shown that it works.",
       }),
       quiz({
         question:

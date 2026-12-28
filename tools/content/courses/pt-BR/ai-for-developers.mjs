@@ -1415,13 +1415,13 @@ const responsabilidade = module(
           'O assistente sugeriu uma biblioteca que você não conhece. Coloque em ordem os passos antes de usá-la.',
         options: [
           'Procurar o nome exato no repositório oficial de pacotes',
-          'Conferir quem mantém o pacote e se ele está ativo',
-          'Verificar se a licença é aceita no seu projeto',
-          'Instalar e testar',
+          'Conferir quem mantém esse pacote, se ele está ativo e o que a licença permite',
+          'Instalar e experimentar em uma pasta de teste separada',
+          'Adicionar ao seu projeto',
         ],
         hint: 'Em cada passo, pergunte quais outros um resultado ruim tornaria inúteis, e quando o código de terceiros começa a rodar na sua máquina.',
         explanation:
-          'Primeiro você confirma que o pacote existe e é o que você pensa, depois se é confiável, depois se pode usá-lo. Instalar vem por último porque a instalação já executa código de terceiros na sua máquina.',
+          'Primeiro você confirma que o pacote existe e é o que você pensa, depois se é confiável e se pode usá-lo. Instalar espera essas respostas porque a instalação já executa código de terceiros na sua máquina, e o seu projeto fica por último, quando a biblioteca já mostrou que funciona.',
       }),
       quiz({
         question:

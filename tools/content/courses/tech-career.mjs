@@ -344,14 +344,14 @@ const mapOfTheField = module(
         question:
           'Put a coherent study path in order for someone who wants to start in front-end.',
         options: [
-          'Programming logic',
           'HTML and CSS',
-          'JavaScript in the browser',
+          'JavaScript that changes the page',
           'A front-end framework',
+          'A complete app built with that framework',
         ],
         hint: 'For each stage, ask which of the others it relies on. For example, can you change a page through code before you know how a page is built?',
         explanation:
-          'Each stage rests on the previous one: the framework is built on JavaScript, which manipulates the HTML and CSS, and everything depends on logic. Reversing the order leads to memorizing recipes without understanding.',
+          'Each stage rests on the previous one: the framework is built on JavaScript, which manipulates the HTML and CSS, and the app puts it all to use. Programming logic runs through the whole path, so it can start before or alongside HTML. Reversing the order leads to memorizing recipes without understanding.',
       }),
       quiz({
         question:

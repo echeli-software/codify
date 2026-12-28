@@ -348,14 +348,14 @@ const mapaDaArea = module(
         question:
           'Coloque em ordem um caminho de estudos coerente para quem quer começar em front-end.',
         options: [
-          'Lógica de programação',
           'HTML e CSS',
-          'JavaScript no navegador',
+          'JavaScript que altera a página',
           'Um framework de front-end',
+          'Um app completo feito com esse framework',
         ],
         hint: 'Para cada etapa, pergunte em quais das outras ela se apoia. Por exemplo: dá para alterar uma página por código sem saber como uma página é montada?',
         explanation:
-          'Cada etapa se apoia na anterior: o framework é construído sobre JavaScript, que manipula o HTML e o CSS, e tudo depende de lógica. Inverter a ordem leva a decorar receitas sem entender.',
+          'Cada etapa se apoia na anterior: o framework é construído sobre JavaScript, que manipula o HTML e o CSS, e o app coloca tudo em uso. A lógica de programação acompanha o caminho inteiro, então pode começar antes do HTML ou junto com ele. Inverter a ordem leva a decorar receitas sem entender.',
       }),
       quiz({
         question:
