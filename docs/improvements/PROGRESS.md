@@ -84,8 +84,8 @@ Choices:
   be saved. Two launch questions were reworded (`"10" + "5"`, and "melhor
   mudança" in pt-BR).
 
-Noted, not changed: a few "put in order" questions have a second defensible
-order (AI for Developers 31, Tech Career 10).
+Reworded later: the two "put in order" questions with a second defensible order
+(checking a library in AI for Developers, the front-end path in Tech Career).
 
 Run `node tools/scripts/seed-launch-courses.mjs` on any database that already
 has the courses: hints live in the lesson content.
@@ -121,8 +121,8 @@ Choices:
 - Under reduced motion the scene still shows, already on the new stage.
 - A lesson finished offline shows no scene. A quiz finished offline shows it
   only if its result arrives while the lesson page is still open.
-- "Teen" is the brief's wording; the completion card keeps its older "New
-  stage: Young".
+- The stage is called "Teen" / "Adolescente" everywhere; some screens used to
+  say "Young" / "Jovem".
 
 Only checked by its start time, not by ear: the `grow` cue.
 
@@ -143,8 +143,8 @@ Choices:
 - A learner who turned the recap email off gets no inbox entry either (as
   before), but still gets the card and the page.
 
-Known, not changed: a lesson done offline on Sunday and synced on Monday counts
-in the new week.
+A lesson done offline on Sunday and synced on Monday counts in Sunday's week:
+its XP entry now carries the time it was done.
 
 Not verified: the email in a mail client.
 
@@ -216,10 +216,23 @@ Found and fixed:
 
 Known, not changed:
 
-- TalkBack reads the header's coin and XP counts as a bare number, and says
-  "status" now and then.
-- On the emulator Chrome painted a wrong strip on Today, different with each
-  graphics mode, while the page itself was right. Not seen in Safari or
-  desktop Chrome: worth a look on a real Android phone.
+- On the emulator Chrome painted a wrong strip on Today while the page itself
+  was right. With Chrome's GPU painting turned off the settled pages were all
+  right, and the emulator later crashed inside its own graphics library. That
+  points at the emulator, but only a real Android phone can prove it.
+
+Second pass, fixed from the Mac:
+
+- TalkBack reads the header as "Level 1, 1 day streak, 15 coins, 20 XP", and
+  no longer says "status" on Today.
+- Chrome offered to translate the English app from Portuguese: `index.html` and
+  the manifest were fixed to `pt-BR`. The app sets the language itself.
+- When the strings failed to download at start, the whole app showed raw keys.
+  It now reloads once by itself.
+- The recap email was looked at in a browser, in English at 800 px and in pt-BR
+  at 390 px: fine.
+
+The API tests for rate limits need `THROTTLE_ENABLED=true` when `.env` turns
+the limits off, as this worktree's does.
 
 Not verified: a physical phone, VoiceOver, a mail client.
