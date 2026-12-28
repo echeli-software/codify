@@ -198,6 +198,10 @@ saved at onboarding (localStorage) and sends that up once.
   answer and says one line on each check, how many were right after a failed
   submit, and what is left. It is `aria-hidden`: the question's own feedback
   is what screen readers announce.
+- _As built (announcements):_ a live region must be on the page before its
+  text, or TalkBack skips it. Where the answers lock in the same moment (a
+  quiz check, a review result) even that is not enough: use the CDK
+  `LiveAnnouncer`, which waits a little.
 - _Completing:_ non-quiz lessons use "Mark complete" with the `success` cue.
 - _Exercise editor:_ Monaco (lazy chunk, JS / TS / Python / HTML / CSS
   grammars) on devices with a fine pointer; on touch-only devices the native

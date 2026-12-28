@@ -325,6 +325,8 @@ Use Chrome DevTools → Network → **Offline**.
 - [x] Complete a lesson while offline → it’s queued (“Saved offline”).
 - [x] Go back **Online** → the queued completion **syncs** automatically (reward
       reconciles).
+- [x] Finish a quiz of a course that is **not downloaded** while offline, go to
+      Today, then **Online** → the quests update by themselves.
 - [x] Reload while **Offline** → the header badge and Today still draw your pet
       portrait (initials with no pet); no provider profile photo is ever
       requested.
@@ -340,6 +342,11 @@ Use Chrome DevTools → Network → **Offline**.
 - [x] No red errors in the browser console during the happy paths above.
 - [x] Reward animations don’t double-fire on a single completion.
 - [x] Re-completing an already-finished lesson does **not** award XP again.
+- [x] iPhone Safari → the tab bar and the lesson footer are fully visible above
+      the browser toolbar (simulator, iOS 26.5).
+- [x] TalkBack → a wrong answer with its hint, the quiz score, the reward, the
+      pet's new stage, a review result and a savings goal are read out
+      (Android 16 emulator).
 
 ---
 

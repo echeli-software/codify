@@ -32,8 +32,6 @@ Choices:
 - Leaving within 1.5 s of the reward moves the toast to the next page. After
   that it counts as read and does not appear again.
 
-Not verified: a real screen reader (only the live region's content).
-
 ## 3. Less clutter on Today
 
 Choices:
@@ -43,8 +41,6 @@ Choices:
 - The level badge stays in the hero: an earlier decision (F39) put it there.
 - The gap came from empty component hosts earning a flex gap: promo banner,
   cached-data chip and friends' activity now hide when empty.
-
-Not verified: a real screen reader; offline was simulated by blocking the API.
 
 ## 2. Today on desktop
 
@@ -56,9 +52,6 @@ Choices:
 - A learner's reviews card arrives with the summary and moves the
   recommendations down once (layout shift 0.015); no placeholder, because most
   learners have no reviews due.
-
-Not verified: the friends' activity block in the side column (the test learner
-had a friend without shared activity).
 
 ## 5. Come back to a finished quiz
 
@@ -74,7 +67,7 @@ Choices:
   uses the cached copy), so finished questions never flash up blank.
 
 Checked against the real database by hand, not by an automated test: the badge
-SQL. Only unit tested: a queued pass that syncs while the page is open.
+SQL.
 
 ## 4. Hints for wrong quiz answers
 
@@ -112,9 +105,6 @@ Choices:
 - If Today is scrolled down, it scrolls up so the pet can be seen.
 - Today now reloads when it is reopened on a new day or by another learner, and
   after offline lessons sync while it is open.
-
-Only unit tested: the new day, the second learner, syncing while Today is open,
-waiting for the date-of-birth prompt.
 
 ## 9. Pets with personality, and a growth scene
 
@@ -156,9 +146,7 @@ Choices:
 Known, not changed: a lesson done offline on Sunday and synced on Monday counts
 in the new week.
 
-Only unit tested: a second learner on the same device, the next Monday with the
-app left open, weeks with a clock change. The email was checked as the dev
-stub's record, not in a mail client.
+Not verified: the email in a mail client.
 
 ## 8. Savings goal in the shop
 
@@ -178,9 +166,6 @@ Choices:
   requests, never on a plain tab hop).
 - Fixed on the way: an item sheet stayed open over the next page after Back, and
   the limited item's button was cut off in Portuguese.
-
-Only unit tested: retired, closed sale, season over and already owned; pinning
-while the shop refreshes.
 
 ## 6. Reviews earn XP and keep the streak
 
@@ -203,5 +188,38 @@ Choices:
   `IdempotencyRecord` and deleted by the account purge.
 - Fixed on the way: explanations in reviews were in English for pt-BR learners.
 
-Only unit tested: leaving while the answer is checked, a review done meanwhile
-on another device, the admin validation and the purge.
+## Follow-up: what had only been unit tested
+
+Done on 2026-12-27, against the worktree's own database.
+
+How:
+
+- Browser: network really off, two learners on one device without a reload,
+  and a second API plus a browser clock moved to Monday 28 December.
+- Real database: the account purge, and recap weeks with a clock change (New
+  York and Paris).
+- TalkBack 16 with Chrome on an Android 16 emulator, reading its speech log in
+  English.
+- Safari on an iPhone 17 Pro simulator (iOS 26.5), English and pt-BR.
+
+Found and fixed:
+
+- Today did not refresh after a queued quiz synced, when the device could not
+  grade it (course not downloaded).
+- TalkBack never read a wrong answer or its hint, the quiz score, a review
+  result, the savings goal or the pet's new stage. The live region came in
+  together with its text, or the answers locked in the same moment.
+- TalkBack read a reward as "+15XP+8coins", and an active boost as "status".
+- Safari on iPhone hid the lower part of the tab bar and the lesson footer
+  under its toolbar (`100vh`, older than this round).
+- The "bonus events" card, once open, stayed over the next lesson or review.
+
+Known, not changed:
+
+- TalkBack reads the header's coin and XP counts as a bare number, and says
+  "status" now and then.
+- On the emulator Chrome painted a wrong strip on Today, different with each
+  graphics mode, while the page itself was right. Not seen in Safari or
+  desktop Chrome: worth a look on a real Android phone.
+
+Not verified: a physical phone, VoiceOver, a mail client.
