@@ -507,20 +507,22 @@ interface Neighbour {
                     </section>
                   }
 
-                  @if (quizFeedback(); as fb) {
-                    <div
-                      class="lp__quiz-result"
-                      role="status"
-                      data-testid="quiz-result"
-                      [attr.data-passed]="fb.passed"
-                    >
-                      <cdf-icon
-                        [name]="fb.passed ? 'check-circle' : 'x-circle'"
-                        size="md"
-                      />
-                      <span>{{ fb.key | translate: fb.params }}</span>
-                    </div>
-                  }
+                  <!-- There before its text, or it is not read out. -->
+                  <div aria-live="polite">
+                    @if (quizFeedback(); as fb) {
+                      <div
+                        class="lp__quiz-result"
+                        data-testid="quiz-result"
+                        [attr.data-passed]="fb.passed"
+                      >
+                        <cdf-icon
+                          [name]="fb.passed ? 'check-circle' : 'x-circle'"
+                          size="md"
+                        />
+                        <span>{{ fb.key | translate: fb.params }}</span>
+                      </div>
+                    }
+                  </div>
                 </article>
               }
             }

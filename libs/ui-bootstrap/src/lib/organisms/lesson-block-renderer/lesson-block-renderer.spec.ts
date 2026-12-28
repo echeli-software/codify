@@ -1,3 +1,4 @@
+import { LiveAnnouncer } from '@angular/cdk/a11y';
 import { Component, input, signal, type Type } from '@angular/core';
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { I18nService, provideI18n } from '@codify/i18n';
@@ -290,10 +291,10 @@ describe('LessonBlockRenderer', () => {
 
       const first = el.querySelector<HTMLElement>('#quiz-quiz')!;
       expect(first.classList).toContain('cdf-quiz--incorrect');
-      expect(first.querySelector('[role="status"]')?.textContent).toContain(
+      expect(first.querySelector('.cdf-quiz__feedback')?.textContent).toContain(
         'Not quite.',
       );
-      expect(first.querySelector('[role="status"]')?.textContent).toContain(
+      expect(first.querySelector('.cdf-quiz__feedback')?.textContent).toContain(
         'computed() is read-only',
       );
       expect(
@@ -310,9 +311,9 @@ describe('LessonBlockRenderer', () => {
 
       const second = el.querySelector<HTMLElement>('#quiz-q2')!;
       expect(second.classList).toContain('cdf-quiz--correct');
-      expect(second.querySelector('[role="status"]')?.textContent).toContain(
-        'Correct!',
-      );
+      expect(
+        second.querySelector('.cdf-quiz__feedback')?.textContent,
+      ).toContain('Correct!');
     });
 
     it('does not reveal answers before grading (stripped doc)', async () => {
@@ -426,7 +427,7 @@ describe('LessonBlockRenderer', () => {
       const q = el.querySelector<HTMLElement>('#quiz-quiz')!;
       expect(q.classList).toContain('cdf-quiz--checked');
       expect(q.classList).toContain('cdf-quiz--checked-wrong');
-      expect(q.querySelector('[role="status"]')?.textContent).toContain(
+      expect(q.querySelector('.cdf-quiz__feedback')?.textContent).toContain(
         'Not quite — keep going',
       );
       expect(
@@ -438,6 +439,18 @@ describe('LessonBlockRenderer', () => {
       expect(q.textContent).not.toContain('Correct answer');
     });
 
+    it('reads a check and its hint out, but not one that was already there', async () => {
+      const { fixture, host } = await mount();
+      const say = jest.spyOn(TestBed.inject(LiveAnnouncer), 'announce');
+      host.checkEnabled.set(true);
+      await settle(fixture);
+      expect(say).not.toHaveBeenCalled();
+      host.checks.set({ quiz: { correct: false } });
+      await settle(fixture);
+      expect(say).toHaveBeenCalledTimes(1);
+      expect(say.mock.calls[0][0]).toContain('Not quite');
+    });
+
     it('shows the correct message when checked correct', async () => {
       const { fixture, host, el } = await mount();
       host.checkEnabled.set(true);
@@ -445,7 +458,7 @@ describe('LessonBlockRenderer', () => {
       await settle(fixture);
       const q = el.querySelector<HTMLElement>('#quiz-quiz')!;
       expect(q.classList).toContain('cdf-quiz--checked-correct');
-      expect(q.querySelector('[role="status"]')?.textContent).toContain(
+      expect(q.querySelector('.cdf-quiz__feedback')?.textContent).toContain(
         'Correct!',
       );
     });

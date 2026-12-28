@@ -401,16 +401,21 @@ const REASON_KEYS: Record<string, string> = {
                 }}
               </p>
             }
-            @if (goalId() === it.id && !it.owned) {
-              <div class="sh__goal" role="status" data-testid="sheet-goal">
-                <cdf-savings-progress [coins]="coins()" [cost]="it.costCoins" />
-                @if (!it.canBuy) {
-                  <p class="sh__muted">
-                    {{ 'student.savings.onToday' | translate }}
-                  </p>
-                }
-              </div>
-            }
+            <div aria-live="polite">
+              @if (goalId() === it.id && !it.owned) {
+                <div class="sh__goal" data-testid="sheet-goal">
+                  <cdf-savings-progress
+                    [coins]="coins()"
+                    [cost]="it.costCoins"
+                  />
+                  @if (!it.canBuy) {
+                    <p class="sh__muted">
+                      {{ 'student.savings.onToday' | translate }}
+                    </p>
+                  }
+                </div>
+              }
+            </div>
           </div>
           <div sheetFooter class="sh__actions">
             @if (canSave(it)) {

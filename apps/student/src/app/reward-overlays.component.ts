@@ -172,40 +172,27 @@ function celebrationKind(kinds: readonly RewardKind[]): string {
       </div>
     }
 
-    @if (boost(); as bo) {
-      <div
-        class="boost"
-        data-testid="surprise-boost"
-        [attr.aria-label]="
+    <div class="sr" aria-live="polite">
+      @if (boost(); as bo) {
+        <span data-testid="surprise-boost">{{
           'gamification.boost.label' | translate: { value: bo.value }
-        "
-        role="status"
-      >
-        <cdf-icon name="rocket" size="xs" />
-        <span aria-hidden="true">{{
-          'gamification.boost.chip' | translate: { value: bo.value }
         }}</span>
-        <span class="boost__time" aria-hidden="true">{{
-          'gamification.boost.active' | translate
-        }}</span>
-      </div>
-    }
+      }
+    </div>
 
     <!-- One live region for every reward. On the lesson page the completion
          card draws the reward, so here it is only read out. -->
-    <div
-      class="rt"
-      [class.rt--spoken]="inCard()"
-      aria-live="polite"
-      role="status"
-    >
+    <div class="rt" [class.rt--spoken]="inCard()" aria-live="polite">
       @if (toast(); as t) {
         <div
           class="rt__toast"
           [attr.data-testid]="inCard() ? 'reward-spoken' : 'reward-toast'"
           [attr.data-toast-id]="t.id"
         >
-          <div class="rt__gains">
+          <span class="sr" data-testid="reward-gains-spoken">{{
+            spokenGains()
+          }}</span>
+          <div class="rt__gains" aria-hidden="true">
             @if (t.xp > 0) {
               <cdf-xp-badge [value]="t.xp" size="sm" tone="gain" />
             }
@@ -332,7 +319,7 @@ function celebrationKind(kinds: readonly RewardKind[]): string {
       }
       /* Announced to screen readers only: the header pill (shell-boost) is
          what you see. A floating chip covered buttons and cards. */
-      .boost {
+      .sr {
         position: absolute;
         width: 1px;
         height: 1px;
@@ -514,6 +501,17 @@ export class RewardOverlays {
   /** The completion card that took the current toast, if any. */
   private readonly takenBy = signal<RewardSlot | null>(null);
   /** The card is on screen and draws the reward: only announce it here. */
+  /** "+15 XP, +8 coins": the badges have no pause between their texts. */
+  protected readonly spokenGains = computed(() => {
+    const t = this.toast();
+    this.i18n.currentLocale();
+    if (!t) return '';
+    const xp = this.i18n.t('gamification.xp.earned', { value: t.xp });
+    const coins = this.i18n.t('ui.coins.total', { count: t.coins });
+    return [t.xp > 0 ? xp : '', t.coins > 0 ? `+${coins}` : '']
+      .filter(Boolean)
+      .join(', ');
+  });
   protected readonly inCard = computed(() => {
     const slot = this.takenBy();
     return slot !== null && this.anchor.active() === slot;

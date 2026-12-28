@@ -48,6 +48,15 @@ describe('PetGrowthOverlay', () => {
     };
   }
 
+  it('reads the new stage out when it shows', () => {
+    const s = setup();
+    const live = s.el.querySelector('[aria-live="polite"]');
+    expect(live?.textContent?.trim()).toBe('');
+    s.tick(1000);
+    expect(s.el.querySelector('[aria-live="polite"]')).toBe(live);
+    expect(live?.textContent).toContain('Bolt is a teen now!');
+  });
+
   it('shows the old stage, then the new one, then the button, within 3 s', () => {
     const s = setup();
     expect(s.phase()).toBe('before');

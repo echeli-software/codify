@@ -44,7 +44,7 @@ let seq = 0;
       tabindex="-1"
       data-testid="pet-growth-scene"
       [attr.data-phase]="phase()"
-      [attr.aria-labelledby]="titleId"
+      [attr.aria-labelledby]="eyebrowId"
       cdkTrapFocus
       (click)="finish()"
       (keydown.enter)="advance($event)"
@@ -52,8 +52,16 @@ let seq = 0;
       (keydown.tab)="holdTab($event)"
       (keydown.escape)="dismissed.emit()"
     >
+      <!-- The new stage shows a second after the dialog took the focus. -->
+      <p class="grow__spoken" aria-live="polite">
+        @if (grown()) {
+          {{ 'ui.petGrowth.' + stage() | translate: { name: name() } }}
+        }
+      </p>
       <div class="grow__card">
-        <p class="grow__eyebrow">{{ 'ui.petGrowth.eyebrow' | translate }}</p>
+        <p class="grow__eyebrow" [id]="eyebrowId">
+          {{ 'ui.petGrowth.eyebrow' | translate }}
+        </p>
         <div class="grow__stage">
           <cdf-pet
             [art]="art()"
@@ -67,7 +75,7 @@ let seq = 0;
           }
         </div>
         <div class="grow__end" [class.grow__end--hidden]="!grown()">
-          <h2 class="grow__title" [id]="titleId">
+          <h2 class="grow__title">
             {{ 'ui.petGrowth.' + stage() | translate: { name: name() } }}
           </h2>
         </div>
@@ -98,7 +106,7 @@ export class PetGrowthOverlay {
   readonly grew = output<void>();
   readonly dismissed = output<void>();
 
-  protected readonly titleId = `cdf-pet-growth-title-${++seq}`;
+  protected readonly eyebrowId = `cdf-pet-growth-title-${++seq}`;
   private readonly step = signal<'before' | 'after' | 'done'>('before');
   protected readonly phase = computed(() =>
     this.reducedMotion() ? 'done' : this.step(),

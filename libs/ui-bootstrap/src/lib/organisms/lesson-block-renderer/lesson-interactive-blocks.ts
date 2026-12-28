@@ -1,3 +1,4 @@
+import { LiveAnnouncer } from '@angular/cdk/a11y';
 import { NgTemplateOutlet } from '@angular/common';
 import {
   ChangeDetectionStrategy,
@@ -11,7 +12,7 @@ import {
   untracked,
 } from '@angular/core';
 import { DomSanitizer } from '@angular/platform-browser';
-import { TranslatePipe } from '@codify/i18n';
+import { I18nService, TranslatePipe } from '@codify/i18n';
 import {
   EMBED_PROVIDER_LABELS,
   embedAspectRatioCss,
@@ -118,14 +119,10 @@ let nextId = 0;
           {{ 'ui.lesson.quiz.check' | translate }}
         </button>
       }
+      <!-- Read out by announce(), not by a live region here. -->
       @if (!r && check(); as c) {
-        <div class="cdf-quiz__feedback" role="status" [id]="uid + '-feedback'">
-          <strong>{{
-            (c.correct
-              ? 'ui.lesson.quiz.checkCorrect'
-              : 'ui.lesson.quiz.checkWrong'
-            ) | translate
-          }}</strong>
+        <div class="cdf-quiz__feedback" [id]="uid + '-feedback'">
+          <strong>{{ checkKey(c.correct) | translate }}</strong>
           @if (nudge(); as hint) {
             <p>{{ hint }}</p>
           }
@@ -137,7 +134,8 @@ let nextId = 0;
         </p>
       }
       @if (r) {
-        <div class="cdf-quiz__feedback" role="status" [id]="uid + '-feedback'">
+        <!-- Not live: the page announces the score, not every question. -->
+        <div class="cdf-quiz__feedback" [id]="uid + '-feedback'">
           <strong>{{
             (r.correct
               ? 'ui.lesson.quiz.correct'
@@ -162,6 +160,8 @@ export class LessonQuiz {
   readonly quiz = input.required<QuizAttrs>();
 
   private readonly ctx = inject(LessonRenderContext);
+  private readonly announcer = inject(LiveAnnouncer);
+  private readonly i18n = inject(I18nService);
   protected readonly uid = `cdf-quiz-${nextId++}`;
 
   protected readonly selected = computed(
@@ -209,8 +209,11 @@ export class LessonQuiz {
     let rendered = false;
     afterNextRender(() => (rendered = true));
     effect(() => {
-      const checked = this.check() !== null;
-      untracked(() => this.animateCheck.set(rendered && checked));
+      const check = this.check();
+      untracked(() => {
+        this.animateCheck.set(rendered && check !== null);
+        if (rendered && check) this.announce(check.correct);
+      });
     });
     effect(() => {
       const r = this.result();
@@ -219,6 +222,20 @@ export class LessonQuiz {
       const over = last.correct || (r?.correctOptionIds ?? []).length > 0;
       this.missed.set(!over);
     });
+  }
+
+  protected checkKey(correct: boolean): string {
+    return `ui.lesson.quiz.${correct ? 'checkCorrect' : 'checkWrong'}`;
+  }
+
+  /**
+   * The options lock in the same moment, and TalkBack then skips a live
+   * region that changes with them: the announcer waits a little.
+   */
+  private announce(correct: boolean): void {
+    const hint = correct ? null : this.quiz().hint;
+    const text = this.i18n.t(this.checkKey(correct));
+    void this.announcer.announce(hint ? `${text}. ${hint}` : text, 'polite');
   }
 
   protected onCheck(): void {

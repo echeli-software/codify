@@ -1,3 +1,4 @@
+import { LiveAnnouncer } from '@angular/cdk/a11y';
 import { TestBed } from '@angular/core/testing';
 import { MasteryClient, ProblemDetailsError } from '@codify/api-client';
 import { RewardOrchestrator, SoundService } from '@codify/gamification-engine';
@@ -72,6 +73,7 @@ const passed = (r: unknown) => ({
   dueCount: 0,
   card: { box: 2 },
   answers: { q1: ['a'] },
+  topics: [{ categoryId: 'c', name: 'Git', mastery: 'learning' }],
   reward: r,
 });
 
@@ -96,6 +98,14 @@ describe('ReviewPage rewards (docs/07 §2)', () => {
     expect(anchor.active()).not.toBeNull();
     page.ionViewWillLeave();
     expect(anchor.active()).toBeNull();
+  });
+
+  it('reads the result out: it locks the answers, so no live region', async () => {
+    const { page } = await mount(passed(null));
+    const say = jest.spyOn(TestBed.inject(LiveAnnouncer), 'announce');
+    await page.submit();
+    expect(say).toHaveBeenCalledTimes(1);
+    expect(say.mock.calls[0][0]).toContain('student.review.mastery');
   });
 
   it('a reward still on its way goes to the toast, not the next result', async () => {

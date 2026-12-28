@@ -1,3 +1,4 @@
+import { LiveAnnouncer } from '@angular/cdk/a11y';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -155,10 +156,10 @@ import {
                   [interactionDisabled]="submitting() || !!result()"
                 />
 
+                <!-- Read out by announce(), not by a live region here. -->
                 @if (result(); as r) {
                   <div
                     class="rv__result"
-                    role="status"
                     data-testid="review-result"
                     [attr.data-passed]="r.passed"
                   >
@@ -372,6 +373,7 @@ import {
 })
 export class ReviewPage {
   private readonly client = inject(MasteryClient);
+  private readonly announcer = inject(LiveAnnouncer);
   private readonly toast = inject(AppToastService);
   private readonly sound = inject(SoundService);
   private readonly rewards = inject(RewardOrchestrator);
@@ -480,6 +482,7 @@ export class ReviewPage {
       this.reviewed.update((n) => n + 1);
       if (r.passed) this.passedCount.update((n) => n + 1);
       this.sound.playCue(r.passed ? 'correct' : 'wrong');
+      this.announce(r);
       this.celebrate(r);
       this.telemetry.track('review_completed', {
         lessonId: c.lessonId,
@@ -495,6 +498,23 @@ export class ReviewPage {
     } finally {
       this.submitting.set(false);
     }
+  }
+
+  /**
+   * The result as text. The answers lock in the same moment, and TalkBack
+   * then skips a live region that changes with them: the announcer waits a
+   * little. The reward has its own region in the shell.
+   */
+  private announce(r: ReviewResult): void {
+    const t = (k: string, p?: Record<string, unknown>) => this.i18n.t(k, p);
+    const o = reviewOutcome(r);
+    const topics = r.topics.map((x) =>
+      t('student.review.mastery', {
+        topic: x.name ?? t('student.skills.other'),
+        level: t('student.skills.level.' + x.mastery),
+      }),
+    );
+    void this.announcer.announce([t(o.key, o.params), ...topics].join(' '));
   }
 
   /**

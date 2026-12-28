@@ -68,13 +68,13 @@ describe('RewardOverlays surprise boost chip', () => {
   const chip = (f: { nativeElement: HTMLElement }) =>
     f.nativeElement.querySelector('[data-testid="surprise-boost"]');
 
-  it('shows "Boost active" with no mm:ss and never changes over time', async () => {
+  it('says the boost is active, with no mm:ss, and never changes over time', async () => {
     const f = await setup();
     boost.set({ value: 2, endsAt: '2026-12-02T10:15:00Z' });
     f.detectChanges();
     const before = chip(f)?.textContent ?? '';
     expect(before).toContain('2x XP');
-    expect(before).toContain('Boost active');
+    expect(before).toContain('active');
     expect(before).not.toMatch(/\d+:\d{2}/);
     await jest.advanceTimersByTimeAsync(61_000);
     f.detectChanges();
@@ -263,6 +263,9 @@ describe('RewardOverlays: toast or completion card', () => {
     expect(spoken?.textContent).toContain('Finish a lesson');
     expect(spoken?.closest('[aria-live="polite"]')).not.toBeNull();
     expect(spoken?.querySelector('button')).toBeNull();
+    expect(find('reward-gains-spoken')?.textContent).toMatch(
+      /^\+\d+ XP(, \+\d+ coins?)?$/,
+    );
   });
 
   it('leaving at once brings the toast to the next page; later it does not', async () => {
