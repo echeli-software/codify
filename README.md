@@ -57,6 +57,8 @@ Then run everything with one command:
 pnpm dev                   # Postgres + Redis, API, admin and student; Ctrl+C stops the three apps
 ```
 
+When all three apps answer, it prints their addresses:
+
 | Service | URL                              |
 | ------- | -------------------------------- |
 | Student | http://localhost:4201            |
