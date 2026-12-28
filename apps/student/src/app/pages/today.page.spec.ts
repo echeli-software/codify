@@ -123,7 +123,7 @@ async function mount(
         provide: OfflineSyncService,
         useValue: {
           pendingEstimate: signal({ lessons: 0, xp: 0, coins: 0 }),
-          pendingLessonIds: () => [],
+          pendingLessonIds: signal(new Set<string>()),
         },
       },
       {
@@ -495,13 +495,14 @@ describe('TodayPage: every quest done', () => {
     const f = await mount({ quests: quests(false), summary: SUMMARY });
     enter(f);
     const pending = TestBed.inject(OfflineSyncService)
-      .pendingEstimate as unknown as WritableSignal<unknown>;
+      .pendingLessonIds as unknown as WritableSignal<unknown>;
     const today = TestBed.inject(GamificationClient).questsToday as jest.Mock;
-    pending.set({ lessons: 1, xp: 0, coins: 0 });
+    // A quiz the device could not grade: it counts for no estimate.
+    pending.set(new Set(['quiz']));
     TestBed.tick();
     today.mockClear();
     today.mockResolvedValue(quests());
-    pending.set({ lessons: 0, xp: 0, coins: 0 });
+    pending.set(new Set());
     TestBed.tick();
     await jest.advanceTimersByTimeAsync(0);
     expect(today).toHaveBeenCalledTimes(1);

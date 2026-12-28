@@ -478,11 +478,12 @@ export class TodayPage {
         return;
       untracked(() => this.celebrateSweep());
     });
-    // Lessons finished offline reached the server while Today is open: the
-    // estimate is gone, so ask for the real quests.
+    // Lessons finished offline reached the server while Today is open: ask
+    // for the real quests. Not the estimate: a quiz the device could not
+    // grade is not in it.
     let queued = 0;
     effect(() => {
-      const { lessons } = this.sync.pendingEstimate();
+      const lessons = this.sync.pendingLessonIds().size;
       const synced = queued > 0 && lessons === 0;
       queued = lessons;
       if (synced && untracked(this.onScreen))
