@@ -5,6 +5,9 @@
 # Judge0 needs a Linux Docker host with cgroup v1 (see infra/judge0/README.md);
 # without it the API's in-process dev executor is used (leave JUDGE0_URL unset).
 
+# Fixed, so every git worktree shares the same containers.
+name: codify
+
 services:
   postgres:
     image: postgres:16-alpine

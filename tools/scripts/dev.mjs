@@ -12,18 +12,14 @@ const apiPort = process.env.API_PORT ?? fileEnv.API_PORT ?? '3000';
 const services = [
   { name: 'Student', url: 'http://localhost:4201' },
   { name: 'Admin', url: 'http://localhost:4202' },
-  {
-    name: 'API',
-    url: `http://localhost:${apiPort}/api`,
-    probe: `http://localhost:${apiPort}/api/health`,
-  },
+  { name: 'API', url: `http://localhost:${apiPort}/api/health` },
 ];
 const SLOW_START_MS = 120_000;
 
 /** Any HTTP answer counts, or only a successful one with `okOnly`. */
-async function answers({ url, probe = url }, okOnly = true) {
+async function answers({ url }, okOnly = true) {
   try {
-    const res = await fetch(probe, { signal: AbortSignal.timeout(2000) });
+    const res = await fetch(url, { signal: AbortSignal.timeout(2000) });
     return okOnly ? res.ok : true;
   } catch {
     return false;
@@ -69,7 +65,7 @@ const nx = spawn(
   },
 );
 // Ctrl+C already reaches Nx through the terminal: wait for it to close the apps.
-process.on('SIGINT', () => {});
+process.on('SIGINT', () => undefined);
 process.on('SIGTERM', () => nx.kill('SIGTERM'));
 nx.on('exit', (code) => process.exit(code ?? 0));
 
