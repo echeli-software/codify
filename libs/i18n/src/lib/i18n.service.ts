@@ -30,6 +30,8 @@ import { LOCALE_PERSISTENCE } from './persistence.js';
 
 const STORAGE_KEY = 'codify.locale';
 
+const RELOADED_KEY = 'codify.i18n.reloaded';
+
 @Injectable({ providedIn: 'root' })
 export class I18nService {
   private readonly translate = inject(TranslateService);
@@ -62,7 +64,29 @@ export class I18nService {
     this.translate.addLangs([...SUPPORTED_LOCALES]);
     this.translate.setFallbackLang(DEFAULT_LOCALE);
     const initial = this.detectInitial();
-    return this.applyLocale(initial);
+    return this.applyLocale(initial, () => this.reloadOnce());
+  }
+
+  /**
+   * The first strings failed to download: without them the app shows raw
+   * keys. Browsers remember a failed module, so asking again does not help;
+   * a reload does. Once per tab, so a file that is really gone cannot loop.
+   * True when the page is reloading.
+   */
+  private reloadOnce(): boolean {
+    try {
+      if (sessionStorage.getItem(RELOADED_KEY)) return false;
+      sessionStorage.setItem(RELOADED_KEY, '1');
+    } catch {
+      return false; // no storage, no way to stop a loop
+    }
+    this.reloadPage();
+    return true;
+  }
+
+  /** Replaced in tests. */
+  protected reloadPage(): void {
+    location.reload();
   }
 
   /**
@@ -149,12 +173,17 @@ export class I18nService {
     return pickLocale(candidates);
   }
 
-  private applyLocale(locale: Locale): Promise<void> {
+  private applyLocale(locale: Locale, recover?: () => boolean): Promise<void> {
     const request = ++this.requestSeq;
     return new Promise<void>((resolve) => {
       const done = () => {
         // A later setLocale() wins over a slower earlier load.
         if (request === this.requestSeq) this.commitLocale(locale);
+        try {
+          sessionStorage.removeItem(RELOADED_KEY);
+        } catch {
+          // Storage blocked: nothing was stored either.
+        }
         resolve();
       };
       // Emits synchronously when the strings are already loaded.
@@ -163,7 +192,8 @@ export class I18nService {
         error: (err: unknown) => {
           // Keep the current locale (ngx-translate did not switch either).
           console.error(`[i18n] could not load ${locale} strings`, err);
-          resolve();
+          // Stay pending while the page reloads: no flash of raw keys.
+          if (!recover?.()) resolve();
         },
       });
     });

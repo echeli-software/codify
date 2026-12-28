@@ -465,7 +465,7 @@ describe('PetsPage', () => {
       'Cat',
     );
     expect(text(el.querySelector('[data-testid="pets-hero-stage"]'))).toBe(
-      'Young',
+      'Teen',
     );
     expect(
       el.querySelector(

@@ -71,13 +71,13 @@ describe('LessonCompletionCard', () => {
         '[data-testid=pet-growth]',
       );
     const grew = line(pet);
-    expect(grew?.textContent).toContain('Bolt grew +10 XP · 375 to Young');
+    expect(grew?.textContent).toContain('Bolt grew +10 XP · 375 to Teen');
     expect(
       grew?.querySelector<HTMLElement>('.lcc__bar span')?.style.width,
     ).toBe('25%');
     expect(
       line({ ...pet, stage: 'teen', xp: 505, grewFrom: 'baby' })?.textContent,
-    ).toContain('Bolt grew up! New stage: Young');
+    ).toContain('Bolt grew up! New stage: Teen');
     // Offline or before the first pet: no line.
     expect(line(null)).toBeNull();
   });
