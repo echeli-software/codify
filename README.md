@@ -16,7 +16,7 @@ Specs live under [`docs/`](./docs). Read in order on first pass; cross-reference
 | 05  | [Student App](./docs/05-student-app.md)                               | Student (Ionic) screens, responsive layout                                                 |
 | 06  | [Content Authoring](./docs/06-content-authoring.md)                   | Tiptap block schema, lesson rendering                                                      |
 | 07  | [Gamification](./docs/07-gamification.md)                             | XP, coins, multipliers, streaks, badges, leagues                                           |
-| 08  | [Pets & Shop](./docs/08-pets-and-shop.md)                             | Pet cosmetics, items, the shop                                                              |
+| 08  | [Pets & Shop](./docs/08-pets-and-shop.md)                             | Pet cosmetics, items, the shop                                                             |
 | 09  | [Billing](./docs/09-billing.md)                                       | Stripe, plans, categories, access control                                                  |
 | 10  | [Engagement](./docs/10-engagement.md)                                 | Onboarding, notifications, animations, anti-patterns                                       |
 | 11  | [i18n](./docs/11-i18n.md)                                             | Localization, content translation, RTL                                                     |
@@ -49,11 +49,23 @@ pnpm install               # Install workspace deps
 pnpm db:up                 # Start Postgres + Redis (docker-compose.dev.yml)
 cp .env.example .env       # Fill in Clerk / Stripe / R2 keys later
 pnpm prisma:migrate        # Apply migrations to local DB
-pnpm build                 # Build all 13 projects
-pnpm nx serve api          # Run the NestJS API (http://localhost:3000)
-pnpm nx serve admin        # Run the admin app
-pnpm nx serve student      # Run the student app
 ```
+
+Then run everything with one command:
+
+```bash
+pnpm dev                   # Postgres + Redis, API, admin and student; Ctrl+C stops the three apps
+```
+
+When all three apps answer, it prints their addresses:
+
+| Service | URL                              |
+| ------- | -------------------------------- |
+| Student | http://localhost:4201            |
+| Admin   | http://localhost:4202            |
+| API     | http://localhost:3000/api/health |
+
+With `ALLOW_DEV_AUTH=true` in `.env` (the default in `.env.example`), sign-in is a role picker with no password. `pnpm db:down` stops the databases. To run one app alone: `pnpm nx serve api`, `pnpm nx serve admin` or `pnpm nx serve student`.
 
 Workspace layout:
 
