@@ -2,6 +2,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  computed,
   effect,
   inject,
   signal,
@@ -40,6 +41,9 @@ export function isMeaningfulMoment(t: RewardToastEvent): boolean {
   );
 }
 
+/** A lesson or a review: the card would cover the question. */
+const isStudy = (url: string) => /^\/(lessons\/|skills\/review)/.test(url);
+
 type Card = 'promo' | 'webPush';
 
 /**
@@ -61,7 +65,7 @@ type Card = 'promo' | 'webPush';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [FormsModule, AppButton, AppCheckbox, Icon, TranslatePipe],
   template: `
-    @if (card(); as c) {
+    @if (visible(); as c) {
       <section
         class="ep"
         role="region"
@@ -226,6 +230,11 @@ export class EngagementPrompts {
   private readonly telemetry = inject(TelemetryService);
 
   protected readonly card = signal<Card | null>(null);
+  private readonly studying = signal(isStudy(this.location.path()));
+  /** An open card steps aside in a lesson: it would cover its buttons. */
+  protected readonly visible = computed(() =>
+    this.studying() ? null : this.card(),
+  );
   protected readonly busy = signal(false);
   protected email = false;
 
@@ -243,7 +252,11 @@ export class EngagementPrompts {
       this.lastToastId = t.id;
       if (isMeaningfulMoment(t)) untracked(() => this.schedule());
     });
+    const off = this.location.onUrlChange((url) =>
+      this.studying.set(isStudy(url)),
+    );
     inject(DestroyRef).onDestroy(() => {
+      off();
       if (this.timer) clearTimeout(this.timer);
     });
   }
@@ -258,7 +271,7 @@ export class EngagementPrompts {
     if (this.timer) clearTimeout(this.timer);
     this.timer = setTimeout(() => {
       this.timer = null;
-      if (this.location.path().startsWith('/lessons/')) {
+      if (isStudy(this.location.path())) {
         this.schedule(1500, tries);
         return;
       }
