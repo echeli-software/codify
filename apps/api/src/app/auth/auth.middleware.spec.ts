@@ -94,6 +94,14 @@ describe('parseStubToken', () => {
       clerkId: 'dev-student7',
       role: 'STUDENT',
     });
+    expect(parseStubToken('dev-token-student~Jo%C3%A3o')).toMatchObject({
+      clerkId: 'dev-student',
+      displayName: 'João',
+    });
+    expect(parseStubToken('dev-token-student7~%E0%A4%A')).toMatchObject({
+      clerkId: 'dev-student7',
+      displayName: 'Student 7',
+    });
     expect(parseStubToken('dev-token-root')).toBeNull();
     expect(parseStubToken('eyJhbGciOi')).toBeNull();
   });

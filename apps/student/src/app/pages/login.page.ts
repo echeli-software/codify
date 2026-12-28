@@ -17,6 +17,7 @@ import {
   IonTitle,
   IonToolbar,
 } from '@ionic/angular/standalone';
+import { MeClient } from '@codify/api-client';
 import { TranslatePipe } from '@codify/i18n';
 import { AppCard, AppInput, FormField, Icon } from '@codify/ui-ionic';
 import { AuthService, safeRedirect, type UserRole } from '@codify/auth';
@@ -251,6 +252,7 @@ const DEFAULT_TARGET = '/today';
 })
 export class LoginPage implements OnDestroy {
   private readonly auth = inject(AuthService);
+  private readonly me = inject(MeClient);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly network = inject(NetworkStatusService);
@@ -295,11 +297,24 @@ export class LoginPage implements OnDestroy {
       ...(account.id ? { id: account.id } : {}),
       ...(name ? { displayName: name } : {}),
     });
+    void this.syncName(name);
     this.telemetry.track('sign_in_completed', {
       mode: 'dev',
       role: account.role,
     });
     void this.router.navigateByUrl(this.target());
+  }
+
+  /** The server owns the name: save a typed one there, or show the stored one. */
+  private async syncName(name: string): Promise<void> {
+    try {
+      const me = name
+        ? await this.me.update({ displayName: name })
+        : await this.me.me();
+      this.auth.updateProfile({ displayName: me.displayName });
+    } catch {
+      // Dev sign-in only: the account keeps its name on the server.
+    }
   }
 
   private async mountClerk(): Promise<void> {

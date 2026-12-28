@@ -130,9 +130,10 @@ export class AuthService {
       locale: opts.locale ?? 'en-US',
     };
     const session: AuthSession = {
-      token: opts.id
-        ? `dev-token-${opts.id}`
-        : `dev-token-${role.toLowerCase()}`,
+      // A typed name travels with the token, so a new account starts with it.
+      token:
+        `dev-token-${opts.id ?? role.toLowerCase()}` +
+        (opts.displayName ? `~${encodeURIComponent(opts.displayName)}` : ''),
       expiresAt: null,
     };
     this.state.set({ user, session, loading: false });

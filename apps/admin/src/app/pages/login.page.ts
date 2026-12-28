@@ -12,6 +12,7 @@ import {
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { FormField, Icon, Input } from '@codify/ui-bootstrap';
+import { MeClient } from '@codify/api-client';
 import { I18nService, TranslatePipe } from '@codify/i18n';
 import { AuthService, safeRedirect, type UserRole } from '@codify/auth';
 
@@ -164,6 +165,7 @@ const DEFAULT_TARGET = '/dashboard';
 })
 export class LoginPage implements OnDestroy {
   private readonly auth = inject(AuthService);
+  private readonly me = inject(MeClient);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly i18n = inject(I18nService);
@@ -200,7 +202,20 @@ export class LoginPage implements OnDestroy {
   protected signIn(role: UserRole): void {
     const name = this.displayName.trim();
     this.auth.signInAs(role, name ? { displayName: name } : {});
+    void this.syncName(name);
     void this.router.navigateByUrl(this.target());
+  }
+
+  /** The server owns the name: save a typed one there, or show the stored one. */
+  private async syncName(name: string): Promise<void> {
+    try {
+      const me = name
+        ? await this.me.update({ displayName: name })
+        : await this.me.me();
+      this.auth.updateProfile({ displayName: me.displayName });
+    } catch {
+      // Dev sign-in only: the account keeps its name on the server.
+    }
   }
 
   private target(): string {

@@ -617,8 +617,8 @@ export class ShellPage {
 
   protected readonly displayName = computed(
     () =>
-      this.identity.identity()?.displayName ??
       this.auth.user()?.displayName ??
+      this.identity.identity()?.displayName ??
       '',
   );
   /**

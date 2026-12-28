@@ -371,6 +371,8 @@ function profileFromClaims(
 /**
  * Dev-token parser: accepts `dev-token-<role>` and `dev-token-studentN`
  * and returns synthetic user fields. Mirrors libs/auth's `signInAs()`.
+ * `~<url-encoded name>` at the end names an account created by this request;
+ * an existing account keeps its name.
  */
 export function parseStubToken(token: string): {
   clerkId: string;
@@ -379,7 +381,9 @@ export function parseStubToken(token: string): {
   role: ApiUser['role'];
 } | null {
   if (!token.startsWith('dev-token-')) return null;
-  const rest = token.slice('dev-token-'.length).toUpperCase();
+  const [account, encodedName] = token.slice('dev-token-'.length).split('~');
+  const rest = account.toUpperCase();
+  const name = decodeName(encodedName);
   if (
     rest === 'STUDENT' ||
     rest === 'TEACHER' ||
@@ -389,7 +393,7 @@ export function parseStubToken(token: string): {
     return {
       clerkId: `dev-${rest.toLowerCase()}`,
       email: `${rest.toLowerCase()}@codify.local`,
-      displayName: defaultDisplayName(rest),
+      displayName: name ?? defaultDisplayName(rest),
       role: rest,
     };
   }
@@ -400,11 +404,23 @@ export function parseStubToken(token: string): {
     return {
       clerkId: `dev-student${n}`,
       email: `student${n}@codify.local`,
-      displayName: `Student ${n}`,
+      displayName: name ?? `Student ${n}`,
       role: 'STUDENT',
     };
   }
   return null;
+}
+
+function decodeName(encoded: string | undefined): string | null {
+  try {
+    return (
+      decodeURIComponent(encoded ?? '')
+        .trim()
+        .slice(0, 80) || null
+    );
+  } catch {
+    return null;
+  }
 }
 
 function defaultDisplayName(role: ApiUser['role']): string {

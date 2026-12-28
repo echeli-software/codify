@@ -28,9 +28,17 @@ describe('AuthService (dev mode)', () => {
     expect(auth.isAuthenticated()).toBe(true);
     expect(auth.role()).toBe('TEACHER');
     expect(auth.user()?.displayName).toBe('Lucas');
-    expect(auth.currentToken()).toBe('dev-token-teacher');
-    await expect(auth.getToken()).resolves.toBe('dev-token-teacher');
+    expect(auth.currentToken()).toBe('dev-token-teacher~Lucas');
+    await expect(auth.getToken()).resolves.toBe('dev-token-teacher~Lucas');
     expect(localStorage.getItem('codify.auth.user')).toBeTruthy();
+  });
+
+  it('signInAs() sends a typed name with the token, and none otherwise', () => {
+    const auth = TestBed.inject(AuthService);
+    auth.signInAs('STUDENT', { id: 'student2', displayName: 'João Lima' });
+    expect(auth.currentToken()).toBe('dev-token-student2~Jo%C3%A3o%20Lima');
+    auth.signInAs('STUDENT');
+    expect(auth.currentToken()).toBe('dev-token-student');
   });
 
   it('signOut() clears state and storage', async () => {
