@@ -155,7 +155,33 @@ function checkScenario(graph, err) {
 
 // ─── Lesson ────────────────────────────────────────────────────────────────
 
-function checkQuiz(q, err) {
+/** Right answers (option texts) that a quiz text gives away. */
+function revealedAnswers(a) {
+  const ids = new Set(a.correctOptionIds);
+  const right =
+    a.kind === 'match'
+      ? a.targets.filter((t) =>
+          a.correctOptionIds.some((c) => c.endsWith(`:${t.id}`)),
+        )
+      : a.kind === 'order'
+        ? []
+        : a.options.filter((o) => ids.has(o.id));
+  // Whole words only: the answer "7" is not in "17".
+  const pad = (t) =>
+    ` ${norm(t)
+      .replace(/[^\p{L}\p{N}_%$]+/gu, ' ')
+      .trim()} `;
+  const hint = pad(a.hint);
+  return right
+    .map((o) => o.text)
+    .filter((t) => {
+      const needle = pad(t);
+      // Symbols only (`&&`): compare the raw text.
+      return needle.trim() ? hint.includes(needle) : a.hint.includes(t.trim());
+    });
+}
+
+function checkQuiz(q, err, warn) {
   const a = q.attrs;
   const label = `quiz "${String(a.question).slice(0, 40)}…"`;
   if (!a.question || a.question.length > 1000) err(`${label}: bad question`);
@@ -163,11 +189,22 @@ function checkQuiz(q, err) {
     err(
       `${label}: no line breaks in a question; put code in a code() block before the quiz`,
     );
-  for (const t of [a.question, a.explanation, ...a.options.map((o) => o.text)])
+  for (const t of [
+    a.question,
+    a.explanation,
+    a.hint,
+    ...a.options.map((o) => o.text),
+  ])
     if (/\*\*\S(?:[^*]*\S)?\*\*/.test(t ?? ''))
       err(`${label}: quiz text is plain; remove the **bold** markup`);
   if (!a.explanation) err(`${label}: needs an explanation`);
   else if (a.explanation.length > 2000) err(`${label}: explanation too long`);
+  if (!a.hint) warn(`${label}: has no hint for a wrong answer`);
+  else {
+    if (a.hint.length > 300) err(`${label}: hint too long (max 300)`);
+    for (const t of revealedAnswers(a))
+      warn(`${label}: the hint contains the right answer "${t}"`);
+  }
   if (a.options.length < 2 || a.options.length > 10)
     err(`${label}: needs 2–10 options`);
   const texts = a.options.map((o) => o.text?.trim());
@@ -309,7 +346,7 @@ function checkLesson(l, err, warn) {
   }
 
   const quizzes = l.content.filter((b) => b.type === 'quiz');
-  quizzes.forEach((q) => checkQuiz(q, err));
+  quizzes.forEach((q) => checkQuiz(q, err, warn));
   const prose = proseOf(l.content.filter((b) => b.type !== 'quiz'));
   const text = JSON.stringify([l.content, l.exercise?.starterCode, l.aiPrompt]);
   if (PLACEHOLDER.test(proseOf(l.content))) err('placeholder text left in');

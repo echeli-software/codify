@@ -907,6 +907,7 @@
         "earning_quizPerQuestionBonus": "Bonus per correct quiz answer",
         "earning_retake": "Retake reward (once per lesson per day)",
         "earning_scenarioBranch": "New scenario ending reward",
+        "earning_review": "Passed review reward (dailyCap = paid reviews per day)",
         "coins_dailyCaps": "Daily coin caps per source",
         "coins_weeklyPoolCap": "Weekly bonus pool cap",
         "league_zones": "League zone sizes",

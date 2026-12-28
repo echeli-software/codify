@@ -1,3 +1,4 @@
+import { SavingsGoalService } from '../items/savings-goal.service.js';
 import { Global, Module } from '@nestjs/common';
 import { GamificationService } from './gamification.service.js';
 import { GamificationConfigService } from './gamification-config.service.js';
@@ -40,8 +41,10 @@ import { NotificationsModule } from '../notifications/notifications.module.js';
     MultipliersService,
     UserPushService,
     EconomyJobsService,
+    SavingsGoalService,
   ],
   exports: [
+    SavingsGoalService,
     GamificationService,
     GamificationConfigService,
     QuestsService,

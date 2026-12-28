@@ -250,6 +250,8 @@ These are the rules that prevent double-counting and weird divergence:
 - Even if synced 30 minutes after midnight, an event timestamped 23:55 local still satisfies the previous day. (This is what enables fair offline streaks.)
 - Anti-abuse: events with `clientTimestamp` more than 24h in the past or any time in the future are clamped to "now"; we log a warning. (Prevents trivially fake clocks; not a security boundary, just a sanity rail.)
 
+- _As built:_ the XP entry carries the same time, so the week strip and the weekly recap put a lesson done offline on Sunday in that week, even when it syncs on Monday. A recap email that has already gone out is not sent again.
+
 ### Daily quest progress
 
 - We **do not** queue partial-progress events. We only queue completion-source events (lesson complete, exercise pass, etc.).

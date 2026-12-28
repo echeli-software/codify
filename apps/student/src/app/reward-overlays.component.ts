@@ -18,9 +18,8 @@ import {
   MotionAndSoundService,
   OverlayHostService,
   RewardOrchestrator,
-  type RewardBonusLine,
+  SoundService,
   type RewardKind,
-  type RewardMultiplierPart,
   type RewardToastEvent,
 } from '@codify/gamification-engine';
 import { I18nService, TranslatePipe } from '@codify/i18n';
@@ -29,52 +28,26 @@ import {
   CoinBadge,
   Icon,
   LevelUpModal,
+  PetGrowthOverlay,
   XpBadge,
 } from '@codify/ui-ionic';
 import { TelemetryService } from './telemetry/telemetry.service.js';
 import { NetworkStatusService } from './offline/network-status.service.js';
 import { leaguePromotionPayload } from './components/reward-grant.js';
+import { rewardLines } from './components/reward-lines.js';
+import {
+  RewardAnchorService,
+  type RewardSlot,
+} from './components/reward-anchor.service.js';
 
 /** How long the reward toast stays on screen. */
 export const REWARD_TOAST_MS = 5000;
 
+/** Shown this long in the completion card, a reward counts as read. */
+export const CARD_READ_MS = 1500;
+
 /** localStorage key: the last league week whose promotion was celebrated. */
 export const LEAGUE_CELEBRATED_KEY = 'cdf.league.promotionCelebrated';
-
-/** Localized "×2 Premium boost" fragments for a toast's multiplier parts. */
-export function multiplierLabels(
-  parts: readonly RewardMultiplierPart[],
-  t: (key: string, params?: Record<string, unknown>) => string,
-): string[] {
-  return parts.map((p) => {
-    const value = Math.round(p.value * 100) / 100;
-    if (p.labelKey === 'gamification.multiplier.label') {
-      return t(p.labelKey, { value });
-    }
-    return `×${value} ${t(p.labelKey)}`;
-  });
-}
-
-/** "Perfect quiz: +10 XP · +5 coins" lines for the toast. */
-export function bonusLabels(
-  lines: readonly RewardBonusLine[],
-  t: (key: string, params?: Record<string, unknown>) => string,
-): string[] {
-  return lines.map((b) => {
-    const amounts: string[] = [];
-    if (b.xp > 0) amounts.push(t('gamification.xp.earned', { value: b.xp }));
-    if (b.coins > 0)
-      amounts.push(
-        b.coins === 1
-          ? t('gamification.coin.earnedOne')
-          : t('gamification.coin.earned', { value: b.coins }),
-      );
-    return t('gamification.reward.bonusLine', {
-      label: t(b.labelKey),
-      amounts: amounts.join(' · '),
-    });
-  });
-}
 
 /** Celebration kind for the `reward_celebration_shown` event. */
 function celebrationKind(kinds: readonly RewardKind[]): string {
@@ -88,12 +61,14 @@ function celebrationKind(kinds: readonly RewardKind[]): string {
 /**
  * Mounts the orchestrator's UI, once in the AppShell, so any page can
  * `RewardOrchestrator.grant()` and get the celebration:
- *   - level-up / badge modals, streak-milestone and league-promotion
+ *   - level-up / badge modals, the growth scene of a pet, streak-milestone and league-promotion
  *     celebrations (docs/07 §11);
  *   - the reward toast: gains, XP and coin factors separately ("why am I
  *     getting Xx?", docs/07 §3), bonus lines (perfect quiz, streak
  *     milestone), coins held for the weekly bonus, completed quests, the
- *     every-3-lessons micro-celebration and a surprise boost that started;
+ *     every-3-lessons micro-celebration and a surprise boost that started.
+ *     While a lesson completion card is on screen (`RewardAnchorService`)
+ *     the card draws all that and this region only reads it out;
  *   - the league-promotion banner, which stays into the next route;
  *   - the surprise-boost chip (no ticking time) (docs/10 §6).
  * It also emits the reward analytics events (docs/10 §14: level_up,
@@ -107,6 +82,7 @@ function celebrationKind(kinds: readonly RewardKind[]): string {
   imports: [
     LevelUpModal,
     BadgeUnlockOverlay,
+    PetGrowthOverlay,
     XpBadge,
     CoinBadge,
     Icon,
@@ -127,6 +103,17 @@ function celebrationKind(kinds: readonly RewardKind[]): string {
         [name]="b.badge.name"
         [icon]="b.badge.icon"
         [description]="b.badge.description ?? null"
+        (dismissed)="dismiss()"
+      />
+    }
+    @if (grown(); as g) {
+      <cdf-pet-growth-overlay
+        [art]="g.art"
+        [from]="g.from"
+        [stage]="g.stage"
+        [name]="g.name"
+        [reducedMotion]="motion.reducedMotion()"
+        (grew)="petGrew()"
         (dismissed)="dismiss()"
       />
     }
@@ -185,33 +172,27 @@ function celebrationKind(kinds: readonly RewardKind[]): string {
       </div>
     }
 
-    @if (boost(); as bo) {
-      <div
-        class="boost"
-        data-testid="surprise-boost"
-        [attr.aria-label]="
+    <div class="sr" aria-live="polite">
+      @if (boost(); as bo) {
+        <span data-testid="surprise-boost">{{
           'gamification.boost.label' | translate: { value: bo.value }
-        "
-        role="status"
-      >
-        <cdf-icon name="rocket" size="xs" />
-        <span aria-hidden="true">{{
-          'gamification.boost.chip' | translate: { value: bo.value }
         }}</span>
-        <span class="boost__time" aria-hidden="true">{{
-          'gamification.boost.active' | translate
-        }}</span>
-      </div>
-    }
+      }
+    </div>
 
-    <div class="rt" aria-live="polite" role="status">
+    <!-- One live region for every reward. On the lesson page the completion
+         card draws the reward, so here it is only read out. -->
+    <div class="rt" [class.rt--spoken]="inCard()" aria-live="polite">
       @if (toast(); as t) {
         <div
           class="rt__toast"
-          data-testid="reward-toast"
+          [attr.data-testid]="inCard() ? 'reward-spoken' : 'reward-toast'"
           [attr.data-toast-id]="t.id"
         >
-          <div class="rt__gains">
+          <span class="sr" data-testid="reward-gains-spoken">{{
+            spokenGains()
+          }}</span>
+          <div class="rt__gains" aria-hidden="true">
             @if (t.xp > 0) {
               <cdf-xp-badge [value]="t.xp" size="sm" tone="gain" />
             }
@@ -224,100 +205,25 @@ function celebrationKind(kinds: readonly RewardKind[]): string {
               />
             }
           </div>
-          @if (xpParts().length > 0) {
-            <p class="rt__mult" data-testid="reward-multipliers">
-              {{
-                'gamification.reward.xpBoosted'
-                  | translate: { parts: xpParts().join(' · ') }
-              }}
+          @for (line of lines(); track $index) {
+            <p
+              class="rt__line"
+              [class.rt__line--muted]="line.muted"
+              [attr.data-testid]="'reward-' + line.kind"
+            >
+              {{ line.text }}
             </p>
           }
-          @if (coinParts().length > 0) {
-            <p class="rt__mult" data-testid="reward-coin-multipliers">
-              {{
-                'gamification.reward.coinsBoosted'
-                  | translate: { parts: coinParts().join(' · ') }
-              }}
-            </p>
+          @if (!inCard()) {
+            <button
+              type="button"
+              class="rt__close"
+              [attr.aria-label]="'common.close' | translate"
+              (click)="hide()"
+            >
+              <cdf-icon name="close" size="sm" />
+            </button>
           }
-          @for (line of bonuses(); track $index) {
-            <p class="rt__mult" data-testid="reward-bonus">{{ line }}</p>
-          }
-          @if (t.coinsPooled > 0) {
-            <p class="rt__mult" data-testid="reward-pooled">
-              {{
-                'gamification.reward.pooled'
-                  | translate: { count: t.coinsPooled }
-              }}
-            </p>
-          }
-          @if (t.petGrants; as pg) {
-            @if (pg.invites > 0) {
-              <p class="rt__extra" data-testid="reward-pet-invite">
-                {{
-                  'gamification.reward.petInvite'
-                    | translate: { count: pg.invites }
-                }}
-              </p>
-            }
-            @if (pg.treats > 0) {
-              <p class="rt__extra" data-testid="reward-pet-treat">
-                {{
-                  'gamification.reward.petTreat'
-                    | translate: { count: pg.treats }
-                }}
-              </p>
-            }
-          }
-          @for (q of t.quests; track q.id) {
-            <p class="rt__extra" data-testid="reward-quest">
-              {{ 'gamification.reward.quest' | translate: { title: q.title } }}
-            </p>
-          }
-          @if (t.microCelebration; as n) {
-            <p class="rt__extra" data-testid="reward-micro">
-              {{ 'gamification.reward.micro' | translate: { count: n } }}
-            </p>
-          }
-          @if (t.surpriseBoost; as sb) {
-            <p class="rt__extra">
-              {{
-                'gamification.reward.boostStarted'
-                  | translate: { value: sb.value }
-              }}
-            </p>
-          }
-          @if (t.replacesOverlays && t.levelUp) {
-            <p class="rt__extra">
-              {{
-                'student.reward.levelUp'
-                  | translate: { level: t.levelUp.newLevel }
-              }}
-            </p>
-          }
-          @if (t.replacesOverlays && t.streakMilestone; as m) {
-            <p class="rt__extra">
-              {{
-                'gamification.reward.streakMilestone'
-                  | translate: { days: m.days }
-              }}
-            </p>
-          }
-          @if (t.replacesOverlays) {
-            @for (b of t.badges; track b.id) {
-              <p class="rt__extra">
-                {{ 'student.reward.badge' | translate: { name: b.name } }}
-              </p>
-            }
-          }
-          <button
-            type="button"
-            class="rt__close"
-            [attr.aria-label]="'common.close' | translate"
-            (click)="hide()"
-          >
-            <cdf-icon name="close" size="sm" />
-          </button>
         </div>
       }
     </div>
@@ -349,15 +255,23 @@ function celebrationKind(kinds: readonly RewardKind[]): string {
         align-items: center;
         flex-wrap: wrap;
       }
-      .rt__mult,
-      .rt__extra {
+      /* On the lesson page the card shows it; this is for screen readers. */
+      .rt.rt--spoken {
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+      }
+      .rt__line {
         margin: 6px 0 0;
         font-size: var(--cdf-font-size-sm);
-        color: var(--cdf-color-text-muted);
-      }
-      .rt__extra {
         color: var(--cdf-color-text);
         font-weight: 600;
+      }
+      .rt__line--muted {
+        color: var(--cdf-color-text-muted);
+        font-weight: 400;
       }
       .rt__close,
       .rb__close {
@@ -405,7 +319,7 @@ function celebrationKind(kinds: readonly RewardKind[]): string {
       }
       /* Announced to screen readers only: the header pill (shell-boost) is
          what you see. A floating chip covered buttons and cards. */
-      .boost {
+      .sr {
         position: absolute;
         width: 1px;
         height: 1px;
@@ -507,12 +421,14 @@ function celebrationKind(kinds: readonly RewardKind[]): string {
 export class RewardOverlays {
   private readonly overlays = inject(OverlayHostService);
   private readonly orchestrator = inject(RewardOrchestrator);
-  private readonly motion = inject(MotionAndSoundService);
+  protected readonly motion = inject(MotionAndSoundService);
+  private readonly sound = inject(SoundService);
   private readonly i18n = inject(I18nService);
   private readonly telemetry = inject(TelemetryService);
   private readonly router = inject(Router);
   private readonly auth = inject(AuthService);
   private readonly network = inject(NetworkStatusService);
+  private readonly anchor = inject(RewardAnchorService);
   private readonly gamification = inject(GamificationClient);
   private readonly leagues = inject(LeaguesClient);
 
@@ -524,6 +440,14 @@ export class RewardOverlays {
   protected readonly badge = computed(() => {
     const o = this.overlays.current();
     return o?.kind === 'badge-unlock' ? o : null;
+  });
+
+  /** The pet that grew into a new stage (docs/08 §10). */
+  protected readonly grown = computed(() => {
+    const o = this.overlays.current();
+    if (o?.kind !== 'pet-growth') return null;
+    const { nickname, names, ...pet } = o.pet;
+    return { ...pet, name: nickname || names[this.i18n.currentLocale()] };
   });
 
   /** Streak-milestone / league-promotion celebration card. */
@@ -569,27 +493,30 @@ export class RewardOverlays {
 
   /** The toast currently on screen (one per orchestration run). */
   protected readonly toast = signal<RewardToastEvent | null>(null);
-  private readonly tr = (k: string, p?: Record<string, unknown>) =>
-    this.i18n.t(k, p);
-  protected readonly xpParts = computed(() => {
+  protected readonly lines = computed(() => {
     const t = this.toast();
     this.i18n.currentLocale();
-    return t ? multiplierLabels(t.xpParts ?? t.parts, this.tr) : [];
+    return t ? rewardLines(t, (k, p) => this.i18n.t(k, p)) : [];
   });
-  protected readonly coinParts = computed(() => {
+  /** The completion card that took the current toast, if any. */
+  private readonly takenBy = signal<RewardSlot | null>(null);
+  /** The card is on screen and draws the reward: only announce it here. */
+  /** "+15 XP, +8 coins": the badges have no pause between their texts. */
+  protected readonly spokenGains = computed(() => {
     const t = this.toast();
     this.i18n.currentLocale();
-    if (!t) return [];
-    const xp = new Set((t.xpParts ?? t.parts).map((p) => p.source));
-    // Factors shared with XP are already listed on the XP line.
-    const coinOnly = (t.coinParts ?? []).filter((p) => !xp.has(p.source));
-    return multiplierLabels(coinOnly, this.tr);
+    if (!t) return '';
+    const xp = this.i18n.t('gamification.xp.earned', { value: t.xp });
+    const coins = this.i18n.t('ui.coins.total', { count: t.coins });
+    return [t.xp > 0 ? xp : '', t.coins > 0 ? `+${coins}` : '']
+      .filter(Boolean)
+      .join(', ');
   });
-  protected readonly bonuses = computed(() => {
-    const t = this.toast();
-    this.i18n.currentLocale();
-    return t ? bonusLabels(t.bonuses ?? [], this.tr) : [];
+  protected readonly inCard = computed(() => {
+    const slot = this.takenBy();
+    return slot !== null && this.anchor.active() === slot;
   });
+  private shownAt = 0;
 
   protected readonly banner = this.orchestrator.banner;
   protected readonly boost = this.orchestrator.surpriseBoost;
@@ -610,6 +537,20 @@ export class RewardOverlays {
       if (!t || t.id === this.lastId) return;
       this.lastId = t.id;
       untracked(() => this.present(t));
+    });
+    // Time behind a level-up or badge overlay is not time to read.
+    effect(() => {
+      if (!this.overlays.current()) this.shownAt = Date.now();
+    });
+    // Leaving the lesson: a reward the learner had time to read in the card
+    // goes with it; otherwise the toast shows it on the next page.
+    effect(() => {
+      if (this.inCard()) return;
+      untracked(() => {
+        if (!this.takenBy()) return;
+        this.takenBy.set(null);
+        if (Date.now() - this.shownAt >= CARD_READ_MS) this.hide();
+      });
     });
     // Move focus into the celebration dialog when it opens.
     effect(() => {
@@ -713,6 +654,8 @@ export class RewardOverlays {
       !!t.streakMilestone ||
       !!t.leaguePromotion;
     if (!visible) return;
+    this.shownAt = Date.now();
+    this.takenBy.set(this.anchor.take(t));
     this.toast.set(t);
     this.telemetry.track('reward_celebration_shown', {
       kind: celebrationKind(t.kinds),
@@ -763,6 +706,17 @@ export class RewardOverlays {
 
   protected dismiss(): void {
     this.overlays.dismiss();
+  }
+
+  /**
+   * The one cue of the growth scene, as the pet changes. Under reduced motion
+   * the scene opens on the new stage, so it waits out the lesson's phrase.
+   */
+  protected petGrew(): void {
+    this.sound.playCue(
+      'grow',
+      this.motion.reducedMotion() ? {} : { delayMs: 0 },
+    );
   }
 
   protected dismissBanner(): void {

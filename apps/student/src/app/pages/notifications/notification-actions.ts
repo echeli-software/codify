@@ -30,6 +30,7 @@ export type QuickAction =
 const ACTION_ROUTES: Record<string, string> = {
   open_today: '/today',
   open_daily_quest: '/today',
+  open_recap: '/recap',
   open_league: '/league',
   open_shop: '/shop',
   open_subscription: '/subscription',

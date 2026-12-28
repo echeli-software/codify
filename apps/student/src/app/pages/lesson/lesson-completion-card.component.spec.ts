@@ -71,13 +71,13 @@ describe('LessonCompletionCard', () => {
         '[data-testid=pet-growth]',
       );
     const grew = line(pet);
-    expect(grew?.textContent).toContain('Bolt grew +10 XP · 375 to Young');
+    expect(grew?.textContent).toContain('Bolt grew +10 XP · 375 to Teen');
     expect(
       grew?.querySelector<HTMLElement>('.lcc__bar span')?.style.width,
     ).toBe('25%');
     expect(
       line({ ...pet, stage: 'teen', xp: 505, grewFrom: 'baby' })?.textContent,
-    ).toContain('Bolt grew up! New stage: Young');
+    ).toContain('Bolt grew up! New stage: Teen');
     // Offline or before the first pet: no line.
     expect(line(null)).toBeNull();
   });
@@ -85,5 +85,74 @@ describe('LessonCompletionCard', () => {
   it('has no ring for reading lessons', () => {
     const el = render({ xp: 10, coins: 0 });
     expect(el.querySelector('[data-testid=score-ring]')).toBeNull();
+  });
+
+  const toast = {
+    id: 1,
+    kinds: ['quizPass'],
+    xp: 30,
+    coins: 5,
+    multiplier: 2,
+    parts: [],
+    xpParts: [
+      {
+        source: 'PREMIUM_DEFAULT',
+        value: 2,
+        label: 'premium',
+        labelKey: 'gamification.multiplier.premium',
+      },
+    ],
+    coinParts: [],
+    bonuses: [
+      {
+        source: 'QUIZ_PERFECT',
+        xp: 10,
+        coins: 0,
+        labelKey: 'gamification.reward.bonus.quizPerfect',
+      },
+    ],
+    coinsPooled: 4,
+    petGrants: { invites: 1, treats: 0 },
+    levelUp: { newLevel: 3 },
+    badges: [{ id: 'b', name: 'First steps', icon: 'star' }],
+    streakMilestone: null,
+    quests: [{ id: 'q', title: 'Finish a lesson', xp: 0, coins: 5 }],
+    microCelebration: null,
+    surpriseBoost: { value: 2, endsAt: '' },
+    replacesOverlays: false,
+  };
+  const kinds = (el: HTMLElement) =>
+    Array.from(el.querySelectorAll('.lcc__lines li')).map((li) =>
+      li.getAttribute('data-testid')?.replace('card-reward-', ''),
+    );
+
+  it('carries the lines of the toast it replaces, best news first', () => {
+    const el = render({ xp: 30, coins: 5, reward: toast });
+    expect(kinds(el)).toEqual([
+      'quest',
+      'pet-invite',
+      'boost',
+      'bonus',
+      'pooled',
+      'multipliers',
+    ]);
+    expect(
+      el.querySelector('[data-testid=card-reward-more]')?.textContent?.trim(),
+    ).toBe('+4 more');
+  });
+
+  it('reduced motion: the card has the level-up and badge lines too', () => {
+    const el = render({
+      xp: 30,
+      coins: 5,
+      reward: { ...toast, replacesOverlays: true },
+    });
+    expect(kinds(el).slice(0, 2)).toEqual(['level-up', 'badge']);
+  });
+
+  it('has no extra lines for a lesson finished earlier or offline', () => {
+    const el = render({ xp: 30, coins: 5, queued: true });
+    expect(el.querySelector('.lcc__lines')).toBeNull();
+    expect(el.querySelector('[data-testid=card-reward-more]')).toBeNull();
   });
 });

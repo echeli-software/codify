@@ -64,7 +64,7 @@ export interface PurgeOptions {
  *   tokens, notifications + preferences, friendships / requests / nudges,
  *   analytics events, certificates (they carry the recipient's name),
  *   guardian confirmations (a parent's name + email), user reports made
- *   by or about the user. Pet nicknames are cleared. The date of birth
+ *   by or about the user. Stored review answers go too. Pet nicknames are cleared. The date of birth
  *   is cleared. With `GUARDIAN_CONSENT_RETENTION_DAYS` > 0 the guardian
  *   confirmations stay for that long as consent records, stripped of IP
  *   and user agent, and the same daily job deletes them afterwards.
@@ -169,6 +169,7 @@ export class AccountPurgeService {
           clerkId: `purged:${userId}`,
           displayName: PURGED_DISPLAY_NAME,
           identityColor: null,
+          savingsGoalItemId: null,
           mentoredPetId: null,
           referralCode: null,
           quietHoursStart: null,
@@ -203,6 +204,10 @@ export class AccountPurgeService {
       await tx.petInstance.updateMany({
         where: mine,
         data: { nickname: null },
+      });
+      // Kept for replays: quiz answers and a reward that names the pet.
+      await tx.idempotencyRecord.deleteMany({
+        where: { userId, scope: 'review' },
       });
       // Reports made by or about the user (spec §8): the User row is kept,
       // so the FK cascade never fires; delete them explicitly.

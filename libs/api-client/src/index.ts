@@ -76,6 +76,7 @@ export {
 export {
   GamificationClient,
   type GamificationSummary,
+  type WeeklyRecap,
   type QuestView,
   type QuestKind,
   type QuestTemplate,
@@ -105,6 +106,7 @@ export {
   type ItemSlot,
   type ItemRarity,
   type ShopItem,
+  type SavingsGoal,
   type ShopQuery,
   type InventoryItem,
   type EquippedRef,
@@ -265,6 +267,7 @@ export type {
 export {
   QuizzesClient,
   type QuizAttemptResult,
+  type PassedQuizAttempt,
   type QuizAttemptSummary,
   type QuizQuestionFeedback,
 } from './lib/quizzes.client.js';

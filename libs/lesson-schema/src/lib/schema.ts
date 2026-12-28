@@ -242,6 +242,9 @@ const QuizOptionSchema = z.object({
 /** `left:right` token of a match quiz key/answer. */
 const PAIR = /^([A-Za-z0-9_-]{1,64}):([A-Za-z0-9_-]{1,64})$/;
 
+/** Longest quiz hint, in characters. */
+export const QUIZ_HINT_MAX = 300;
+
 export const quizAttrsSchema = z
   .object({
     id: ID,
@@ -259,6 +262,10 @@ export const quizAttrsSchema = z
       .array(z.string().max(130))
       .min(1, 'Mark at least one option as correct'),
     explanation: z.string().max(2000).nullish(),
+    hint: z
+      .string()
+      .max(QUIZ_HINT_MAX, `A hint can have at most ${QUIZ_HINT_MAX} characters`)
+      .nullish(),
   })
   .superRefine((q, ctx) => {
     const issue = (path: (string | number)[], message: string) =>

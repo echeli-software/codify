@@ -191,7 +191,7 @@ export class SearchService {
    * Deep content search (docs/06 §11): lessons whose body — the source
    * `contentJson` or a translated body (ContentTranslation rows holding
    * JSON) — has a user-visible string containing `q` (case-insensitive):
-   * text nodes, quiz questions / options / explanations, image alt +
+   * text nodes, quiz questions / options / explanations / hints, image alt +
    * captions, embed / video titles. Extracted with `jsonb_path_query`, so
    * keys, ids and URLs never match. Scoped like the title search (teachers:
    * own courses). Returns lesson id → the first matching string.
@@ -229,6 +229,7 @@ export class SearchService {
         SELECT v #>> '{}' AS s
         FROM unnest(ARRAY[
           'strict $.**.text', 'strict $.**.question', 'strict $.**.explanation',
+          'strict $.**.hint',
           'strict $.**.alt', 'strict $.**.caption', 'strict $.**.title'
         ]::jsonpath[]) AS p(path)
         CROSS JOIN LATERAL jsonb_path_query(d.doc, p.path) AS v

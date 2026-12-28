@@ -78,7 +78,7 @@ Threat model is an international consumer SaaS. Highest-impact surfaces: code ex
   - Coin spend (item purchase, chest purchase).
 - Stored in Redis (24h) + `IdempotencyRecord` (audit-ready).
 - Replays return the original response.
-- As built: no Redis store; Postgres unique constraints carry it. Lesson completion takes no key and is idempotent on `Progress (userId, lessonId)` (replay → `409 LESSON_ALREADY_COMPLETED`, nothing granted). Every ledger write has a unique `idempotencyKey` (e.g. `lesson_reward:<userId>:<lessonId>`). `Idempotency-Key` (8–128 chars of `[A-Za-z0-9_.:-]`) is honoured on `POST /exercises/:id/submit`, quiz attempts and scenario runs, stored as `Submission.idempotencyKey` or an `IdempotencyRecord`; a replay returns the original result. Checkout and item purchase don't read the header.
+- As built: no Redis store; Postgres unique constraints carry it. Lesson completion takes no key and is idempotent on `Progress (userId, lessonId)` (replay → `409 LESSON_ALREADY_COMPLETED`, nothing granted). Every ledger write has a unique `idempotencyKey` (e.g. `lesson_reward:<userId>:<lessonId>`). `Idempotency-Key` (8–128 chars of `[A-Za-z0-9_.:-]`) is honoured on `POST /exercises/:id/submit`, quiz attempts, scenario runs and `POST /me/reviews/:lessonId`, stored as `Submission.idempotencyKey` or an `IdempotencyRecord` (a review keeps its answers and reward there; the account purge deletes them); a replay returns the original result. Checkout and item purchase don't read the header.
 
 ## 9. Sandboxing — see [12-code-execution.md](./12-code-execution.md)
 

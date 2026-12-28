@@ -113,7 +113,7 @@ describe('renderEmail', () => {
     expect(r.html).toContain('Cancelar emails de resumo semanal');
     expect(r.html).not.toContain('<script');
     expect(r.text).toContain('• XP ganho: 120');
-    expect(r.text).toContain('Continuar aprendendo: https://app/today');
+    expect(r.text).toContain('Ver minha semana: https://app/today');
   });
 
   it('renders en-US and explains locked (billing) emails', () => {

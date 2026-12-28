@@ -85,7 +85,7 @@
   }
 }
 
-// Hop reaction (<cdf-pet reaction="hop">): mirrors the pet's cheer.
+// Hop: the cheer of a pet whose species has none of its own.
 .cdf-pet--hop {
   animation: cdf-pet-hop 400ms cubic-bezier(0.34, 1.56, 0.64, 1);
 }
@@ -330,6 +330,7 @@
 
 @mixin cdf-pet-no-reaction {
   &.cdf-pet--hop,
+  &[class*='cdf-pet--cheer-'],
   &[class*='cdf-pet--trick-'] {
     animation: none;
   }

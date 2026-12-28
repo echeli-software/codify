@@ -64,9 +64,9 @@ async function check(catalog, selected) {
   // Each translation: same course as the source, and sound on its own.
   for (const locale of catalog.translationLocales) {
     const translated = validateCatalog(translatedCatalog(catalog, locale));
-    errors.push(
-      ...translated.errors.map((e) => e.replace(/^([^ :]+)/, `$1 [${locale}]`)),
-    );
+    const tag = (e) => e.replace(/^([^ :]+)/, `$1 [${locale}]`);
+    errors.push(...translated.errors.map(tag));
+    warnings.push(...translated.warnings.map(tag));
     for (const course of catalog.courses) {
       const tr = course.translations[locale];
       if (!tr)

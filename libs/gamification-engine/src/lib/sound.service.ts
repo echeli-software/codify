@@ -159,6 +159,8 @@ export const CUE_FOR_KIND: Readonly<Record<RewardKind, SoundCue>> = {
   exercisePass: 'reward',
   aiPromptComplete: 'reward',
   scenarioComplete: 'reward',
+  // The review page plays it with the result; the reward run stays silent.
+  review: 'correct',
   dailyQuestComplete: 'quest',
   streakMilestone: 'streak',
   levelUp: 'levelUp',

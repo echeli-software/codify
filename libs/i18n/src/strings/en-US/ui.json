@@ -184,6 +184,7 @@
         "moved": "“{item}” is now {position} of {total}",
         "orderConfirm": "This order is my answer",
         "correct": "Correct!",
+        "notAnswered": "Not answered",
         "notQuite": "Not quite.",
         "correctAnswer": "Correct answer",
         "yourAnswer": "Your answer",
@@ -365,6 +366,7 @@
         "today": "{date}, today: no lesson yet"
       },
       "dayUnit": "{count, plural, one {day} other {days}}",
+      "freezes": "{count, plural, one {# freeze available} other {# freezes available}}",
       "lastDays": "Last {count} days",
       "message": {
         "start": "Start a streak today — finish one lesson.",
@@ -588,6 +590,8 @@
           "match": "Matching",
           "order": "Ordering"
         },
+        "hint": "Hint (shown after a wrong answer, optional)",
+        "hintHelp": "Learners receive this text with the lesson, before they answer. Point at the idea, never at the answer.",
         "matchLegend": "Pairs — each item and its correct answer",
         "matchItem": "Item {n}",
         "matchItemPlaceholder": "Item",
@@ -607,6 +611,11 @@
     },
     "codeEditor": {
       "escHint": "Tip: press Ctrl+M (⌃⇧M on Mac) to let Tab move focus out of the editor."
+    },
+    "petGrowth": {
+      "eyebrow": "New stage",
+      "teen": "{name} is a teen now!",
+      "adult": "{name} is all grown up now!"
     }
   }
 }

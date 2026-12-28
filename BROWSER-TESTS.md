@@ -53,9 +53,44 @@ Open http://localhost:4201 → you'll hit the dev login.
 - [x] Click **Student** → lands on the **Today** screen.
 - [x] Bottom tabs / nav let you reach Catalog, League, Friends, Profile, etc.
 - [x] Today shows your streak, XP/level, and daily quests (may be empty early).
+- [x] **Today** at 390 px: the streak count is only in the header, the week card
+      shows the days (and banked freezes), there is no empty gap above the pet,
+      and all cards share the same left and right edges. Same with no pet,
+      with a promo banner and offline.
+      _(Edges measured with a script; offline simulated by blocking the API.)_
+- [x] **Today** at 1280 x 800: continue learning, the streak week and all three
+      quests are visible without scrolling; from 1024 px there are two columns,
+      below it the phone order. Tab moves down the left card, then the right
+      column, then the recommendations.
+      _(Measured at 390, 768, 1024, 1280 and 1536, light and dark, in both
+      languages, for a new learner and one with reviews due.)_
+- [x] A pet just under a new **stage** (set `PetInstance.xp` to 498 or 1998) and
+      a lesson finished → the growth scene: old stage, flash, new stage, name,
+      button; after the level-up, with one harp cue. A tap or Enter skips ahead.
+      Reopening the lesson does not repeat it. Reduced motion opens on the new
+      stage.
+      _(390 en-US with a level-up, 1280 pt-BR dark to adult, 390 pt-BR reduced
+      motion. The cue was checked by its start time, not by ear.)_
+- [x] Storybook **Pets/Cheers**: every species' cheer at each stage; the hat
+      stays on.
+- [x] Finish the **last daily quest**, go back to Today → the pet plays its trick
+      with a small confetti burst and says one line, the quest list becomes a
+      finished card. It waits for a badge or the starter nest to close, plays
+      once (tab hop and reload do not repeat it) and stays still under reduced
+      motion.
+      _(Quests set one lesson short in the dev database; 390 en-US, 1280 pt-BR
+      and reduced motion. A new day with Today left open: unit test only.)_
+- [x] On a **Monday**, having studied last week → "Your week in review" on Today.
+      Open it → `/recap` with last week's numbers and a next lesson; back on
+      Today the card is gone, also after closing it with ×. The inbox entry
+      ("Open my week") opens the same page. Nothing studied → no card, and
+      `/recap` shows a calm empty state. Offline → the last copy.
+      _(Learner in Pacific/Kiritimati, where it was Monday, with rewards moved
+      back three days in the dev database; 390 and 1280, both languages, light
+      and dark. Email: the dev stub's row, no real delivery.)_
 - [x] **Today** hero is your **pet portrait** (pet in its habitat and frame),
       never a human avatar; tapping it opens Pets. Finish a lesson → the pet
-      hops once (nothing under OS "reduce motion"). With no pet it shows your
+      plays its species' cheer once (nothing under OS "reduce motion"). With no pet it shows your
       initials. Same pet badge in the header; `/avatar` lands on Today.
 - [x] **First run** (a brand-new dev user: sign in with `dev-token-student<N>` for an
       unused N): onboarding → first lesson → the starter nest opens on Today →
@@ -88,6 +123,20 @@ animation (XP + coins fly up) and mark the lesson done.
 
 - [x] Open **“Welcome (reading)”** → formatted text renders.
 - [x] Tap **Mark as complete** → reward animation; lesson shows Completed.
+
+### 3a-2. A finished quiz
+
+- [x] Answer a question wrong → its hint is under "Not quite", also with the
+      network off; fail and **Try again** → the hint stays until you get it
+      right. A right answer shows none. (After a reload it is
+      back with the next wrong answer.)
+- [x] Admin: write a hint in a quiz block, save, reload, and translate it.
+- [x] Pass a quiz with one wrong answer, leave and reload → your answers, the
+      right ones and every explanation are there, in the lesson's language.
+- [x] **Practice again** → blank questions; fail it → "only practice", still
+      completed after a reload, with the last passed attempt. XP and coins do
+      not move.
+      _(Checked with a script, comparing the XP and coin ledger.)_
 
 ### 3b. Exercise (auto-graded code)
 
@@ -127,6 +176,11 @@ animation (XP + coins fly up) and mark the lesson done.
 
 - [x] During §3, confirm XP/coin counters in the header increase.
 - [x] If you cross a level threshold, a **level-up** celebration plays.
+- [x] Finish a reading, a quiz, an exercise, an AI prompt and a scenario → the
+      completion card alone shows XP, coins, quests and bonuses; no toast
+      covers it. On a phone "+N more" opens the rest. Leave at once → the toast
+      follows you to the next page.
+      _(Checked with a script at 390 and 1280, in both languages.)_
 - [ ] **Sounds** (speaker on): right answers in a row climb the scale, a wrong
       one is a soft slumping pluck and starts over; finishing plays a short phrase
       and the level-up fanfare starts with its overlay, not before.
@@ -139,6 +193,10 @@ animation (XP + coins fly up) and mark the lesson done.
       three-note Codify sound plays, not the phone's default.
 - [ ] iPhone: play music in another app, then use Codify → the music keeps
       playing.
+- [ ] **Reviews pay**: with reviews due, pass one → "+5 XP", the header XP
+      goes up and today is filled on the streak week; no second sound over the
+      result. Miss one → no reward shown. The sixth pass of the day pays 0. A
+      lesson quest does not move, an XP quest does.
 - [x] **Shop** page → buy an affordable item with coins (coin balance drops),
       try-on preview works; premium items are flagged. There is no countdown
       anywhere: a limited card shows a plain date ("Available until 31 Dec").
@@ -165,6 +223,17 @@ animation (XP + coins fly up) and mark the lesson done.
       in the admin queue. Offline the Report button is disabled.
 - [x] **Friends** page → search/add a friend, send a nudge (rate-limited).
       Rows show pet badges and a **Report** button, never a nickname.
+- [x] **Shop**, a new learner at 390 px: "Within reach" shows three affordable
+      items without scrolling, above the limited one. Open one → **Save for
+      this** → bar and "75 of 150 coins". Today shows the same goal; finish a
+      lesson → it moves, also on a second device. With enough coins: "You can
+      get it now" → opens the item → buy → the goal is gone.
+      _(Coins set in the dev database; 390 and 1280, both languages, light and
+      dark.)_
+- [x] A goal that can no longer be bought is never shown: Today offers "Pick
+      something new to save for", and × closes that for good.
+      _(Browser: a premium or level-locked item. Retired, closed sale, season
+      over and already owned: unit tests.)_
 
 ---
 
@@ -256,6 +325,8 @@ Use Chrome DevTools → Network → **Offline**.
 - [x] Complete a lesson while offline → it’s queued (“Saved offline”).
 - [x] Go back **Online** → the queued completion **syncs** automatically (reward
       reconciles).
+- [x] Finish a quiz of a course that is **not downloaded** while offline, go to
+      Today, then **Online** → the quests update by themselves.
 - [x] Reload while **Offline** → the header badge and Today still draw your pet
       portrait (initials with no pet); no provider profile photo is ever
       requested.
@@ -271,6 +342,11 @@ Use Chrome DevTools → Network → **Offline**.
 - [x] No red errors in the browser console during the happy paths above.
 - [x] Reward animations don’t double-fire on a single completion.
 - [x] Re-completing an already-finished lesson does **not** award XP again.
+- [x] iPhone Safari → the tab bar and the lesson footer are fully visible above
+      the browser toolbar (simulator, iOS 26.5).
+- [x] TalkBack → a wrong answer with its hint, the quiz score, the reward, the
+      pet's new stage, a review result and a savings goal are read out
+      (Android 16 emulator).
 
 ---
 

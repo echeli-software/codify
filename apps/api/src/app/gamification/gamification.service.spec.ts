@@ -342,6 +342,23 @@ describe('GamificationService streak settlement on grant (FIX-7)', () => {
     });
   });
 
+  it('XP of an offline lesson is dated when it was done, not when it synced', async () => {
+    const { svc, xpEvents } = setup({
+      users: [{ id: 'u1', coins: 0, totalXp: 0, timezone: 'UTC' }],
+    });
+    const done = new Date(Date.now() - 5 * 3_600_000).toISOString();
+    await svc.grantReward(
+      lesson({
+        idempotencyKey: 'l1',
+        countsForStreak: true,
+        clientTimestamp: done,
+      }),
+    );
+    await svc.grantReward(lesson({ idempotencyKey: 'l2' }));
+    expect(xpEvents[0].createdAt?.toISOString()).toBe(done);
+    expect(xpEvents[1].createdAt).toBeUndefined(); // the database's now()
+  });
+
   it('a lost streak restarts at 1 (restartedAfterLoss)', async () => {
     const { svc, streaks } = setup({
       users: [{ id: 'u1', coins: 0, totalXp: 0, timezone: 'UTC' }],
@@ -397,6 +414,28 @@ describe('GamificationService streak settlement on grant (FIX-7)', () => {
       false,
     ]);
     expect(s.streak.week.some((d) => d.frozen)).toBe(false);
+  });
+
+  it('getSummary: studiedLastWeek is Monday to Sunday, not the last 7 days', async () => {
+    const { svc, db } = setup({
+      users: [{ id: 'u1', coins: 0, totalXp: 0, timezone: 'UTC' }],
+    });
+    const weekday = (new Date().getUTCDay() + 6) % 7; // 0 = Monday
+    const on = async (daysAgo: number) => {
+      Object.assign(db, {
+        coinBonusPool: { findUnique: async () => null },
+        $queryRaw: async () => [],
+        reviewCard: { count: async () => 0 },
+      });
+      Object.assign(db.xpEvent, {
+        findMany: async () => [{ createdAt: dayKeyAgo(daysAgo) }],
+      });
+      return (await svc.getSummary('u1')).streak.studiedLastWeek;
+    };
+    expect(await on(weekday)).toBe(false); // this Monday
+    expect(await on(weekday + 1)).toBe(true); // Sunday
+    expect(await on(weekday + 7)).toBe(true); // last Monday
+    expect(await on(weekday + 8)).toBe(false);
   });
 });
 

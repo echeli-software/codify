@@ -16,6 +16,7 @@ import type {
   LeaguePromotionRef,
   LevelUpInfo,
   PetGrants,
+  PetGrownRef,
   QuestRef,
   RewardBanner,
   RewardBonusLine,
@@ -37,6 +38,7 @@ const HAPTIC_FOR: Record<RewardKind, HapticIntensity> = {
   exercisePass: 'medium',
   aiPromptComplete: 'light',
   scenarioComplete: 'medium',
+  review: 'light',
   dailyQuestComplete: 'medium',
   streakMilestone: 'heavy',
   levelUp: 'heavy',
@@ -110,7 +112,8 @@ interface QueuedItem {
  *           streak day was saved
  *   T+50ms  counters tween to the server's canonical totals
  *   then    reward toast event (`toast` signal) — caller renders it
- *   then    level-up, streak-milestone, badge and league-promotion overlays
+ *   then    level-up, pet-growth, streak-milestone, badge and
+ *           league-promotion overlays
  *           (queued; not awaited by `grant()` — `result.overlays` resolves
  *           on dismissal). A league promotion also sets `banner`, which
  *           the shell keeps on screen into the next route.
@@ -126,7 +129,8 @@ interface QueuedItem {
  *
  * `prefers-reduced-motion` (or the user's motion toggle): no coin-fly, no
  * confetti, no overlays — counters ease in 200ms and the toast carries the
- * level-up / badge lines instead (`replacesOverlays: true`).
+ * level-up / badge lines instead (`replacesOverlays: true`). Only a pet
+ * that grew still gets its scene, which shows the new stage without motion.
  *
  * Lesson / quiz completions and level-ups also cheer the pet through the
  * optional `PET_REACTIONS` token (portraits skip it under reduced
@@ -317,13 +321,14 @@ export class RewardOrchestrator {
         });
       }
       if (
-        !reduced &&
-        (c.levelUp ||
-          c.badges.length > 0 ||
-          c.streakMilestone ||
-          c.leaguePromotion)
+        c.petGrown ||
+        (!reduced &&
+          (c.levelUp ||
+            c.badges.length > 0 ||
+            c.streakMilestone ||
+            c.leaguePromotion))
       ) {
-        overlays = this.queueOverlays(c, seed);
+        overlays = this.queueOverlays(c, seed, reduced);
       }
     } catch (err) {
       // A failing animation must never wedge the queue or leave the
@@ -348,9 +353,15 @@ export class RewardOrchestrator {
   private queueOverlays(
     c: CollapsedPayload,
     seed: number | null,
+    reduced: boolean,
   ): Promise<void> {
-    const { levelUp, badges } = c;
+    const { levelUp, badges, petGrown } = c;
+    // Its scene plays the cue itself, when the pet changes.
+    const grow = async () => {
+      if (petGrown) await this.overlays.showPetGrowth(petGrown);
+    };
     const play = async () => {
+      if (reduced) return grow();
       const cue = (kind: RewardKind) =>
         void this.sound.play(kind).catch(() => undefined);
       const burst = (count: number, offset: number) => {
@@ -368,6 +379,7 @@ export class RewardOrchestrator {
         cue('levelUp');
         await this.overlays.showLevelUp(levelUp);
       }
+      await grow();
       if (c.streakMilestone) {
         burst(50, 2);
         cue('streakMilestone');
@@ -483,6 +495,7 @@ interface CollapsedPayload {
   coinsPooled: number;
   /** Summed pet invites / treats; null when the window granted none. */
   petGrants: PetGrants | null;
+  petGrown: PetGrownRef | null;
   /** True only when every payload is display-only (counters stay put). */
   displayOnly: boolean;
 }
@@ -507,6 +520,7 @@ export function collapse(payloads: RewardPayload[]): CollapsedPayload {
     surpriseBoost: null,
     coinsPooled: 0,
     petGrants: null,
+    petGrown: null,
     displayOnly: payloads.length > 0 && payloads.every((p) => p.displayOnly),
   };
   let totalsAt = -Infinity;
@@ -543,6 +557,14 @@ export function collapse(payloads: RewardPayload[]): CollapsedPayload {
         invites: (out.petGrants?.invites ?? 0) + Math.max(0, pg.invites),
         treats: (out.petGrants?.treats ?? 0) + Math.max(0, pg.treats),
       };
+    }
+    if (p.petGrown) {
+      // Two stages of the same pet in one window are one scene.
+      const from =
+        out.petGrown?.key === p.petGrown.key
+          ? out.petGrown.from
+          : p.petGrown.from;
+      out.petGrown = { ...p.petGrown, from };
     }
     out.xp += Math.max(0, p.canonical.xp);
     out.coins += Math.max(0, p.canonical.coins);
@@ -643,9 +665,11 @@ function pickIntensity(kinds: RewardKind[]): HapticIntensity {
 
 /**
  * The kind whose cue opens the run: the strongest one, leaving out those
- * whose overlay will play its own cue. Null when only overlays are left.
+ * whose overlay will play its own cue. Null when only overlays are left,
+ * and for a review: its result has just played `correct`.
  */
 function openingKind(c: CollapsedPayload, reduced: boolean): RewardKind | null {
+  if (c.kinds.includes('review') && !c.lessonKinds.length) return null;
   if (reduced) return strongestKind(c.kinds);
   const later = new Set<RewardKind>();
   if (c.levelUp) later.add('levelUp');

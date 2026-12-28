@@ -252,7 +252,8 @@ export function stableShuffle<T>(items: readonly T[], seed: string): T[] {
  * `correctOptionIds` and `explanation` (the explanation is returned by the
  * grading endpoint after an attempt); `order` options and `match` targets
  * are shuffled (stable per quiz id) because their authored order is the
- * answer. Pure — the input is not mutated.
+ * answer. The `hint` stays: it is written to be read before the answer.
+ * Pure — the input is not mutated.
  */
 export function stripQuizAnswers<T extends Pick<LessonDoc, 'content'>>(
   doc: T,

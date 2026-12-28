@@ -245,7 +245,7 @@ See [09-billing.md](./09-billing.md).
 - Animation primitives: `coinFlyDirective`, `confettiBurst()`, `levelUpOverlayService`, `badgeUnlockService`.
 - Sound: `SoundService` — preloaded short SFX, respects user mute, falls back gracefully.
 - Haptics: thin wrapper around `Capacitor/Haptics` (no-op on web).
-- Pet reactions: the `PET_REACTIONS` token (`cheer(kind?: 'lesson' | 'levelUp')`, one method) lets `RewardOrchestrator` make the user's own pet portraits hop on a lesson or quiz completion and play the equipped trick on a level-up without depending on `ui-ionic`; the student app binds `PetReactionService` to it. Off under reduced motion.
+- Pet reactions: the `PET_REACTIONS` token (`cheer(kind?: 'lesson' | 'levelUp')`, one method) lets `RewardOrchestrator` make the user's own pet portraits play their species' cheer on a lesson or quiz completion and play the equipped trick on a level-up without depending on `ui-ionic`; the student app binds `PetReactionService` to it. Off under reduced motion.
 
 **Done when**:
 
@@ -406,6 +406,7 @@ As built: not strictly admin-only. `LessonBlockRenderer` (with its code block an
 | `LevelUpModal`       | full-screen celebration overlay                                                                  |
 | `BadgeUnlockOverlay` | full-screen, GSAP timeline                                                                       |
 | `MysteryChestOpener` | shake-to-open animation, rarity reveal — _deferred to chest phase, see 07 §10_                   |
+| `PetGrowthOverlay`   | a pet's old stage, a flash, the new one, its name                                                |
 | `CelebrationOverlay` | confetti + Lottie + SFX coordinator                                                              |
 | `OnboardingCarousel` | swipeable, 3-step intro                                                                          |
 | `CoursePreviewModal` | shows free-lesson list + plans-included                                                          |

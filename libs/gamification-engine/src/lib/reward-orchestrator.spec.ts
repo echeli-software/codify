@@ -332,6 +332,24 @@ describe('RewardOrchestrator', () => {
       expect(cues()).toEqual(['badgeUnlock']);
     });
 
+    it('a review stays silent: its result has just played', async () => {
+      const review = {
+        kind: 'review' as const,
+        canonical: { xp: 5, coins: 0 },
+        questsCompleted: [
+          { id: 'q', templateId: 't', title: 'Earn XP', xp: 0, coins: 20 },
+        ],
+      };
+      await settle(orchestrator.grant(review));
+      expect(cues()).toEqual([]);
+      // A level-up still has its own moment, with its overlay.
+      await settle(orchestrator.grant({ ...review, levelUp: { newLevel: 2 } }));
+      expect(cues()).toEqual(['levelUp']);
+      motion.setMotionPref('off');
+      await settle(orchestrator.grant(review));
+      expect(cues()).toEqual(['levelUp']);
+    });
+
     it('reduced motion has no overlays: only the strongest cue plays', async () => {
       motion.setMotionPref('off');
       await settle(
@@ -340,6 +358,58 @@ describe('RewardOrchestrator', () => {
         ),
       );
       expect(cues()).toEqual(['levelUp']);
+    });
+  });
+
+  describe('a pet that grew', () => {
+    const petGrown = {
+      key: 'p1',
+      nickname: 'Bolt',
+      names: { 'en-US': 'Robot', 'pt-BR': 'Robô' },
+      art: {} as never,
+      from: 'baby' as const,
+      stage: 'teen' as const,
+    };
+    it('has its scene once, after the level-up and before the badges', async () => {
+      const grant = orchestrator.grant(
+        lesson(10, 0, {
+          levelUp: { newLevel: 2 },
+          badgesUnlocked: [{ id: 'b', name: 'B', icon: 'star' }],
+          petGrown,
+        }),
+      );
+      await settle(grant);
+      const seen: string[] = [];
+      for (let i = 0; i < 5; i++) {
+        const now = overlays.current();
+        if (now) seen.push(now.kind);
+        overlays.dismiss();
+        await advance(32);
+      }
+      expect(seen).toEqual(['level-up', 'pet-growth', 'badge-unlock']);
+    });
+
+    it('keeps its scene under reduced motion, without the others', async () => {
+      motion.setMotionPref('off');
+      await settle(
+        orchestrator.grant(
+          lesson(10, 0, { levelUp: { newLevel: 2 }, petGrown }),
+        ),
+      );
+      expect(overlays.current()).toEqual({ kind: 'pet-growth', pet: petGrown });
+      expect(overlays.queued).toBe(0);
+    });
+
+    it('two stages in one window are one scene', () => {
+      expect(
+        collapse([
+          lesson(1, 0, { petGrown }),
+          lesson(1, 0, {
+            petGrown: { ...petGrown, from: 'teen', stage: 'adult' },
+          }),
+          lesson(1),
+        ]).petGrown,
+      ).toEqual({ ...petGrown, from: 'baby', stage: 'adult' });
     });
   });
 

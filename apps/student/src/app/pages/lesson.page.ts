@@ -24,9 +24,12 @@ import {
   LessonsClient,
   PlansClient,
   ProgressClient,
+  QuizzesClient,
   type CompleteLessonResponse,
   type CourseDetail,
+  type CourseProgressResponse,
   type Lesson,
+  type PassedQuizAttempt,
   type PetGrowth,
   type Plan,
   type QuizAttemptResult,
@@ -44,6 +47,7 @@ import {
   RewardOrchestrator,
   SoundService,
   confettiBurst,
+  type RewardToastEvent,
 } from '@codify/gamification-engine';
 import { AuthService } from '@codify/auth';
 import { I18nService, TranslatePipe } from '@codify/i18n';
@@ -67,6 +71,7 @@ import {
   OfflineSyncService,
   type QuizSubmitOutcome,
 } from '../offline/offline-sync.service.js';
+import { loadResponse, saveResponse } from '../offline/response-cache.js';
 import { DownloadService } from '../offline/download.service.js';
 import { IdentityCacheService } from '../offline/identity-cache.service.js';
 import { ActivePetService } from '../pets/active-pet.service.js';
@@ -84,6 +89,7 @@ import {
 import { LessonAiPromptComponent } from '../components/lesson-ai-prompt.component.js';
 import { LessonScenarioComponent } from '../components/lesson-scenario.component.js';
 import { rewardPayload } from '../components/reward-grant.js';
+import { RewardAnchorService } from '../components/reward-anchor.service.js';
 import { runnerError } from '../components/runner-errors.js';
 import { paywallRows } from './shared/plan-view.js';
 import {
@@ -143,6 +149,18 @@ interface Completion {
   pet?: PetGrowth | null;
 }
 
+/** A passed quiz to look back at, with what its lesson paid. */
+interface StudyCopy {
+  attempt: PassedQuizAttempt;
+  xp: number;
+  coins: number;
+}
+
+const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+
+/** How long a quiz waits to learn whether it is finished, before it opens. */
+const STUDY_WAIT_MS = 4000;
+
 interface Neighbour {
   id: string;
   title: string;
@@ -152,13 +170,15 @@ interface Neighbour {
  * Lesson player (docs/05 §4, docs/06). Renders the `LessonDoc` with the
  * shared `LessonBlockRenderer`; quiz blocks are answered inline and graded
  * by the server through `OfflineSyncService.submitQuiz` (queued + checked
- * locally when offline). Exercise / AI-prompt / scenario / capstone lessons
+ * locally when offline). A completed quiz opens as a study page: the answers
+ * that passed, the right ones and every explanation, with "Practice again". Exercise / AI-prompt / scenario / capstone lessons
  * mount their runner by lesson type, or wherever the doc has a ref block.
  *
  * Distinct states: 402 → paywall with the plans that unlock the lesson;
  * 404 → not found; offline and not downloaded → offline state; anything
  * else → retryable error. Rewards play once through `RewardOrchestrator`
- * with the server's canonical totals (the toast shows the multipliers).
+ * with the server's canonical totals; the completion card draws them, not
+ * the toast (`RewardAnchorService`).
  */
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -487,20 +507,22 @@ interface Neighbour {
                     </section>
                   }
 
-                  @if (quizFeedback(); as fb) {
-                    <div
-                      class="lp__quiz-result"
-                      role="status"
-                      data-testid="quiz-result"
-                      [attr.data-passed]="fb.passed"
-                    >
-                      <cdf-icon
-                        [name]="fb.passed ? 'check-circle' : 'x-circle'"
-                        size="md"
-                      />
-                      <span>{{ fb.key | translate: fb.params }}</span>
-                    </div>
-                  }
+                  <!-- There before its text, or it is not read out. -->
+                  <div aria-live="polite">
+                    @if (quizFeedback(); as fb) {
+                      <div
+                        class="lp__quiz-result"
+                        data-testid="quiz-result"
+                        [attr.data-passed]="fb.passed"
+                      >
+                        <cdf-icon
+                          [name]="fb.passed ? 'check-circle' : 'x-circle'"
+                          size="md"
+                        />
+                        <span>{{ fb.key | translate: fb.params }}</span>
+                      </div>
+                    }
+                  </div>
                 </article>
               }
             }
@@ -595,14 +617,15 @@ interface Neighbour {
     @if (state() === 'ready' && lesson()) {
       <ion-footer>
         <ion-toolbar>
-          <div class="lp__cta">
-            @if (completion(); as c) {
+          <div class="lp__cta" [class.lp__cta--practice]="practising()">
+            @if (!practising() && completion(); as c) {
               <cdf-lesson-completion-card
                 [xp]="c.xp"
                 [coins]="c.coins"
                 [queued]="c.queued"
                 [scorePct]="isQuiz() ? (quizResult()?.scorePct ?? null) : null"
                 [pet]="c.pet ?? null"
+                [reward]="cardReward()"
               />
               @if (c.queued) {
                 <small class="lp__hint" data-testid="lesson-estimated">{{
@@ -630,6 +653,15 @@ interface Neighbour {
               } @else {
                 <cdf-app-button kind="secondary" [routerLink]="backHref()">
                   {{ 'student.lesson.backToCourse' | translate }}
+                </cdf-app-button>
+              }
+              @if (canPractise()) {
+                <cdf-app-button
+                  kind="ghost"
+                  (buttonClick)="startPractice()"
+                  data-testid="quiz-practice"
+                >
+                  {{ 'student.lesson.quiz.practice' | translate }}
                 </cdf-app-button>
               }
             } @else if (isQuiz()) {
@@ -664,6 +696,15 @@ interface Neighbour {
                     'student.lesson.quiz.answerAll' | translate
                   }}</small>
                 }
+              }
+              @if (practising()) {
+                <cdf-app-button
+                  kind="ghost"
+                  (buttonClick)="stopPractice()"
+                  data-testid="quiz-practice-stop"
+                >
+                  {{ 'student.lesson.quiz.practiceStop' | translate }}
+                </cdf-app-button>
               }
             } @else if (!interactive()) {
               <cdf-app-button
@@ -886,6 +927,12 @@ interface Neighbour {
         gap: var(--cdf-space-2);
         padding: var(--cdf-space-2);
       }
+      /* Two buttons in practice: the buddy's line gets its own row. */
+      @media (max-width: 767.98px) {
+        .lp__cta--practice cdf-study-buddy {
+          flex-basis: 100%;
+        }
+      }
       .lp__hint {
         color: var(--cdf-color-text-muted);
         font-size: var(--cdf-font-size-xs);
@@ -930,6 +977,7 @@ export class LessonPage implements ConfirmsExit {
   private readonly lessonsClient = inject(LessonsClient);
   private readonly coursesClient = inject(CoursesClient);
   private readonly progressClient = inject(ProgressClient);
+  private readonly quizzesClient = inject(QuizzesClient);
   private readonly plansClient = inject(PlansClient);
   private readonly orchestrator = inject(RewardOrchestrator);
   private readonly network = inject(NetworkStatusService);
@@ -976,11 +1024,28 @@ export class LessonPage implements ConfirmsExit {
   protected readonly plans = signal<Plan[]>([]);
   protected readonly paywallOpen = signal(false);
   protected readonly completion = signal<Completion | null>(null);
+  private readonly rewardAnchor = inject(RewardAnchorService);
+  /** The reward behind a fresh completion, drawn by the card. */
+  protected readonly cardReward = signal<RewardToastEvent | null>(null);
   protected readonly completing = signal(false);
   protected readonly answers = signal<QuizAnswers>({});
   protected readonly quizResult = signal<LessonQuizResult | null>(null);
   protected readonly quizQueued = signal(false);
   protected readonly submittingQuiz = signal(false);
+  /**
+   * "Practice again" on a completed quiz: a clean run that pays nothing and
+   * leaves the completion, the saved checks and the study copy alone.
+   */
+  protected readonly practising = signal(false);
+  private readonly study = signal<StudyCopy | null>(null);
+  /** Practice is graded by the server, so it needs the network. */
+  protected readonly canPractise = computed(
+    () =>
+      this.isQuiz() &&
+      this.completion()?.queued === false &&
+      this.study() !== null &&
+      this.network.online(),
+  );
   protected readonly attempts = signal(0);
   /** After "Try again", until the first new check (the buddy's line). */
   private readonly retrying = signal(false);
@@ -1082,7 +1147,7 @@ export class LessonPage implements ConfirmsExit {
   );
   /** Quiz: questions checked (or answered) / total; else scroll ratio. */
   protected readonly progress = computed(() => {
-    if (this.completion()) return 1;
+    if (this.completion() && !this.practising()) return 1;
     const ids = quizIds(this.doc());
     if (ids.length === 0) return this.scrollProgress();
     const done = this.instantChecks()
@@ -1101,7 +1166,9 @@ export class LessonPage implements ConfirmsExit {
         passed: r.passed,
         key: r.passed
           ? 'student.lesson.quiz.passed'
-          : 'student.lesson.quiz.failed',
+          : this.practising()
+            ? 'student.lesson.quiz.practiceFailed'
+            : 'student.lesson.quiz.failed',
         params: { score: Math.round(r.scorePct) },
       };
     }
@@ -1183,7 +1250,7 @@ export class LessonPage implements ConfirmsExit {
       const r = this.sync.lastReconciled.quizAttempt();
       const l = untracked(() => this.lesson());
       if (!r || !l || r.lessonId !== l.id) return;
-      untracked(() => this.applyQuizResult(r.result, null));
+      untracked(() => this.quizSynced(l, r.result));
     });
 
     // A background sync of a queued completion for this lesson hit 402.
@@ -1218,6 +1285,7 @@ export class LessonPage implements ConfirmsExit {
       window.addEventListener('beforeunload', onUnload);
 
     inject(DestroyRef).onDestroy(() => {
+      this.ionViewWillLeave();
       this.trackAbandon();
       clearTimeout(this.comboTimer);
       if (this.scrollRaf) cancelAnimationFrame(this.scrollRaf);
@@ -1225,6 +1293,24 @@ export class LessonPage implements ConfirmsExit {
         window.removeEventListener('beforeunload', onUnload);
       this.exitResolver?.(true);
     });
+  }
+
+  private onScreen = true;
+
+  ionViewWillEnter(): void {
+    this.onScreen = true;
+  }
+
+  /** Ionic can keep this page mounted: its card is no longer on screen. */
+  ionViewWillLeave(): void {
+    this.onScreen = false;
+    if (this.practising()) this.stopPractice();
+    this.rewardAnchor.release(this.cardReward);
+  }
+
+  /** The card draws this reward, unless the answer came after we left. */
+  private claimReward(): void {
+    if (this.onScreen) this.rewardAnchor.claim(this.cardReward);
   }
 
   /** Quiz answers given but not checked / submitted, nothing completed yet. */
@@ -1274,9 +1360,13 @@ export class LessonPage implements ConfirmsExit {
     this.requiredPlans.set([]);
     this.paywallOpen.set(false);
     this.completion.set(null);
+    this.rewardAnchor.release(this.cardReward);
+    this.cardReward.set(null);
     this.answers.set({});
     this.quizResult.set(null);
     this.quizQueued.set(false);
+    this.practising.set(false);
+    this.study.set(null);
     this.attempts.set(0);
     this.resetChecks();
     this.scrollProgress.set(0);
@@ -1298,8 +1388,18 @@ export class LessonPage implements ConfirmsExit {
     try {
       const lesson = await this.lessonsClient.detail(id);
       if (seq !== this.loadSeq) return;
-      this.show(lesson, false);
-      void this.loadContext(lesson, seq);
+      const progress = this.progressClient.forCourse(lesson.courseId);
+      // A finished quiz opens with its answers. Wait to know, so its
+      // questions never flash up blank first.
+      const study = quizIds(lesson.contentJson as LessonDoc | null).length
+        ? await Promise.race([
+            this.loadStudy(lesson, progress),
+            sleep(STUDY_WAIT_MS).then(() => this.cachedStudy(lesson.id)),
+          ])
+        : null;
+      if (seq !== this.loadSeq) return;
+      this.show(lesson, false, study);
+      void this.loadContext(lesson, seq, progress);
     } catch (err) {
       if (seq !== this.loadSeq) return;
       switch (classifyLoadError(err)) {
@@ -1333,7 +1433,7 @@ export class LessonPage implements ConfirmsExit {
       return;
     }
     const lesson = lessonFromBundle(bundle);
-    this.show(lesson, true);
+    this.show(lesson, true, this.cachedStudy(lesson.id));
     await this.contextFromCache(lesson, seq);
   }
 
@@ -1356,10 +1456,56 @@ export class LessonPage implements ConfirmsExit {
     this.next.set(nb.next);
   }
 
-  private show(lesson: Lesson, fromCache: boolean): void {
+  /** The passed attempt of a completed quiz (null: not completed). */
+  private async loadStudy(
+    lesson: Lesson,
+    progress: Promise<CourseProgressResponse>,
+  ): Promise<StudyCopy | null> {
+    try {
+      const done = (await progress).items.find((i) => i.lessonId === lesson.id);
+      if (!done) return null;
+      const attempt = await this.quizzesClient.passed(lesson.id);
+      if (!attempt) return null;
+      const copy = {
+        attempt,
+        xp: done.xpAwarded,
+        coins: done.coinsAwarded,
+      };
+      this.saveStudy(lesson.id, copy);
+      return copy;
+    } catch {
+      return this.cachedStudy(lesson.id);
+    }
+  }
+
+  private cachedStudy(lessonId: string): StudyCopy | null {
+    return (
+      loadResponse<StudyCopy>(this.userId(), `quiz:${lessonId}`)?.value ?? null
+    );
+  }
+
+  private saveStudy(lessonId: string, copy: StudyCopy): void {
+    saveResponse(this.userId(), `quiz:${lessonId}`, copy);
+  }
+
+  /** Locked, explained questions with the answers that passed. */
+  private showStudy(copy: StudyCopy): void {
+    this.study.set(copy);
+    this.answers.set({ ...copy.attempt.answers });
+    this.quizResult.set(toQuizView(copy.attempt));
+  }
+
+  private show(
+    lesson: Lesson,
+    fromCache: boolean,
+    study: StudyCopy | null = null,
+  ): void {
     this.lesson.set(lesson);
     this.fromCache.set(fromCache);
-    this.hydrateChecks(lesson);
+    if (study) {
+      this.completion.set({ xp: study.xp, coins: study.coins, queued: false });
+      this.showStudy(study);
+    } else this.hydrateChecks(lesson);
     this.state.set('ready');
     void this.downloads.markRead(lesson.courseId);
     // docs/16 §7: an offline open is reported once the device syncs.
@@ -1373,9 +1519,13 @@ export class LessonPage implements ConfirmsExit {
   }
 
   /** Already-completed flag, module position and the next lesson. */
-  private async loadContext(lesson: Lesson, seq: number): Promise<void> {
+  private async loadContext(
+    lesson: Lesson,
+    seq: number,
+    progressLoad: Promise<CourseProgressResponse>,
+  ): Promise<void> {
     const [progress, course] = await Promise.allSettled([
-      this.progressClient.forCourse(lesson.courseId),
+      progressLoad,
       this.coursesClient.detail(lesson.courseId),
     ]);
     if (seq !== this.loadSeq) return;
@@ -1468,6 +1618,10 @@ export class LessonPage implements ConfirmsExit {
     this.sound.playCue('tap');
     this.submittingQuiz.set(true);
     try {
+      if (this.practising()) {
+        await this.submitPractice(l);
+        return;
+      }
       const outcome: QuizSubmitOutcome = await this.sync.submitQuiz(
         l.id,
         this.instantChecks() ? lockedAnswers(this.checks()) : this.answers(),
@@ -1500,6 +1654,93 @@ export class LessonPage implements ConfirmsExit {
     }
   }
 
+  /** Straight to the server: a practice run is never queued. */
+  private async submitPractice(l: Lesson): Promise<void> {
+    const answers = this.instantChecks()
+      ? lockedAnswers(this.checks())
+      : this.answers();
+    const result = await this.quizzesClient.submit(l.id, answers);
+    if (this.lesson() !== l || !this.practising()) return;
+    this.attempts.update((n) => n + 1);
+    this.quizResult.set(toQuizView(result));
+    if (!result.passed) return;
+    this.practising.set(false);
+    this.sound.playCue('success');
+    this.keepStudy(l.id, result, answers);
+  }
+
+  /** A pass becomes the copy the learner looks back at, also offline. */
+  private keepStudy(
+    lessonId: string,
+    { completion: _, ...attempt }: QuizAttemptResult,
+    answers: QuizAnswers,
+  ): void {
+    const c = this.completion();
+    if (!c || c.queued || Object.keys(answers).length === 0) return;
+    const copy = {
+      attempt: { ...attempt, answers },
+      xp: c.xp,
+      coins: c.coins,
+    };
+    this.study.set(copy);
+    this.saveStudy(lessonId, copy);
+  }
+
+  protected startPractice(): void {
+    this.rewardAnchor.release(this.cardReward);
+    this.cardReward.set(null);
+    this.quizResult.set(null);
+    const ids = quizIds(this.doc());
+    // Empty entries, not none: an ordering question starts over too.
+    this.answers.set(Object.fromEntries(ids.map((id) => [id, []])));
+    this.resetChecks();
+    this.practising.set(true);
+    this.scrollToQuiz(ids[0]);
+  }
+
+  /** Leave the practice run: the answers that passed are back. */
+  protected stopPractice(): void {
+    this.practising.set(false);
+    this.quizResult.set(null);
+    this.answers.set({});
+    this.resetChecks();
+    const copy = this.study();
+    if (copy) this.showStudy(copy);
+    if (this.onScreen) this.scrollToQuiz(quizIds(this.doc())[0]);
+  }
+
+  /** Also moves the focus there: the button that asked for it is gone. */
+  private scrollToQuiz(id: string | undefined): void {
+    const block = id ? document.getElementById(`quiz-${id}`) : null;
+    if (block) {
+      block.tabIndex = -1;
+      block.focus({ preventScroll: true });
+    }
+    block?.scrollIntoView?.({
+      block: 'start',
+      behavior: this.motion.reducedMotion() ? 'auto' : 'smooth',
+    });
+  }
+
+  /** The queued attempt of this lesson was graded in the background. */
+  private quizSynced(l: Lesson, result: QuizAttemptResult): void {
+    // Already looking back at a finished quiz, or practising: leave it be.
+    if (this.completion()?.queued === false) return;
+    this.applyQuizResult(result, null);
+    if (!result.passed) return;
+    // The page may have been reopened since: read the answers back.
+    this.quizzesClient.passed(l.id).then(
+      (attempt) => {
+        const c = this.completion();
+        if (!attempt || !c || this.lesson() !== l || this.practising()) return;
+        const copy = { attempt, xp: c.xp, coins: c.coins };
+        this.saveStudy(l.id, copy);
+        this.showStudy(copy);
+      },
+      () => undefined,
+    );
+  }
+
   private applyQuizResult(
     result: QuizAttemptResult,
     sourceEl: HTMLElement | null,
@@ -1521,6 +1762,8 @@ export class LessonPage implements ConfirmsExit {
       queued: false,
       pet: c.reward?.petGrowth,
     });
+    if (lessonId) this.keepStudy(lessonId, result, this.answers());
+    this.claimReward();
     this.petGrew(c.reward?.petGrowth);
     if (c.reward && !c.alreadyCompleted) {
       void this.orchestrator.grant(
@@ -1548,13 +1791,8 @@ export class LessonPage implements ConfirmsExit {
     this.resetChecks();
     this.checks.set(right);
     this.retrying.set(true);
-    if (l) this.saveRight(l.id, right);
-    const first = quizIds(this.doc()).find((id) => !kept.has(id));
-    const block = first ? document.getElementById(`quiz-${first}`) : null;
-    block?.scrollIntoView?.({
-      block: 'start',
-      behavior: this.motion.reducedMotion() ? 'auto' : 'smooth',
-    });
+    if (l && !this.practising()) this.saveRight(l.id, right);
+    this.scrollToQuiz(quizIds(this.doc()).find((id) => !kept.has(id)));
   }
 
   private saveRight(lessonId: string, right: QuizChecks): void {
@@ -1563,11 +1801,13 @@ export class LessonPage implements ConfirmsExit {
     else this.checkStore.save(this.userId(), lessonId, right);
   }
 
-  /** A pet that reached a new stage: show it grown everywhere. */
+  /**
+   * A pet that reached a new stage: show it grown everywhere. Its scene and
+   * cue come with the reward (`RewardOverlays`).
+   */
   private petGrew(pet: PetGrowth | null | undefined): void {
     if (!pet?.grewFrom) return;
     this.petReactions.cheer('levelUp');
-    this.sound.playCue('grow');
     void this.activePet.refresh();
   }
 
@@ -1598,7 +1838,7 @@ export class LessonPage implements ConfirmsExit {
     const checks = { ...this.checks(), [quizId]: { answer, correct } };
     this.checks.set(checks);
     this.checkOrder = [...this.checkOrder, quizId];
-    this.checkStore.save(this.userId(), l.id, checks);
+    if (!this.practising()) this.checkStore.save(this.userId(), l.id, checks);
     this.progressPulse.update((n) => n + 1);
     this.retrying.set(false);
     this.lastChecked.set(quizId);
@@ -1745,6 +1985,7 @@ export class LessonPage implements ConfirmsExit {
       queued: false,
       pet: res.reward?.petGrowth,
     });
+    this.claimReward();
     this.petGrew(res.reward?.petGrowth);
     if (res.reward) {
       void this.orchestrator.grant(
@@ -1764,15 +2005,18 @@ export class LessonPage implements ConfirmsExit {
 
   /** The runner already played the reward; reflect the completed state. */
   protected onRunnerCompleted(r: RunnerCompletion): void {
-    if (this.completion()?.queued === false) return;
+    const again = this.completion()?.queued === false;
+    // Another pass that paid nothing leaves the card as it is.
+    if (again && !r.xp && !r.coins) return;
     this.completion.set({
       xp: r.xp,
       coins: r.coins,
       queued: !!r.queued,
       pet: r.pet,
     });
+    this.claimReward();
     this.petGrew(r.pet);
-    if (!r.queued) this.trackComplete(false);
+    if (!r.queued && !again) this.trackComplete(false);
   }
 
   protected onRunnerPaywall(err: unknown): void {

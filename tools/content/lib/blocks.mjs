@@ -138,7 +138,8 @@ const toOptions = (texts, prefix = '') =>
   texts.map((text, i) => ({ id: `${prefix}${LETTERS[i]}`, text: plain(text) }));
 
 /**
- * Quiz block. The id is assigned per lesson (`q1`, `q2`, …) by `lesson()`.
+ * Quiz block. `hint` is shown after a wrong answer and is sent with the
+ * lesson, so it must not give the answer away. The id is assigned per lesson (`q1`, `q2`, …) by `lesson()`.
  *
  *   quiz({ question, options: ['…', '…'], correct: 1, explanation })
  *     single choice; `correct` is the 0-based index of the right option.
@@ -156,6 +157,7 @@ export function quiz(spec) {
     options: [],
     correctOptionIds: [],
     explanation: plain(spec.explanation) ?? null,
+    ...(spec.hint ? { hint: plain(spec.hint) } : {}),
   };
   if (kind === 'match') {
     attrs.options = toOptions(spec.pairs.map(([left]) => left));

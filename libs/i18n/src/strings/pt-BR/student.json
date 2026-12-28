@@ -312,7 +312,9 @@
       "noRecommendations": "Você já está inscrito em todos os cursos — novos cursos estão a caminho.",
       "estimated": "Pendente: cerca de +{coins} moedas e +{xp} XP — estimativa; as moedas finais entram ao sincronizar.",
       "changeLook": "Mudar o visual do seu pet",
-      "questsDone": "Todas as missões de hoje concluídas. Mandou bem!",
+      "questsDone": "Todas as missões de hoje concluídas.",
+      "questsDoneNext": "Amanhã chegam novas.",
+      "questSweep": "Conseguimos! Todas as missões do dia.",
       "reviewTitle": "{count, plural, one {# lição para revisar} other {# lições para revisar}}",
       "reviewBody": "Umas perguntas rápidas para não esquecer.",
       "firstPetLesson": "Conclua sua primeira lição para conhecer seu primeiro pet.",
@@ -373,6 +375,9 @@
         "failed": "Você acertou {score}%. Suas respostas certas ficam: tente as outras de novo.",
         "retry": "Tentar de novo",
         "queued": "Respostas salvas offline — serão corrigidas quando você voltar a ficar online.",
+        "practice": "Praticar de novo",
+        "practiceStop": "Voltar às minhas respostas",
+        "practiceFailed": "Você fez {score}%. É só prática: a lição continua concluída.",
         "finish": "Concluir",
         "combo": "{count} seguidas!"
       },
@@ -423,6 +428,8 @@
       },
       "firstPet": "Conheça seu primeiro pet",
       "petGrowth": "{name} cresceu +{gained} XP · faltam {left} para {stage}",
+      "moreRewards": "Ver mais {count}",
+      "fewerRewards": "Mostrar menos",
       "petGrew": "{name} cresceu! Nova fase: {stage}",
       "buddy": {
         "start": "{total, plural, one {Uma pergunta. Vamos lá!} other {# perguntas. Vamos lá!}}",
@@ -953,7 +960,8 @@
         "open_shop": "Abrir loja",
         "open_subscription": "Ver planos",
         "open_notification_settings": "Abrir preferências",
-        "open_pets": "Abrir pets"
+        "open_pets": "Abrir pets",
+        "open_recap": "Ver minha semana"
       },
       "kinds": {
         "STREAK_REMINDER": "Lembretes de sequência",
@@ -1341,7 +1349,7 @@
       "cancel": "Cancelar",
       "stage": {
         "baby": "Filhote",
-        "teen": "Jovem",
+        "teen": "Adolescente",
         "adult": "Adulto"
       },
       "growthLabel": "Crescimento até a próxima fase",
@@ -1485,6 +1493,34 @@
       "cancel": "Cancelar",
       "sent": "Obrigado. Nossa equipe vai dar uma olhada.",
       "offline": "Denunciar precisa de conexão."
+    },
+    "recap": {
+      "title": "Sua semana",
+      "cardTitle": "Seu resumo da semana",
+      "cardBody": "Veja no que deu a semana passada.",
+      "cardClose": "Esconder este cartão",
+      "headline": "Olha só o que você fez!",
+      "lessons": "{count, plural, one {lição concluída} other {lições concluídas}}",
+      "xp": "XP ganho",
+      "days": "{count, plural, one {dia de estudo} other {dias de estudo}}",
+      "bestDay": "Seu melhor dia, {xp} XP",
+      "pets": "Seus pets ganharam {xp} XP com os seus estudos.",
+      "nextTitle": "Comece a nova semana",
+      "nextLesson": "Próxima lição",
+      "pickCourse": "Escolher um curso",
+      "emptyTitle": "Uma semana novinha",
+      "emptyBody": "Conclua uma lição nesta semana e seus números aparecem aqui na próxima segunda."
+    },
+    "savings": {
+      "savingFor": "Juntando para {name}",
+      "progress": "{have} de {cost} moedas",
+      "ready": "Já dá para comprar",
+      "start": "Juntar para este",
+      "stop": "Parar de juntar",
+      "onToday": "Acompanhe na tela Hoje.",
+      "pickNew": "Escolha algo novo para juntar moedas",
+      "dismiss": "Esconder esta sugestão",
+      "withinReach": "Ao seu alcance"
     }
   }
 }

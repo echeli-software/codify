@@ -45,6 +45,7 @@ const uniqueError = () =>
 
 function setup() {
   const tx = {
+    user: { updateMany: jest.fn(async () => ({ count: 0 })) },
     userItem: { create: jest.fn(async () => ({})) },
     equippedItem: { upsert: jest.fn(async () => ({})) },
     identitySlotTombstone: { deleteMany: jest.fn(async () => ({ count: 0 })) },
@@ -100,6 +101,15 @@ describe('ItemsService.purchase', () => {
       where: { userId_slot: { userId: 'u1', slot: 'FRAME' } },
       create: { userId: 'u1', slot: 'FRAME', itemId: 'i1' },
       update: { itemId: 'i1' },
+    });
+  });
+
+  it('ends a savings goal on the item bought, and no other', async () => {
+    const { svc, tx } = setup();
+    await svc.purchase('u1', 'i1');
+    expect(tx.user.updateMany).toHaveBeenCalledWith({
+      where: { id: 'u1', savingsGoalItemId: 'i1' },
+      data: { savingsGoalItemId: null },
     });
   });
 

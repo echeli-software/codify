@@ -7,6 +7,7 @@ import {
 } from '@angular/core';
 import { TranslatePipe } from '@codify/i18n';
 import {
+  QUIZ_HINT_MAX,
   QUIZ_KINDS,
   matchToken,
   parseMatchToken,
@@ -22,8 +23,8 @@ import type { LessonNodeViewComponent } from '../tiptap/angular-node-view.js';
 let nextId = 0;
 
 /**
- * Editor node view for a quiz block: question, kind, options and
- * explanation, with live schema validation. Per kind:
+ * Editor node view for a quiz block: question, kind, options, hint
+ * and explanation, with live schema validation. Per kind:
  *   - single / multiple: mark the correct option(s);
  *   - match: each row pairs a left item with its answer (plus optional
  *     distractor answers); the key is derived from the rows;
@@ -48,6 +49,7 @@ export class QuizBlockView implements LessonNodeViewComponent {
 
   protected readonly uid = `cdf-quiz-view-${nextId++}`;
   protected readonly maxOptions = 10;
+  protected readonly hintMax = QUIZ_HINT_MAX;
   protected readonly kinds = QUIZ_KINDS;
 
   protected readonly quiz = computed<QuizAttrs>(() => {
@@ -69,6 +71,7 @@ export class QuizBlockView implements LessonNodeViewComponent {
         ? (a['correctOptionIds'] as string[])
         : [],
       explanation: (a['explanation'] as string | null | undefined) ?? null,
+      hint: (a['hint'] as string | null | undefined) ?? null,
     };
   });
 
@@ -118,6 +121,11 @@ export class QuizBlockView implements LessonNodeViewComponent {
   protected setExplanation(event: Event): void {
     const value = (event.target as HTMLTextAreaElement).value;
     this.attrsChange.emit({ explanation: value.trim() ? value : null });
+  }
+
+  protected setHint(event: Event): void {
+    const value = (event.target as HTMLTextAreaElement).value;
+    this.attrsChange.emit({ hint: value.trim() ? value : null });
   }
 
   protected setKind(kind: QuizKind): void {

@@ -25,6 +25,10 @@ import { Icon } from '@codify/ui-ionic';
   `,
   styles: [
     `
+      /* Nothing to show: take no room (nor a flex gap) on the page. */
+      :host(:empty) {
+        display: none;
+      }
       .chip {
         display: inline-flex;
         align-items: center;

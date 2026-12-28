@@ -312,7 +312,9 @@
       "noRecommendations": "You're enrolled in everything we have — new courses are on the way.",
       "estimated": "Pending: about +{coins} coins and +{xp} XP — estimated; final coins are applied when synced.",
       "changeLook": "Change your pet's look",
-      "questsDone": "All of today's quests done. Nice work!",
+      "questsDone": "All of today's quests are done.",
+      "questsDoneNext": "New ones arrive tomorrow.",
+      "questSweep": "We did it! Every quest of the day.",
       "reviewTitle": "{count, plural, one {# lesson to review} other {# lessons to review}}",
       "reviewBody": "A few quick questions to keep it fresh.",
       "firstPetLesson": "Finish your first lesson to meet your first pet.",
@@ -373,6 +375,9 @@
         "failed": "You scored {score}%. Your right answers are kept: try the others again.",
         "retry": "Try again",
         "queued": "Answers saved offline — they'll be graded when you're back online.",
+        "practice": "Practice again",
+        "practiceStop": "Back to my answers",
+        "practiceFailed": "You scored {score}%. This is only practice: the lesson stays completed.",
         "finish": "Finish",
         "combo": "{count} in a row!"
       },
@@ -423,6 +428,8 @@
       },
       "firstPet": "Meet your first pet",
       "petGrowth": "{name} grew +{gained} XP · {left} to {stage}",
+      "moreRewards": "+{count} more",
+      "fewerRewards": "Show less",
       "petGrew": "{name} grew up! New stage: {stage}",
       "buddy": {
         "start": "{total, plural, one {One question. Let's go!} other {# questions. Let's go!}}",
@@ -953,7 +960,8 @@
         "open_shop": "Open shop",
         "open_subscription": "See plans",
         "open_notification_settings": "Open settings",
-        "open_pets": "Open pets"
+        "open_pets": "Open pets",
+        "open_recap": "Open my week"
       },
       "kinds": {
         "STREAK_REMINDER": "Streak reminders",
@@ -1341,7 +1349,7 @@
       "cancel": "Cancel",
       "stage": {
         "baby": "Baby",
-        "teen": "Young",
+        "teen": "Teen",
         "adult": "Adult"
       },
       "growthLabel": "Growth to the next stage",
@@ -1485,6 +1493,34 @@
       "cancel": "Cancel",
       "sent": "Thanks. Our team will take a look.",
       "offline": "Reporting needs a connection."
+    },
+    "recap": {
+      "title": "Your week",
+      "cardTitle": "Your week in review",
+      "cardBody": "See what last week added up to.",
+      "cardClose": "Hide this card",
+      "headline": "Look what you did!",
+      "lessons": "{count, plural, one {lesson finished} other {lessons finished}}",
+      "xp": "XP earned",
+      "days": "{count, plural, one {day of study} other {days of study}}",
+      "bestDay": "Your best day, {xp} XP",
+      "pets": "Your pets earned {xp} XP from your studies.",
+      "nextTitle": "Start the new week",
+      "nextLesson": "Next lesson",
+      "pickCourse": "Pick a course",
+      "emptyTitle": "A fresh week",
+      "emptyBody": "Finish a lesson this week and your numbers will be here next Monday."
+    },
+    "savings": {
+      "savingFor": "Saving for {name}",
+      "progress": "{have} of {cost} coins",
+      "ready": "You can get it now",
+      "start": "Save for this",
+      "stop": "Stop saving for this",
+      "onToday": "See it grow on Today.",
+      "pickNew": "Pick something new to save for",
+      "dismiss": "Hide this suggestion",
+      "withinReach": "Within reach"
     }
   }
 }

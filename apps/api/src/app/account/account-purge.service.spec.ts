@@ -33,6 +33,7 @@ function fakeDb() {
     auditLog: [],
     petInstance: [],
     userReport: [],
+    idempotencyRecord: [],
   };
   const match = (row: Row, where: Row): boolean =>
     Object.entries(where).every(([k, c]) => {
@@ -136,6 +137,10 @@ function seed() {
     db.t['xpEvent'].push({ userId: id, amount: 10 });
     db.t['coinTransaction'].push({ userId: id, delta: 5 });
     db.t['payment'].push({ userId: id, amountCents: 1990 });
+    db.t['idempotencyRecord'].push(
+      { userId: id, scope: 'review', responseHash: '{"answers":{}}' },
+      { userId: id, scope: 'retake' },
+    );
   }
   db.t['friendship'].push(
     { userAId: 'gone', userBId: 'live' },
@@ -167,6 +172,16 @@ function seed() {
 }
 
 describe('AccountPurgeService', () => {
+  it('deletes the stored review answers of the purged learner only', async () => {
+    const db = seed();
+    await new AccountPurgeService(db.prisma as never).purgeDue(now);
+    const reviews = db.t['idempotencyRecord'].filter(
+      (r) => r['scope'] === 'review',
+    );
+    expect(reviews.map((r) => r['userId'])).toEqual(['grace', 'live']);
+    expect(db.t['idempotencyRecord']).toHaveLength(5);
+  });
+
   it('anonymises accounts deleted > 30 days ago and keeps accounting rows', async () => {
     const db = seed();
     const svc = new AccountPurgeService(db.prisma as never);
@@ -285,7 +300,11 @@ describe('AccountPurgeService', () => {
     db.t['user'].find((u) => u['id'] === 'live')!['identityColor'] = 'c09';
     await new AccountPurgeService(db.prisma as never).purgeDue(now);
     const gone = db.t['user'].find((u) => u['id'] === 'gone')!;
-    expect(gone).toMatchObject({ identityColor: null, mentoredPetId: null });
+    expect(gone).toMatchObject({
+      identityColor: null,
+      mentoredPetId: null,
+      savingsGoalItemId: null,
+    });
     expect(gone).not.toHaveProperty('avatarConfig');
     expect(db.t['user'].find((u) => u['id'] === 'live')).toMatchObject({
       identityColor: 'c09',

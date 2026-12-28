@@ -54,6 +54,7 @@ export {
 
 export {
   lessonDocSchema,
+  QUIZ_HINT_MAX,
   quizAttrsSchema,
   validateLessonDoc,
   formatLessonDocIssues,

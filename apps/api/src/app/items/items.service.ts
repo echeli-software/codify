@@ -430,6 +430,11 @@ export class ItemsService {
           throw new ConflictException('You already own this item');
         throw err;
       }
+      // Bought what they were saving for: that goal is done.
+      await tx.user.updateMany({
+        where: { id: userId, savingsGoalItemId: item.id },
+        data: { savingsGoalItemId: null },
+      });
       if (equip) {
         // Equip in the same transaction — buying and wearing is atomic.
         await this.identity.equipSlotInTx(tx, userId, item.slot, item.id);

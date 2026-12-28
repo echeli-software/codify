@@ -28,6 +28,7 @@ The single most important system in the product. Server is authoritative for all
 | Exercise pass (retake)         | 5      | 2      | Cap once per day                      |
 | AI prompt pass                 | 20     | 10     | Same first-time vs retake rule        |
 | Scenario complete (per branch) | 10     | 5      | Cap 3 branches per scenario per day   |
+| Review passed (≥ 70 %)         | 5      | 0      | Flat; 5 paid a day (docs/10 §7)       |
 | Daily quest complete           | 0      | 20     | Quest defines XP separately           |
 | Streak day milestone (7)       | 0      | 50     | One-time per milestone hit            |
 | Streak day milestone (14)      | 0      | 100    |                                       |
@@ -150,7 +151,7 @@ Level 50 should take a determined daily learner ~6 months at default rates. Abov
 
 ## 6. Streaks
 
-- A streak day is satisfied by **any of**: a lesson completion, an exercise pass, or a daily quest completion in the user's local day.
+- A streak day is satisfied by **any of**: a lesson completion, an exercise pass, a passed review (also past its daily XP limit), or a daily quest completion in the user's local day.
 - Tracked in `Streak` table (one row per user); `lastActivityDate` stored as user-local date.
 - **Freezes** are auto-applied on a missed day, capped at 2 banked. Earned: 1 per 7-day streak hit, 1 per weekly league win.
 - Freezes are **earned, never sold**. (We refuse to monetize loss aversion.)
@@ -213,6 +214,14 @@ A badge config also includes:
 
 - Each user is assigned **3 quests per day** at midnight local. Drawn from active `QuestTemplate`s using a weighted picker that ensures mix (one easy, one medium, one harder).
 - Quests are displayed on Today and via push notification.
+- _As built (all done):_ the first time Today is on screen with every quest of
+  the day done, confirmed by the server, the pet plays its trick with a small
+  confetti burst and a line. It waits for overlays, the date-of-birth
+  prompt and the starter nest, scrolls the pet into view,
+  replaces the lesson cheer instead of following it, and has no sound of its
+  own (the last quest played `quest`). It plays once per set of assignments,
+  remembered per user on the device. No bonus. For the rest of the day the
+  section shows a finished card instead of three full bars.
 - Reroll (deferred to Phase 7+ follow-up): paid users will be able to reroll one quest per day. Schema fields (`QuestAssignment.rerolledAt`, `originalTemplateId`) added when shipped.
 - Completed quest: standalone XP/coin reward; also counts toward badges/league XP and satisfies the day's streak (see §6).
 
@@ -289,10 +298,11 @@ VISUAL (timeline)
   T+50ms  coin trail starts (sourceEl → coin counter)
   T+200ms XP sparkles (sourceEl → XP bar)
   T+400ms counter increments tween starts (canonical totals from API)
-  T+600ms reward toast slides in
-  T+900ms toast slides out
+  T+600ms reward toast, or its lines in the lesson completion card
   if levelUp:
     T+1100ms level-up overlay
+  if pet reached a new stage:
+    T+1100ms (or after level-up) growth scene
   if badge:
     T+1100ms (or after level-up) badge overlay
   if league promo:
@@ -300,14 +310,32 @@ VISUAL (timeline)
 
 SOUND (debounced)
   one opening SFX per orchestration call, picked by what was earned
-  each overlay (level-up, streak, badge, league) plays its own cue when it
+  each overlay (level-up, growth, streak, badge, league) plays its own cue when it
   opens; a new celebration fades out the previous one
-  reduced motion (no overlays): only the strongest cue plays
+  reduced motion (no overlays): only the strongest cue plays, and `grow`
+  after it when a pet grew
 
 QUEUE
   Multiple rewards within 800ms collapse into one celebration
   with combined visuals and a single SFX/haptic cluster
 ```
+
+### Where the reward is drawn
+
+There is one drawing of a reward on screen, never two:
+
+- **On the lesson page** the completion card (`cdf-lesson-completion-card`)
+  is the reward. It carries the toast's extra lines (quests, invites and
+  treats, a started boost, bonuses, coins held back, multipliers), two of them
+  on phones and the rest behind "+N more". The toast is not drawn, and its live region still reads the
+  reward out once.
+- **Everywhere else** the toast draws it.
+- The lesson page claims a reward through `RewardAnchorService` when its card
+  appears and releases it when the learner leaves. Leaving within 1.5 s brings
+  the toast to the next page, so the message is not lost.
+- Level-up, badge and streak-milestone overlays stay modal and come first.
+  With reduced motion there are none (but see the growth scene below), and the card (or toast) has their lines.
+- A completion made offline shows its estimate only: there is no reward yet.
 
 ### Answer feedback in the timeline
 
@@ -321,7 +349,7 @@ option.
 
 ### Reduced-motion / reduced-sound
 
-- `prefers-reduced-motion` → skip all GSAP timelines; counters increment by simple ease in 200ms; no overlays (replace with a simple toast).
+- `prefers-reduced-motion` → skip all GSAP timelines; counters increment by simple ease in 200ms; no overlays (the toast or the completion card gets their lines), except the pet's growth scene, which opens on the new stage with no flash.
 - User-toggled "reduced sound" → SFX off; haptic still on.
 - Both honored everywhere via a `MotionAndSoundService`.
 
@@ -337,6 +365,7 @@ option.
 - Per-source daily caps configurable in `GamificationConfig` rows; admin-editable.
 - Rate limit: max 10 reward events per user per minute (well above legitimate use).
 - Cooldown on retake-XP for exercises (1 per day per exercise).
+- Reviews: the card moves and pays in one transaction, under the user's row lock (taken before counting the day's paid reviews). `POST /me/reviews/:lessonId` honours `Idempotency-Key`: the same key returns the first answer with its reward, another key gets 409.
 - Submission scoring is server-side; client cannot claim a score.
 - Coin grants > 1000 require admin role (audit-logged).
 - Nightly drift check: latest `CoinTransaction.balanceAfter` per user vs `SUM(delta)`; alert on mismatch.
@@ -392,6 +421,15 @@ key (admin: Gamification → Defaults; League zone sizes on the Leagues page).
   streak, XP / exercise / streak quests and badges, not lesson-count
   quests. Responses carry the reward with `alreadyCompleted: true,
 retake: true`.
+- **Reviews**: a passed spaced-repetition review pays `earning.review`
+  (5 / 0, source `REVIEW`), flat, for the first `dailyCap` (5) of the
+  user-local day. Later ones pay 0. Each passed review counts for the
+  streak; its XP reaches the league, the pet and the XP quests. Reviews
+  never move lesson or exercise quests and never check badges. A miss
+  pays nothing. `xp` and `dailyCap` must be at least 1: the streak week is
+  drawn from XP rows. The client shows it as kind `review`: drawn in the
+  review result instead of a toast (which would cover "Next"), and silent,
+  because the result has just played `correct`.
 - **Daily coin caps** (`coins.dailyCaps`, default `{ LESSON_COMPLETE: 200 }`,
   user-local day): the part of a grant over the cap goes to the user's
   `CoinBonusPool` for the UTC week (cap `coins.weeklyPoolCap`, 500); the
@@ -420,7 +458,8 @@ retake: true`.
   `streak-100-blaze-hat` with the avatar HAT slot by the pets-only identity.)
 - **Badges** `where` filters: `scorePct` (numeric predicate; ai_prompt_pass,
   quiz_pass, exercise_pass) and `afterStreakLost: true` (any lesson event;
-  counted at most once). Unknown filters / misuse are listed as validation
+  counted at most once). A quiz counts with its first passed attempt, the one
+  that completed it; practice after that does not count. Unknown filters / misuse are listed as validation
   errors.
 - **Leagues**: zone sizes `league.zones` `{ cohortSize, promote, demote,
 minCohortForDemotion }` (default 30 / 7 / 5 / 5). LEAGUE_RESULT is sent by
@@ -448,6 +487,8 @@ minCohortForDemotion }` (default 30 / 7 / 5 / 5). LEAGUE_RESULT is sent by
   (docs/10 §7) and `streak.week`: the last seven local days as
   `{ date, completed, frozen }`. A day counts by when its XP was recorded, so
   an offline lesson synced a day later shows on the day it synced.
+  `savingsGoal` / `savingsGoalGoneId`: the shop item being saved for (docs/08 §7).
+  `streak.studiedLastWeek` says there is a weekly recap (docs/10 §1).
 - **Client** (§11): the first reward plays immediately; only follow-ups
   inside 800 ms collapse. Streak milestone and league promotion get a
   celebration card (league: also a banner kept into the next route,
@@ -484,6 +525,8 @@ Collecting is driven by **study**, never by money. Mechanics and API: docs/08 §
 3. If every owned pet is adult, the share is not applied and nothing is banked.
 
 A lesson completion returns what it did as `RewardResult.petGrowth` (which pet, XP gained, XP to the next stage, and `grewFrom` when it reached a new one), measured across every grant in the transaction.
+
+When a reward takes a pet into a new stage (`PetGrowth.grewFrom`), the learner sees the **growth scene** (`cdf-pet-growth-overlay`, overlay kind `pet-growth`): the old stage, a flash, the new one, its name and "is a teen now!". It comes after a level-up of the same reward, the button shows after 2 s, and a tap skips ahead. The reward carries it, so it plays once per stage; a lesson finished offline has no growth data and shows none.
 
 So a learner keeps their favourite as the face while the collection still grows. `/pets` says "Growing with {nickname}" on the pet that receives the XP: no timers and no "XP wasted" copy.
 

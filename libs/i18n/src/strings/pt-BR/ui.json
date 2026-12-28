@@ -147,7 +147,7 @@
       },
       "stage": {
         "baby": "Filhote",
-        "teen": "Jovem",
+        "teen": "Adolescente",
         "adult": "Adulto"
       },
       "untitled": "Item sem nome"
@@ -184,6 +184,7 @@
         "moved": "“{item}” agora está na posição {position} de {total}",
         "orderConfirm": "Esta ordem é minha resposta",
         "correct": "Correto!",
+        "notAnswered": "Sem resposta",
         "notQuite": "Quase lá.",
         "correctAnswer": "Resposta certa",
         "yourAnswer": "Sua resposta",
@@ -365,6 +366,7 @@
         "today": "{date}, hoje: nenhuma lição ainda"
       },
       "dayUnit": "{count, plural, one {dia} other {dias}}",
+      "freezes": "{count, plural, one {# proteção disponível} other {# proteções disponíveis}}",
       "lastDays": "Últimos {count} dias",
       "message": {
         "start": "Comece uma ofensiva hoje — conclua uma aula.",
@@ -588,6 +590,8 @@
           "match": "Associação",
           "order": "Ordenação"
         },
+        "hint": "Dica (mostrada depois de uma resposta errada, opcional)",
+        "hintHelp": "Os alunos recebem este texto junto com a lição, antes de responder. Aponte para a ideia, nunca para a resposta.",
         "matchLegend": "Pares — cada item e sua resposta certa",
         "matchItem": "Item {n}",
         "matchItemPlaceholder": "Item",
@@ -607,6 +611,11 @@
     },
     "codeEditor": {
       "escHint": "Dica: pressione Ctrl+M (⌃⇧M no Mac) para o Tab sair do editor."
+    },
+    "petGrowth": {
+      "eyebrow": "Nova fase",
+      "teen": "{name} já é adolescente!",
+      "adult": "{name} já cresceu por completo!"
     }
   }
 }

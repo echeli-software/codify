@@ -67,6 +67,28 @@ describe('CodifyTranslateLoader (lazy namespaces)', () => {
     expect(load).toHaveBeenLastCalledWith('en-US');
   });
 
+  it('reloads the page once when the first strings fail to download', async () => {
+    jest.spyOn(console, 'error').mockImplementation(() => undefined);
+    sessionStorage.clear();
+    const load = jest.fn(() => Promise.reject(new Error('offline')));
+    TestBed.configureTestingModule({
+      providers: [
+        provideZonelessChangeDetection(),
+        provideI18n({ namespaces: [{ name: 'fake', load }] }),
+      ],
+    });
+    const i18n = TestBed.inject(I18nService);
+    const reload = jest
+      .spyOn(i18n as unknown as { reloadPage(): void }, 'reloadPage')
+      .mockImplementation(() => undefined);
+    void i18n.init();
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(reload).toHaveBeenCalledTimes(1);
+    await i18n.init(); // fails again: gives up instead of looping
+    expect(reload).toHaveBeenCalledTimes(1);
+    sessionStorage.clear();
+  });
+
   it('init waits for the strings, then t() is synchronous', async () => {
     localStorage.setItem('codify.locale', 'en-US');
     TestBed.configureTestingModule({

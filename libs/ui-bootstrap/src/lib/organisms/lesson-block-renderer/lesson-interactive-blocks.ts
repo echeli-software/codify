@@ -1,3 +1,4 @@
+import { LiveAnnouncer } from '@angular/cdk/a11y';
 import { NgTemplateOutlet } from '@angular/common';
 import {
   ChangeDetectionStrategy,
@@ -11,7 +12,7 @@ import {
   untracked,
 } from '@angular/core';
 import { DomSanitizer } from '@angular/platform-browser';
-import { TranslatePipe } from '@codify/i18n';
+import { I18nService, TranslatePipe } from '@codify/i18n';
 import {
   EMBED_PROVIDER_LABELS,
   embedAspectRatioCss,
@@ -41,14 +42,14 @@ let nextId = 0;
     <fieldset
       class="cdf-quiz"
       [class.cdf-quiz--correct]="r?.correct === true"
-      [class.cdf-quiz--incorrect]="r?.correct === false"
+      [class.cdf-quiz--incorrect]="r?.correct === false && !unanswered()"
       [class.cdf-quiz--checked]="!!check()"
       [class.cdf-quiz--checked-correct]="check()?.correct === true"
       [class.cdf-quiz--checked-wrong]="check()?.correct === false"
       [class.cdf-quiz--check-anim]="animateCheck()"
       [id]="'quiz-' + q.id"
       [attr.aria-describedby]="
-        uid + '-hint' + (r || check() ? ' ' + uid + '-feedback' : '')
+        uid + '-hint' + (r || check() || nudge() ? ' ' + uid + '-feedback' : '')
       "
     >
       <legend class="cdf-quiz__question">{{ q.question }}</legend>
@@ -118,22 +119,34 @@ let nextId = 0;
           {{ 'ui.lesson.quiz.check' | translate }}
         </button>
       }
+      <!-- Read out by announce(), not by a live region here. -->
       @if (!r && check(); as c) {
-        <div class="cdf-quiz__feedback" role="status" [id]="uid + '-feedback'">
-          <strong>{{
-            (c.correct
-              ? 'ui.lesson.quiz.checkCorrect'
-              : 'ui.lesson.quiz.checkWrong'
-            ) | translate
-          }}</strong>
+        <div class="cdf-quiz__feedback" [id]="uid + '-feedback'">
+          <strong>{{ checkKey(c.correct) | translate }}</strong>
+          @if (nudge(); as hint) {
+            <p>{{ hint }}</p>
+          }
         </div>
+      } @else if (!r && nudge()) {
+        <!-- Trying again: the hint stays in sight. -->
+        <p class="cdf-quiz__feedback" [id]="uid + '-feedback'">
+          {{ nudge() }}
+        </p>
       }
       @if (r) {
-        <div class="cdf-quiz__feedback" role="status" [id]="uid + '-feedback'">
+        <!-- Not live: the page announces the score, not every question. -->
+        <div class="cdf-quiz__feedback" [id]="uid + '-feedback'">
           <strong>{{
-            (r.correct ? 'ui.lesson.quiz.correct' : 'ui.lesson.quiz.notQuite')
-              | translate
+            (r.correct
+              ? 'ui.lesson.quiz.correct'
+              : unanswered()
+                ? 'ui.lesson.quiz.notAnswered'
+                : 'ui.lesson.quiz.notQuite'
+            ) | translate
           }}</strong>
+          @if (nudge(); as hint) {
+            <p>{{ hint }}</p>
+          }
           @if (r.explanation) {
             <p>{{ r.explanation }}</p>
           }
@@ -147,6 +160,8 @@ export class LessonQuiz {
   readonly quiz = input.required<QuizAttrs>();
 
   private readonly ctx = inject(LessonRenderContext);
+  private readonly announcer = inject(LiveAnnouncer);
+  private readonly i18n = inject(I18nService);
   protected readonly uid = `cdf-quiz-${nextId++}`;
 
   protected readonly selected = computed(
@@ -157,6 +172,10 @@ export class LessonQuiz {
       this.ctx.result()?.perQuestion.find((p) => p.id === this.quiz().id) ??
       null,
   );
+  /** Graded without an answer: added to the lesson after the learner passed. */
+  protected readonly unanswered = computed(
+    () => this.result() !== null && this.selected().length === 0,
+  );
   protected readonly locked = computed(
     () =>
       this.ctx.disabled() ||
@@ -166,6 +185,12 @@ export class LessonQuiz {
   /** Local per-question check outcome (no correct answer attached). */
   protected readonly check = computed(
     () => this.ctx.checks()[this.quiz().id] ?? null,
+  );
+  /** Answered wrong at least once, and not solved or revealed since. */
+  private readonly missed = signal(false);
+  /** The author's hint, while the learner can still use it. */
+  protected readonly nudge = computed(() =>
+    this.missed() ? (this.quiz().hint ?? null) : null,
   );
   /**
    * Pop / shake only for a check made while this block is on screen — a
@@ -184,9 +209,33 @@ export class LessonQuiz {
     let rendered = false;
     afterNextRender(() => (rendered = true));
     effect(() => {
-      const checked = this.check() !== null;
-      untracked(() => this.animateCheck.set(rendered && checked));
+      const check = this.check();
+      untracked(() => {
+        this.animateCheck.set(rendered && check !== null);
+        if (rendered && check) this.announce(check.correct);
+      });
     });
+    effect(() => {
+      const r = this.result();
+      const last = r ?? this.check();
+      if (!last) return;
+      const over = last.correct || (r?.correctOptionIds ?? []).length > 0;
+      this.missed.set(!over);
+    });
+  }
+
+  protected checkKey(correct: boolean): string {
+    return `ui.lesson.quiz.${correct ? 'checkCorrect' : 'checkWrong'}`;
+  }
+
+  /**
+   * The options lock in the same moment, and TalkBack then skips a live
+   * region that changes with them: the announcer waits a little.
+   */
+  private announce(correct: boolean): void {
+    const hint = correct ? null : this.quiz().hint;
+    const text = this.i18n.t(this.checkKey(correct));
+    void this.announcer.announce(hint ? `${text}. ${hint}` : text, 'polite');
   }
 
   protected onCheck(): void {

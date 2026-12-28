@@ -403,6 +403,7 @@ export function newQuizAttrs(): QuizAttrs {
     ],
     correctOptionIds: [],
     explanation: null,
+    hint: null,
   };
 }
 
@@ -424,6 +425,7 @@ export const LessonQuiz = Node.create<NodeViewOption>({
       targets: { default: null, rendered: false },
       correctOptionIds: { default: [], rendered: false },
       explanation: { default: null, rendered: false },
+      hint: { default: null, rendered: false },
     };
   },
   parseHTML() {

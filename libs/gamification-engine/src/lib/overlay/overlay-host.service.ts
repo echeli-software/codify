@@ -3,6 +3,7 @@ import type {
   BadgeRef,
   LeaguePromotionRef,
   LevelUpInfo,
+  PetGrownRef,
   StreakMilestoneRef,
 } from '../types.js';
 
@@ -10,7 +11,8 @@ export type OverlayKind =
   | 'level-up'
   | 'badge-unlock'
   | 'streak-milestone'
-  | 'league-promotion';
+  | 'league-promotion'
+  | 'pet-growth';
 
 export interface LevelUpOverlay {
   kind: 'level-up';
@@ -34,11 +36,17 @@ export interface LeaguePromotionOverlay {
   coins: number;
 }
 
+export interface PetGrowthOverlay {
+  kind: 'pet-growth';
+  pet: PetGrownRef;
+}
+
 export type OverlayState =
   | LevelUpOverlay
   | BadgeUnlockOverlay
   | StreakMilestoneOverlay
   | LeaguePromotionOverlay
+  | PetGrowthOverlay
   | null;
 
 interface Pending {
@@ -86,6 +94,10 @@ export class OverlayHostService {
     reward: { xp: number; coins: number },
   ): Promise<void> {
     return this.show({ kind: 'league-promotion', promotion, ...reward });
+  }
+
+  showPetGrowth(pet: PetGrownRef): Promise<void> {
+    return this.show({ kind: 'pet-growth', pet });
   }
 
   /** Called by the host component when the user dismisses the overlay. */

@@ -214,6 +214,10 @@ const DESKTOP_QUERY = '(min-width: 768px)';
           <span
             class="stat stat--boost"
             data-testid="shell-boost"
+            role="img"
+            [attr.aria-label]="
+              'gamification.boost.label' | translate: { value: bo.value }
+            "
             [attr.title]="
               'gamification.boost.label' | translate: { value: bo.value }
             "
@@ -232,6 +236,10 @@ const DESKTOP_QUERY = '(min-width: 768px)';
         @if (level(); as lv) {
           <span
             class="stat stat--level"
+            role="img"
+            [attr.aria-label]="
+              'studentPlatform.shell.level' | translate: { level: lv }
+            "
             [attr.title]="
               'studentPlatform.shell.level' | translate: { level: lv }
             "
@@ -242,6 +250,10 @@ const DESKTOP_QUERY = '(min-width: 768px)';
         <span
           class="stat stat--streak"
           cdfStreakTarget
+          role="img"
+          [attr.aria-label]="
+            'studentPlatform.shell.streak' | translate: { count: streak() }
+          "
           [attr.title]="
             'studentPlatform.shell.streak' | translate: { count: streak() }
           "
@@ -252,13 +264,10 @@ const DESKTOP_QUERY = '(min-width: 768px)';
           class="stat stat--coins"
           cdfCoinTarget
           data-testid="shell-coins"
+          role="img"
           [attr.data-estimated]="estimate().coins > 0 || null"
-          [attr.title]="
-            estimate().coins > 0
-              ? ('studentPlatform.shell.coinsEstimated'
-                | translate: { count: coins() + estimate().coins })
-              : ('studentPlatform.shell.coins' | translate: { count: coins() })
-          "
+          [attr.aria-label]="coinsLabel()"
+          [attr.title]="coinsLabel()"
         >
           <cdf-icon name="diamond" size="xs" />
           @if (estimate().coins > 0) {
@@ -269,6 +278,10 @@ const DESKTOP_QUERY = '(min-width: 768px)';
         <span
           class="stat stat--xp"
           cdfXpTarget
+          role="img"
+          [attr.aria-label]="
+            'studentPlatform.shell.xp' | translate: { count: xp() }
+          "
           [attr.title]="'studentPlatform.shell.xp' | translate: { count: xp() }"
         >
           <cdf-icon name="sparkles" size="xs" />{{ xp() | locale: 'compact' }}
@@ -629,6 +642,17 @@ export class ShellPage {
   protected readonly streak = computed(() => this.streakState.currentDays());
   /** Estimated rewards of queued offline completions (docs/16 §8). */
   protected readonly estimate = this.sync.pendingEstimate;
+  /** What the coin count means, for a screen reader and the tooltip. */
+  protected readonly coinsLabel = computed(() => {
+    this.i18n.currentLocale();
+    const pending = this.estimate().coins;
+    return this.i18n.t(
+      pending > 0
+        ? 'studentPlatform.shell.coinsEstimated'
+        : 'studentPlatform.shell.coins',
+      { count: this.coins() + pending },
+    );
+  });
 
   private readonly breadcrumbs = inject(ShellBreadcrumbs);
   private readonly url = toSignal(

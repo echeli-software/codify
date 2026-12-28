@@ -32,6 +32,13 @@ We **do not** build a separate web layout. Same components, responsive directive
 ### Specific responsive treatments
 
 - **Bottom tabs → side rail**: `<ion-tab-bar slot="bottom">` shown `< md`; sidebar nav shown `≥ md`. Implemented with a single `AppShell` organism that swaps internally.
+- **Today**: two columns under the hero at `≥ lg`, max width 1120 px. Left
+  (about 2/3): continue learning, reviews due, recommendations. Right (about
+  1/3, at least 300 px): streak week, daily quests, XP and coins, league,
+  friends' activity. The hero, promo banner and cached-data chip span both.
+  The DOM order is the phone order, so tab order does not change; the right
+  column is one run of it. A skeleton holds the streak week's place while
+  loading.
 - **Lesson player**: side rail with module outline appears `≥ lg`; on smaller screens, outline lives behind a hamburger button.
 - **Bottom sheets → side panels**: `BottomSheet` molecule renders as `<ion-modal>` on mobile, as a side `Drawer` (right-edge) on `≥ md`.
 - **Pets / Look**: the portrait preview on the left, the frame, habitat, trick and colour pickers on the right at `≥ md`; stacked on mobile.
@@ -79,16 +86,23 @@ Total: ≤ 60 seconds to first reward (excluding lesson read time). Skip allowed
 
 ### Today
 
-- Greeting with user's display name, current streak chip (with freezes), level + XP bar.
-- "Continue learning" card — last lesson resume button. _As built:_ it sits directly under the greeting, above the XP card, as the one filled (violet) block on the page.
+- Greeting with user's display name and level. The streak count is in the shell
+  header; the hero shows a streak chip only when the streak week cannot be shown
+  (offline with a cached week from another day).
+- "Continue learning" card — last lesson resume button. _As built:_ it sits directly under the greeting, as the one filled (violet) block on the page.
 - "Reviews due" card, only when `reviewsDue > 0` and online, linking to `/skills/review`.
-- The streak week (`cdf-streak-widget`): the last seven days with weekday and state, and how many more days earn the next adoption invite. A lesson queued offline already counts for today; a cached week from another day is hidden.
-- Daily quests (3 cards with progress bars), with a closing line when all are done.
+- The streak week (`cdf-streak-widget`): the last seven days with weekday and state, and how many more days earn the next adoption invite. A lesson queued offline already counts for today; a cached week from another day is hidden. Banked freezes show in its header.
+- Daily quests (one card, three rows with progress bars), above the XP and coins card, with a closing line when all are done.
 - "Recommended next" — 1–3 lessons based on track + drop-off prediction.
 - League rank widget (current tier, current rank, the plain reset day, no countdown).
 - Coin balance + "Open shop" link.
 - The user's pet portrait in its habitat scene (`scene` size, with mood and reactions; before there is a pet, the mascot with one line: finish a lesson to meet your first pet, or a button to the waiting nest), linking to `/pets`. It hops after a lesson and plays the equipped trick on a level-up. The free starter nest sheet shows after the first lesson (docs/08 §10). There is no human avatar.
 - Friends activity feed (opt-in; small).
+
+- _As built (savings goal):_ the XP and coins card shows the shop item being
+  saved for: picture, name, bar, "120 of 250 coins" or "You can get it now",
+  and a plain end date when its sale ends. Tapping it opens the item in the
+  shop (`/shop?item=<id>`). Hidden with the shop flag off.
 
 ### Learn → Catalog
 
@@ -160,14 +174,34 @@ saved at onboarding (localStorage) and sends that up once.
   shows `LessonCompletionCard` in the footer: a compact row (~88 px tall on
   phones) with the `allDone` pet scene, score ring, status and rewards.
   When the reward grew a pet (`RewardResult.petGrowth`) the card also says by
-  how much, or that it reached a new stage; offline there is no such line. A
+  how much, or that it reached a new stage; offline there is no such line.
+  The card also lists what else the reward brought (docs/07 §11), so no
+  toast covers it. A
   learner with no pet yet gets "Meet your first pet" (to the starter nest on
   Today) before "Next lesson".
+- _As built (Today, quests done):_ see docs/07 §8. Today also reloads when it
+  is entered or reopened on a new day, or by another learner, so old quests do
+  not stay on screen, and asks for the quests again once offline lessons sync.
+- _As built (hints):_ a wrong answer shows the author's `hint` under "Not
+  quite", also offline, and keeps it in sight during the retry (docs/06).
+- _As built (finished quiz):_ a completed quiz opens as a study page: the
+  latest passed attempt with the learner's answers, the right ones and every
+  explanation (`GET /lessons/:id/quiz/attempts/passed`, 204 when there is
+  none). The page waits for the course progress before drawing a quiz, so the
+  questions never flash up blank. The copy is cached per user for offline.
+  **Practice again** starts a clean run with its own footer; it needs the
+  network, is never queued, stores no checks, pays nothing and cannot undo the
+  completion. A failed run says so, and "Back to my answers" (or leaving)
+  brings the study page back.
 - _As built (study buddy):_ `cdf-study-buddy` sits beside the quiz button: the
   learner's pet (the Capybara before the first adoption) hops on a right
   answer and says one line on each check, how many were right after a failed
   submit, and what is left. It is `aria-hidden`: the question's own feedback
   is what screen readers announce.
+- _As built (announcements):_ a live region must be on the page before its
+  text, or TalkBack skips it. Where the answers lock in the same moment (a
+  quiz check, a review result) even that is not enough: use the CDK
+  `LiveAnnouncer`, which waits a little.
 - _Completing:_ non-quiz lessons use "Mark complete" with the `success` cue.
 - _Exercise editor:_ Monaco (lazy chunk, JS / TS / Python / HTML / CSS
   grammars) on devices with a fine pointer; on touch-only devices the native
@@ -196,7 +230,8 @@ There is no Avatar tab and no avatar editor: `/avatar` is gone and falls to the 
 - Tabs / chip filters by item category.
 - Filter by rarity, affordability, premium-only, limited-drop. What the learner can buy now is listed first, owned items last.
 - Item card: thumbnail, name, rarity glow, cost (with affordability check), required level if any.
-- Limited-drop section pinned at top. It shows a plain date ("Available until 31 Oct. Returns next year."), never a countdown.
+- _As built:_ "Within reach" (three cheapest items the learner could get with coins) comes first. The detail sheet has "Save for this" (docs/08 §7).
+- Limited-drop section pinned under it. It shows a plain date ("Available until 31 Oct. Returns next year."), never a countdown.
 - Item detail sheet (bottom on mobile, side on desktop): big preview, full description, "Try on" (preview over the user's own pet portrait without buying; an accessory card says "Fits N of your 200 possible pets" and the sheet warns if the active pet can't wear it), "Buy" CTA with coin balance check.
 - After buy: coin debit animation + unlock toast + offer to equip immediately.
 
@@ -254,6 +289,15 @@ There is no Avatar tab and no avatar editor: `/avatar` is gone and falls to the 
 - In-app feed of recent notifications.
 - Read / unread, group by day.
 - Per-notification quick action (e.g. "Open daily quest", "Send back nudge").
+
+### Weekly recap (`/recap`)
+
+- _As built:_ last week's numbers (`GET /me/weekly-recap`, docs/10 §1) and the
+  lesson to go on with, the same one as on Today. A week with nothing studied
+  (204) shows a calm empty state and still offers a start. The last answer is
+  cached per user for offline. Not in the menu: it is reached from the Monday
+  card on Today (decided from `streak.studiedLastWeek` in the summary, no request of its own), the inbox
+  and the email.
 
 ## 4. Lesson rendering & gating
 

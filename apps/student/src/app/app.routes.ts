@@ -204,6 +204,11 @@ export const appRoutes: Route[] = [
           import('./pages/settings/privacy.page').then((m) => m.PrivacyPage),
       },
       {
+        path: 'recap',
+        loadComponent: () =>
+          import('./pages/recap.page').then((m) => m.RecapPage),
+      },
+      {
         path: 'notifications',
         loadComponent: () =>
           import('./pages/notifications/notifications.page').then(

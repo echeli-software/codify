@@ -190,6 +190,7 @@ export {
   type InventoryGroup,
   filterInventory,
 } from './lib/organisms/inventory/inventory.js';
+export { PetGrowthOverlay } from './lib/organisms/pet-growth-overlay/pet-growth-overlay.js';
 export {
   CelebrationOverlay,
   confettiPieces,

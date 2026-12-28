@@ -53,6 +53,12 @@ export function localDateKey(at: Date, tz: string | null | undefined): string {
   }
 }
 
+/** The Monday of the week `key` is in (YYYY-MM-DD). */
+export function mondayOf(key: string): string {
+  const weekday = new Date(`${key}T00:00:00Z`).getUTCDay();
+  return addDays(key, -((weekday + 6) % 7));
+}
+
 /** Whole-day difference a − b for YYYY-MM-DD keys. */
 export function dayDiff(aKey: string, bKey: string): number {
   return Math.round(
@@ -236,6 +242,30 @@ export function localDayStart(at: Date, tz: string | null | undefined): Date {
   return new Date(
     at.getTime() - at.getUTCMilliseconds() - ((h * 60 + m) * 60 + sec) * 1000,
   );
+}
+
+/**
+ * The instant the local day `key` (YYYY-MM-DD) begins in `tz`, right on both
+ * sides of a clock change. Where midnight itself is skipped, the first
+ * instant of the day. UTC for unknown zones.
+ */
+export function localMidnight(
+  key: string,
+  tz: string | null | undefined,
+): Date {
+  const utc = Date.parse(`${key}T00:00:00Z`);
+  // The offset in force a day before or a day after is the one at midnight.
+  const starts = [utc - 86_400_000, utc + 86_400_000].map((t) => {
+    const at = new Date(t);
+    const clock =
+      Date.parse(`${localDateKey(at, tz)}T00:00:00Z`) +
+      (t - localDayStart(at, tz).getTime());
+    return utc - (clock - t);
+  });
+  const start = starts
+    .sort((a, b) => a - b)
+    .find((t) => localDateKey(new Date(t), tz) === key);
+  return new Date(start ?? utc);
 }
 
 /** One day of the learner's week strip. */

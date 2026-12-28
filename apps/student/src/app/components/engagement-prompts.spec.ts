@@ -46,6 +46,19 @@ describe('isMeaningfulMoment', () => {
     ).toBe(true);
     expect(isMeaningfulMoment(toast(1, { kinds: ['promoCode'] }))).toBe(false);
   });
+
+  it('never in the middle of a review session', () => {
+    expect(
+      isMeaningfulMoment(
+        toast(1, {
+          kinds: ['review'],
+          streakChange: {
+            extended: true,
+          } as RewardToastEvent['streakChange'],
+        }),
+      ),
+    ).toBe(false);
+  });
 });
 
 describe('EngagementPrompts', () => {
@@ -116,6 +129,24 @@ describe('EngagementPrompts', () => {
       'Get alerts about bonus events?',
     );
   });
+
+  it.each(['/lessons/b', '/skills/review'])(
+    'an open card steps aside in %s and comes back after it',
+    async (path) => {
+      const f = await setup();
+      const location = TestBed.inject(Location);
+      toastSig.set(toast(1));
+      f.detectChanges();
+      await settle(f, REWARD_TOAST_MS + 5000);
+      expect(el(f, 'promo-prompt')).not.toBeNull();
+      location.go(path);
+      f.detectChanges();
+      expect(el(f, 'promo-prompt')).toBeNull();
+      location.go('/today');
+      f.detectChanges();
+      expect(el(f, 'promo-prompt')).not.toBeNull();
+    },
+  );
 
   it('never shows inside a lesson; shows once the learner leaves', async () => {
     const f = await setup();

@@ -1,3 +1,4 @@
+import { LiveAnnouncer } from '@angular/cdk/a11y';
 import { Component, input, signal, type Type } from '@angular/core';
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { I18nService, provideI18n } from '@codify/i18n';
@@ -290,10 +291,10 @@ describe('LessonBlockRenderer', () => {
 
       const first = el.querySelector<HTMLElement>('#quiz-quiz')!;
       expect(first.classList).toContain('cdf-quiz--incorrect');
-      expect(first.querySelector('[role="status"]')?.textContent).toContain(
+      expect(first.querySelector('.cdf-quiz__feedback')?.textContent).toContain(
         'Not quite.',
       );
-      expect(first.querySelector('[role="status"]')?.textContent).toContain(
+      expect(first.querySelector('.cdf-quiz__feedback')?.textContent).toContain(
         'computed() is read-only',
       );
       expect(
@@ -310,9 +311,9 @@ describe('LessonBlockRenderer', () => {
 
       const second = el.querySelector<HTMLElement>('#quiz-q2')!;
       expect(second.classList).toContain('cdf-quiz--correct');
-      expect(second.querySelector('[role="status"]')?.textContent).toContain(
-        'Correct!',
-      );
+      expect(
+        second.querySelector('.cdf-quiz__feedback')?.textContent,
+      ).toContain('Correct!');
     });
 
     it('does not reveal answers before grading (stripped doc)', async () => {
@@ -426,7 +427,7 @@ describe('LessonBlockRenderer', () => {
       const q = el.querySelector<HTMLElement>('#quiz-quiz')!;
       expect(q.classList).toContain('cdf-quiz--checked');
       expect(q.classList).toContain('cdf-quiz--checked-wrong');
-      expect(q.querySelector('[role="status"]')?.textContent).toContain(
+      expect(q.querySelector('.cdf-quiz__feedback')?.textContent).toContain(
         'Not quite — keep going',
       );
       expect(
@@ -438,6 +439,18 @@ describe('LessonBlockRenderer', () => {
       expect(q.textContent).not.toContain('Correct answer');
     });
 
+    it('reads a check and its hint out, but not one that was already there', async () => {
+      const { fixture, host } = await mount();
+      const say = jest.spyOn(TestBed.inject(LiveAnnouncer), 'announce');
+      host.checkEnabled.set(true);
+      await settle(fixture);
+      expect(say).not.toHaveBeenCalled();
+      host.checks.set({ quiz: { correct: false } });
+      await settle(fixture);
+      expect(say).toHaveBeenCalledTimes(1);
+      expect(say.mock.calls[0][0]).toContain('Not quite');
+    });
+
     it('shows the correct message when checked correct', async () => {
       const { fixture, host, el } = await mount();
       host.checkEnabled.set(true);
@@ -445,7 +458,7 @@ describe('LessonBlockRenderer', () => {
       await settle(fixture);
       const q = el.querySelector<HTMLElement>('#quiz-quiz')!;
       expect(q.classList).toContain('cdf-quiz--checked-correct');
-      expect(q.querySelector('[role="status"]')?.textContent).toContain(
+      expect(q.querySelector('.cdf-quiz__feedback')?.textContent).toContain(
         'Correct!',
       );
     });
@@ -465,6 +478,55 @@ describe('LessonBlockRenderer', () => {
       expect(Array.from(moves).every((b) => b.disabled)).toBe(true);
       expect(el.querySelector('#quiz-q3 .cdf-quiz__tag')).toBeNull();
       expect(el.querySelector('#quiz-q4 .cdf-quiz__option--answer')).toBeNull();
+    });
+  });
+
+  describe('hints', () => {
+    const HINT = 'Which one gives you a set() method?';
+    const wrong = {
+      scorePct: 0,
+      passed: false,
+      perQuestion: [
+        { id: 'quiz', correct: false, correctOptionIds: [], explanation: null },
+      ],
+    };
+    const shown = (el: HTMLElement) =>
+      el.querySelector('#quiz-quiz')?.textContent?.includes(HINT) ?? false;
+
+    it('shows after a wrong check and stays while retrying', async () => {
+      const { fixture, host, el } = await mount();
+      expect(shown(el)).toBe(false);
+      host.checks.set({ quiz: { correct: false } });
+      await settle(fixture);
+      expect(shown(el)).toBe(true);
+      host.checks.set({});
+      await settle(fixture);
+      expect(shown(el)).toBe(true);
+      host.checks.set({ quiz: { correct: true } });
+      await settle(fixture);
+      expect(shown(el)).toBe(false);
+    });
+
+    it('never shows after a right check', async () => {
+      const { fixture, host, el } = await mount();
+      host.checks.set({ quiz: { correct: true } });
+      await settle(fixture);
+      expect(shown(el)).toBe(false);
+    });
+
+    it('shows with a failed result, not once the answer is revealed', async () => {
+      const { fixture, host, el } = await mount();
+      host.result.set(wrong);
+      await settle(fixture);
+      expect(shown(el)).toBe(true);
+      host.result.set(
+        gradeQuiz(kitchenSinkLessonDoc(), { quiz: ['b'], q2: ['a'] }),
+      );
+      await settle(fixture);
+      expect(shown(el)).toBe(false);
+      host.result.set(null);
+      await settle(fixture);
+      expect(shown(el)).toBe(false);
     });
   });
 
@@ -513,6 +575,36 @@ describe('LessonBlockRenderer', () => {
       expect(
         (document.activeElement as HTMLElement)?.getAttribute('aria-label'),
       ).toBe(`Move “${before[0]}” down`);
+    });
+
+    it('order: a retry keeps the arrangement, an empty answer starts over', async () => {
+      const { fixture, host, el } = await mount();
+      const items = () =>
+        Array.from(el.querySelectorAll('#quiz-q4 .cdf-quiz__order-item')).map(
+          (li) => li.querySelector('.cdf-quiz__text')?.textContent?.trim(),
+        );
+      const set = async (answers: QuizAnswers) => {
+        host.answers = answers;
+        fixture.changeDetectorRef.markForCheck();
+        await settle(fixture);
+        return items();
+      };
+      const delivered = items();
+      const solved = await set({ q4: orderAnswerTokens(['c', 'a', 'b']) });
+      expect(solved).not.toEqual(delivered);
+      expect(await set({})).toEqual(solved);
+      expect(await set({ q4: [] })).toEqual(delivered);
+    });
+
+    it('a question never answered is neutral, not wrong', async () => {
+      const { fixture, host, el } = await mount();
+      host.result.set(gradeQuiz(kitchenSinkLessonDoc(), {}));
+      await settle(fixture);
+      for (const id of ['q3', 'q4']) {
+        const q = el.querySelector(`#quiz-${id}`)!;
+        expect(q.textContent).toContain('Not answered');
+        expect(q.querySelector('.cdf-quiz__option--wrong')).toBeNull();
+      }
     });
 
     it('shows the revealed correct order and pairs after grading', async () => {

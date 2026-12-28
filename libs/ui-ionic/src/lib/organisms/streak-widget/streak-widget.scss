@@ -25,6 +25,12 @@
   margin: 0;
 }
 
+.cdf-streak-widget__freezes {
+  font-size: var(--cdf-font-size-sm);
+  font-weight: var(--cdf-font-weight-semibold);
+  color: var(--cdf-color-info-text);
+}
+
 .cdf-streak-widget__week {
   list-style: none;
   margin: 0;

@@ -59,7 +59,7 @@ const KIND_ICON: Record<DailyQuestKind, IconName> = {
     TranslatePipe,
   ],
   template: `
-    <ion-list inset="true">
+    <ion-list class="cdf-quests" lines="none">
       @for (quest of quests(); track quest.id) {
         <ion-item class="cdf-quest" [class.cdf-quest--done]="quest.completed">
           <cdf-icon

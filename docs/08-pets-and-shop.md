@@ -58,7 +58,7 @@ SVG uploads are rejected (docs/14 §3 wins), so uploaded sprites are PNG or WebP
 
 - With no pet, or a pet key that has left the code catalog, it falls back to initials on the identity colour.
 - On rows the portrait is decorative (`aria-hidden`, the name is next to it). On profile and Today it is labelled "{displayName}, with {nickname or species name}".
-- **Reactions** (`PetReactionService`, subpath `@codify/ui-ionic/pet-reactions`; token `PET_REACTIONS` in `gamification-engine`): lesson and quiz completion play the pet's `hop` (400 ms); a level-up plays the equipped trick (default spin). A cheer replays if it fired within 90 s before the portrait mounted or came back into view, so the hop still plays when the learner returns to Today. Only portraits marked as the user's **own** (Today, profile, shell) follow the app-wide reaction; other people's never hop. All off under OS reduced motion and `html.cdf-reduced-motion`.
+- **Reactions** (`PetReactionService`, subpath `@codify/ui-ionic/pet-reactions`; token `PET_REACTIONS` in `gamification-engine`): lesson and quiz completion play the species' own small cheer (`CHEER_MS`, 400-700 ms: the frog leaps, the owl ruffles, the robot blinks twice, the capybara just closes its eyes; monsters `hop`). The whole pet moves, so accessories stay on; only eyes, wings, tail and antenna move by themselves; a level-up plays the equipped trick (default spin). A cheer replays if it fired within 90 s before the portrait mounted or came back into view, so it still plays when the learner returns to Today. Only portraits marked as the user's **own** (Today, profile, shell) follow the app-wide reaction; other people's never react. All off under OS reduced motion and `html.cdf-reduced-motion`.
 - Storybook (`pet-portrait.stories.ts`) shows each accessory on 10 species and 4 monster bodies at 3 stages, and each habitat and frame at 32, 96 and 160 px in light and dark.
 
 ## 5. Identity API and public shape
@@ -113,12 +113,14 @@ Item rarity is a shop treatment (glow is a filter, never baked into the art) and
 
 See [05-student-app.md §3 → Shop](./05-student-app.md). Highlights:
 
-- **Limited section** at the top with the plain available-until date (no countdown, §6).
+- **Limited section** near the top with the plain available-until date (no countdown, §6).
 - Filter chips by **slot** (all, accessories, habitats, frames, tricks), **category**, **rarity**, **can afford**, **premium-only** and **limited only**; `?slot=` preselects a slot.
 - **Affordability** badge: green check if the user has the coins, premium star if the user lacks a subscription.
 - **Try on** before buying: the detail sheet draws the item over the user's **own portrait** without committing. An accessory card says "Fits N of your 200 possible pets"; if the active pet can't wear it (it has a built-in accessory) the buy sheet says so before the purchase.
 - Purchase is `POST /shop/:id/purchase` (`ITEM_PURCHASE`, idempotent). Nothing in the shop is chance-based.
-- Bundles and a wishlist are later.
+- **Within reach**: on the unfiltered shop, the three cheapest items the learner could buy with enough coins come first, above the limited section.
+- **Savings goal**: "Save for this" in the detail sheet, when coins are all that is missing (`PUT /shop/goal { itemId }`, `DELETE /shop/goal/:itemId`, `User.savingsGoalItemId`). One goal; picking another replaces it, buying it clears it. `GET /gamification/summary` returns it as `savingsGoal`. It is checked on every read: retired, sale closed, premium lapsed, level too low or already owned → `savingsGoal: null` with its id in `savingsGoalGoneId`, and Today only offers to pick something new until the learner closes that. No notification, no countdown.
+- Bundles and a full wishlist are later.
 
 ## 8. Inventory
 
@@ -182,7 +184,8 @@ identity surface. There is no human avatar. The old PET slot, emoji pets,
 - **Growth (the mentor rule).** The pet that grows earns `pets.xpShare` (50 %)
   of the XP the user earns — every source (lessons, badges, leagues…) except
   staff `ADMIN_GRANT` XP; stages at `pets.stageXp` (teen 500, adult 2000).
-  Adult is the last art stage. `pickGrowthTarget` (`@codify/domain`) decides who
+  Adult is the last art stage. Reaching a stage has its own scene (docs/07
+  §16). `pickGrowthTarget` (`@codify/domain`) decides who
   grows:
   1. The active pet, while it is below adult.
   2. Once the active pet is adult, the **mentored** pet: the user's choice

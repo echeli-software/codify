@@ -106,6 +106,7 @@ const mapaDaArea = module(
           ],
         ],
         distractors: ['Design'],
+        hint: 'Para cada atividade, imagine que ela saiu malfeita. Quem perceberia primeiro: o time que publica o sistema, as contas da loja ou quem usa a tela?',
         explanation:
           'Front-end cuida do que o usuário vê; back-end, das regras e dos dados; QA procura falhas antes do usuário; DevOps mantém o sistema no ar e automatiza a publicação.',
       }),
@@ -119,6 +120,7 @@ const mapaDaArea = module(
           'Esperar ter certeza absoluta antes de começar, já que a escolha é definitiva',
         ],
         correct: 2,
+        hint: 'O que Bruna sabe de cada área por experiência própria? Pense em qual passo ensinaria mais a ela com o menor custo.',
         explanation:
           'Gosto e mercado entram juntos na conta, e um teste pequeno mostra mais do que opinião alheia. A escolha é um ponto de partida: não é definitiva, e estudar tudo ao mesmo tempo só atrasa.',
       }),
@@ -191,6 +193,7 @@ const mapaDaArea = module(
           'A velocidade com que digita código',
         ],
         correct: 0,
+        hint: 'Imagine duas pessoas contratadas no mesmo dia, há dez anos, que usam as mesmas ferramentas. O que ainda poderia colocá-las em níveis diferentes?',
         explanation:
           'Nível é escopo e autonomia. Tempo e tecnologias ajudam a chegar lá, mas alguém com muitos anos fazendo só tarefas pequenas e guiadas continua trabalhando como júnior.',
       }),
@@ -205,6 +208,7 @@ const mapaDaArea = module(
           'Esconder que não entendeu uma parte do código para não parecer fraco',
         ],
         correct: [0, 2],
+        hint: 'Para cada atitude, pergunte: ela tem o tamanho certo para quem acabou de chegar e deixa o time ver em que ponto você está?',
         explanation:
           'De um júnior se espera entrega pequena com qualidade e boas perguntas. Reescrever o sistema é uma decisão de escopo muito maior, e esconder dúvidas só atrasa o aprendizado que o time quer ver.',
       }),
@@ -259,6 +263,7 @@ const mapaDaArea = module(
           'Publicar uma página de perfil com HTML e CSS e resolver cinco exercícios de laços',
         ],
         correct: 3,
+        hint: 'Imagine que é domingo à noite. Para qual meta você conseguiria responder cumpri ou não cumpri, sem margem para discussão?',
         explanation:
           'Só a última permite conferir no fim da semana se foi cumprida: a página está no ar e os cinco exercícios estão resolvidos, ou não. "Melhorar" e "estudar bastante" não têm linha de chegada.',
       }),
@@ -272,6 +277,7 @@ const mapaDaArea = module(
           'Começar a estudar um framework para ganhar produtividade',
         ],
         correct: 1,
+        hint: 'Compare o que Leandro praticou nos quatro cursos com o momento em que ele trava. Que habilidade ele ainda não treinou?',
         explanation:
           'O problema não é falta de conteúdo: é falta de prática tomando decisões sozinho. Outro curso ou outra ferramenta repetem o ciclo; um projeto próprio, mesmo pequeno, quebra o ciclo.',
       }),
@@ -305,6 +311,7 @@ const mapaDaArea = module(
           ],
         ],
         distractors: ['Front-end'],
+        hint: 'Para cada atividade, pergunte o que a pessoa entrega no final: uma decisão, uma lista de riscos, um aplicativo ou um relatório. Que área vive disso?',
         explanation:
           'Dados responde perguntas do negócio com números; mobile faz aplicativos de celular; segurança procura brechas; produto decide qual problema resolver e em que ordem.',
       }),
@@ -318,6 +325,7 @@ const mapaDaArea = module(
           'Que o seu núcleo está encaminhado; compare com outras vagas para ver quais das que faltam se repetem',
         ],
         correct: 3,
+        hint: 'Quanto uma única vaga consegue dizer? Pense na diferença entre o que é essencial em uma área e o que uma empresa gostaria de ter.',
         explanation:
           'Uma vaga sozinha mistura o essencial com o desejável. O que se repete em várias vagas é o núcleo; o que aparece em uma só pode esperar. E de um júnior se espera capacidade de aprender, não domínio de tudo.',
       }),
@@ -331,6 +339,7 @@ const mapaDaArea = module(
           'Dormir menos durante a semana para estudar três horas por noite',
         ],
         correct: 1,
+        hint: 'Compare cada plano com o tempo que Camila tem de verdade e com uma semana cansativa. Qual ainda estaria de pé na décima semana?',
         explanation:
           'O plano que cabe na vida real é o que sobrevive. Blocos curtos e frequentes mantêm o conteúdo fresco, e a meta de domingo mostra se a semana funcionou. Depender de motivação ou de sono cortado costuma acabar em semanas paradas.',
       }),
@@ -339,13 +348,14 @@ const mapaDaArea = module(
         question:
           'Coloque em ordem um caminho de estudos coerente para quem quer começar em front-end.',
         options: [
-          'Lógica de programação',
           'HTML e CSS',
-          'JavaScript no navegador',
+          'JavaScript que altera a página',
           'Um framework de front-end',
+          'Um app completo feito com esse framework',
         ],
+        hint: 'Para cada etapa, pergunte em quais das outras ela se apoia. Por exemplo: dá para alterar uma página por código sem saber como uma página é montada?',
         explanation:
-          'Cada etapa se apoia na anterior: o framework é construído sobre JavaScript, que manipula o HTML e o CSS, e tudo depende de lógica. Inverter a ordem leva a decorar receitas sem entender.',
+          'Cada etapa se apoia na anterior: o framework é construído sobre JavaScript, que manipula o HTML e o CSS, e o app coloca tudo em uso. A lógica de programação acompanha o caminho inteiro, então pode começar antes do HTML ou junto com ele. Inverter a ordem leva a decorar receitas sem entender.',
       }),
       quiz({
         question:
@@ -357,6 +367,7 @@ const mapaDaArea = module(
           'Qualquer nível, porque o nível depende só do tempo de empresa',
         ],
         correct: 2,
+        hint: 'O que a demanda já define e o que ela deixa para a pessoa descobrir? O nível vem daí.',
         explanation:
           'Ninguém disse onde está o problema nem qual é a solução: a pessoa precisa investigar, decidir e propor. Esse grau de abertura e autonomia é o que caracteriza os níveis mais altos.',
       }),
@@ -418,6 +429,7 @@ const suaVitrine = module(
           'Quinze exercícios de aula em repositórios separados',
         ],
         correct: 1,
+        hint: 'Quem avalia quer saber se você termina as coisas e quais escolhas foram suas. Faça essas duas perguntas a cada projeto.',
         explanation:
           'Ele prova o que o avaliador procura: você terminou, publicou e tomou decisões para um usuário real. O clone mostra só que você seguiu passos; o ambicioso está pela metade; exercícios de aula não são projetos.',
       }),
@@ -431,6 +443,7 @@ const suaVitrine = module(
           'Reduzir o escopo: polir as duas prontas, talvez concluir mais uma, publicar e listar o restante como próximos passos',
         ],
         correct: 3,
+        hint: 'Imagine um recrutador clicando pelo projeto daqui a duas semanas. O que ele encontraria em cada caso, e que impressão ficaria?',
         explanation:
           'Um projeto pequeno e acabado vale mais do que um grande e quebrado. Cortar o escopo deixa o que existe funcionando de verdade, e os "próximos passos" mostram que você sabe para onde o projeto vai.',
       }),
@@ -486,6 +499,7 @@ const suaVitrine = module(
           '"Aplicação moderna, robusta e escalável feita com as melhores tecnologias."',
         ],
         correct: 2,
+        hint: 'Depois de ler só essa abertura, a pessoa conseguiria explicar o projeto a alguém? A mesma frase serviria para qualquer outro projeto?',
         explanation:
           'Ela diz o que o projeto é, o que a pessoa consegue fazer com ele e onde ver funcionando. As outras falam da origem do projeto, pulam direto para a instalação ou usam adjetivos que servem para qualquer projeto.',
       }),
@@ -500,6 +514,7 @@ const suaVitrine = module(
           'Uma imagem ou um link para ver funcionando',
         ],
         correct: [0, 1, 3],
+        hint: 'Imagine um visitante que nunca ouviu falar do projeto. Para cada item, pergunte se ele responde a uma das primeiras dúvidas dessa pessoa.',
         explanation:
           'O topo responde às perguntas de qualquer leitor: o que é, para quem e como ver. A estrutura de arquivos interessa a poucos e já aparece no próprio repositório.',
       }),
@@ -627,6 +642,7 @@ const suaVitrine = module(
           '"Criei um formulário online de reservas que substituiu o caderno e acabou com as marcações duplicadas no fim de semana."',
         ],
         correct: 3,
+        hint: 'Procure evidências em cada item. Qualquer outra pessoa no mesmo cargo poderia copiar a frase sem mudar uma palavra?',
         explanation:
           'Tem verbo de ação, o que foi feito e o resultado, e ainda mostra alguém que resolve problema com ferramenta. As outras citam só o cargo, são vagas ou listam adjetivos que qualquer pessoa pode escrever.',
       }),
@@ -640,6 +656,7 @@ const suaVitrine = module(
           'Nada: diminuir a letra até caber em uma página',
         ],
         correct: 0,
+        hint: 'Leia cada parte como quem contrata para esta vaga. Quais linhas ajudam a provar que você dá conta do trabalho, e quais não fariam falta?',
         explanation:
           'Para um iniciante, os projetos são a prova mais forte e ficam. Experiências antigas resumem-se a uma ou duas linhas com o que é transferível, e uma lista longa de cursos pesa menos do que um projeto pronto. Letra miúda só torna a leitura mais difícil.',
       }),
@@ -786,6 +803,7 @@ const suaVitrine = module(
           '"Em transição de carreira | Buscando recolocação"',
         ],
         correct: 2,
+        hint: 'Recrutadores acham perfis digitando palavras em uma busca. Que palavras eles usariam, e o que cada título contaria sobre você?',
         explanation:
           'Ele traz a área, o nível e as ferramentas, que são as palavras usadas na busca, e ainda diz o que você procura. Os outros não informam o que você sabe fazer.',
       }),
@@ -799,6 +817,7 @@ const suaVitrine = module(
           'Um texto longo contando toda a sua trajetória e pedindo mentoria semanal',
         ],
         correct: 1,
+        hint: 'Coloque-se no lugar da pessoa: quanto trabalho dá responder, e como ela saberia que a mensagem foi escrita para ela?',
         explanation:
           'Ser específico mostra que a mensagem não foi copiada para cem pessoas, e uma pergunta pequena é fácil de responder. Pedir indicação ou mentoria a quem não conhece você exige uma confiança que ainda não existe, e um "oi" sozinho obriga a pessoa a adivinhar.',
       }),
@@ -829,6 +848,7 @@ const suaVitrine = module(
           'Os dois igualmente, porque o que conta é o tempo de estudo',
         ],
         correct: 0,
+        hint: 'A pergunta é sobre entregar, não sobre estudar. O que cada conjunto de repositórios prova a esse respeito?',
         explanation:
           'Quem avalia quer evidência de entrega. Dois projetos prontos, explicados e no ar respondem a isso; uma lista longa de exercícios guiados mostra apenas que as aulas foram assistidas.',
       }),
@@ -842,6 +862,7 @@ const suaVitrine = module(
           'O que o projeto é, para quem serve e onde ver funcionando',
         ],
         correct: 3,
+        hint: 'Imagine alguém que abre o repositório por acaso. O que essa pessoa precisaria descobrir antes de decidir se vale a pena instalar?',
         explanation:
           'Ninguém instala algo sem saber o que é. O topo do README responde primeiro "o que é isto e por que me interessa"; a instalação é para quem já decidiu continuar.',
       }),
@@ -854,6 +875,7 @@ const suaVitrine = module(
           '"Fiz vários relatórios e outras atividades administrativas."',
         ],
         correct: 1,
+        hint: 'Depois de cada item, pergunte: e que diferença isso fez? Veja qual frase já traz a resposta.',
         explanation:
           'Verbo de ação, o que foi feito e um resultado com número. Além disso, mostra alguém que automatiza trabalho repetitivo, o que interessa a qualquer time de tecnologia.',
       }),
@@ -868,6 +890,7 @@ const suaVitrine = module(
           'A seção de projetos',
         ],
         correct: [0, 2],
+        hint: 'Para cada item, pergunte se ele ajuda alguém a avaliar o seu trabalho ou se só diz quem você é no papel.',
         explanation:
           'Foto, estado civil, documentos e endereço completo não ajudam a avaliar o seu trabalho e ocupam espaço. O link do GitHub e os projetos são justamente a sua prova.',
       }),
@@ -881,6 +904,7 @@ const suaVitrine = module(
           'Enviar mensagem privada a todos os membros pedindo indicação',
         ],
         correct: 2,
+        hint: 'Pense em alguém de quem você se lembra em um grupo. O que essa pessoa tinha feito ali antes de precisar de algo dos outros?',
         explanation:
           'As pessoas lembram de quem ajuda. Contribuir torna você conhecido pelo que sabe fazer; pedir sem ter participado, ou não aparecer, não cria a relação da qual as indicações nascem.',
       }),
@@ -894,6 +918,7 @@ const suaVitrine = module(
           'Fixar os dois ou três melhores projetos, com nomes e descrições claras',
         ],
         correct: 3,
+        hint: 'O problema é a primeira impressão. Depois de cada opção, o que o recrutador veria ao abrir o perfil de novo?',
         explanation:
           'Os repositórios fixados são a vitrine do perfil: você escolhe o que a pessoa vê primeiro. Esconder o perfil elimina a evidência, e mais repositórios sem critério só aumentam o ruído.',
       }),
@@ -960,6 +985,7 @@ const processoSeletivo = module(
           'Esperar alguns meses até aprender os dois que faltam',
         ],
         correct: 2,
+        hint: 'Repare em quais itens você já atende e em como os outros dois estão marcados. Depois imagine cada escolha chegando à entrevista técnica.',
         explanation:
           'Você atende ao núcleo, e a lista descreve um ideal. Avaliar é papel da empresa. Mentir sobre os outros dois aparece na entrevista técnica, e esperar garante apenas que essa vaga terá sido preenchida.',
       }),
@@ -973,6 +999,7 @@ const processoSeletivo = module(
           'Nada: é só continuar enviando o mesmo currículo',
         ],
         correct: 0,
+        hint: 'Encontre o ponto exato em que o processo para. Até aquele momento, o que as empresas tinham visto de Otávio?',
         explanation:
           'O funil mostra onde ele para: na triagem, antes de falar com alguém. Nessa etapa só o currículo e a aderência à vaga foram avaliados. Entrevista e negociação vêm depois e ainda não foram testadas.',
       }),
@@ -1028,6 +1055,7 @@ const processoSeletivo = module(
           'Ação: o que você fez',
           'Resultado: o que mudou e o que aprendeu',
         ],
+        hint: 'Pense em alguém que não sabe nada da história. O que essa pessoa precisa ouvir para que cada parte faça sentido quando chegar?',
         explanation:
           'O contexto e a sua responsabilidade preparam o ouvinte; a ação mostra como você trabalha; o resultado fecha a história e prova que a ação fez diferença.',
       }),
@@ -1041,6 +1069,7 @@ const processoSeletivo = module(
           '"Publiquei meu projeto sem testar no celular e o menu ficou inutilizável. Um amigo avisou, corrigi no mesmo dia e hoje testo em três tamanhos de tela antes de publicar."',
         ],
         correct: 3,
+        hint: 'A pergunta quer ver como você lida com as próprias falhas. Em cada resposta, veja de quem é o erro e o que mudou depois.',
         explanation:
           'Ela assume um erro real, mostra a ação tomada e o hábito que ficou: é isso que a pergunta quer descobrir. Negar erros, disfarçar qualidade de defeito ou culpar um colega mostra pouca disposição para aprender com o que dá errado.',
       }),
@@ -1204,6 +1233,7 @@ const processoSeletivo = module(
           'Avisar que nunca viu esse problema e pedir outro',
         ],
         correct: 1,
+        hint: 'Neste momento, o que poderia fazer você perder mais tempo depois? Lembre que quem entrevista também avalia como você raciocina.',
         explanation:
           'Confirmar o entendimento evita resolver o problema errado e já mostra como você trabalha. Digitar sem entender gera retrabalho, e o silêncio esconde justamente o raciocínio que está sendo avaliado.',
       }),
@@ -1217,6 +1247,7 @@ const processoSeletivo = module(
           'Entregar sem comentar, torcendo para não notarem',
         ],
         correct: 0,
+        hint: 'O obrigatório está pronto. Se um colega estivesse nessa situação com uma tarefa sua, o que você gostaria que ele fizesse?',
         explanation:
           'O obrigatório está pronto, e o README transforma o que faltou em uma demonstração de clareza e planejamento. Atrasar sem avisar ou esconder a falta passa a impressão de que você faria o mesmo no trabalho.',
       }),
@@ -1415,6 +1446,7 @@ const processoSeletivo = module(
           'Listar o que cada uma inclui (férias, 13º, benefícios, impostos por sua conta, estabilidade), fazer as contas do ano e tirar as dúvidas com um contador',
         ],
         correct: 3,
+        hint: 'O valor mensal é igual, mas ele é tudo? Pense no que acontece em cada caso quando você descansa, adoece ou paga impostos.',
         explanation:
           'O mesmo número mensal esconde pacotes diferentes: em um regime há itens garantidos pelo vínculo; no outro, o que não está no contrato sai do seu bolso. Só a conta completa, com as regras do seu caso, mostra qual é melhor para você.',
       }),
@@ -1428,6 +1460,7 @@ const processoSeletivo = module(
           'Dizer que tem outra oferta melhor, mesmo sem ter, para pressionar',
         ],
         correct: 2,
+        hint: 'Você gostou, mas há algo que ainda não viu. Qual resposta cuida disso e mantém o bom clima da ligação?',
         explanation:
           'Mostrar entusiasmo, pedir os detalhes por escrito e combinar um prazo curto é normal e esperado. Aceitar sem ver o pacote pode trazer surpresas; um ultimato ou um blefe quebra a confiança antes mesmo de você começar.',
       }),
@@ -1616,6 +1649,7 @@ const processoSeletivo = module(
           'Entrevista com a gestão',
           'Proposta',
         ],
+        hint: 'As empresas gastam pouco com muitos candidatos e muito com poucos. Em cada etapa, pergunte quantas pessoas chegam até ela e de quem é o tempo gasto.',
         explanation:
           'O funil vai do mais barato para a empresa (ler currículos) ao mais caro (tempo de quem lidera o time). Saber em que etapa você está ajuda a se preparar para a seguinte.',
       }),
@@ -1629,6 +1663,7 @@ const processoSeletivo = module(
           '"Testei em três aparelhos, corrigi o teclado que cobria o botão e pedi a dois colegas que tentassem se inscrever."',
           '"Na feira, 80 pessoas se inscreveram pelo celular sem erro, e hoje testo em aparelho de verdade antes de qualquer entrega."',
         ],
+        hint: 'Marque cada trecho com uma letra do STAR. Ser responsável por algo não é o mesmo que já ter feito.',
         explanation:
           'Situação (a feira), tarefa (o formulário era seu), ação (o que você fez, passo a passo) e resultado (o número e o hábito que ficou). Nessa ordem, quem ouve entende o contexto antes de avaliar o que você fez.',
       }),
@@ -1642,6 +1677,7 @@ const processoSeletivo = module(
           'Mudar de assunto e falar de uma tecnologia que você domina',
         ],
         correct: 0,
+        hint: 'Quem entrevista quer ver como você pensa. Qual resposta continuaria de pé se a pergunta seguinte pedisse detalhes?',
         explanation:
           'Ela é honesta sobre o limite e mostra como você atacaria o desconhecido, que é o que um júnior faz todos os dias. Blefar desmorona na pergunta seguinte; um "não sei" seco encerra a conversa sem mostrar raciocínio.',
       }),
@@ -1655,6 +1691,7 @@ const processoSeletivo = module(
           'Responder dizendo que a empresa vai se arrepender',
         ],
         correct: 2,
+        hint: 'O que esse processo ainda pode render a você, agora e daqui a um ano? Veja o que cada resposta faz com essa possibilidade.',
         explanation:
           'O retorno, quando vem, é uma informação valiosa para as próximas entrevistas, e uma resposta educada mantém a porta aberta para outras vagas na mesma empresa. As demais opções fecham essa porta ou jogam a experiência fora.',
       }),
@@ -1669,6 +1706,7 @@ const processoSeletivo = module(
           'O modelo de trabalho: presencial, híbrido ou remoto',
         ],
         correct: [0, 1, 3],
+        hint: 'Para cada item, pergunte se ele muda o que você recebe, o que você gasta ou como serão os seus dias.',
         explanation:
           'Benefícios, regime e modelo de trabalho mudam quanto você de fato recebe e gasta e como será o seu dia a dia. Duas propostas com o mesmo salário podem ser bem diferentes quando esses itens entram na conta.',
       }),
@@ -1682,6 +1720,7 @@ const processoSeletivo = module(
           'Dizer só o nome e a área, para não tomar tempo',
         ],
         correct: 1,
+        hint: 'Quem entrevista já está com o seu currículo na mão. O que ajudaria essa pessoa a ligar a sua história à posição e a escolher a próxima pergunta?',
         explanation:
           'Passado, presente e futuro, ligados à vaga, dão a quem entrevista um fio para puxar nas próximas perguntas. Recitar o currículo repete o que a pessoa já leu, e uma resposta curta demais desperdiça a pergunta mais previsível do processo.',
       }),
@@ -1758,6 +1797,7 @@ const primeiros90Dias = module(
           'Propor uma reorganização das pastas do projeto',
         ],
         correct: 2,
+        hint: 'O que você ainda não sabe sobre como esse time trabalha? Compare quanto cada opção ensinaria sobre isso ainda nesta semana.',
         explanation:
           'Uma entrega pequena ensina o processo inteiro do time (código, revisão, publicação) com baixo risco. Esperar ou estudar algo fora do contexto adia esse aprendizado, e sugerir mudanças antes de entender o porquê das coisas costuma cair mal.',
       }),
@@ -1771,6 +1811,7 @@ const primeiros90Dias = module(
           'Porque é uma formalidade exigida pelo RH',
         ],
         correct: 1,
+        hint: 'Pense em como você saberia, no fim do mês, se foi bem. De onde viria esse critério se você não perguntasse?',
         explanation:
           'Quem começa costuma imaginar expectativas maiores, ou diferentes, das reais. Ouvir a resposta dá um alvo concreto e um critério para você mesmo avaliar como está indo.',
       }),
@@ -1827,6 +1868,7 @@ const primeiros90Dias = module(
           '"Ainda não entendo como essa parte funciona; amanhã começo por ela."',
         ],
         correct: 3,
+        hint: 'Separe um veredito sobre você de uma descrição do problema. Depois de cada pensamento, você saberia o que fazer de manhã?',
         explanation:
           'Ela descreve uma lacuna de conhecimento, que se resolve estudando, e já indica o próximo passo. As outras transformam um dia difícil em um veredito sobre a sua capacidade, o que desanima e não ensina nada.',
       }),
@@ -1840,6 +1882,7 @@ const primeiros90Dias = module(
           'A sensação desaparece para sempre depois da primeira promoção',
         ],
         correct: 0,
+        hint: 'Uma sensação mede a capacidade de alguém? Lembre quem, segundo a lição, passa por isso e o que acontece quando se guarda segredo.',
         explanation:
           'A sensação aparece em muita gente competente, inclusive experiente, e não mede a capacidade de ninguém. Falar ajuda porque mostra que outras pessoas sentem o mesmo; guardar em segredo faz crescer.',
       }),
@@ -1903,6 +1946,7 @@ const primeiros90Dias = module(
           '"Trabalhei bastante no projeto."',
         ],
         correct: 1,
+        hint: 'Imagine reler a anotação oito meses depois, pouco antes de uma avaliação. O que você conseguiria contar à liderança a partir dela?',
         explanation:
           'Ela diz o que foi feito e qual foi o efeito, com detalhe suficiente para ser usada meses depois em uma avaliação ou no currículo. As outras não permitem lembrar nem demonstrar nada.',
       }),
@@ -1916,6 +1960,7 @@ const primeiros90Dias = module(
           'Algo em que você travou recentemente no trabalho e de que vai precisar de novo',
         ],
         correct: 3,
+        hint: 'Com duas horas por semana, o que você estuda só se fixa se for usado. Qual tema você colocaria em prática mais cedo?',
         explanation:
           'O estudo ligado a um problema real é aplicado logo, o que fixa o conteúdo e melhora as suas entregas. Seguir a moda ou trocar de tema toda semana espalha um tempo que já é curto.',
       }),
@@ -2085,6 +2130,7 @@ const primeiros90Dias = module(
           'É proibido mudar de área depois de escolher',
         ],
         correct: 2,
+        hint: 'Pense no que uma vaga júnior pede em uma área. Seguindo esse plano, quando o seu amigo chegaria a esse ponto?',
         explanation:
           'Cada área tem o seu núcleo de conhecimentos, e vagas júnior pedem esse núcleo. Escolher um ponto de partida concentra o esforço; trocar de área depois continua sendo possível.',
       }),
@@ -2110,6 +2156,7 @@ const primeiros90Dias = module(
           ],
         ],
         distractors: ['Mais um curso em vídeo'],
+        hint: 'Em cada problema, veja que informação falta e quem precisa dela: você, um visitante ou quem entrevista. Separe o que você enviou do que você entregou.',
         explanation:
           'Cada ferramenta ataca uma falta de informação diferente: a planilha organiza o funil, o registro guarda as suas entregas, o README explica o projeto e o STAR dá estrutura e evidência às respostas.',
       }),
@@ -2123,6 +2170,7 @@ const primeiros90Dias = module(
           'Pedir para encerrar a entrevista antes da hora',
         ],
         correct: 0,
+        hint: 'Você já tem algo que funciona. O que ainda poderia mostrar a quem entrevista como você trabalha, sem colocar isso em risco?',
         explanation:
           'Testar mostra cuidado com o próprio trabalho, e falar das melhorias mostra que você enxerga além da primeira versão, sem arriscar o que já funciona. Reescrever em cinco minutos pode deixar você sem nenhuma solução na tela.',
       }),
@@ -2136,6 +2184,7 @@ const primeiros90Dias = module(
           'Perguntar ainda hoje a alguém do time, contando o que entendeu e o que ficou em aberto',
         ],
         correct: 3,
+        hint: 'A decisão afeta a sua tarefa: quanto custa cada dia de dúvida? E o que um time espera de alguém no segundo mês?',
         explanation:
           'Perguntar faz parte do trabalho nos primeiros meses, e uma dúvida esclarecida cedo evita dias na direção errada. Não ter entendido uma decisão mostra que falta contexto, o que é esperado no segundo mês, e não diz nada sobre a sua capacidade.',
       }),
@@ -2150,6 +2199,7 @@ const primeiros90Dias = module(
           'Escolher o que estudar a partir das dificuldades do trabalho',
         ],
         correct: [0, 2, 3],
+        hint: 'Para cada hábito, pergunte: ele dá direção a você enquanto ainda há tempo de corrigir o rumo?',
         explanation:
           'Registro, alinhamento de expectativas e estudo ligado ao trabalho dão direção ao seu crescimento. Esperar a avaliação anual deixa você um ano inteiro sem saber o que ajustar.',
       }),
@@ -2163,6 +2213,7 @@ const primeiros90Dias = module(
           'Encerrar a conversa, porque a pergunta é invasiva',
         ],
         correct: 1,
+        hint: 'O primeiro número dito costuma virar a referência. O que você precisaria saber antes de dizer um que consiga defender?',
         explanation:
           'Sem dados, qualquer número é um chute que vira a referência da negociação. Perguntar a faixa com educação dá a você uma informação e tempo para pesquisar. "Qualquer valor" entrega a decisão inteira ao outro lado.',
       }),
@@ -2176,6 +2227,7 @@ const primeiros90Dias = module(
           'Nenhum: currículo sem projeto basta para uma vaga júnior',
         ],
         correct: 2,
+        hint: 'O que esse único projeto precisa provar a quem nunca viu você trabalhar? Veja se cada escolha provaria isso no dia da candidatura.',
         explanation:
           'Pequeno, real, terminado e explicado é o que prova que você leva algo do começo ao fim. O clone não mostra decisões suas, o sistema grande tende a ficar pela metade e, sem projeto, quem não tem experiência na área fica sem nenhuma evidência para apresentar.',
       }),

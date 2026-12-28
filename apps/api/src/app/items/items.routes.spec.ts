@@ -5,6 +5,7 @@ import type { AddressInfo } from 'node:net';
 import { AuditService } from '../audit/audit.service.js';
 import { FeatureFlagService } from '../flags/feature-flag.service.js';
 import { ItemsController } from './items.controller.js';
+import { SavingsGoalService } from './savings-goal.service.js';
 import { ItemsService } from './items.service.js';
 
 /**
@@ -12,6 +13,10 @@ import { ItemsService } from './items.service.js';
  * and what the DTOs let through (the avatar routes are gone, Task 22).
  */
 describe('ItemsController routes', () => {
+  const goals = {
+    set: jest.fn(async () => ({ itemId: 'i1' })),
+    clear: jest.fn(async () => undefined),
+  };
   let app: INestApplication;
   let base: string;
   const items = {
@@ -24,6 +29,7 @@ describe('ItemsController routes', () => {
       controllers: [ItemsController],
       providers: [
         { provide: ItemsService, useValue: items },
+        { provide: SavingsGoalService, useValue: goals },
         { provide: AuditService, useValue: { record: jest.fn() } },
         {
           provide: FeatureFlagService,
@@ -96,5 +102,15 @@ describe('ItemsController routes', () => {
         bad,
         400,
       ]);
+  });
+
+  it('PUT and DELETE /shop/goal pin and drop the savings goal', async () => {
+    expect((await call('PUT', '/shop/goal', { itemId: 'i1' })).status).toBe(
+      200,
+    );
+    expect(goals.set).toHaveBeenCalledWith('u1', 'i1');
+    expect((await call('PUT', '/shop/goal', {})).status).toBe(400);
+    expect((await call('DELETE', '/shop/goal/i1')).status).toBe(204);
+    expect(goals.clear).toHaveBeenCalledWith('u1', 'i1');
   });
 });

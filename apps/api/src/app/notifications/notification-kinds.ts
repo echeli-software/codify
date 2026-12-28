@@ -117,7 +117,7 @@ export function isNotificationKind(v: unknown): v is NotificationKind {
 /** A quick action the inbox shows next to a notification. */
 export interface NotificationAction {
   /**
-   * open_today | open_daily_quest | nudge_back | open_league | open_shop |
+   * open_today | open_recap | open_daily_quest | nudge_back | open_league | open_shop |
    * open_subscription | open_notification_settings | open_pets
    */
   type: string;
@@ -152,6 +152,7 @@ export function defaultLink(kind: NotificationKind): {
         action: { type: 'open_subscription' },
       };
     case 'WEEKLY_RECAP':
+      return { deepLink: '/recap', action: { type: 'open_recap' } };
     case 'WELCOME':
     case 'REACTIVATION':
       return { deepLink: '/today', action: { type: 'open_today' } };

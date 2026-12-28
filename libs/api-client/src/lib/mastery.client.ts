@@ -2,6 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
 import { API_CLIENT_CONFIG } from './api-config.js';
+import type { RewardResult } from './progress.client.js';
 import { withIdempotency } from './idempotency.js';
 
 export type MasteryLevel = 'NONE' | 'BRONZE' | 'SILVER' | 'GOLD';
@@ -103,6 +104,8 @@ export interface ReviewResult {
   correctCount: number;
   totalCount: number;
   passThresholdPct: number;
+  /** The answers that were graded: a repeat marks the first ones. */
+  answers: Record<string, string[]>;
   perQuestion: {
     id: string;
     correct: boolean;
@@ -125,6 +128,8 @@ export interface ReviewResult {
   }[];
   /** Cards still due. */
   dueCount: number;
+  /** What a passed review paid; null for a miss. */
+  reward: RewardResult | null;
 }
 
 /** Typed client for `GET /me/mastery` (skill tree) and `/me/reviews` (docs/10 §7). */
@@ -157,12 +162,14 @@ export class MasteryClient {
   submitReview(
     lessonId: string,
     answers: Record<string, string[]>,
+    /** The same key again returns the first answer (a lost response). */
+    key?: string,
   ): Promise<ReviewResult> {
     return firstValueFrom(
       this.http.post<ReviewResult>(
         `${this.config.baseUrl}/me/reviews/${encodeURIComponent(lessonId)}`,
         { answers },
-        { context: withIdempotency() },
+        { context: withIdempotency(undefined, key) },
       ),
     );
   }

@@ -39,7 +39,7 @@
 
 html,
 body {
-  font-feature-settings: "cv11", "ss01";
+  font-feature-settings: 'cv11', 'ss01';
   margin: 0;
   padding: 0;
   font-family: var(--cdf-font-family-sans);
@@ -47,7 +47,9 @@ body {
   line-height: var(--cdf-line-height-normal);
   background: var(--cdf-color-bg);
   color: var(--cdf-color-text);
-  min-height: 100vh;
+  // Not 100vh: iOS Safari counts the area under its toolbar in it, which hid
+  // the tab bar and the lesson footer.
+  min-height: 100dvh;
 }
 
 * {

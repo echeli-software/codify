@@ -1,0 +1,108 @@
+.grow {
+  position: fixed;
+  inset: 0;
+  // Above app sheets / Ionic overlays, like the other celebrations.
+  z-index: 30000;
+  display: grid;
+  place-items: center;
+  padding: var(--cdf-space-4);
+  background: rgba(3, 7, 18, 0.6);
+
+  &:focus {
+    outline: none;
+  }
+
+  &__card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--cdf-space-3);
+    width: min(360px, 100%);
+    padding: var(--cdf-space-5);
+    border-radius: var(--cdf-radius-xl);
+    background: var(--cdf-color-surface-elev);
+    color: var(--cdf-color-text);
+    text-align: center;
+  }
+
+  &__spoken {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  &__eyebrow {
+    margin: 0;
+    color: var(--cdf-color-text-muted);
+    font-size: var(--cdf-font-size-sm);
+  }
+
+  &__stage {
+    position: relative;
+  }
+
+  &[data-phase='before'] cdf-pet {
+    animation: cdf-grow-swell 1000ms ease-in both;
+    transform-origin: 50% 90%;
+  }
+
+  &__flash {
+    position: absolute;
+    inset: -10%;
+    border-radius: 50%;
+    background: radial-gradient(
+      circle,
+      #fff 0 40%,
+      rgba(255, 210, 63, 0.7) 60%,
+      transparent 72%
+    );
+    pointer-events: none;
+    animation: cdf-grow-flash 600ms ease-out both;
+  }
+
+  &__title {
+    margin: 0;
+    font-size: var(--cdf-font-size-xl);
+    font-weight: var(--cdf-font-weight-bold);
+    overflow-wrap: anywhere;
+  }
+
+  // Keeps its place, so nothing jumps when it appears.
+  &__end--hidden {
+    visibility: hidden;
+  }
+}
+
+@keyframes cdf-grow-swell {
+  0%,
+  40% {
+    transform: scale(1) rotate(0);
+  }
+  55% {
+    transform: scale(1.03) rotate(-3deg);
+  }
+  70% {
+    transform: scale(1.05) rotate(3deg);
+  }
+  85% {
+    transform: scale(1.08) rotate(-3deg);
+  }
+  to {
+    transform: scale(1.12) rotate(0);
+  }
+}
+
+@keyframes cdf-grow-flash {
+  from {
+    opacity: 1;
+    transform: scale(0.9);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.3);
+  }
+}

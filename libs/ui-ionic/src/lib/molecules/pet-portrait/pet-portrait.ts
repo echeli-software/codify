@@ -228,7 +228,7 @@ export class PetPortrait {
     // The app-wide cheer already shown, so it plays only once.
     let shownCheerAt: number | null = null;
     const replayRecentCheer = () => {
-      if (!this.own()) return;
+      if (!this.own() || this.reactions.held()) return;
       const at = this.reactions.lastCheerAt();
       if (at === null || at === shownCheerAt) return;
       if (!this.reactions.isCheerRecent()) return;
@@ -237,8 +237,9 @@ export class PetPortrait {
     };
 
     effect(() => {
-      const r = this.reactions.reaction();
-      if (!this.own() || r === 'none') return;
+      // Also when a hold ends, after the reaction itself is over.
+      this.reactions.reaction();
+      if (!this.own() || this.reactions.held()) return;
       // Hidden now: replay when it comes back into view instead.
       if (visible) untracked(replayRecentCheer);
     });

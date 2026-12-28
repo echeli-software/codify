@@ -61,6 +61,7 @@ export class AccountExportService {
         totalXp: true,
         coins: true,
         identityColor: true,
+        savingsGoalItemId: true,
         mentoredPetId: true,
         pushDailyCap: true,
         pushWeeklyOptIn: true,

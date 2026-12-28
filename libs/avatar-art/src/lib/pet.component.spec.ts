@@ -3,14 +3,23 @@ import { join } from 'node:path';
 import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import type { TrickKey } from '@codify/domain';
-import type { PetArt } from './pet-art.types.js';
+import { SPECIES_KEYS, type PetArt } from './pet-art.types.js';
+import { CHEER_MS } from './pet-cheers.js';
 import { TRICK_MS } from './pet-tricks.js';
 import { PetComponent } from './pet.component.js';
 import { DEFAULT_SCENE_PET } from './render-pet.js';
 
 @Component({
   imports: [PetComponent],
-  template: `<cdf-pet [art]="art()" [size]="size()" [animate]="animate()" [mood]="mood()" [stage]="stage()" [reaction]="reaction()" [silhouette]="silhouette()" />`,
+  template: `<cdf-pet
+    [art]="art()"
+    [size]="size()"
+    [animate]="animate()"
+    [mood]="mood()"
+    [stage]="stage()"
+    [reaction]="reaction()"
+    [silhouette]="silhouette()"
+  />`,
 })
 class HostComponent {
   art = signal<PetArt>(DEFAULT_SCENE_PET);
@@ -29,6 +38,20 @@ function setup() {
   return { fixture, host };
 }
 
+const MONSTRO: PetArt = {
+  kind: 'monstro',
+  body: 'round',
+  eyes: 'two',
+  mouth: 'smile',
+  top: 'cat',
+  pattern: 'belly',
+  c1: '#8bd448',
+  c2: '#3ddbb0',
+  material: 'none',
+  rarePart: 'none',
+  accessory: 'none',
+};
+
 describe('PetComponent', () => {
   it('renders the pet SVG at the requested size', () => {
     const { host } = setup();
@@ -45,7 +68,10 @@ describe('PetComponent', () => {
     fixture.componentInstance.mood.set('sleepy');
     fixture.detectChanges();
     expect(host.querySelector('.blink')).toBeNull();
-    fixture.componentInstance.art.set({ ...DEFAULT_SCENE_PET, species: 'polvo' });
+    fixture.componentInstance.art.set({
+      ...DEFAULT_SCENE_PET,
+      species: 'polvo',
+    });
     fixture.detectChanges();
     // Octopus has tentacles instead of feet.
     expect(host.querySelector('svg')?.innerHTML).toContain('M30 84Q');
@@ -76,8 +102,12 @@ describe('PetComponent', () => {
     expect(host.classList.contains('cdf-pet--hop')).toBe(false);
     // Jest doesn't load component styles: assert on the stylesheet source.
     const scss = readFileSync(join(__dirname, 'pet-animations.scss'), 'utf8');
-    expect(scss).toMatch(/\.cdf-pet--silhouette\s*\{[^}]*\{[^}]*brightness\(0\)[^}]*opacity: 0\.85/);
-    expect(scss).toMatch(/\.cdf-pet--still,\s*\.cdf-pet--silhouette\s*\{\s*@include cdf-pet-still/);
+    expect(scss).toMatch(
+      /\.cdf-pet--silhouette\s*\{[^}]*\{[^}]*brightness\(0\)[^}]*opacity: 0\.85/,
+    );
+    expect(scss).toMatch(
+      /\.cdf-pet--still,\s*\.cdf-pet--silhouette\s*\{\s*@include cdf-pet-still/,
+    );
   });
 
   describe('hop', () => {
@@ -86,9 +116,33 @@ describe('PetComponent', () => {
       document.documentElement.classList.remove('cdf-reduced-motion');
     });
 
-    it('hops for 400ms', () => {
+    it('each species has its own cheer, and it ends', () => {
       jest.useFakeTimers();
       const { fixture, host } = setup();
+      const scss = readFileSync(join(__dirname, 'pet-cheers.scss'), 'utf8');
+      for (const species of SPECIES_KEYS) {
+        fixture.componentInstance.art.set({ ...DEFAULT_SCENE_PET, species });
+        fixture.componentInstance.reaction.set('none');
+        fixture.detectChanges();
+        fixture.componentInstance.reaction.set('hop');
+        fixture.detectChanges();
+        expect(host.classList.contains(`cdf-pet--cheer-${species}`)).toBe(true);
+        expect(host.classList.contains('cdf-pet--hop')).toBe(false);
+        jest.advanceTimersByTime(CHEER_MS[species]);
+        fixture.detectChanges();
+        expect(host.className).not.toContain('cheer');
+        // The stylesheet and the timer agree, within the 400 to 700 ms budget.
+        expect(CHEER_MS[species]).toBeGreaterThanOrEqual(400);
+        expect(CHEER_MS[species]).toBeLessThanOrEqual(700);
+        expect(scss).toContain(`  ${species}: ${CHEER_MS[species]}ms,`);
+        expect(scss).toContain(`@keyframes cdf-pet-cheer-${species} {`);
+      }
+    });
+
+    it('a monster hops for 400ms', () => {
+      jest.useFakeTimers();
+      const { fixture, host } = setup();
+      fixture.componentInstance.art.set(MONSTRO);
       fixture.componentInstance.reaction.set('hop');
       fixture.detectChanges();
       expect(host.classList.contains('cdf-pet--hop')).toBe(true);
@@ -102,6 +156,7 @@ describe('PetComponent', () => {
       const { fixture, host } = setup();
       fixture.componentInstance.reaction.set('hop');
       fixture.detectChanges();
+      expect(host.className).not.toContain('cheer');
       expect(host.classList.contains('cdf-pet--hop')).toBe(false);
     });
   });

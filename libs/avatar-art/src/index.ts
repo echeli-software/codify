@@ -7,6 +7,7 @@ export {
   DEFAULT_OUTLINE_WIDTH,
 } from './lib/render-pet.js';
 export { PetComponent, PET_HOP_MS } from './lib/pet.component.js';
+export { CHEER_MS } from './lib/pet-cheers.js';
 export { TRICK_MS } from './lib/pet-tricks.js';
 export { headCropViewBox } from './lib/head-crop.js';
 

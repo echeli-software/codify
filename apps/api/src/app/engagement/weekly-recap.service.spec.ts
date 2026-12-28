@@ -34,10 +34,20 @@ function setup(xp: number, lessons: number) {
       ),
     },
     xpEvent: {
-      groupBy: jest.fn(async () =>
-        xp ? [{ userId: 'u1', _sum: { amount: xp } }] : [],
+      findMany: jest.fn(async () =>
+        xp
+          ? [
+              {
+                userId: 'u1',
+                source: 'LESSON_COMPLETE',
+                amount: xp,
+                createdAt: new Date('2026-10-07T12:00:00Z'),
+              },
+            ]
+          : [],
       ),
     },
+    petInstance: { findMany: jest.fn(async () => []) },
     progress: {
       groupBy: jest.fn(async () =>
         lessons ? [{ userId: 'u1', _count: { _all: lessons } }] : [],
@@ -61,6 +71,12 @@ function setup(xp: number, lessons: number) {
   const svc = new WeeklyRecapService(
     prisma as never,
     notifications as unknown as NotificationService,
+    {
+      getMany: async () => ({
+        'pets.xpShare': 0.5,
+        'pets.stageXp': { teen: 500, adult: 2000 },
+      }),
+    } as never,
   );
   return { svc, prisma, notifications, claimed };
 }
@@ -89,7 +105,7 @@ describe('WeeklyRecapService', () => {
     });
     expect([...claimed]).toEqual(['weekly_recap:u1:2026-10-12']);
     // Range = the previous local week [Mon 05 03:00Z, Mon 12 03:00Z).
-    expect(prisma.xpEvent.groupBy).toHaveBeenCalledWith(
+    expect(prisma.xpEvent.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
         where: {
           userId: { in: ['u1'] },
@@ -102,9 +118,15 @@ describe('WeeklyRecapService', () => {
     );
     const build = (notifications.notify.mock.calls[0] as unknown[])[1] as (u: {
       locale: string;
-    }) => { kind: string; body: string; emailLines: string[] };
+    }) => {
+      kind: string;
+      deepLink: string;
+      body: string;
+      emailLines: string[];
+    };
     const msg = build({ locale: 'en-US' });
     expect(msg.kind).toBe('WEEKLY_RECAP');
+    expect(msg.deepLink).toBe('/recap');
     expect(msg.body).toContain('120 XP');
     expect(msg.emailLines).toContain('Current streak: 4 days');
   });
@@ -116,6 +138,25 @@ describe('WeeklyRecapService', () => {
       sent: 0,
     });
     expect(notifications.notify).not.toHaveBeenCalled();
+  });
+
+  it('gives the page the same numbers, whatever the email settings', async () => {
+    const { svc, prisma } = setup(120, 3);
+    Object.assign(prisma.user, {
+      findUniqueOrThrow: async () => ({ timezone: 'America/Sao_Paulo' }),
+    });
+    expect(await svc.forUser('u1', MONDAY_10)).toEqual({
+      start: '2026-10-05',
+      end: '2026-10-11',
+      xp: 120,
+      lessons: 3,
+      daysStudied: 1,
+      bestDay: { date: '2026-10-07', xp: 120 },
+      petXp: 0,
+    });
+    prisma.xpEvent.findMany.mockResolvedValue([]);
+    prisma.progress.groupBy.mockResolvedValue([]);
+    expect(await svc.forUser('u1', MONDAY_10)).toBeNull();
   });
 
   it('respects emailEnabled through the query filter', async () => {

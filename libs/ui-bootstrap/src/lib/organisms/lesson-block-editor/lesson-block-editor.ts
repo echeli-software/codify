@@ -99,6 +99,9 @@ const BUBBLE_MARKS = [
 ] as const;
 type BubbleMark = (typeof BUBBLE_MARKS)[number]['cmd'];
 
+const isEmptyParagraph = (b: LessonDoc['content'][number] | undefined) =>
+  b?.type === 'paragraph' && !b.content?.length;
+
 /**
  * Tiptap-backed lesson editor.
  *
@@ -212,6 +215,8 @@ export class LessonBlockEditor implements ControlValueAccessor, OnDestroy {
   private editor: Editor | null = null;
   /** Last value pushed in via writeValue but not yet applied (editor not built). */
   private pendingValue: LessonDoc | null = null;
+  /** The loaded doc itself ended with an empty paragraph. */
+  private loadedTrailing = false;
   /** Suppress emit when we set content programmatically (writeValue). */
   private suppressEmit = false;
 
@@ -291,6 +296,7 @@ export class LessonBlockEditor implements ControlValueAccessor, OnDestroy {
   // ─── ControlValueAccessor ────────────────────────────────────────────────
   writeValue(value: LessonDoc | null | undefined): void {
     const doc = value ?? emptyLessonDoc();
+    this.loadedTrailing = isEmptyParagraph(doc.content?.at(-1));
     if (!this.editor) {
       this.pendingValue = doc;
       return;
@@ -854,6 +860,17 @@ export class LessonBlockEditor implements ControlValueAccessor, OnDestroy {
   private currentDoc(editor: Editor): LessonDoc {
     const json = editor.getJSON() as unknown as LessonDoc;
     json.version = LESSON_DOC_VERSION;
+    // Tiptap keeps an empty paragraph after a last block that is not text, to
+    // type in. Saving it would give the lesson one block more than its
+    // translations. A doc that was loaded with one keeps it.
+    const last = json.content.length - 1;
+    if (
+      !this.loadedTrailing &&
+      last > 0 &&
+      isEmptyParagraph(json.content[last]) &&
+      !['paragraph', 'heading'].includes(json.content[last - 1].type)
+    )
+      json.content = json.content.slice(0, last);
     return json;
   }
 

@@ -5,6 +5,7 @@ import { EngagementController } from './engagement.controller.js';
 import { EngagementScheduler } from './engagement.scheduler.js';
 import { ReactivationService } from './reactivation.service.js';
 import { UserLifecycleService } from './user-lifecycle.service.js';
+import { WeeklyRecapController } from './weekly-recap.controller.js';
 import { WeeklyRecapService } from './weekly-recap.service.js';
 import { WelcomeBackQuest } from './welcome-back-quest.js';
 
@@ -18,7 +19,7 @@ import { WelcomeBackQuest } from './welcome-back-quest.js';
 @Global()
 @Module({
   imports: [NotificationsModule],
-  controllers: [EngagementController],
+  controllers: [EngagementController, WeeklyRecapController],
   providers: [
     DailyQuestReminderService,
     WeeklyRecapService,

@@ -259,6 +259,24 @@
   } }
 
   <label class="cdf-nv__field">
+    <span class="cdf-nv__label"
+      >{{ 'ui.lessonEditor.quiz.hint' | translate }}</span
+    >
+    <textarea
+      rows="2"
+      data-testid="quiz-hint"
+      [value]="quiz().hint ?? ''"
+      [maxLength]="hintMax"
+      [readOnly]="!editable()"
+      [attr.aria-describedby]="uid + '-hint-help'"
+      (input)="setHint($event)"
+    ></textarea>
+  </label>
+  <small [id]="uid + '-hint-help'"
+    >{{ 'ui.lessonEditor.quiz.hintHelp' | translate }}</small
+  >
+
+  <label class="cdf-nv__field">
     <span class="cdf-nv__label">Explanation (shown after answering)</span>
     <textarea
       rows="2"

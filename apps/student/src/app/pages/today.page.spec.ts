@@ -1,5 +1,5 @@
 import { CUSTOM_ELEMENTS_SCHEMA, signal } from '@angular/core';
-import { TestBed } from '@angular/core/testing';
+import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { MutationTracker } from '../platform/mutation-tracker';
 import { provideRouter } from '@angular/router';
 import { provideIonicAngular } from '@ionic/angular/standalone';
@@ -16,10 +16,13 @@ import {
 import { AuthService } from '@codify/auth';
 import {
   CoinService,
+  MotionAndSoundService,
+  OverlayHostService,
   RewardOrchestrator,
   StreakService,
   XpService,
 } from '@codify/gamification-engine';
+import { PetReactionService } from '@codify/ui-ionic';
 import { petEntry } from '@codify/domain';
 import { provideI18n } from '@codify/i18n';
 import { AgeGateService } from '../components/birth-date/birth-date';
@@ -31,6 +34,7 @@ import { OnboardingFlowComponent } from '../components/onboarding-flow.component
 import { CachedDataChip } from '../offline/cached-data-chip.component';
 import { DownloadService } from '../offline/download.service';
 import { IdentityCacheService } from '../offline/identity-cache.service';
+import { saveResponse } from '../offline/response-cache';
 import { NetworkStatusService } from '../offline/network-status.service';
 import { OfflineSyncService } from '../offline/offline-sync.service';
 import { ActivePetService } from '../pets/active-pet.service';
@@ -60,6 +64,7 @@ async function mount(
     bundle?: unknown;
     summary?: unknown;
     quests?: unknown[];
+    online?: boolean;
   } = {},
 ): Promise<ReturnType<typeof TestBed.createComponent<TodayPage>>> {
   const fail = jest.fn().mockRejectedValue(new Error('x'));
@@ -102,17 +107,23 @@ async function mount(
       },
       { provide: GrowthLinksService, useValue: { hasPending: () => false } },
       { provide: DownloadService, useValue: {} },
-      { provide: NetworkStatusService, useValue: { online: signal(true) } },
+      {
+        provide: NetworkStatusService,
+        useValue: { online: signal(opts.online ?? true) },
+      },
       { provide: TelemetryService, useValue: { track: jest.fn() } },
       {
         provide: AgeGateService,
-        useValue: { todayOnboarding: signal(null), birthDate: signal(null) },
+        useValue: {
+          todayOnboarding: signal(null),
+          birthDate: signal('2000-01-01'),
+        },
       },
       {
         provide: OfflineSyncService,
         useValue: {
           pendingEstimate: signal({ lessons: 0, xp: 0, coins: 0 }),
-          pendingLessonIds: () => [],
+          pendingLessonIds: signal(new Set<string>()),
         },
       },
       {
@@ -300,6 +311,8 @@ describe('TodayPage return hooks', () => {
       quests: [q(true), q(false)],
     });
     expect(find(f, 'streak-week')).not.toBeNull();
+    // Once, as a week: the count itself is in the shell header.
+    expect(find(f, 'hero-streak')).toBeNull();
     const card = find(f, 'review-card');
     expect(card?.textContent).toContain('3 lessons to review');
     expect(card?.getAttribute('href')).toBe('/skills/review');
@@ -309,6 +322,9 @@ describe('TodayPage return hooks', () => {
   it('has a closing line once every quest is done, and no empty review card', async () => {
     const f = await mount({ summary: summary(), quests: [q(true)] });
     expect(find(f, 'quests-done')).not.toBeNull();
+    // No week to show: the hero says the streak instead.
+    expect(find(f, 'streak-week')).toBeNull();
+    expect(find(f, 'hero-streak')).not.toBeNull();
     expect(find(f, 'review-card')).toBeNull();
   });
 
@@ -320,5 +336,189 @@ describe('TodayPage return hooks', () => {
     const started = await mount({ summary: summary(), bundle });
     expect(find(started, 'first-pet-nest')).not.toBeNull();
     expect(find(started, 'first-pet-hint')).toBeNull();
+  });
+});
+
+describe('TodayPage: every quest done', () => {
+  const quests = (completed = true) =>
+    ['a2', 'a1'].map((id) => ({
+      id,
+      templateId: id,
+      slug: id,
+      kind: 'LESSON_COUNT',
+      title: id,
+      target: 1,
+      progress: completed ? 1 : 0,
+      completed,
+      xpReward: 10,
+      coinReward: 5,
+      difficulty: 1,
+    }));
+  const enter = (f: ComponentFixture<TodayPage>) => {
+    f.componentInstance.ionViewWillEnter();
+    TestBed.tick();
+    f.detectChanges();
+  };
+  let cheer: jest.SpyInstance;
+  const SUMMARY = {
+    totalXp: 50,
+    coins: 5,
+    level: 1,
+    streak: { currentDays: 1, longestDays: 1, freezesAvailable: 0 },
+  };
+
+  beforeEach(() => {
+    jest.useFakeTimers();
+    localStorage.clear();
+    cheer = jest.spyOn(PetReactionService.prototype, 'cheer');
+  });
+  afterEach(() => {
+    jest.useRealTimers();
+    jest.restoreAllMocks();
+    TestBed.resetTestingModule();
+  });
+  const has = (f: ComponentFixture<TodayPage>, id: string) =>
+    !!(f.nativeElement as HTMLElement).querySelector(`[data-testid=${id}]`);
+
+  it('celebrates once, then keeps the finished state', async () => {
+    const f = await mount({ quests: quests(), summary: SUMMARY });
+    expect(cheer).not.toHaveBeenCalled(); // not on screen yet
+    enter(f);
+    expect(cheer).toHaveBeenCalledTimes(1);
+    expect(cheer).toHaveBeenCalledWith('levelUp', { replay: false });
+    expect(has(f, 'quest-sweep')).toBe(true);
+    expect(has(f, 'quests-done')).toBe(true);
+    expect(has(f, 'daily-quests')).toBe(false);
+    f.componentInstance.ionViewWillLeave();
+    enter(f);
+    expect(cheer).toHaveBeenCalledTimes(1);
+
+    // A reload, or a second sign-in on this device.
+    f.destroy();
+    TestBed.resetTestingModule();
+    const again = await mount({ quests: quests(), summary: SUMMARY });
+    enter(again);
+    expect(cheer).toHaveBeenCalledTimes(1);
+    expect(has(again, 'quests-done')).toBe(true);
+  });
+
+  it('an open quest or an empty list is not a finished day', async () => {
+    for (const q of [[...quests(), ...quests(false)], []]) {
+      const f = await mount({ quests: q, summary: SUMMARY });
+      enter(f);
+      expect(cheer).not.toHaveBeenCalled();
+      expect(has(f, 'quests-done')).toBe(false);
+      TestBed.resetTestingModule();
+    }
+  });
+
+  it('waits for the overlay on screen, holding the lesson cheer', async () => {
+    const f = await mount({ quests: quests(), summary: SUMMARY });
+    const overlays = TestBed.inject(OverlayHostService);
+    const pet = TestBed.inject(PetReactionService);
+    void overlays.showBadgeUnlock({ slug: 'b', name: 'B' } as never);
+    enter(f);
+    expect(cheer).not.toHaveBeenCalled();
+    expect(pet.held()).toBe(true);
+    overlays.dismiss();
+    TestBed.tick();
+    expect(cheer).toHaveBeenCalledTimes(1);
+    TestBed.tick();
+    expect(pet.held()).toBe(false);
+  });
+
+  it('reduced motion: the line only', async () => {
+    const f = await mount({ quests: quests(), summary: SUMMARY });
+    jest
+      .spyOn(TestBed.inject(MotionAndSoundService), 'reducedMotion')
+      .mockReturnValue(true);
+    enter(f);
+    expect(cheer).not.toHaveBeenCalled();
+    expect(has(f, 'quest-sweep')).toBe(true);
+  });
+
+  it('yesterday’s cached quests do not celebrate', async () => {
+    saveResponse('u1', 'today:quests', quests());
+    const key = Object.keys(localStorage).find((k) => k.includes('quests'))!;
+    const stored = JSON.parse(localStorage.getItem(key)!);
+    localStorage.setItem(
+      key,
+      JSON.stringify({ ...stored, savedAt: Date.now() - 86_400_000 }),
+    );
+    saveResponse('u1', 'today:summary', SUMMARY);
+    const f = await mount({ online: false });
+    enter(f);
+    expect(cheer).not.toHaveBeenCalled();
+    expect(has(f, 'quests-done')).toBe(false);
+    expect(has(f, 'quest-sweep')).toBe(false);
+  });
+
+  it('left open past midnight: loads the new day instead of the old line', async () => {
+    const f = await mount({ quests: quests(), summary: SUMMARY });
+    enter(f);
+    expect(has(f, 'quest-sweep')).toBe(true);
+    const today = TestBed.inject(GamificationClient).questsToday as jest.Mock;
+    const calls = today.mock.calls.length;
+    document.dispatchEvent(new Event('visibilitychange'));
+    expect(today.mock.calls.length).toBe(calls);
+    today.mockResolvedValue(
+      quests(false).map((q) => ({ ...q, id: `new-${q.id}` })),
+    );
+    jest.setSystemTime(Date.now() + 86_400_000);
+    document.dispatchEvent(new Event('visibilitychange'));
+    f.detectChanges();
+    expect(has(f, 'quest-sweep')).toBe(false);
+    await jest.advanceTimersByTimeAsync(0);
+    expect(today.mock.calls.length).toBe(calls + 1);
+    expect(has(f, 'quests-done')).toBe(false);
+  });
+
+  it('another learner on the same open page: not their finished day', async () => {
+    const f = await mount({ quests: quests(), summary: SUMMARY });
+    enter(f);
+    expect(cheer).toHaveBeenCalledTimes(1);
+    f.componentInstance.ionViewWillLeave();
+    (
+      TestBed.inject(AuthService).user as unknown as WritableSignal<unknown>
+    ).set({ id: 'u2' });
+    const today = TestBed.inject(GamificationClient).questsToday as jest.Mock;
+    today.mockResolvedValue(
+      quests(false).map((q) => ({ ...q, id: `b${q.id}` })),
+    );
+    enter(f);
+    expect(has(f, 'quest-sweep')).toBe(false);
+    await jest.advanceTimersByTimeAsync(0);
+    expect(cheer).toHaveBeenCalledTimes(1);
+  });
+
+  it('asks for the real quests once queued lessons have synced', async () => {
+    const f = await mount({ quests: quests(false), summary: SUMMARY });
+    enter(f);
+    const pending = TestBed.inject(OfflineSyncService)
+      .pendingLessonIds as unknown as WritableSignal<unknown>;
+    const today = TestBed.inject(GamificationClient).questsToday as jest.Mock;
+    // A quiz the device could not grade: it counts for no estimate.
+    pending.set(new Set(['quiz']));
+    TestBed.tick();
+    today.mockClear();
+    today.mockResolvedValue(quests());
+    pending.set(new Set());
+    TestBed.tick();
+    await jest.advanceTimersByTimeAsync(0);
+    expect(today).toHaveBeenCalledTimes(1);
+    TestBed.tick();
+    expect(cheer).toHaveBeenCalledTimes(1);
+  });
+
+  it('waits for the date-of-birth prompt', async () => {
+    const f = await mount({ quests: quests(), summary: SUMMARY });
+    const birth = TestBed.inject(AgeGateService)
+      .birthDate as unknown as WritableSignal<unknown>;
+    birth.set(null);
+    enter(f);
+    expect(cheer).not.toHaveBeenCalled();
+    birth.set('2000-01-01');
+    TestBed.tick();
+    expect(cheer).toHaveBeenCalledTimes(1);
   });
 });

@@ -2,6 +2,7 @@ import { Controller, Get, Module } from '@nestjs/common';
 import { CurrentUser } from '../auth/current-user.decorator.js';
 import { Roles } from '../auth/roles.decorator.js';
 import type { ApiUser } from '../auth/auth.types.js';
+import { GamificationModule } from '../gamification/gamification.module.js';
 import { MasteryService, type MasteryView } from './mastery.service.js';
 import { ReviewsController } from './reviews.controller.js';
 import { ReviewsService } from './reviews.service.js';
@@ -19,6 +20,7 @@ export class MasteryController {
 }
 
 @Module({
+  imports: [GamificationModule],
   controllers: [MasteryController, ReviewsController],
   providers: [MasteryService, ReviewsService],
 })

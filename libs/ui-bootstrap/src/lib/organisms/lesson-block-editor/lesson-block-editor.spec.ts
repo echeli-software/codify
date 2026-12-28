@@ -122,6 +122,7 @@ describe('LessonBlockEditor', () => {
     quizzes.forEach((q, i) =>
       expect(q.attrs).toEqual({
         targets: null,
+        hint: null,
         ...sourceQuizzes[i].attrs,
       }),
     );
@@ -178,6 +179,30 @@ describe('LessonBlockEditor', () => {
     );
   });
 
+  it('does not save the empty paragraph tiptap keeps after a last quiz', async () => {
+    const quiz = kitchenSinkLessonDoc().content.find(
+      (b) => b.type === 'quiz',
+    ) as QuizNode;
+    const doc = (...extra: LessonDoc['content']): LessonDoc => ({
+      type: 'doc',
+      version: 1,
+      content: [
+        { type: 'paragraph', content: [{ type: 'text', text: 'Hi' }] },
+        quiz,
+        ...extra,
+      ],
+    });
+    const types = (d: LessonDoc | null) => d?.content.map((b) => b.type);
+    const { cmp } = await mount(doc());
+    // An edit is what makes tiptap add it.
+    cmp.tiptap!.chain().setTextSelection(3).insertContent('!').run();
+    expect(cmp.tiptap!.getJSON().content).toHaveLength(3);
+    expect(types(cmp.getDoc())).toEqual(['paragraph', 'quiz']);
+    // One that was already there stays: translations have it too.
+    cmp.writeValue(doc({ type: 'paragraph' }));
+    expect(types(cmp.getDoc())).toEqual(['paragraph', 'quiz', 'paragraph']);
+  });
+
   describe('quiz blocks', () => {
     it('inserts a quiz from the toolbar and edits it through the node view', async () => {
       const { fixture, cmp, el } = await mount();
@@ -202,10 +227,18 @@ describe('LessonBlockEditor', () => {
         .click();
       await settle(fixture);
 
+      const hint = view!.querySelector<HTMLTextAreaElement>(
+        '[data-testid=quiz-hint]',
+      )!;
+      hint.value = 'Count on your fingers.';
+      hint.dispatchEvent(new Event('input'));
+      fixture.detectChanges();
+
       const quiz = cmp
         .getDoc()!
         .content.find((b) => b.type === 'quiz') as QuizNode;
       expect(quiz.attrs.question).toBe('What is 2 + 2?');
+      expect(quiz.attrs.hint).toBe('Count on your fingers.');
       expect(quiz.attrs.options.map((o) => o.text)).toEqual(['4', '5']);
       expect(quiz.attrs.correctOptionIds).toEqual([quiz.attrs.options[0].id]);
       expect(lessonDocSchema.safeParse(cmp.getDoc()).success).toBe(true);

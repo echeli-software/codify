@@ -12,6 +12,8 @@ import {
   resolveMultiplier,
   splitCoinsByCap,
   streakWeek,
+  mondayOf,
+  addDays,
   type MultiplierRule,
   type StreakState,
   type StreakWeekDay,
@@ -94,7 +96,7 @@ export const PET_EXCLUDED_XP_SOURCES: ReadonlySet<string> = new Set([
 ]);
 
 /** XP sources that only a study action pays: they mark a day as studied. */
-const STUDY_XP_SOURCES: XpSource[] = [
+export const STUDY_XP_SOURCES: XpSource[] = [
   'LESSON_COMPLETE',
   'EXERCISE_PASS',
   'AI_PROMPT_PASS',
@@ -102,6 +104,7 @@ const STUDY_XP_SOURCES: XpSource[] = [
   'CAPSTONE_PASS',
   'RETAKE',
   'SCENARIO_BRANCH',
+  'REVIEW',
 ];
 
 /** Streak row → the pure-rule state (lastActivityDate is a local day at UTC midnight). */
@@ -167,7 +170,12 @@ export class GamificationService {
     totalXp: number;
     level: number;
     coins: number;
-    streak: StreakInfo & { activeToday: boolean; week: StreakWeekDay[] };
+    streak: StreakInfo & {
+      activeToday: boolean;
+      week: StreakWeekDay[];
+      /** Monday to Sunday before this week: there is a recap to show. */
+      studiedLastWeek: boolean;
+    };
     surpriseBoost: SurpriseBoostInfo | null;
     weeklyBonusPool: { weekStart: string; coins: number };
     reviewsDue: number;
@@ -184,12 +192,12 @@ export class GamificationService {
         where: { userId_weekStart: { userId, weekStart } },
         select: { coins: true },
       }),
-      // Seven local days can start up to eight days ago in UTC.
+      // Back to the Monday of last week, up to 14 local days ago.
       this.prisma.xpEvent.findMany({
         where: {
           userId,
           source: { in: STUDY_XP_SOURCES },
-          createdAt: { gte: new Date(now.getTime() - 8 * 86_400_000) },
+          createdAt: { gte: new Date(now.getTime() - 15 * 86_400_000) },
         },
         select: { createdAt: true },
       }),
@@ -199,16 +207,19 @@ export class GamificationService {
     const today = localDateKey(now, tz);
     const state = streak ? toStreakState(streak) : null;
     const eff = effectiveStreak(state, today);
-    const week = streakWeek(
-      state,
-      new Set(studied.map((e) => localDateKey(e.createdAt, tz))),
-      today,
+    const studiedKeys = new Set(
+      studied.map((e) => localDateKey(e.createdAt, tz)),
+    );
+    const week = streakWeek(state, studiedKeys, today);
+    const monday = mondayOf(today);
+    const studiedLastWeek = [...studiedKeys].some(
+      (key) => key < monday && key >= addDays(monday, -7),
     );
     return {
       totalXp: user.totalXp,
       level: levelFromXp(user.totalXp),
       coins: user.coins,
-      streak: { ...eff, week },
+      streak: { ...eff, week, studiedLastWeek },
       surpriseBoost: boost,
       weeklyBonusPool: {
         weekStart: weekStart.toISOString(),
@@ -518,6 +529,11 @@ export class GamificationService {
           refType: params.refType ?? null,
           refId: params.refId ?? null,
           idempotencyKey: params.idempotencyKey ?? null,
+          // An offline lesson counts on the day it was done, like its
+          // streak: the week strip and the recap read this date.
+          ...(params.clientTimestamp
+            ? { createdAt: new Date(params.clientTimestamp) }
+            : {}),
         },
       });
     }
